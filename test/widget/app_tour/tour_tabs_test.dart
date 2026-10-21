@@ -105,11 +105,11 @@ void main() {
     await _settle(t);
     expect(c.read(tourPracticeProvider), TourPractice.wWeek);
     expect(find.text('أسبوعك'), findsOneWidget);
-    c.read(tourPracticeProvider.notifier).show(TourPractice.wChecks);
+    c.read(tourPracticeProvider.notifier).show(TourPractice.wBlock);
     await _settle(t);
     await t.tap(find.text('التالي'));
     await _settle(t);
-    expect(c.read(tourPracticeProvider), TourPractice.wBlock);
+    expect(c.read(tourPracticeProvider), TourPractice.wScan);
   });
 
   testWidgets('the coach is mentioned only when there is one', (t) async {

@@ -8,19 +8,24 @@ import '../../providers/intro_week_provider.dart';
 
 /// «أسبوع التعرّف» on the workout tab while it runs: what it is, and how far
 /// along. Gone by itself once the first week is done (intro_week.dart).
+///
+/// [embedded]: a note inside the «خطتك» card rather than a card between
+/// cards.
 class IntroWeekCard extends ConsumerWidget {
-  const IntroWeekCard({super.key});
+  const IntroWeekCard({super.key, this.embedded = false});
+
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final intro = ref.watch(introWeekProvider);
     if (!intro.active) return const SizedBox.shrink();
     return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
-      padding: EdgeInsets.all(4.w),
+      margin: embedded ? null : EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
+      padding: EdgeInsets.all(embedded ? 3.4.w : 4.w),
       decoration: BoxDecoration(
         color: Ax.blueBg,
-        borderRadius: BorderRadius.circular(4.w),
+        borderRadius: BorderRadius.circular(embedded ? 3.5.w : 4.w),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -35,9 +40,9 @@ class IntroWeekCard extends ConsumerWidget {
                   L.t('Intro week · ${intro.done} of ${intro.total}',
                       'أسبوع التعرّف · ${intro.done} من ${intro.total}'),
                   style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: embedded ? 14.sp : 15.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: embedded ? Ax.blueText : Ax.ink,
                   ),
                 ),
                 SizedBox(height: 0.4.h),
@@ -47,7 +52,7 @@ class IntroWeekCard extends ConsumerWidget {
                     'أوزان مريحة للبداية — بدون اختبار أقصى وزن. بعد كل جولة سجّل التكرارات وكم تكرار كان ضايلك. من الأسبوع الجاي أوزانك بتنحسب من أدائك الحقيقي.',
                   ),
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: embedded ? 12.5.sp : 13.5.sp,
                     color: Ax.inkSoft,
                     height: 1.5,
                   ),

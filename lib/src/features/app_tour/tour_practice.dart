@@ -38,12 +38,13 @@ enum TourPractice {
   wLog,
   wEdit,
   wWeek,
-  wScan,
+  // In the tab's order, top to bottom.
   wChecks,
-  wIntro,
-  wBlock,
-  wVolume,
   wToday,
+  wBlock,
+  wIntro,
+  wScan,
+  wVolume,
   wUpcoming,
   wHistory,
   // Home.

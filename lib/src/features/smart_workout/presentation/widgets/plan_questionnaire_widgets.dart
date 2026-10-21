@@ -549,7 +549,11 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
 /// One quiet line on the plan screen once it is complete: when the answers
 /// the plan is built from were last updated, and a way to change them.
 class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
-  const PlanQuestionnaireUpdatedLine({super.key});
+  const PlanQuestionnaireUpdatedLine({super.key, this.embedded = false});
+
+  /// The foot of the «خطتك» card: no inset of its own, and no fill unless a
+  /// review is due.
+  final bool embedded;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -557,7 +561,9 @@ class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
     if (!q.loaded || !q.complete) return const SizedBox.shrink();
     final due = q.review == QReview.due;
     return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
+      padding: embedded
+          ? EdgeInsets.zero
+          : EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => openPlanQuestionnaire(
@@ -565,9 +571,11 @@ class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
           mode: due ? QuestionnaireMode.review : QuestionnaireMode.edit,
         ),
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 1.2.h),
+          padding: embedded && !due
+              ? EdgeInsets.symmetric(vertical: 0.4.h)
+              : EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 1.2.h),
           decoration: BoxDecoration(
-            color: due ? Ax.warnBg : Ax.fill,
+            color: due ? Ax.warnBg : (embedded ? null : Ax.fill),
             borderRadius: BorderRadius.circular(3.5.w),
           ),
           child: Row(

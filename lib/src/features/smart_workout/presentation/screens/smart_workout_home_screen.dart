@@ -25,13 +25,13 @@ import '../../providers/workout_history_provider.dart';
 import '../../providers/workout_slot_reminders_provider.dart';
 import '../../services/week_pool_engine.dart';
 import '../widgets/backup_week_sheet.dart';
-import '../widgets/intro_week_card.dart';
-import '../widgets/plan_block_card.dart';
+import '../widgets/plan_overview_card.dart';
 import '../widgets/plan_source_banner.dart';
 import '../widgets/plan_suggestions_panel.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 import '../widgets/training_check_cards.dart';
 import '../widgets/weekly_volume_card.dart';
+import '../widgets/workout_section_label.dart';
 import 'workout_log_screen.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../spotter/spotter_widgets.dart';
@@ -163,35 +163,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   // Plan source: choose / switch between coach plan and own plan.
                   const PlanSourceBanner(),
 
-                  // NEXUS Scan: scan a machine on the gym floor.
-                  KeyedSubtree(key: tourSectionKeys[TourPractice.wScan], child: const NexusScanBar()),
-
-                  // Health hold, training profile to finish, weekly check-in.
+                  // Notes on the plan: health hold, an injury it works around,
+                  // the training profile to finish, the weekly check-in.
                   KeyedSubtree(key: tourSectionKeys[TourPractice.wChecks], child: const TrainingCheckCards()),
-
-                  // A brand-new player's first week: easy weights, reps and
-                  // reps-left logged, weights from real performance after.
-                  KeyedSubtree(key: tourSectionKeys[TourPractice.wIntro], child: const IntroWeekCard()),
-
-                  // Own plan: where they are in the 5-week block (the lighter
-                  // week included), and a level-up offer when it's earned.
-                  KeyedSubtree(key: tourSectionKeys[TourPractice.wBlock], child: const PlanBlockCard()),
-
-                  // Sets per muscle this week vs the plan, on the useful
-                  // range for the player's level.
-                  KeyedSubtree(key: tourSectionKeys[TourPractice.wVolume], child: const WeeklyVolumeCard()),
-
-                  // Suggestions from the player's own sessions — shown here only
-                  // for a player without a coach (a coach decides for the rest).
-                  if (userModel != null)
-                    PlanSuggestionsPanel(
-                      playerId: userModel.uid,
-                      coachView: false,
-                    ),
-
-                  // Spotter: take spot requests while in the gym (off unless
-                  // the player turns it on).
-                  const SpotAvailabilityCard(),
 
                   // Today Card (lit by the app tour).
                   KeyedSubtree(
@@ -304,7 +278,55 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     ),
                   )),
 
-                  SizedBox(height: 2.h),
+                  SizedBox(height: 1.h),
+
+                  // «خطتك»: where they are in the 5-week block (the lighter
+                  // week included) with a level-up offer when it's earned,
+                  // a brand-new player's first week, the temporary
+                  // situations, and when the plan data was last updated.
+                  const PlanOverviewCard(),
+
+                  // «أدوات الصالة»: NEXUS Scan and the spotting switch, side
+                  // by side. Both need a gym.
+                  if (userModel?.gymId?.isNotEmpty ?? false) ...[
+                    WorkoutSectionLabel(L.t('Gym tools', 'أدوات الصالة')),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.6.h),
+                      child: IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Expanded(
+                              child: KeyedSubtree(
+                                key: tourSectionKeys[TourPractice.wScan],
+                                child: const NexusScanBar(tile: true),
+                              ),
+                            ),
+                            SizedBox(width: 2.6.w),
+                            // Take spot requests while in the gym (off unless
+                            // the player turns it on).
+                            const Expanded(
+                              child: SpotAvailabilityCard(tile: true),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  // Sets per muscle this week vs the plan, on the useful
+                  // range for the player's level.
+                  KeyedSubtree(key: tourSectionKeys[TourPractice.wVolume], child: const WeeklyVolumeCard()),
+
+                  // Suggestions from the player's own sessions — shown here only
+                  // for a player without a coach (a coach decides for the rest).
+                  if (userModel != null)
+                    PlanSuggestionsPanel(
+                      playerId: userModel.uid,
+                      coachView: false,
+                    ),
+
+                  SizedBox(height: 1.h),
 
                   // Upcoming Strip
                   KeyedSubtree(

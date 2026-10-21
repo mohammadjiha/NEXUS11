@@ -17,10 +17,15 @@ import 'machine_scan_screen.dart';
 /// use it and what to do on it. Before the gym has put its machines on it,
 /// staff who may add them are taken there, and players are told so.
 class NexusScanBar extends ConsumerWidget {
-  const NexusScanBar({super.key, this.padding});
+  const NexusScanBar({super.key, this.padding, this.tile = false});
 
   /// Defaults to the workout tab's.
   final EdgeInsetsGeometry? padding;
+
+  /// Half a row on the workout tab («أدوات الصالة»), next to the spotting
+  /// switch: icon and search on top, the name and one line under them. No
+  /// padding of its own.
+  final bool tile;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,6 +56,98 @@ class NexusScanBar extends ConsumerWidget {
       if (m != null && context.mounted) await openMachineFromScan(context, m);
     }
 
+    final sub = machines.isEmpty && canManage
+        ? L.t(
+            'Add your machines and their exercise videos',
+            'ضيف أجهزة النادي وفيديوهات تمارينها',
+          )
+        : L.t(
+            'Scan a machine — its exercises, videos and how-to',
+            'امسح الجهاز — تمارينه بالفيديو وطريقة استعماله',
+          );
+    final icon = Container(
+      width: tile ? 10.w : 12.w,
+      height: tile ? 10.w : 12.w,
+      decoration: const BoxDecoration(
+        color: Ax.orangeBg,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        Icons.qr_code_scanner_rounded,
+        color: Ax.orangeText,
+        size: tile ? NxIconSize.sm : NxIconSize.md,
+      ),
+    );
+    final end = machines.isNotEmpty
+        ? Tooltip(
+            message: L.t('Find a machine', 'دوّر على جهاز'),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () => open(true),
+              child: Container(
+                width: 10.w,
+                height: 10.w,
+                decoration: const BoxDecoration(
+                  color: Ax.fill,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.search_rounded,
+                  color: Ax.ink,
+                  size: NxIconSize.xs,
+                ),
+              ),
+            ),
+          )
+        : Icon(
+            Icons.arrow_forward_ios_rounded,
+            size: NxIconSize.xs * 0.8,
+            color: Ax.muted,
+          );
+
+    if (tile) {
+      return Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: NxRadius.lgAll,
+          onTap: () => open(false),
+          child: Ink(
+            padding: EdgeInsets.all(3.6.w),
+            decoration: Ax.card,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(children: [icon, const Spacer(), end]),
+                const Spacer(),
+                SizedBox(height: 1.4.h),
+                Text(
+                  'NEXUS Scan',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Ax.ink,
+                  ),
+                ),
+                SizedBox(height: 0.2.h),
+                Text(
+                  sub,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    color: Ax.muted,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     // The same white card as the Home cards (Form Checker): an icon chip,
     // the name and one line, with search as a quiet chip at the end.
     return Padding(
@@ -65,19 +162,7 @@ class NexusScanBar extends ConsumerWidget {
             decoration: Ax.card,
             child: Row(
               children: [
-                Container(
-                  width: 12.w,
-                  height: 12.w,
-                  decoration: const BoxDecoration(
-                    color: Ax.orangeBg,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.qr_code_scanner_rounded,
-                    color: Ax.orangeText,
-                    size: NxIconSize.md,
-                  ),
-                ),
+                icon,
                 SizedBox(width: NxSpace.sm),
                 Expanded(
                   child: Column(
@@ -91,15 +176,7 @@ class NexusScanBar extends ConsumerWidget {
                       ),
                       SizedBox(height: NxSpace.xxs * 0.5),
                       Text(
-                        machines.isEmpty && canManage
-                            ? L.t(
-                                'Add your machines and their exercise videos',
-                                'ضيف أجهزة النادي وفيديوهات تمارينها',
-                              )
-                            : L.t(
-                                'Scan a machine — its exercises, videos and how-to',
-                                'امسح الجهاز — تمارينه بالفيديو وطريقة استعماله',
-                              ),
+                        sub,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: NxType.caption.copyWith(color: Ax.muted),
@@ -108,33 +185,7 @@ class NexusScanBar extends ConsumerWidget {
                   ),
                 ),
                 SizedBox(width: NxSpace.xs),
-                if (machines.isNotEmpty)
-                  Tooltip(
-                    message: L.t('Find a machine', 'دوّر على جهاز'),
-                    child: InkWell(
-                      customBorder: const CircleBorder(),
-                      onTap: () => open(true),
-                      child: Container(
-                        width: 10.w,
-                        height: 10.w,
-                        decoration: const BoxDecoration(
-                          color: Ax.fill,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          Icons.search_rounded,
-                          color: Ax.ink,
-                          size: NxIconSize.xs,
-                        ),
-                      ),
-                    ),
-                  )
-                else
-                  Icon(
-                    Icons.arrow_forward_ios_rounded,
-                    size: NxIconSize.xs * 0.8,
-                    color: Ax.muted,
-                  ),
+                end,
               ],
             ),
           ),
