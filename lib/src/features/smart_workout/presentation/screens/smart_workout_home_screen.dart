@@ -30,6 +30,7 @@ import '../widgets/plan_source_banner.dart';
 import '../widgets/plan_suggestions_panel.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
 import '../widgets/training_check_cards.dart';
+import '../widgets/week_cards_carousel.dart';
 import '../widgets/weekly_volume_card.dart';
 import '../widgets/workout_section_label.dart';
 import 'workout_log_screen.dart';
@@ -330,7 +331,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
                   // Upcoming Strip
                   KeyedSubtree(
-                    key: tourSectionKeys[TourPractice.wUpcoming],
+                    // With the week's cards showing, only the backup offer
+                    // is left here — not what the tour's «الجاي» describes.
+                    key: _weekCardsShown(ref, planPrefs.isCoach)
+                        ? null
+                        : tourSectionKeys[TourPractice.wUpcoming],
                     child: _buildUpcomingStrip(ref, context),
                   ),
 
@@ -538,7 +543,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       ),
                     ],
                   ),
-                      SizedBox(height: 2.6.h),
+                      _buildWeekProgress(context, ref),
+                      SizedBox(height: 2.h),
                       KeyedSubtree(
                         key: tourSectionKeys[TourPractice.wWeek],
                         child: _buildWeekStrip(context, ref.watch(weekPoolProvider)),
@@ -683,6 +689,52 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
+  /// «تمرّنت 2 من 4 هالأسبوع» and a segment per workout, on the header —
+  /// the week's score at a glance, above the days it happened on.
+  Widget _buildWeekProgress(BuildContext context, WidgetRef ref) {
+    final total = ref.watch(weekRoutinesProvider).length;
+    if (total == 0) return SizedBox(height: 0.6.h);
+    final left = ref.watch(remainingRoutinesProvider).length;
+    final doneCount = (total - left).clamp(0, total);
+    return Padding(
+      padding: EdgeInsets.only(top: 2.h),
+      child: Row(
+        children: [
+          Text(
+            L.t('Trained $doneCount of $total this week',
+                'تمرّنت $doneCount من $total هالأسبوع'),
+            style: TextStyle(
+              fontSize: 13.sp,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Row(
+              children: [
+                for (int i = 0; i < total; i++) ...[
+                  Expanded(
+                    child: Container(
+                      height: 0.7.h,
+                      decoration: BoxDecoration(
+                        color: i < doneCount
+                            ? Ax.orange
+                            : Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                    ),
+                  ),
+                  if (i < total - 1) SizedBox(width: 1.w),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCoachSessionBanner(BuildContext context, CoachSession session) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final timeStr = DateFormat('EEE, MMM d · h:mm a').format(session.sessionAt);
@@ -760,87 +812,346 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         context, ref, remaining.first, recoveryScore, fromCoach: fromCoach);
     }
 
-    return _todayShell(
-      context: context,
-      tag: fromCoach
-          ? (isAr ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫")
-          : 'today_ai_coach_plan'.tr(context),
-      icon: Icons.fitness_center_rounded,
-      iconColor: Ax.orangeText,
-      title: isAr ? 'شو بدك تلعب اليوم؟' : 'What are you training today?',
-      subtitle: isAr
-          ? 'باقي ${remaining.length} تمارين هالأسبوع'
-          : '${remaining.length} workouts left this week',
-      extra: Column(
-        children: [
-          SizedBox(height: 1.h),
-          ...remaining.map((r) {
-            final sets = r.exercises.fold<int>(0, (sum, e) => sum + e.sets);
-            return Padding(
-              padding: EdgeInsets.only(bottom: 1.h),
-              child: Pressable(
-                // Same launch path as the single-workout card below:
-                // subscription gate first, then /active-session with the
-                // routine and its source. Not extracted into a helper — the
-                // two call sites are ten lines apart and a helper would hide
-                // the gate.
-                onTap: () {
-                  if (!fromCoach && !autoPlanMayStart(context, ref)) return;
-                  runIfSubscriptionActive(ref, context, () {
-                    context.push(
-                      '/active-session',
-                      extra: {
-                        'routine': r,
-                        'source': fromCoach ? 'coach' : 'self',
-                      },
-                    );
-                  });
-                },
-                child: Container(
-                  padding: EdgeInsets.symmetric(
-                      horizontal: 3.5.w, vertical: 1.6.h),
-                  decoration: BoxDecoration(
-                    color: Ax.fill,
-                    borderRadius: BorderRadius.circular(3.w),
+    // The week's workouts as cards to swipe through — what is left first,
+    // the first one suggested for today, and the ones already trained this
+    // week at the end, greyed with a tick.
+    //
+    // This used to be a «شو بدك تلعب اليوم؟» card listing the same workouts
+    // that «باقي هالأسبوع» listed again under it. Each card now carries what
+    // both did: start it, see its exercises, set its reminder.
+    final week = ref.watch(weekPoolProvider);
+    final all = ref.watch(weekRoutinesProvider);
+    final done = List<RoutineModel>.from(all);
+    for (final r in remaining) {
+      final i = done.indexWhere((d) => d.id == r.id);
+      if (i >= 0) done.removeAt(i);
+    }
+    final reminders = ref.watch(workoutSlotRemindersProvider);
+    final openDays = week.days
+        .where((d) =>
+            d.outcome == DayOutcome.upcoming ||
+            (d.outcome == DayOutcome.today && !week.trainedToday))
+        .map((d) => d.date)
+        .toList();
+    final lockedByCoach =
+        ref.watch(planSourceProvider).asData?.value.lockedByCoach ?? false;
+    final canEdit = !fromCoach || !lockedByCoach;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WorkoutSectionLabel(
+          isAr ? 'تمارين هالأسبوع' : "This week's workouts",
+          trailing: fromCoach
+              ? (isAr ? 'خطة مدرّبك' : "Your coach's plan")
+              : (isAr
+                  ? 'باقي ${remaining.length} · ${openDays.length} أيام'
+                  : '${remaining.length} left · ${openDays.length} days'),
+        ),
+        WeekCardsCarousel(
+          cardWidth: 76.w,
+          cards: [
+            for (int i = 0; i < remaining.length; i++)
+              _weekWorkoutCard(
+                context,
+                ref,
+                remaining[i],
+                suggested: i == 0,
+                recoveryScore: i == 0 ? recoveryScore : null,
+                fromCoach: fromCoach,
+                canEdit: canEdit,
+                reminder: reminders[remaining[i].id],
+                openDays: openDays,
+              ),
+            for (final r in done)
+              _weekWorkoutCard(context, ref, r,
+                  done: true, fromCoach: fromCoach, canEdit: false),
+          ],
+        ),
+      ],
+    );
+  }
+
+  /// Whether today's slot shows the week's cards (_buildPickWorkoutCard with
+  /// two or more left) — the same tests the today slot makes, in its order.
+  bool _weekCardsShown(WidgetRef ref, bool fromCoach) {
+    final routines = ref.watch(msRoutinesProvider).asData?.value;
+    if (routines == null || routines.isEmpty) return false;
+    final history = ref.watch(workoutHistoryProvider);
+    final last = history.isEmpty ? null : history.first.timestamp?.toLocal();
+    final now = DateTime.now();
+    if (last != null &&
+        last.year == now.year &&
+        last.month == now.month &&
+        last.day == now.day) {
+      return false;
+    }
+    if (!fromCoach &&
+        ref.watch(splitSetupDataProvider).value?.splitType == 'custom') {
+      return false;
+    }
+    if (ref.watch(weekPoolProvider).trainedToday) return false;
+    return ref.watch(remainingRoutinesProvider).length >= 2;
+  }
+
+  /// One workout of the week in the carousel: its name, its first
+  /// exercises, and start. [done] greys it with a tick and no start.
+  Widget _weekWorkoutCard(
+    BuildContext context,
+    WidgetRef ref,
+    RoutineModel r, {
+    bool suggested = false,
+    bool done = false,
+    int? recoveryScore,
+    required bool fromCoach,
+    required bool canEdit,
+    DateTime? reminder,
+    List<DateTime> openDays = const [],
+  }) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final sets = r.exercises.fold<int>(0, (sum, e) => sum + e.sets);
+    final minutes = sets * 3; // ~3 min a set with rest, as the today card.
+    void start() {
+      if (!fromCoach && !autoPlanMayStart(context, ref)) return;
+      runIfSubscriptionActive(ref, context, () {
+        context.push(
+          '/active-session',
+          extra: {'routine': r, 'source': fromCoach ? 'coach' : 'self'},
+        );
+      });
+    }
+
+    Widget pill(String text, Color fg, Color bg) => Container(
+          padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.4.h),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w900,
+              color: fg,
+            ),
+          ),
+        );
+
+    Widget circle(IconData icon, VoidCallback? onTap, {String? label}) =>
+        Pressable(
+          onTap: onTap,
+          child: Container(
+            width: 12.w,
+            height: 12.w,
+            decoration: const BoxDecoration(
+              color: Ax.fill,
+              shape: BoxShape.circle,
+            ),
+            child: label == null
+                ? Icon(icon, color: Ax.inkSoft, size: 16.sp)
+                : Center(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 10.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.orangeText,
+                        height: 1.1,
+                      ),
+                    ),
                   ),
+          ),
+        );
+
+    final missed = reminder != null && reminder.isBefore(DateTime.now());
+
+    return Pressable(
+      onTap: () => _showRoutineDetails(context, r),
+      child: Container(
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: done ? Ax.ground : Colors.white,
+          borderRadius: BorderRadius.circular(5.5.w),
+          border: Border.all(
+            color: suggested ? Ax.orange : Ax.line,
+            width: suggested ? 2 : 1,
+          ),
+          boxShadow: done ? null : Ax.cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                if (suggested)
+                  pill(isAr ? 'مقترح اليوم' : 'Suggested today', Ax.ink,
+                      Ax.orange)
+                else if (done)
+                  pill(isAr ? '✓ خلصته' : '✓ Done', Ax.goodText, Ax.goodBg),
+                const Spacer(),
+                if (recoveryScore != null)
+                  Text(
+                    isAr ? 'تعافي $recoveryScore%' : '$recoveryScore% recovered',
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.good,
+                    ),
+                  ),
+              ],
+            ),
+            SizedBox(height: 1.2.h),
+            Text(
+              r.routineName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 19.sp,
+                fontWeight: FontWeight.w900,
+                color: done ? Ax.muted : Ax.ink,
+                letterSpacing: -0.3,
+              ),
+            ),
+            SizedBox(height: 0.3.h),
+            Text(
+              isAr
+                  ? '${r.exercises.length} تمارين · $sets جولة · ~$minutes د'
+                  : '${r.exercises.length} exercises · $sets sets · ~$minutes min',
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w600,
+                color: Ax.muted,
+              ),
+            ),
+            if (!done) ...[
+              SizedBox(height: 1.4.h),
+              for (final ex in r.exercises.take(3))
+                Padding(
+                  padding: EdgeInsets.only(bottom: 0.8.h),
                   child: Row(
                     children: [
+                      Container(
+                        width: 6,
+                        height: 6,
+                        decoration: const BoxDecoration(
+                          color: Ax.orange,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      SizedBox(width: 2.4.w),
                       Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        child: Text(
+                          ex.shownName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: Ax.ink,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${ex.sets}×${ex.reps}',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Ax.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              if (r.exercises.length > 3)
+                Text(
+                  '+${r.exercises.length - 3} ${'more_exercises'.tr(context)}',
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Ax.orangeText,
+                  ),
+                ),
+            ],
+            const Spacer(),
+            SizedBox(height: 1.6.h),
+            if (done)
+              Container(
+                height: 12.w,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Ax.fill,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  isAr ? 'شوف تمارينه' : 'See its exercises',
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Ax.inkSoft,
+                  ),
+                ),
+              )
+            else
+              Row(
+                children: [
+                  Expanded(
+                    child: Pressable(
+                      onTap: start,
+                      child: Container(
+                        height: 12.w,
+                        decoration: BoxDecoration(
+                          color: kBrandOrange,
+                          borderRadius: BorderRadius.circular(99),
+                          boxShadow: Ax.orangeShadow,
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
+                            Icon(Icons.play_arrow_rounded,
+                                color: Ax.onOrange, size: 18.sp),
+                            SizedBox(width: 1.4.w),
                             Text(
-                              r.routineName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              'start_workout'.tr(context),
                               style: TextStyle(
                                 fontSize: 15.5.sp,
-                                fontWeight: FontWeight.w800,
-                                color: Ax.ink,
-                              ),
-                            ),
-                            SizedBox(height: 0.2.h),
-                            Text(
-                              isAr
-                                  ? '${r.exercises.length} تمارين · $sets جولة'
-                                  : '${r.exercises.length} exercises · $sets sets',
-                              style: TextStyle(
-                                fontSize: 13.sp,
-                                color: Ax.muted,
+                                fontWeight: FontWeight.w900,
+                                // Navy on orange: 6:1. White was 2.8:1.
+                                color: Ax.onOrange,
                               ),
                             ),
                           ],
                         ),
                       ),
-                      Icon(Icons.play_circle_fill_rounded,
-                          color: kBrandOrange, size: 22.sp),
-                    ],
+                    ),
                   ),
-                ),
+                  // The reminder that «باقي هالأسبوع» used to set per row.
+                  ...[
+                    SizedBox(width: 2.w),
+                    circle(
+                      Icons.alarm_add_rounded,
+                      openDays.isEmpty
+                          ? null
+                          : () => _pickSlotReminder(
+                              context, ref, r, openDays, reminder),
+                      label: reminder == null
+                          ? null
+                          : missed
+                          ? L.t('Missed', 'فاتك')
+                          : '${_dayShort(reminder, isAr)}\n${_hhmm(reminder)}',
+                    ),
+                  ],
+                  if (canEdit) ...[
+                    SizedBox(width: 2.w),
+                    circle(
+                      Icons.edit_outlined,
+                      () => RoutineEditBottomSheet.show(context, ref, r),
+                    ),
+                  ],
+                ],
               ),
-            );
-          }),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1605,100 +1916,113 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       filteredHistory.add(item);
     }
 
-    // Days that passed without a session.
-    //
-    // These used to be "missed": the app looked up what the plan had pinned
-    // to each past weekday, found no session, and told the player they had
-    // failed that day. With a pool there is nothing pinned to a day, so a day
-    // without training is simply a rest day — which is also the honest name
-    // for it. The workout is not lost; it is still in the pool until Friday.
-    final week = ref.watch(weekPoolProvider);
-    final restDays = week.days
-        .where((d) => d.outcome == DayOutcome.rest)
-        .map((d) => {'day': d.date})
-        .toList();
+    // Sessions only, newest first, side by side. Rest days used to get a row
+    // each between them — four «راحة» rows on a quiet week, pushing the real
+    // sessions down — and the header's week strip already marks them.
+    final entries = filteredHistory
+      ..sort((a, b) => b.timestamp!.compareTo(a.timestamp!));
 
-    // Merge completed + rest, newest first.
-    final entries = <Map<String, dynamic>>[
-      for (final s in filteredHistory)
-        {
-          'type': 'done',
-          'session': s,
-          'day': s.timestamp!,
-        },
-      for (final m in restDays) {'type': 'rest', ...m},
-    ]..sort((a, b) => (b['day'] as DateTime).compareTo(a['day'] as DateTime));
+    final header = Padding(
+      padding: EdgeInsetsDirectional.only(end: 2.w),
+      child: Row(
+        children: [
+          Expanded(child: _sectionHeader(context, 'recent_sessions'.tr(context))),
+          TextButton(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const WorkoutLogScreen()),
+            ),
+            style: TextButton.styleFrom(foregroundColor: Ax.blueText),
+            child: Text(
+              L.t('Full log', 'السجل الكامل'),
+              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
 
     if (entries.isEmpty) {
-      return Padding(
-        padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-        child: Text(
-          'no_recent_sessions'.tr(context),
-          style: TextStyle(fontSize: 13.sp, color: Ax.muted),
-        ),
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4.4.w),
+            child: Text(
+              'no_recent_sessions'.tr(context),
+              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+            ),
+          ),
+        ],
       );
     }
 
+    final locale = Localizations.localeOf(context).languageCode;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionHeader(context, 'recent_sessions'.tr(context)),
-        SizedBox(height: 1.5.h),
-        ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-          itemCount: entries.length,
-          itemBuilder: (context, index) {
-            final entry = entries[index];
-            final locale = Localizations.localeOf(context).languageCode;
-            final isLast = index == entries.length - 1;
-
-            // ── Rest ──────────────────────────────────────────────────────
-            //
-            // A day that passed without a session. Not tappable and not red:
-            // there is no "missed workout" behind it to open, because nothing
-            // was ever assigned to this date. The row exists so the week reads
-            // continuously instead of jumping over the quiet days.
-            if (entry['type'] == 'rest') {
-              final day = entry['day'] as DateTime;
-              return _timelineRow(
-                context: context,
-                time: DateFormat('d/M').format(day),
-                subLabel: DateFormat('EEE', locale).format(day).toUpperCase(),
-                icon: Icons.nightlight_round,
-                title: L.t('Rest', 'راحة'),
-                chips: const [],
-                accent: Ax.muted,
-                isLast: isLast,
-              );
-            }
-
-
-            // ── Completed ─────────────────────────────────────────────────
-            final item = entry['session'] as CompletedSession;
-            // The one place in this screen with a genuinely per-row time: the
-            // moment the session was actually finished.
-            final finishedAt = item.timestamp!.toLocal();
-
-            return _timelineRow(
-              context: context,
-              time: DateFormat('HH:mm').format(finishedAt),
-              // Viewer-locale day label ("SAT 11") derived from the timestamp —
-              // the stored dayName string is frozen in whatever language logged
-              // it, and appending the date's day again used to render
-              // "SAT 11 11".
-              subLabel: item.localDayLabel(locale),
-              icon: Icons.check_rounded,
-              title: item.routineName,
-              chips: [
-                '${item.completedSets} ${'sets'.tr(context).toLowerCase()}',
-                '${item.durationMinutes} ${'min'.tr(context)}',
-              ],
-              accent: Ax.good,
-              isLast: isLast,
-            );
-          },
+        header,
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.fromLTRB(4.4.w, 0.6.h, 4.4.w, 1.6.h),
+          child: Row(
+            children: [
+              for (final item in entries)
+                Container(
+                  width: 40.w,
+                  margin: EdgeInsetsDirectional.only(end: 2.6.w),
+                  padding: EdgeInsets.all(3.6.w),
+                  decoration: Ax.card,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(Icons.check_circle_rounded,
+                              size: 14.sp, color: Ax.good),
+                          SizedBox(width: 1.4.w),
+                          Expanded(
+                            child: Text(
+                              // Viewer-locale day label from the timestamp,
+                              // and the time it was finished.
+                              '${item.localDayLabel(locale)} · ${DateFormat('HH:mm').format(item.timestamp!.toLocal())}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 11.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Ax.muted,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      SizedBox(height: 0.8.h),
+                      Text(
+                        item.routineName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Ax.ink,
+                        ),
+                      ),
+                      SizedBox(height: 0.2.h),
+                      Text(
+                        '${item.completedSets} ${'sets'.tr(context).toLowerCase()} · ${item.durationMinutes} ${'min'.tr(context)}',
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w700,
+                          color: Ax.goodText,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ],
     );
@@ -1832,6 +2156,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   }
 
   Widget _buildUpcomingStrip(WidgetRef ref, BuildContext context) {
+    final fromCoachPlan =
+        ref.watch(planSourceProvider).asData?.value.isCoach ?? false;
+    // The week's cards above already list these workouts, each with its
+    // start and its reminder; here only the backup-week offer is left.
+    final cardsAbove = _weekCardsShown(ref, fromCoachPlan);
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final remaining = ref.watch(remainingRoutinesProvider);
     final week = ref.watch(weekPoolProvider);
@@ -1872,6 +2201,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         .map((d) => d.date)
         .toList();
     final daysLeft = openDays.length;
+
+    if (cardsAbove) {
+      return fromCoach
+          ? const SizedBox.shrink()
+          : _buildBackupWeekRow(context, ref, remaining, openDays);
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
