@@ -13,6 +13,7 @@ import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../wearables/providers/wearables_provider.dart';
+import '../../../wearables/steps/step_service.dart' show StepBackground;
 import '../widgets/metric_detail_scaffold.dart';
 
 /// Steps Taken — today's count against the goal, what it works out to, and how
@@ -408,39 +409,42 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
             ),
             onTap: () => _pickGoal(context, cfg.goal),
           ),
-          divider(),
-          _settingRow(
-            icon: Icons.notifications_active_rounded,
-            title: L.t('Count with the app closed', 'العدّ والتطبيق مسكّر'),
-            subtitle: Platform.isAndroid
-                ? L.t(
-                    'An ongoing notification shows your steps live',
-                    'إشعار ثابت بيبيّن خطواتك لحظة بلحظة',
-                  )
-                : L.t(
-                    'Your iPhone counts on its own; we check in the background',
-                    'الآيفون بيعدّ لحاله، ونحنا منتابع بالخلفية',
-                  ),
-            trailing: Switch.adaptive(
-              value: cfg.background,
-              activeTrackColor: kBrandOrange,
-              onChanged: (on) async {
-                final running = await notifier.setBackground(on);
-                if (on && !running && context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        L.t(
-                          'Allow "Physical activity" and notifications for Nexus in settings, then try again.',
-                          'اسمح لنكسس بـ«النشاط البدني» والإشعارات من الإعدادات وجرّب مرة ثانية.',
+          // Off on Android for now (StepBackground.androidEnabled).
+          if (StepBackground.available) ...[
+            divider(),
+            _settingRow(
+              icon: Icons.notifications_active_rounded,
+              title: L.t('Count with the app closed', 'العدّ والتطبيق مسكّر'),
+              subtitle: Platform.isAndroid
+                  ? L.t(
+                      'An ongoing notification shows your steps live',
+                      'إشعار ثابت بيبيّن خطواتك لحظة بلحظة',
+                    )
+                  : L.t(
+                      'Your iPhone counts on its own; we check in the background',
+                      'الآيفون بيعدّ لحاله، ونحنا منتابع بالخلفية',
+                    ),
+              trailing: Switch.adaptive(
+                value: cfg.background,
+                activeTrackColor: kBrandOrange,
+                onChanged: (on) async {
+                  final running = await notifier.setBackground(on);
+                  if (on && !running && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          L.t(
+                            'Allow "Physical activity" and notifications for Nexus in settings, then try again.',
+                            'اسمح لنكسس بـ«النشاط البدني» والإشعارات من الإعدادات وجرّب مرة ثانية.',
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                }
-              },
+                    );
+                  }
+                },
+              ),
             ),
-          ),
+          ],
           divider(),
           _settingRow(
             icon: Icons.campaign_rounded,

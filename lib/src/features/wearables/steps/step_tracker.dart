@@ -18,7 +18,8 @@ import 'step_store.dart';
 ///
 /// WHERE THE NUMBER COMES FROM
 /// ───────────────────────────
-///  • Android with the background counter running: the service owns the
+///  • Android with the background counter running (off for now — see
+///    StepBackground.androidEnabled): the service owns the
 ///    count (it has been listening all day); the app just shows what the
 ///    service sends, the instant it sends it.
 ///  • Android without it (switched off, or permission refused): the app
@@ -59,7 +60,7 @@ class StepTracker {
   /// allows it. Returns true only when it was started just now (so the caller
   /// can switch its live view over to it).
   Future<bool> ensureBackground() async {
-    if (!Platform.isAndroid && !Platform.isIOS) return false;
+    if (!StepBackground.available) return false;
     final cfg = await StepStore.loadConfig();
     if (!cfg.background) {
       await StepBackground.stop();

@@ -273,6 +273,17 @@ class StepTaskHandler extends TaskHandler {
 class StepBackground {
   const StepBackground._();
 
+  /// Android: off for now. Its "health" foreground service needs a Google
+  /// Play declaration with a video, so the service and its permission are
+  /// out of AndroidManifest.xml (the comment there says how to restore them)
+  /// and the app counts while it is open. To bring it back, restore them and
+  /// set this to true.
+  static const androidEnabled = false;
+
+  /// Whether this phone can count with the app closed.
+  static bool get available =>
+      Platform.isIOS || (Platform.isAndroid && androidEnabled);
+
   static void _init(StepConfig cfg) {
     final en = cfg.lang == 'en';
     FlutterForegroundTask.init(
@@ -315,7 +326,7 @@ class StepBackground {
   /// Starts the counter if it is not running. Returns whether it is running
   /// afterwards.
   static Future<bool> start(StepConfig cfg) async {
-    if (!Platform.isAndroid && !Platform.isIOS) return false;
+    if (!available) return false;
     try {
       if (Platform.isAndroid) {
         // Android 14+ refuses to start a "health" service before the
