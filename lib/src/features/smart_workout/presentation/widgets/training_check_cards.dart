@@ -23,7 +23,6 @@ import 'temporary_modes_sheet.dart' show travelKitLabel;
 import '../../providers/cycle_review_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
 import 'cycle_review_sheet.dart';
-import 'plan_questionnaire_widgets.dart';
 import 'plan_suggestions_panel.dart' show muscleReliefProvider;
 import 'quick_check_sheets.dart';
 import 'training_profile_form.dart';
@@ -398,7 +397,8 @@ class TrainingCheckCards extends ConsumerWidget {
             action: L.t('Check in', 'راجع أسبوعك'),
             onTap: () => showWeeklyReviewSheet(context, reviewWeek),
           ),
-        if (q.hasPlan && !qPain) const PlanQuestionnaireUpdatedLine(),
+        // «بيانات خطتك · آخر تحديث» lives at the foot of the «خطتك» card
+        // now (PlanOverviewCard).
       ],
     );
   }
@@ -636,28 +636,34 @@ class _CheckCard extends StatelessWidget {
       _Tone.blue => (Ax.blueText, Ax.blueBg),
       _Tone.warn => (Ax.warn, Ax.warnBg),
     };
+    // Tinted by its tone, so a note reads as a note and not as one more
+    // white card in the stack; the buttons are pills under the text.
     return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
-      padding: EdgeInsets.all(4.w),
+      margin: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.4.h),
+      padding: EdgeInsets.all(3.8.w),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: Ax.line),
+        color: bg,
+        borderRadius: BorderRadius.circular(4.5.w),
+        border: Border.all(color: fg.withValues(alpha: 0.18)),
       ),
-      child: Column(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 9.w,
-                height: 9.w,
-                decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                child: Icon(icon, size: 15.sp, color: fg),
-              ),
-              SizedBox(width: 2.8.w),
-              Expanded(
-                child: Text(
+          Container(
+            width: 9.w,
+            height: 9.w,
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 15.sp, color: fg),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
                   title,
                   style: TextStyle(
                     fontSize: 14.5.sp,
@@ -665,51 +671,69 @@ class _CheckCard extends StatelessWidget {
                     color: Ax.ink,
                   ),
                 ),
-              ),
-            ],
+                SizedBox(height: 0.5.h),
+                Text(
+                  body,
+                  style: Ax.caption.copyWith(
+                    color: Ax.inkSoft,
+                    height: 1.5,
+                  ),
+                ),
+                if (action != null || secondary != null) ...[
+                  SizedBox(height: 1.2.h),
+                  Wrap(
+                    spacing: 2.w,
+                    runSpacing: 0.8.h,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (action != null)
+                        GestureDetector(
+                          onTap: onTap,
+                          child: Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 4.w,
+                              vertical: 0.9.h,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(color: Ax.line),
+                            ),
+                            child: Text(
+                              action!,
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontWeight: FontWeight.w900,
+                                color: fg,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (secondary != null)
+                        GestureDetector(
+                          onTap: onSecondary,
+                          behavior: HitTestBehavior.opaque,
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: 1.w,
+                              vertical: 0.9.h,
+                            ),
+                            child: Text(
+                              secondary!,
+                              style: TextStyle(
+                                fontSize: 13.sp,
+                                fontWeight: FontWeight.w800,
+                                color: Ax.inkSoft,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
           ),
-          SizedBox(height: 1.h),
-          Text(body, style: Ax.caption.copyWith(height: 1.5)),
-          if (action != null) ...[
-            SizedBox(height: 1.4.h),
-            GestureDetector(
-              onTap: onTap,
-              child: Container(
-                padding: EdgeInsets.symmetric(vertical: 1.3.h),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(99),
-                ),
-                child: Text(
-                  action!,
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w900,
-                    color: fg,
-                  ),
-                ),
-              ),
-            ),
-          ],
-          if (secondary != null)
-            GestureDetector(
-              onTap: onSecondary,
-              behavior: HitTestBehavior.opaque,
-              child: Padding(
-                padding: EdgeInsets.only(top: 1.2.h),
-                child: Center(
-                  child: Text(
-                    secondary!,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Ax.inkSoft,
-                    ),
-                  ),
-                ),
-              ),
-            ),
         ],
       ),
     );

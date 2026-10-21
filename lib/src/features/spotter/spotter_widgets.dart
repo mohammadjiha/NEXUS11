@@ -31,10 +31,15 @@ String _mmss(Duration d) {
 /// choice; while on, it quietly renews itself whenever the app is opened in
 /// the gym.
 class SpotAvailabilityCard extends ConsumerStatefulWidget {
-  const SpotAvailabilityCard({super.key, this.dark = false});
+  const SpotAvailabilityCard({super.key, this.dark = false, this.tile = false});
 
   /// Coach screens use a white card on grey; the player's use the Ax card.
   final bool dark;
+
+  /// Half a row on the player's workout tab («أدوات الصالة»), next to NEXUS
+  /// Scan: icon, chats and the switch on top, the title and one line under
+  /// them. No margin of its own.
+  final bool tile;
 
   @override
   ConsumerState<SpotAvailabilityCard> createState() =>
@@ -104,6 +109,115 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
               'ساعد لاعبين بمستواك أو أقل لما يحتاجوا مساندة');
     }
 
+    final iconChip = Container(
+      width: 10.w,
+      height: 10.w,
+      decoration: BoxDecoration(
+        color: on ? Ax.goodBg : Ax.fill,
+        shape: BoxShape.circle,
+      ),
+      child: Icon(
+        Icons.back_hand_rounded,
+        size: 16.sp,
+        color: on ? Ax.goodText : Ax.muted,
+      ),
+    );
+    final titleRow = Row(
+      children: [
+        Flexible(
+          child: Text(
+            title,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w800,
+              color: Ax.ink,
+            ),
+          ),
+        ),
+        if (stats != null && stats.$3) ...[
+          SizedBox(width: 1.5.w),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.2.h),
+            decoration: BoxDecoration(
+              color: Ax.orangeBg,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Text(
+              L.t('Trusted', 'موثوق'),
+              style: TextStyle(
+                fontSize: 10.5.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.orangeText,
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+    final subText = Text(
+      (record?.completed ?? 0) > 0 && !on
+          ? L.t('You have helped ${record!.completed} times',
+              'ساعدت ${record!.completed} مرة')
+          : sub,
+      maxLines: widget.tile ? 2 : null,
+      overflow: widget.tile ? TextOverflow.ellipsis : null,
+      style: TextStyle(fontSize: 12.sp, color: Ax.muted, height: 1.35),
+    );
+    // «محادثات المساندة»: active requests, people helped, archive.
+    final chats = IconButton(
+      tooltip: L.t('Spotting chats', 'محادثات المساندة'),
+      onPressed: () => context.push('/spot_chats'),
+      visualDensity: widget.tile ? VisualDensity.compact : null,
+      icon: Icon(Icons.forum_rounded, color: Ax.inkSoft, size: 19.sp),
+    );
+    final toggle = _busy
+        ? SizedBox(
+            width: 18.sp,
+            height: 18.sp,
+            child: const CircularProgressIndicator(
+              strokeWidth: 2,
+              color: Ax.orange,
+            ),
+          )
+        : Switch(
+            value: on,
+            onChanged: (v) => _toggle(me, v),
+            materialTapTargetSize:
+                widget.tile ? MaterialTapTargetSize.shrinkWrap : null,
+            // The platform default drew a black outline and thumb here.
+            thumbColor: const WidgetStatePropertyAll(Colors.white),
+            trackColor: WidgetStateProperty.resolveWith(
+              (s) => s.contains(WidgetState.selected) ? Ax.orange : Ax.faint,
+            ),
+            trackOutlineColor:
+                const WidgetStatePropertyAll(Colors.transparent),
+          );
+
+    if (widget.tile) {
+      return Container(
+        padding: EdgeInsets.all(3.6.w),
+        decoration: Ax.card,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                iconChip,
+                const Spacer(),
+                chats,
+                toggle,
+              ],
+            ),
+            const Spacer(),
+            SizedBox(height: 1.4.h),
+            titleRow,
+            SizedBox(height: 0.2.h),
+            subText,
+          ],
+        ),
+      );
+    }
+
     return Container(
       // On the player's workout page it sits between cards inset 4.4.w
       // (PlanSourceBanner, the today card) — same inset, same edges. The
@@ -121,93 +235,16 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
           : Ax.card,
       child: Row(
         children: [
-          Container(
-            width: 10.w,
-            height: 10.w,
-            decoration: BoxDecoration(
-              color: on ? Ax.goodBg : Ax.fill,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              Icons.back_hand_rounded,
-              size: 16.sp,
-              color: on ? Ax.goodText : Ax.muted,
-            ),
-          ),
+          iconChip,
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Ax.ink,
-                        ),
-                      ),
-                    ),
-                    if (stats != null && stats.$3) ...[
-                      SizedBox(width: 1.5.w),
-                      Container(
-                        padding: EdgeInsets.symmetric(
-                            horizontal: 2.w, vertical: 0.2.h),
-                        decoration: BoxDecoration(
-                          color: Ax.orangeBg,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(
-                          L.t('Trusted', 'موثوق'),
-                          style: TextStyle(
-                            fontSize: 10.5.sp,
-                            fontWeight: FontWeight.w900,
-                            color: Ax.orangeText,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                Text(
-                  (record?.completed ?? 0) > 0 && !on
-                      ? L.t('You have helped ${record!.completed} times',
-                          'ساعدت ${record!.completed} مرة')
-                      : sub,
-                  style: TextStyle(fontSize: 12.sp, color: Ax.muted),
-                ),
-              ],
+              children: [titleRow, subText],
             ),
           ),
-          // «محادثات المساندة»: active requests, people helped, archive.
-          IconButton(
-            tooltip: L.t('Spotting chats', 'محادثات المساندة'),
-            onPressed: () => context.push('/spot_chats'),
-            icon: Icon(Icons.forum_rounded, color: Ax.inkSoft, size: 19.sp),
-          ),
-          _busy
-              ? SizedBox(
-                  width: 18.sp,
-                  height: 18.sp,
-                  child: const CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Ax.orange,
-                  ),
-                )
-              : Switch(
-                  value: on,
-                  onChanged: (v) => _toggle(me, v),
-                  // The platform default drew a black outline and thumb here.
-                  thumbColor: const WidgetStatePropertyAll(Colors.white),
-                  trackColor: WidgetStateProperty.resolveWith(
-                    (s) => s.contains(WidgetState.selected) ? Ax.orange : Ax.faint,
-                  ),
-                  trackOutlineColor:
-                      const WidgetStatePropertyAll(Colors.transparent),
-                ),
+          chats,
+          toggle,
         ],
       ),
     );
