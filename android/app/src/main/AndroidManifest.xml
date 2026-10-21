@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
@@ -45,6 +46,15 @@
          Play Console (App content > Foreground service permissions). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
+
+    <!-- geolocator adds a foreground service of type "location" (and its
+         permission) for continuous tracking with the app in the background.
+         NEXUS only reads one position while the app is open (Spotter,
+         auto-attendance), so both are stripped: otherwise Play asks for a
+         FOREGROUND_SERVICE_LOCATION declaration and a demo video. -->
+    <uses-permission
+        android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
+        tools:node="remove"/>
 
     <application
         android:label="nexus"
@@ -144,6 +154,9 @@
             android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
             android:foregroundServiceType="health"
             android:exported="false" />
+        <service
+            android:name="com.baseflow.geolocator.GeolocatorLocationService"
+            tools:node="remove" />
         <!-- Small icon of its ongoing "steps today" notification. -->
         <meta-data
             android:name="com.veltrionnexus.core.STEPS_ICON"
