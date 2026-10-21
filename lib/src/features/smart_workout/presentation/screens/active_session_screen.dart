@@ -3761,8 +3761,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     color: Colors.white,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
+                  // Every border and the fill spelled out: the app theme's
+                  // inputDecorationTheme is a filled white outlined box,
+                  // which hid the white number on this navy panel.
                   decoration: const InputDecoration(
+                    filled: false,
                     border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
                     isCollapsed: true,
                     contentPadding: EdgeInsets.symmetric(vertical: 6),
                   ),
