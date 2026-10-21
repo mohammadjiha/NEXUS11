@@ -833,10 +833,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             (d.outcome == DayOutcome.today && !week.trainedToday))
         .map((d) => d.date)
         .toList();
-    final lockedByCoach =
-        ref.watch(planSourceProvider).asData?.value.lockedByCoach ?? false;
-    final canEdit = !fromCoach || !lockedByCoach;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -859,13 +855,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 suggested: i == 0,
                 recoveryScore: i == 0 ? recoveryScore : null,
                 fromCoach: fromCoach,
-                canEdit: canEdit,
                 reminder: reminders[remaining[i].id],
                 openDays: openDays,
               ),
             for (final r in done)
               _weekWorkoutCard(context, ref, r,
-                  done: true, fromCoach: fromCoach, canEdit: false),
+                  done: true, fromCoach: fromCoach),
           ],
         ),
       ],
@@ -904,7 +899,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     bool done = false,
     int? recoveryScore,
     required bool fromCoach,
-    required bool canEdit,
     DateTime? reminder,
     List<DateTime> openDays = const [],
   }) {
@@ -1139,13 +1133,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           : missed
                           ? L.t('Missed', 'فاتك')
                           : '${_dayShort(reminder, isAr)}\n${_hhmm(reminder)}',
-                    ),
-                  ],
-                  if (canEdit) ...[
-                    SizedBox(width: 2.w),
-                    circle(
-                      Icons.edit_outlined,
-                      () => RoutineEditBottomSheet.show(context, ref, r),
                     ),
                   ],
                 ],
