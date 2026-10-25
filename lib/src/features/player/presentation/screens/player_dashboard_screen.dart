@@ -2263,10 +2263,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               ),
               if (locked)
                 PositionedDirectional(
-                  top: -2,
-                  end: -2,
+                  top: -4,
+                  end: -4,
                   child: Container(
-                    padding: const EdgeInsets.all(4),
+                    padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
                       color: kBrandOrange,
                       shape: BoxShape.circle,
@@ -2274,7 +2274,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ),
                     child: Icon(
                       Icons.lock_rounded,
-                      size: 9.sp,
+                      size: 13.sp,
                       color: Colors.white,
                     ),
                   ),
