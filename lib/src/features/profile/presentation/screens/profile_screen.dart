@@ -1704,6 +1704,7 @@ class _HeroStatsState extends State<_HeroStats> {
       ),
     ];
     final shown = stats.skip(_offset).take(3).toList();
+    final numberSize = NxType.title.fontSize! * 1.15;
 
     Widget arrow(IconData icon, bool enabled, int delta) => Semantics(
           button: true,
@@ -1735,19 +1736,28 @@ class _HeroStatsState extends State<_HeroStats> {
           Expanded(
             child: Column(
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (s.$3)
-                        Text('🔥', style: TextStyle(fontSize: 24.sp)),
-                      Text(
-                        s.$1,
-                        textDirection: TextDirection.ltr,
-                        style: Ax.numeral.copyWith(color: s.$4 ?? Ax.ink),
-                      ),
-                    ],
+                // One fixed-height line for every number, so a long value
+                // («+10.0kg») shrinks inside it instead of sitting lower than
+                // its neighbours and pushing its label down.
+                SizedBox(
+                  height: numberSize * 1.3,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (s.$3)
+                          Text('🔥', style: TextStyle(fontSize: numberSize * 0.8)),
+                        Text(
+                          s.$1,
+                          textDirection: TextDirection.ltr,
+                          style: Ax.numeral.copyWith(
+                            fontSize: numberSize,
+                            color: s.$4 ?? Ax.ink,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 SizedBox(height: NxSpace.xxs),
