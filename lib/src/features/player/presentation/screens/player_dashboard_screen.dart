@@ -14,7 +14,6 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_tokens.dart';
-import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/app_icon.dart';
@@ -22,7 +21,6 @@ import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../trial/domain/trial_info.dart';
 import '../../../trial/presentation/trial_gate.dart';
 import '../../../../core/widgets/pressable.dart';
-import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../core/widgets/push_permission_banner.dart';
 import '../../../../features/ai_tracking/providers/followed_plan_provider.dart';
 import '../../../../features/ai_tracking/services/ai_tracking_service.dart';
@@ -32,11 +30,9 @@ import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
-import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../../features/community/presentation/screens/community_screen.dart';
 import '../../../../features/hub/presentation/screens/hub_screen.dart';
-import '../../../../features/machines/presentation/nexus_scan_bar.dart';
 import '../../../../features/meal_vendors/presentation/widgets/meal_market_entry.dart';
 import '../../../../features/nutrition/presentation/screens/nutrition_flow_coordinator.dart';
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
@@ -46,6 +42,8 @@ import '../../../../features/smart_workout/presentation/screens/ai_coach_flow_co
 import '../../../../features/smart_workout/providers/coach_plan_provider.dart';
 import '../../../../features/smart_workout/providers/routines_provider.dart';
 import '../../../../features/smart_workout/providers/split_setup_provider.dart';
+import '../../../../features/smart_workout/providers/week_pool_provider.dart';
+import '../../../../features/smart_workout/services/week_pool_engine.dart';
 import '../../../../features/smart_workout/utils/workout_labels.dart';
 import '../../../../features/wearables/presentation/screens/connect_device_screen.dart';
 import '../../../../features/wearables/providers/wearables_provider.dart'
@@ -644,6 +642,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         ),
                       ),
                     ),
+                    // Where the week stands — done out of planned — right under
+                    // today's answer. Zero height without a plan.
+                    const _WeekProgress(),
                     SizedBox(height: NxSpace.xl),
 
                     // ── Fitness metrics ───────────────────────────────────────
@@ -671,6 +672,25 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         ),
                       ),
                     ),
+                    SizedBox(height: NxSpace.xl),
+
+                    // ── Calories over time ────────────────────────────────────
+                    // Directly under the metrics, so the calories card and its
+                    // history read as one band — it sat four sections lower,
+                    // after the meals and the coaches. The «week total» card
+                    // that sat between them is gone: this chart's own total
+                    // says the same thing for any range.
+                    _buildSectionHeader(
+                      title: L.t('Your calories', 'سعراتك'),
+                      linkText: L.t('Nutrition', 'كل التغذية'),
+                      onTap: () =>
+                          ref.read(bottomNavIndexProvider.notifier).setIndex(3),
+                    ),
+                    SizedBox(height: NxSpace.sm),
+                    // const, so Flutter reuses the same widget instance and
+                    // skips this subtree unless its own state or providers
+                    // change.
+                    const _ActivitySection(),
                     SizedBox(height: NxSpace.xl),
 
                     // ── Diet & nutrition ──────────────────────────────────────
@@ -791,30 +811,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ),
                     SizedBox(height: NxSpace.xl),
 
-                    // ── Calories over time ────────────────────────────────────
-                    // Was headed "Activities / نشاطك" — a word that promises
-                    // training — over a chart of food calories.
-                    _buildSectionHeader(
-                      title: L.t('Your calories', 'سعراتك'),
-                      linkText: L.t('Nutrition', 'كل التغذية'),
-                      onTap: () =>
-                          ref.read(bottomNavIndexProvider.notifier).setIndex(3),
-                    ),
-                    SizedBox(height: NxSpace.sm),
-                    // const, so Flutter reuses the same widget instance and
-                    // skips this subtree unless its own state or providers
-                    // change.
-                    const _ActivitySection(),
-                    SizedBox(height: NxSpace.xl),
-
-                    // NEXUS Scan: scan a gym machine to see its exercises.
-                    const NexusScanBar(padding: EdgeInsets.zero),
-                    SizedBox(height: NxSpace.md),
-
-                    // The Form Checker — a feature players already use, kept
-                    // at the end as the one "extra".
-                    _buildFormCheckerCard(context),
-                    SizedBox(height: NxSpace.xl),
+                    // NEXUS Scan and the Form Checker used to close the page.
+                    // Both already live where they are used — Scan in the
+                    // workout tab, the Form Checker in «المركز» — so the home
+                    // ends on the coaches instead of on two more promos.
                   ],
                 ),
               ),
@@ -992,23 +992,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                               style: NxType.display.copyWith(color: _kInk),
                             ),
                           ),
-                          // Real numbers only — weight, and the profile
-                          // nudge — never a made-up "health score".
-                          if (metrics.weight > 0 || hasMissingProfileData) ...[
+                          // Only the profile nudge. The weight chip that sat
+                          // here repeated the weight card a scroll below.
+                          if (hasMissingProfileData) ...[
                             SizedBox(height: NxSpace.xxs),
                             Wrap(
                               spacing: NxSpace.xxs * 1.5,
                               runSpacing: NxSpace.xxs,
                               children: [
-                                if (metrics.weight > 0)
-                                  _headerChip(
-                                    Icons.monitor_weight_outlined,
-                                    '${metrics.weight.toStringAsFixed(1)} ${'kg_upper'.tr(context).toLowerCase()}',
-                                    _kInk,
-                                    _kFill,
-                                  ),
-                                if (hasMissingProfileData)
-                                  _headerChip(
+                                _headerChip(
                                     Icons.error_outline_rounded,
                                     L.t('Complete profile', 'أكمل ملفك'),
                                     _kBlueText,
@@ -1258,7 +1250,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
 
     // The comparisons.
     final kcalDelta = ref.watch(caloriesVsWeekProvider);
-    final weekDelta = ref.watch(weekVsLastWeekProvider);
 
     // A REAL weight series, from the dated snapshots.
     final weightHistory =
@@ -1364,68 +1355,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
         // Its own widget, so a step only redraws this card, not the section.
         const _StepsTodayCard(),
         SizedBox(height: NxSpace.sm),
-
-        // ── Week total — one wide card ─────────────────────────────────────
-        // Only once there is a week to total: a second «0 سعرة» under the
-        // first one repeated the empty state instead of adding anything.
-        if (weekKcal > 0) ...[
-        Pressable(
-          scale: 0.98,
-          onTap: openNutrition,
-          child: Container(
-            padding: EdgeInsets.all(NxSpace.md),
-            decoration: _cardDecoration,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'dash_week_total'.tr(context),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _label,
-                            ),
-                          ),
-                          if (weekDelta.hasBase) ...[
-                            SizedBox(width: NxSpace.xs),
-                            _deltaBadge(weekDelta, asPercent: true),
-                          ],
-                        ],
-                      ),
-                      SizedBox(height: NxSpace.xxs),
-                      Text.rich(
-                        TextSpan(
-                          text: NumberFormat('#,##0').format(weekKcal),
-                          style: _number,
-                          children: [
-                            TextSpan(text: ' $kcalUnit', style: _unit),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                SizedBox(width: NxSpace.md),
-                SizedBox(
-                  width: 30.w,
-                  height: 11.w,
-                  child: _MetricBars(
-                    values: week.points,
-                    color: kBrandOrange,
-                    dimColor: _kLine,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: NxSpace.sm),
-        ],
 
         // ── Wearables — one row, not two empty cards ──────────────────────
         // Sleep and heart rate used to be two cards showing "— —", which
@@ -2333,114 +2262,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                 size: NxIconSize.sm,
                 color: _kInk,
               ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFormCheckerCard(BuildContext context) {
-    return Pressable(
-      scale: 0.98,
-      onTap: () => pushIfPro(
-        context,
-        ref,
-        ProFeature.formCheck,
-        () => const AICoachLiveScreen(),
-      ),
-      child: Container(
-        padding: EdgeInsets.all(NxSpace.md),
-        decoration: _cardDecoration,
-        child: Row(
-          children: [
-            Container(
-              width: 12.w,
-              height: 12.w,
-              decoration: const BoxDecoration(
-                color: _kBlueBg,
-                shape: BoxShape.circle,
-              ),
-              child: Icon(
-                Icons.videocam_outlined,
-                color: _kBlueText,
-                size: NxIconSize.md,
-              ),
-            ),
-            SizedBox(width: NxSpace.sm),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          L.t('Form Checker', 'فاحص الأداء'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: NxType.heading.copyWith(color: _kInk),
-                        ),
-                      ),
-                      SizedBox(width: NxSpace.xs),
-                      // A label, not a button: small, outlined, beside the
-                      // name it qualifies. The old solid orange "Pro" block
-                      // at the far end looked like the thing to tap.
-                      // Fixed height, text centred by a forced strut. "PRO" is
-                      // Latin capitals drawn from a fallback face: caps have no
-                      // descenders, so in a line box sized for them the word
-                      // sat visibly high. The 1px nudge puts the caps' optical
-                      // centre on the pill's centre.
-                      Container(
-                        height: 5.2.w,
-                        padding: EdgeInsets.symmetric(horizontal: 2.w),
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(99),
-                          border: Border.all(color: kBrandOrange, width: 1.2),
-                        ),
-                        child: Transform.translate(
-                          offset: const Offset(0, 1),
-                          child: Text(
-                            'PRO',
-                            textDirection: TextDirection.ltr,
-                            strutStyle: StrutStyle(
-                              fontSize: 11.5.sp,
-                              height: 1,
-                              forceStrutHeight: true,
-                              leadingDistribution: TextLeadingDistribution.even,
-                            ),
-                            style: TextStyle(
-                              fontSize: 11.5.sp,
-                              fontWeight: FontWeight.w900,
-                              color: _kAccentInk,
-                              height: 1,
-                              leadingDistribution: TextLeadingDistribution.even,
-                              letterSpacing: 0.6,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: NxSpace.xxs * 0.5),
-                  Text(
-                    L.t(
-                      'Analyze your form with the camera and get instant feedback',
-                      'حلّل حركتك بالكاميرا واحصل على تقييم فوري',
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: NxType.caption.copyWith(color: _kMuted),
-                  ),
-                ],
-              ),
-            ),
-            SizedBox(width: NxSpace.xs),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
-              size: NxIconSize.xs * 0.8,
-              color: _kMuted,
             ),
           ],
         ),
@@ -3645,6 +3466,120 @@ class _HeroSkeletonState extends State<_HeroSkeleton>
                 ),
               ),
       ),
+    );
+  }
+}
+
+/// «أسبوعك»: how many of this week's planned workouts are done, and a dot per
+/// day, Saturday to Friday — the same week the workout tab counts.
+///
+/// The home showed today's card and nothing about the week around it, so a
+/// player who had trained three times saw the same page as one who had not
+/// trained at all. Progress toward a number pulls people to the next one.
+///
+/// Nothing (zero height) when there is no plan to count against.
+class _WeekProgress extends ConsumerWidget {
+  const _WeekProgress();
+
+  static const _dayLetters = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
+  static const _dayLettersEn = ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final week = ref.watch(weekPoolProvider);
+    final done = week.done.length;
+    final planned = done + week.remaining.length;
+    if (planned == 0) return const SizedBox.shrink();
+    final allDone = week.remaining.isEmpty;
+
+    final headline = allDone
+        ? L.t('Week done — $done of $planned', 'خلّصت أسبوعك — $done من $planned')
+        : L.t(
+            '$done of $planned workouts this week',
+            '$done من $planned تمارين هالأسبوع',
+          );
+
+    return Padding(
+      padding: EdgeInsets.only(top: NxSpace.sm),
+      child: Pressable(
+        scale: 0.98,
+        onTap: () => ref.read(bottomNavIndexProvider.notifier).select(1),
+        child: Container(
+          padding: EdgeInsets.symmetric(
+            horizontal: NxSpace.md,
+            vertical: NxSpace.sm,
+          ),
+          decoration: _cardDecoration,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Text(L.t('Your week', 'أسبوعك'), style: _label),
+                  SizedBox(width: NxSpace.xs),
+                  Expanded(
+                    child: Text(
+                      headline,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: NxType.body.copyWith(
+                        fontWeight: NxType.strong,
+                        color: allDone ? _kOnline : _kInk,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: NxSpace.xs),
+              // Seven days, Saturday first, spread across the card. Each dot
+              // carries its own letter or a tick, so the state is never
+              // colour alone.
+              Semantics(
+                label: headline,
+                excludeSemantics: true,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 0; i < week.days.length && i < 7; i++)
+                      _dot(context, week.days[i].outcome, i),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dot(BuildContext context, DayOutcome outcome, int i) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final (Color bg, Color fg, Border? border) = switch (outcome) {
+      DayOutcome.done => (kBrandOrange, _kInk, null),
+      DayOutcome.today => (
+          Colors.white,
+          _kInk,
+          Border.all(color: kBrandOrange, width: 1.5),
+        ),
+      DayOutcome.rest || DayOutcome.upcoming => (_kFill, _kMuted, null),
+    };
+    return Container(
+      width: 8.w,
+      height: 8.w,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: bg, shape: BoxShape.circle, border: border),
+      child: outcome == DayOutcome.done
+          ? Icon(Icons.check_rounded, size: NxIconSize.xs, color: fg)
+          : Text(
+              isAr ? _dayLetters[i] : _dayLettersEn[i],
+              style: NxType.caption.copyWith(
+                fontSize: 10.5.sp,
+                fontWeight: NxType.emphasis,
+                color: fg,
+                height: 1,
+              ),
+            ),
     );
   }
 }
