@@ -1760,8 +1760,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final currentSets = _exerciseSets[_currentExerciseIndex]!;
 
     return Scaffold(
-      // The player's ice ground: the navy hero and the white sets card both
-      // need something that is neither of them to sit on.
+      // The player's ice ground: the white exercise card needs something
+      // that is not itself to sit on.
       backgroundColor: Ax.ground,
       body: Stack(
         children: [
@@ -1804,12 +1804,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   Expanded(
                     child: SingleChildScrollView(
                       padding: EdgeInsets.only(
-                        bottom: widget.isViewOnly ? 5.h : 27.h,
+                        bottom: widget.isViewOnly ? 5.h : 20.h,
                       ),
                       child: Column(
                         children: [
-                          _buildSessionHeader(context),
-                          _buildToolsRow(),
+                          _buildExerciseStrip(),
                           _buildExerciseSection(currentEx, currentSets),
                         ],
                       ),
@@ -1820,7 +1819,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             ),
           ),
 
-          // Finish Bar
+          // The floating "now" pill and the round log button.
           if (!widget.isViewOnly && !widget.practice)
             PositionedDirectional(
               bottom: 0,
@@ -1829,7 +1828,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               child: _buildFinishBar(context),
             ),
 
-          // Rest Overlay (pulled down → the strip in the finish bar instead)
+          // Rest Overlay (pulled down → the pill in the finish bar instead)
           if (_isResting && !_restMinimized) _buildRestOverlay(context),
 
           if (widget.practice) Positioned.fill(child: _buildPracticeCoach()),
@@ -1888,45 +1887,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     leadingDistribution: TextLeadingDistribution.even,
   );
 
-  /// Frosted circle for controls that sit on the photo.
-  Widget _glassButton({required IconData icon, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 10.5.w,
-        height: 10.5.w,
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
-          shape: BoxShape.circle,
-          border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-        ),
-        child: Icon(icon, size: 17.sp, color: Colors.white),
-      ),
-    );
-  }
-
-  Widget _heroChip(String text) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 0.75.h),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
-      ),
-      child: Text(
-        text,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          fontSize: 12.sp,
-          fontWeight: FontWeight.w800,
-          color: Colors.white,
-          letterSpacing: 0.3,
-        ),
-      ),
-    );
-  }
-
   Widget _statChip({
     required IconData icon,
     required String text,
@@ -1959,37 +1919,25 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   // ── Top bar ───────────────────────────────────────────────────────────────
 
-  /// Back · what we train today · the live session clock.
+  /// The live header, after Bevel: the session clock big at the start — the
+  /// one number a player glances at all session long — with what we train
+  /// under it, and «إنهاء» and ⋯ at the end.
   ///
-  /// The clock lives here, pinned, instead of inside the photo card: it is
-  /// the one number a player glances at all session long, so it must not
-  /// scroll away with the hero. The camera button that sat here opened the
-  /// same video as the hero's own "watch form" button, and is gone.
+  /// Pause moved here from the bottom bar: into ⋯, and onto the clock
+  /// itself, which goes grey with a pause mark while stopped.
   Widget _buildTopBar(BuildContext context) {
     final lang = Localizations.localeOf(context).languageCode;
+    final live = !widget.isViewOnly && !widget.practice;
+    final category = localizeWorkoutLabel(widget.routine.category, lang);
+    final name = localizeWorkoutLabel(widget.routine.routineName, lang);
     return Padding(
       padding: EdgeInsets.fromLTRB(4.4.w, 1.h, 4.4.w, 0.4.h),
       child: Row(
         children: [
-          GestureDetector(
+          // arrow_back_rounded mirrors itself under RTL.
+          _circleButton(
+            icon: Icons.arrow_back_rounded,
             onTap: () => context.pop(),
-            child: Container(
-              width: 11.w,
-              height: 11.w,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: Ax.cardShadow,
-              ),
-              // arrow_back_rounded mirrors itself under RTL. The old
-              // arrow_back_ios_new does not, so in Arabic "back" pointed
-              // forward.
-              child: Icon(
-                Icons.arrow_back_rounded,
-                size: 16.sp,
-                color: Ax.ink,
-              ),
-            ),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -1997,383 +1945,390 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  localizeWorkoutLabel(widget.routine.category, lang),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 18.sp,
-                    fontWeight: FontWeight.w900,
-                    color: Ax.ink,
-                    letterSpacing: -0.3,
-                    height: 1.15,
-                  ),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final time = ref.watch(formattedTimeProvider);
+                    return GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: live ? _togglePause : null,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            time,
+                            textDirection: TextDirection.ltr,
+                            strutStyle: _numStrut(27.sp),
+                            style: TextStyle(
+                              fontSize: 27.sp,
+                              fontWeight: FontWeight.w900,
+                              color: _isPaused ? Ax.muted : Ax.ink,
+                              height: 1.0,
+                              letterSpacing: -0.8,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: 2.w),
+                          // Orange dot while running, a pause mark stopped.
+                          if (_isPaused)
+                            Icon(
+                              Icons.pause_circle_filled_rounded,
+                              size: 17.sp,
+                              color: Ax.muted,
+                            )
+                          else
+                            Container(
+                              width: 2.2.w,
+                              height: 2.2.w,
+                              decoration: BoxDecoration(
+                                color: kBrandOrange,
+                                shape: BoxShape.circle,
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: kBrandOrange.withValues(alpha: 0.6),
+                                    blurRadius: 8,
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    );
+                  },
                 ),
+                SizedBox(height: 0.5.h),
                 Text(
-                  localizeWorkoutLabel(widget.routine.routineName, lang),
+                  _isPaused
+                      ? L.t('Paused · tap the clock to resume',
+                          'متوقف · اضغط الساعة لتكمل')
+                      : category == name
+                      ? category
+                      : '$category · $name',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.muted,
+                    color: _isPaused ? Ax.orangeText : Ax.muted,
                   ),
                 ),
               ],
             ),
           ),
-          SizedBox(width: 2.w),
-          // Live clock: navy capsule, orange dot while running, grey paused.
-          Consumer(
-            builder: (context, ref, _) {
-              final time = ref.watch(formattedTimeProvider);
-              return Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: 3.4.w,
-                  vertical: 1.h,
-                ),
+          if (live) ...[
+            SizedBox(width: 2.w),
+            // Soft, not solid: ending is not the thing to do next.
+            GestureDetector(
+              onTap: () => _confirmFinish(context),
+              child: Container(
+                height: 11.w,
+                padding: EdgeInsets.symmetric(horizontal: 4.4.w),
                 decoration: BoxDecoration(
-                  color: Ax.ink,
+                  color: Ax.orangeBg,
                   borderRadius: BorderRadius.circular(99),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Ax.ink.withValues(alpha: 0.22),
-                      blurRadius: 14,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+                  border: Border.all(
+                    color: kBrandOrange.withValues(alpha: 0.25),
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 2.2.w,
-                      height: 2.2.w,
-                      decoration: BoxDecoration(
-                        color: _isPaused ? Ax.onHeroMuted : kBrandOrange,
-                        shape: BoxShape.circle,
-                        boxShadow: _isPaused
-                            ? null
-                            : [
-                                BoxShadow(
-                                  color: kBrandOrange.withValues(alpha: 0.6),
-                                  blurRadius: 8,
-                                ),
-                              ],
-                      ),
-                    ),
-                    SizedBox(width: 2.2.w),
-                    Text(
-                      time,
-                      textDirection: TextDirection.ltr,
-                      strutStyle: _numStrut(15.5.sp),
-                      style: TextStyle(
-                        fontSize: 15.5.sp,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        height: 1.0,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+                alignment: Alignment.center,
+                child: Text(
+                  'finish'.tr(context),
+                  style: TextStyle(
+                    fontSize: 14.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Ax.orangeText,
+                  ),
                 ),
-              );
-            },
-          ),
+              ),
+            ),
+          ],
+          SizedBox(width: 2.w),
+          _sessionMenu(context),
         ],
       ),
     );
   }
 
-  // ── Hero ──────────────────────────────────────────────────────────────────
+  /// White circle for the top bar's controls.
+  Widget _circleButton({required IconData icon, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 11.w,
+        height: 11.w,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: Ax.cardShadow,
+        ),
+        child: Icon(icon, size: 16.sp, color: Ax.ink),
+      ),
+    );
+  }
 
-  /// The exercise itself, over its own photo: which one of how many, its
-  /// name, the target, a way to watch it, and where it sits in the session.
-  ///
-  /// The name used to live under the card in navy on white, so the photo
-  /// carried a plan title nobody needs mid-set while the thing being
-  /// trained sat outside it. Now the card is about the movement.
-  ///
-  /// The image comes from exerciseHeroProvider: the local muscle-group
-  /// picture first, YouTube's thumbnail only if that asset is missing.
-  Widget _buildSessionHeader(BuildContext context) {
-    final current = _exercises[_currentExerciseIndex];
-    final currentName = current.name;
+  void _togglePause() {
+    setState(() => _isPaused = !_isPaused);
+    if (_isPaused) {
+      ref.read(activeSessionTimerProvider.notifier).pause();
+    } else {
+      ref.read(activeSessionTimerProvider.notifier).resume();
+    }
+  }
+
+  /// ⋯ — the session menu: pause, kg | lb, this exercise's rest, the plate
+  /// calculator and «why this exercise». Every entry calls what the screen
+  /// already had; they used to be spread over the sets card and the panel.
+  Widget _sessionMenu(BuildContext context) {
+    final live = !widget.isViewOnly && !widget.practice;
+    final rest = _restDurations[_currentExerciseIndex] ?? 90;
+
+    PopupMenuItem<String> item(
+      String value,
+      IconData icon,
+      String label, {
+      Widget? trailing,
+    }) {
+      return PopupMenuItem<String>(
+        value: value,
+        height: 6.h,
+        child: Row(
+          children: [
+            Icon(icon, size: 17.sp, color: Ax.ink),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Ax.ink,
+                ),
+              ),
+            ),
+            ?trailing,
+          ],
+        ),
+      );
+    }
+
+    // kg | lb with the one in use filled, like the old switch.
+    Widget unitBadge() {
+      Widget seg(WeightUnit u) => Container(
+        padding: EdgeInsets.symmetric(horizontal: 2.4.w, vertical: 0.4.h),
+        decoration: BoxDecoration(
+          color: _unit == u ? Ax.ink : Colors.transparent,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Text(
+          u.label,
+          style: TextStyle(
+            fontSize: 12.sp,
+            fontWeight: FontWeight.w800,
+            color: _unit == u ? Colors.white : Ax.muted,
+          ),
+        ),
+      );
+      return Container(
+        padding: const EdgeInsets.all(2),
+        decoration: BoxDecoration(
+          color: Ax.fill,
+          borderRadius: BorderRadius.circular(99),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          textDirection: TextDirection.ltr,
+          children: [seg(WeightUnit.kg), seg(WeightUnit.lb)],
+        ),
+      );
+    }
+
+    return PopupMenuButton<String>(
+      tooltip: L.t('More', 'المزيد'),
+      color: Colors.white,
+      elevation: 12,
+      shadowColor: Ax.ink.withValues(alpha: 0.3),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5.w)),
+      position: PopupMenuPosition.under,
+      onSelected: (v) {
+        switch (v) {
+          case 'pause':
+            _togglePause();
+          case 'unit':
+            // The same path as the kg | lb switch: convert what is typed,
+            // then flip the unit.
+            final from = _unit;
+            final to = from == WeightUnit.kg ? WeightUnit.lb : WeightUnit.kg;
+            _convertAllFields(from, to);
+            ref.read(weightUnitProvider.notifier).set(to);
+          case 'rest':
+            _showRestDurationPicker(context);
+          case 'plates':
+            PlateCalculatorSheet.show(context);
+          case 'why':
+            _showWhy();
+        }
+      },
+      itemBuilder: (context) => [
+        if (live)
+          item(
+            'pause',
+            _isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+            _isPaused
+                ? L.t('Resume workout', 'كمّل التمرين')
+                : L.t('Pause workout', 'إيقاف مؤقت للتمرين'),
+          ),
+        item(
+          'unit',
+          Icons.scale_outlined,
+          L.t('Unit', 'الوحدة'),
+          trailing: unitBadge(),
+        ),
+        if (live)
+          item(
+            'rest',
+            Icons.timer_outlined,
+            '${L.t('Rest time', 'وقت الراحة')} · \u2066${_fmtRest(rest)}\u2069',
+          ),
+        if (!widget.practice)
+          item(
+            'plates',
+            Icons.calculate_outlined,
+            L.t('Plates', 'حاسبة الأوزان'),
+          ),
+        item(
+          'why',
+          Icons.help_outline_rounded,
+          L.t('Why this exercise?', 'ليش هاد التمرين؟'),
+        ),
+      ],
+      child: Container(
+        width: 11.w,
+        height: 11.w,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: Ax.cardShadow,
+        ),
+        child: Icon(Icons.more_horiz_rounded, size: 18.sp, color: Ax.ink),
+      ),
+    );
+  }
+
+  // ── Exercise strip ────────────────────────────────────────────────────────
+
+  /// Where this exercise sits in the session: which of how many, one
+  /// segment per exercise (done, now, to come) and the arrows between them.
+  /// It used to sit at the bottom of the photo card.
+  Widget _buildExerciseStrip() {
     final count = _exercises.length;
 
-    return Consumer(
-      builder: (context, ref, _) {
-        final hero = ref.watch(exerciseHeroProvider(currentName));
+    Widget arrow(IconData icon, VoidCallback onTap) => GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 8.4.w,
+        height: 8.4.w,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          boxShadow: Ax.cardShadow,
+        ),
+        child: Icon(icon, size: 16.sp, color: Ax.inkSoft),
+      ),
+    );
 
-        return Container(
-          margin: EdgeInsets.fromLTRB(4.4.w, 1.4.h, 4.4.w, 1.4.h),
-          decoration: BoxDecoration(
-            color: Ax.hero,
-            borderRadius: BorderRadius.circular(6.w),
-            boxShadow: Ax.heroShadow,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(4.4.w, 1.4.h, 4.4.w, 1.4.h),
+      child: Row(
+        children: [
+          Text(
+            // Isolated, or "1 / 7" reads "7 / 1".
+            '\u2066${_currentExerciseIndex + 1} / $count\u2069',
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w900,
+              color: Ax.muted,
+            ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: GestureDetector(
-                  onTap: () => _watchForm(currentName),
-                  child: Image.asset(
-                    hero.assetPath,
-                    fit: BoxFit.cover,
-                    cacheWidth: 1000,
-                    errorBuilder: (c, e, st) {
-                      final url = hero.thumbnailUrl;
-                      if (url == null) return const SizedBox.shrink();
-                      return Image(
-                        image: netImage(url, cacheWidth: 1000),
-                        fit: BoxFit.cover,
-                        // A dead image must not leave a broken box over the
-                        // one screen the player is actively using.
-                        errorBuilder: (c, e, st) => const SizedBox.shrink(),
-                        loadingBuilder: (c, child, progress) =>
-                            progress == null ? child : const SizedBox.shrink(),
-                      );
-                    },
-                  ),
-                ),
-              ),
-
-              // Navy, not black: the photo sinks into the app's own colour,
-              // and the lower half — where the copy sits — is nearly solid.
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: DecoratedBox(
+          SizedBox(width: 2.6.w),
+          Expanded(
+            child: Row(
+              children: List.generate(count, (index) {
+                Color color = Ax.line;
+                if (index < _currentExerciseIndex) color = Ax.good;
+                if (index == _currentExerciseIndex) color = kBrandOrange;
+                return Expanded(
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 250),
+                    height: 5,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        stops: const [0.0, 0.4, 1.0],
-                        colors: [
-                          Ax.ink.withValues(alpha: 0.30),
-                          Ax.ink.withValues(alpha: 0.50),
-                          Ax.ink.withValues(alpha: 0.97),
-                        ],
-                      ),
+                      color: color,
+                      borderRadius: BorderRadius.circular(3),
                     ),
                   ),
-                ),
-              ),
-
-              Padding(
-                padding: EdgeInsets.all(4.6.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // Only the count and «watch form» stay on the photo.
-                    // The spot, scan, machine and «not for me» buttons moved
-                    // to the row under the card (_buildToolsRow), so the
-                    // photo stops being a wall of pills.
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: _heroChip(
-                              '${'exercise_of_1'.tr(context)}${_currentExerciseIndex + 1}${'exercise_of_2'.tr(context)}$count',
-                            ),
-                          ),
-                        ),
-                        SizedBox(width: 2.w),
-                        // Always offered: the sheet works from the exercise
-                        // name, not from whichever image happened to render.
-                        GestureDetector(
-                          onTap: () => _watchForm(currentName),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: 3.4.w,
-                              vertical: 0.85.h,
-                            ),
-                            decoration: BoxDecoration(
-                              color: kBrandOrange,
-                              borderRadius: BorderRadius.circular(99),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: kBrandOrange.withValues(alpha: 0.45),
-                                  blurRadius: 16,
-                                  offset: const Offset(0, 6),
-                                ),
-                              ],
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.play_arrow_rounded,
-                                  color: Ax.onOrange,
-                                  size: 16.sp,
-                                ),
-                                SizedBox(width: 1.2.w),
-                                Text(
-                                  L.t('Watch form', 'شاهد الأداء'),
-                                  style: TextStyle(
-                                    fontSize: 12.5.sp,
-                                    fontWeight: FontWeight.w900,
-                                    color: Ax.onOrange,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-
-                    // Room for the photo to be seen — less than before, so
-                    // the sets table starts higher on the screen.
-                    SizedBox(height: 3.h),
-
-                    // The gentle rehab exercise an injury puts first
-                    // (WorkoutPlanEngine.withRehab): say how to do it.
-                    if (current.note == WorkoutPlanEngine.rehabNote) ...[
-                      Text(
-                        L.t('Rehab · slow, controlled, no pain',
-                            'تأهيل · ببطء وتحكّم وبدون ألم'),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.white.withValues(alpha: 0.8),
-                        ),
-                      ),
-                      SizedBox(height: 0.6.h),
-                    ],
-                    Text(
-                      current.shownName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 25.sp,
-                        fontWeight: FontWeight.w900,
-                        color: Colors.white,
-                        letterSpacing: -0.5,
-                        height: 1.12,
-                      ),
-                    ),
-                    SizedBox(height: 0.9.h),
-                    // The prescription, stated as a target to hit.
-                    Text.rich(
-                      TextSpan(
-                        text: L.t('Target  ', 'الهدف  '),
-                        children: [
-                          TextSpan(
-                            // Isolated: "3 × 8-12" is a Latin run inside an
-                            // Arabic line, and bidi would reorder it.
-                            text: '\u2066${current.sets} × ${current.reps}\u2069',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          TextSpan(text: '  ${'sets'.tr(context)}'),
-                          // The effort to aim for on every set — it used to
-                          // be a chip on the sets card.
-                          TextSpan(
-                            text: L.t(
-                              '  ·  leave ${_targetRir(_currentExerciseIndex)}',
-                              '  ·  خلّي ${_targetRir(_currentExerciseIndex)}',
-                            ),
-                          ),
-                        ],
-                      ),
-                      style: TextStyle(
-                        fontSize: 13.5.sp,
-                        fontWeight: FontWeight.w700,
-                        color: Ax.onHeroMuted,
-                      ),
-                    ),
-                    SizedBox(height: 2.2.h),
-
-                    Row(
-                      children: [
-                        // One segment per exercise: done, now, to come.
-                        Expanded(
-                          child: Row(
-                            children: List.generate(count, (index) {
-                              Color color = Colors.white.withValues(
-                                alpha: 0.22,
-                              );
-                              if (index < _currentExerciseIndex) {
-                                color = Ax.goodOnHero;
-                              }
-                              if (index == _currentExerciseIndex) {
-                                color = kBrandOrange;
-                              }
-                              return Expanded(
-                                child: AnimatedContainer(
-                                  duration: const Duration(milliseconds: 250),
-                                  height: 5,
-                                  margin: const EdgeInsets.symmetric(
-                                    horizontal: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: color,
-                                    borderRadius: BorderRadius.circular(3),
-                                  ),
-                                ),
-                              );
-                            }),
-                          ),
-                        ),
-                        SizedBox(width: 3.w),
-                        // chevron_left/right mirror under RTL on their own.
-                        _glassButton(
-                          icon: Icons.chevron_left_rounded,
-                          onTap: _prevExercise,
-                        ),
-                        SizedBox(width: 2.w),
-                        _glassButton(
-                          icon: Icons.chevron_right_rounded,
-                          onTap: _nextExercise,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+                );
+              }),
+            ),
           ),
-        );
-      },
+          SizedBox(width: 2.6.w),
+          // chevron_left/right mirror under RTL on their own.
+          arrow(Icons.chevron_left_rounded, _prevExercise),
+          SizedBox(width: 1.6.w),
+          arrow(Icons.chevron_right_rounded, _nextExercise),
+        ],
+      ),
     );
   }
 
   // ── Tools ─────────────────────────────────────────────────────────────────
 
-  /// What the player may reach for on this exercise, in one row under the
-  /// photo: the club's machine info, a spot, NEXUS Scan, «not for me».
-  /// Scrolls sideways rather than wrapping, so it is always one line.
+  /// What the player may reach for on this exercise, in one row inside the
+  /// card: watch the form, the club's machine info, a spot, NEXUS Scan,
+  /// «not for me». Scrolls sideways rather than wrapping.
   Widget _buildToolsRow() {
     final current = _exercises[_currentExerciseIndex];
     final info = visibleMachineInfo(ref, current);
     final machine = _machineOf[_currentExerciseIndex];
-    if (widget.isViewOnly && info == null) return SizedBox(height: 0.6.h);
 
     Widget tool(
       IconData icon,
       String label,
       VoidCallback onTap, {
       bool lit = false,
+      bool primary = false,
     }) {
+      final fg = primary
+          ? Ax.onOrange
+          : lit
+          ? Ax.orangeText
+          : Ax.inkSoft;
       return GestureDetector(
         onTap: onTap,
         child: Container(
-          padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 1.h),
+          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.85.h),
           decoration: BoxDecoration(
-            color: lit ? kBrandOrange : Colors.white,
+            color: primary
+                ? kBrandOrange
+                : lit
+                ? Ax.orangeBg
+                : Colors.white,
             borderRadius: BorderRadius.circular(99),
-            boxShadow: Ax.cardShadow,
+            border: Border.all(
+              color: primary
+                  ? kBrandOrange
+                  : lit
+                  ? kBrandOrange.withValues(alpha: 0.4)
+                  : Ax.line,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 15.sp, color: lit ? Ax.onOrange : Ax.inkSoft),
-              SizedBox(width: 1.4.w),
+              Icon(icon, size: 14.sp, color: fg),
+              SizedBox(width: 1.2.w),
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 30.w),
                 child: Text(
@@ -2381,9 +2336,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.5.sp,
+                    fontSize: 12.sp,
                     fontWeight: FontWeight.w800,
-                    color: lit ? Ax.onOrange : Ax.inkSoft,
+                    color: fg,
                   ),
                 ),
               ),
@@ -2395,24 +2350,32 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
-      padding: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.6.h),
       child: Row(
         children: [
+          // Always offered: the sheet works from the exercise name, not
+          // from whichever image happened to render.
+          tool(
+            Icons.play_arrow_rounded,
+            L.t('Watch form', 'شاهد الأداء'),
+            () => _watchForm(current.name),
+            primary: true,
+          ),
           // «معلومات الجهاز»: only when the coach wrote some for this club.
           // A dialog over the session, so the timer and the logged sets are
           // untouched.
           if (info != null) ...[
+            SizedBox(width: 1.8.w),
             MachineInfoChip(info: info, exerciseName: current.shownName),
-            SizedBox(width: 2.w),
           ],
           if (!widget.isViewOnly) ...[
+            SizedBox(width: 1.8.w),
             // «حدا يسنّدني؟» — ask for a spot on this exercise.
             tool(
               Icons.back_hand_rounded,
               L.t('Spot me', 'سنّدني'),
               _askForSpot,
             ),
-            SizedBox(width: 2.w),
+            SizedBox(width: 1.8.w),
             // NEXUS Scan: which machine this is done on, named once scanned.
             tool(
               Icons.qr_code_scanner_rounded,
@@ -2420,7 +2383,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               _scanMachine,
               lit: machine != null,
             ),
-            SizedBox(width: 2.w),
+            SizedBox(width: 1.8.w),
             tool(
               Icons.swap_horiz_rounded,
               L.t('Not for me', 'ما بناسبني'),
@@ -2434,13 +2397,18 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   // ── Sets ──────────────────────────────────────────────────────────────────
 
+  /// The exercise as one card, after Bevel's: a small picture and the name
+  /// up top, the tools, then the sets as a table — set · weight · reps ·
+  /// a round button — with the rest on a hairline between the rows. The set
+  /// being done opens in its own row instead of a separate panel above, so
+  /// it no longer shows twice.
   Widget _buildExerciseSection(
     RoutineExercise ex,
     List<Map<String, dynamic>> sets,
   ) {
     // The set the big button will log next — first one that is neither done,
     // skipped nor resting. The same rule as _logNextSet; read here only to
-    // light that row as "you are here".
+    // open that row.
     int activeIdx = -1;
     for (var i = 0; i < sets.length; i++) {
       final s = sets[i];
@@ -2453,7 +2421,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       }
     }
 
-    // The set in the big panel: the one «عدّل» picked, else the next to do.
+    // The set in the open row: the one tapped, else the next to do.
     int? focusIdx;
     final editing = _editing;
     if (editing != null &&
@@ -2464,304 +2432,509 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       focusIdx = activeIdx;
     }
 
+    final doneCount = sets.where((s) => s['done'] == true).length;
+    // Volume in kg (decimals count — 82.5 used to read as 0), shown in the
+    // chosen unit.
+    double volKg = 0;
+    for (final s in sets) {
+      if (s['done'] == true) {
+        final r =
+            int.tryParse((s['repsCtrl'] as TextEditingController).text) ?? 0;
+        volKg += r * _unit.parseToKg((s['kgCtrl'] as TextEditingController).text);
+      }
+    }
+    final vol = _unit.show(volKg);
+    final rest = _restDurations[_currentExerciseIndex] ?? 90;
+
+    final rows = <Widget>[];
+    for (var i = 0; i < sets.length; i++) {
+      rows.add(
+        i == focusIdx && !widget.isViewOnly
+            ? _buildFocusPanel(ex, sets, i)
+            : _buildSetRow(sets, i),
+      );
+      rows.add(_restDivider(i, rest));
+    }
+
     return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-      child: Builder(
-        builder: (context) {
-          final doneCount = sets.where((s) => s['done'] == true).length;
-          // Volume in kg (decimals count — 82.5 used to read as 0), shown
-          // in the chosen unit.
-          double volKg = 0;
-          for (final s in sets) {
-            if (s['done'] == true) {
-              final r =
-                  int.tryParse((s['repsCtrl'] as TextEditingController).text) ??
-                  0;
-              volKg += r * _unit.parseToKg((s['kgCtrl'] as TextEditingController).text);
-            }
-          }
-          final vol = _unit.show(volKg);
-
-          final list = Container(
-            padding: EdgeInsets.fromLTRB(3.w, 2.h, 3.w, 1.6.h),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(6.w),
-              boxShadow: Ax.cardShadow,
-            ),
-            child: Column(
-              children: [
-                // ── Card header: title + what is already banked ──────────
-                //
-                // Two lines, not one. The title, up to four chips and the
-                // kg | lb switch in a single Row overflowed a normal phone
-                // (17 px on a 390-wide screen, more with "Lighter week" or a
-                // 4-digit volume) and cut the title to «الج». The title and
-                // the switch share the first line; the summary sits below.
-                Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 1.5.w),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              'sets'.tr(context),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 17.sp,
-                                fontWeight: FontWeight.w900,
-                                color: Ax.ink,
-                                letterSpacing: -0.2,
-                              ),
-                            ),
-                          ),
-                          // kg | lb — flips the whole table; typed values are
-                          // converted so they stay the same weight.
-                          WeightUnitToggle(onChanged: _convertAllFields),
-                        ],
-                      ),
-                      SizedBox(height: 0.6.h),
-                      // One quiet line instead of four chips: what is
-                      // banked, and why this exercise. The effort target
-                      // moved up to the photo, next to the reps target.
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 1.8.w,
-                        runSpacing: 0.6.h,
-                        children: [
-                          if (_relieved.contains(_currentExerciseIndex))
-                            _statChip(
-                              icon: Icons.spa_rounded,
-                              text: L.t('Lighter week', 'أسبوع أخف'),
-                              fg: Ax.warn,
-                              bg: Ax.warnBg,
-                            ),
-                          Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  // Isolated, or "1 / 3" reads "3 / 1".
-                                  text:
-                                      '✓ \u2066$doneCount / ${sets.length}\u2069',
-                                  style: const TextStyle(color: Ax.goodText),
-                                ),
-                                TextSpan(
-                                  text: '  ·  \u2066$vol\u2069 ${_unit.label}',
-                                ),
-                              ],
-                            ),
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              fontWeight: FontWeight.w800,
-                              color: Ax.muted,
-                            ),
-                          ),
-                          // Why this exercise is in the plan — explained,
-                          // not decided, by the AI.
-                          GestureDetector(
-                            onTap: _showWhy,
-                            behavior: HitTestBehavior.opaque,
-                            child: Padding(
-                              padding: EdgeInsets.symmetric(vertical: 0.6.h),
-                              child: Text(
-                                L.t('Why this exercise?', 'ليش هاد التمرين؟'),
-                                style: TextStyle(
-                                  fontSize: 12.5.sp,
-                                  fontWeight: FontWeight.w800,
-                                  color: Ax.blueText,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                // A coach-reviewed safety note for this exercise.
-                if (_safetyNote() case final note?) ...[
-                  SizedBox(height: 1.2.h),
-                  Container(
-                    margin: EdgeInsets.symmetric(horizontal: 1.5.w),
-                    padding: EdgeInsets.symmetric(
-                        horizontal: 3.w, vertical: 1.h),
-                    decoration: BoxDecoration(
-                      color: Ax.warnBg,
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(Icons.shield_outlined,
-                            size: 15.sp, color: Ax.warn),
-                        SizedBox(width: 2.w),
-                        Expanded(
-                          child: Text(
-                            note,
-                            style: TextStyle(
-                              fontSize: 12.5.sp,
-                              fontWeight: FontWeight.w700,
-                              color: Ax.inkSoft,
-                              height: 1.45,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                SizedBox(height: 1.6.h),
-
-                // Every set, one line each, its actions in words: «عدّل»
-                // puts it in the panel above, «احذف» / «تراجع», and once
-                // done the reps-left answer.
-                for (var i = 0; i < sets.length; i++)
-                  _buildSetRow(sets, i, focusIdx: focusIdx),
-                if (!widget.isViewOnly)
-                  GestureDetector(
-                    onTap: () => _addSet(sets),
-                    child: Container(
-                      width: double.infinity,
-                      margin: EdgeInsets.only(top: 0.4.h),
-                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(6.w),
+          boxShadow: Ax.cardShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(3.4.w, 1.8.h, 3.4.w, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _buildExerciseHeader(ex, sets.length, doneCount, vol, rest),
+                  SizedBox(height: 1.4.h),
+                  _buildToolsRow(),
+                  // A coach-reviewed safety note for this exercise.
+                  if (_safetyNote() case final note?) ...[
+                    SizedBox(height: 1.2.h),
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 3.w, vertical: 1.h),
                       decoration: BoxDecoration(
-                        color: Ax.orangeBg,
-                        borderRadius: BorderRadius.circular(4.w),
+                        color: Ax.warnBg,
+                        borderRadius: BorderRadius.circular(3.w),
                       ),
                       child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.add_circle_rounded,
-                              color: Ax.orangeText, size: 16.sp),
-                          SizedBox(width: 1.8.w),
-                          Text(
-                            'add_set'.tr(context),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w900,
-                              color: Ax.orangeText,
+                          Icon(Icons.shield_outlined,
+                              size: 15.sp, color: Ax.warn),
+                          SizedBox(width: 2.w),
+                          Expanded(
+                            child: Text(
+                              note,
+                              style: TextStyle(
+                                fontSize: 12.5.sp,
+                                fontWeight: FontWeight.w700,
+                                color: Ax.inkSoft,
+                                height: 1.45,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-              ],
+                  ],
+                  SizedBox(height: 1.8.h),
+                  _setsHeader(),
+                  SizedBox(height: 0.8.h),
+                  ...rows,
+                  // Every set is in: what is left is the next exercise.
+                  if (focusIdx == null && !widget.isViewOnly)
+                    _buildFocusPanel(ex, sets, null),
+                ],
+              ),
             ),
-          );
-
-          return Column(
-            children: [
-              if (!widget.isViewOnly) ...[
-                _buildFocusPanel(ex, sets, focusIdx),
-                SizedBox(height: 1.6.h),
-              ],
-              list,
-            ],
-          );
-        },
+            SizedBox(height: 1.h),
+            // «ليش هاد التمرين؟» | «+ إضافة جولة», split by a hairline.
+            Container(
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Ax.line)),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _cardFooterButton(
+                        Icons.help_outline_rounded,
+                        L.t('Why this exercise?', 'ليش هاد التمرين؟'),
+                        Ax.blueText,
+                        _showWhy,
+                      ),
+                    ),
+                    if (!widget.isViewOnly) ...[
+                      const VerticalDivider(
+                        width: 1,
+                        thickness: 1,
+                        color: Ax.line,
+                      ),
+                      Expanded(
+                        child: _cardFooterButton(
+                          Icons.add_rounded,
+                          'add_set'.tr(context),
+                          Ax.orangeText,
+                          () => _addSet(sets),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
-  /// The "up next" strip that sits above the action row.
+  /// Picture · name · the target · this exercise's rest.
   ///
-  /// Reads routine.exercises[current + 1] — no new data — and tapping it calls
-  /// the existing _nextExercise(). Hidden on the last exercise, in view-only
-  /// mode, and while a rest timer is up, so it never competes with the thing
-  /// the player is actually doing.
-  Widget _buildNextUpStrip(BuildContext context) {
-    if (_isResting && _restMinimized && !widget.isViewOnly) {
-      return _buildRestMiniStrip(context);
-    }
-    final next = _currentExerciseIndex + 1;
-    if (widget.isViewOnly ||
-        _isResting ||
-        next >= _exercises.length) {
-      return const SizedBox.shrink();
-    }
-
-    final ex = _exercises[next];
-    return Padding(
-      padding: EdgeInsets.only(bottom: 1.4.h),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: _nextExercise,
-        child: Container(
-          padding: EdgeInsetsDirectional.fromSTEB(2.w, 1.h, 3.5.w, 1.h),
-          decoration: BoxDecoration(
-            color: Ax.ink,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 9.w,
-                height: 9.w,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  '${next + 1}',
-                  strutStyle: _numStrut(12.sp),
-                  style: TextStyle(
-                    fontSize: 12.sp,
-                    fontWeight: FontWeight.w900,
-                    height: 1.0,
-                    leadingDistribution: TextLeadingDistribution.even,
-                    color: Colors.white,
-                  ),
-                ),
-              ),
-              SizedBox(width: 2.8.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
+  /// The picture was a photo card filling half the screen; now it is a
+  /// thumbnail that still opens the form video. It comes from
+  /// exerciseHeroProvider: the local muscle-group picture first, YouTube's
+  /// thumbnail only if that asset is missing.
+  Widget _buildExerciseHeader(
+    RoutineExercise ex,
+    int setCount,
+    int doneCount,
+    String vol,
+    int rest,
+  ) {
+    return Consumer(
+      builder: (context, ref, _) {
+        final hero = ref.watch(exerciseHeroProvider(ex.name));
+        return Row(
+          children: [
+            GestureDetector(
+              onTap: () => _watchForm(ex.name),
+              child: SizedBox(
+                width: 14.w,
+                height: 14.w,
+                child: Stack(
                   children: [
-                    Text(
-                      L.t('Up next', 'التالي'),
-                      style: TextStyle(
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Ax.onHeroMuted,
-                        letterSpacing: 0.4,
+                    Positioned.fill(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(3.6.w),
+                        child: ColoredBox(
+                          color: Ax.fill,
+                          child: Image.asset(
+                            hero.assetPath,
+                            fit: BoxFit.cover,
+                            cacheWidth: 300,
+                            errorBuilder: (c, e, st) {
+                              final url = hero.thumbnailUrl;
+                              if (url == null) {
+                                return Icon(
+                                  Icons.fitness_center_rounded,
+                                  color: Ax.faint,
+                                  size: 18.sp,
+                                );
+                              }
+                              return Image(
+                                image: netImage(url, cacheWidth: 300),
+                                fit: BoxFit.cover,
+                                errorBuilder: (c, e, st) =>
+                                    const SizedBox.shrink(),
+                              );
+                            },
+                          ),
+                        ),
                       ),
                     ),
-                    Text(
-                      ex.shownName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                    PositionedDirectional(
+                      bottom: 0.8.w,
+                      end: 0.8.w,
+                      child: Container(
+                        width: 5.w,
+                        height: 5.w,
+                        decoration: BoxDecoration(
+                          color: kBrandOrange,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: Icon(
+                          Icons.play_arrow_rounded,
+                          size: 11.sp,
+                          color: Ax.onOrange,
+                        ),
                       ),
                     ),
                   ],
                 ),
               ),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // The gentle rehab exercise an injury puts first
+                  // (WorkoutPlanEngine.withRehab): say how to do it.
+                  if (ex.note == WorkoutPlanEngine.rehabNote)
+                    Text(
+                      L.t('Rehab · slow, controlled, no pain',
+                          'تأهيل · ببطء وتحكّم وبدون ألم'),
+                      style: TextStyle(
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Ax.warn,
+                      ),
+                    ),
+                  Text(
+                    ex.shownName,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16.5.sp,
+                      fontWeight: FontWeight.w900,
+                      color: Ax.ink,
+                      letterSpacing: -0.2,
+                      height: 1.2,
+                    ),
+                  ),
+                  SizedBox(height: 0.3.h),
+                  // The prescription as a target, the effort to aim for,
+                  // and once a set is in, what is banked.
+                  Text.rich(
+                    TextSpan(
+                      text: L.t('Target ', 'الهدف '),
+                      children: [
+                        TextSpan(
+                          // Isolated: "3 × 8-12" is a Latin run inside an
+                          // Arabic line, and bidi would reorder it.
+                          text: '\u2066${ex.sets} × ${ex.reps}\u2069',
+                          style: const TextStyle(
+                            color: Ax.ink,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        TextSpan(
+                          text: L.t(
+                            '  ·  leave ${_targetRir(_currentExerciseIndex)}',
+                            '  ·  خلّي ${_targetRir(_currentExerciseIndex)}',
+                          ),
+                        ),
+                        if (doneCount > 0) ...[
+                          const TextSpan(text: '  ·  '),
+                          TextSpan(
+                            // Isolated, or "1 / 3" reads "3 / 1".
+                            text: '✓ \u2066$doneCount / $setCount\u2069',
+                            style: const TextStyle(color: Ax.goodText),
+                          ),
+                          TextSpan(
+                            text: '  ·  \u2066$vol\u2069 ${_unit.label}',
+                          ),
+                        ],
+                      ],
+                    ),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Ax.muted,
+                    ),
+                  ),
+                  if (_relieved.contains(_currentExerciseIndex)) ...[
+                    SizedBox(height: 0.6.h),
+                    _statChip(
+                      icon: Icons.spa_rounded,
+                      text: L.t('Lighter week', 'أسبوع أخف'),
+                      fg: Ax.warn,
+                      bg: Ax.warnBg,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            // This exercise's rest — Bevel's stopwatch button.
+            if (!widget.isViewOnly && !widget.practice) ...[
               SizedBox(width: 2.w),
-              Text(
-                '${ex.sets} × ${ex.reps}',
+              GestureDetector(
+                onTap: () => _showRestDurationPicker(context),
+                child: Container(
+                  height: 10.w,
+                  padding: EdgeInsets.symmetric(horizontal: 2.6.w),
+                  decoration: BoxDecoration(
+                    color: Ax.ink,
+                    borderRadius: BorderRadius.circular(3.2.w),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.timer_outlined,
+                          size: 14.sp, color: Colors.white),
+                      SizedBox(width: 1.2.w),
+                      Text(
+                        _fmtRest(rest),
+                        textDirection: TextDirection.ltr,
+                        style: TextStyle(
+                          fontSize: 12.5.sp,
+                          fontWeight: FontWeight.w900,
+                          color: Colors.white,
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
+  }
+
+  /// SET · WEIGHT · REPS over the table's columns.
+  Widget _setsHeader() {
+    final style = TextStyle(
+      fontSize: 11.sp,
+      fontWeight: FontWeight.w800,
+      color: Ax.muted,
+      letterSpacing: 0.3,
+    );
+    return Row(
+      children: [
+        SizedBox(
+          width: 9.w,
+          child: Text(L.t('Set', 'جولة'),
+              textAlign: TextAlign.center, style: style),
+        ),
+        SizedBox(width: 2.w),
+        Expanded(
+          child: Text(
+            '${L.t('Weight', 'الوزن')} · ${_unitWord()}',
+            textAlign: TextAlign.center,
+            style: style,
+          ),
+        ),
+        SizedBox(width: 2.w),
+        Expanded(
+          child: Text(L.t('Reps', 'العدّات'),
+              textAlign: TextAlign.center, style: style),
+        ),
+        SizedBox(width: 2.w),
+        SizedBox(width: 10.w),
+      ],
+    );
+  }
+
+  String _unitWord() =>
+      _unit == WeightUnit.kg ? L.t('kg', 'كغ') : 'lb';
+
+  /// The rest after a set, on a hairline between the rows (Bevel): this
+  /// exercise's rest time, or — under the set resting now — the live
+  /// countdown in navy. Tap it to set the time, or to raise the rest sheet.
+  Widget _restDivider(int idx, int rest) {
+    final live = _isResting &&
+        _pendingExerciseIndex == _currentExerciseIndex &&
+        _pendingSetIndex == idx;
+    final canTap = !widget.isViewOnly && !widget.practice;
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: 0.8.h),
+      child: Row(
+        children: [
+          const Expanded(child: Divider(height: 1, color: Ax.line)),
+          GestureDetector(
+            onTap: !canTap
+                ? null
+                : live
+                ? () => setState(() => _restMinimized = false)
+                : () => _showRestDurationPicker(context),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 200),
+              margin: EdgeInsets.symmetric(horizontal: 2.w),
+              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.4.h),
+              decoration: BoxDecoration(
+                color: live ? Ax.ink : Colors.white,
+                borderRadius: BorderRadius.circular(2.6.w),
+                border: Border.all(
+                  color: live ? Ax.ink : Ax.line,
+                  width: 1.5,
+                ),
+              ),
+              child: Text(
+                _fmtRest(live ? _restSeconds : rest),
                 textDirection: TextDirection.ltr,
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w900,
-                  color: kBrandOrange,
+                  color: live ? Colors.white : Ax.inkSoft,
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
               ),
-              SizedBox(width: 2.4.w),
-              Icon(
-                // Mirrors itself under an RTL Directionality.
-                Icons.arrow_forward_rounded,
-                size: 15.sp,
-                color: Colors.white.withValues(alpha: 0.7),
+            ),
+          ),
+          const Expanded(child: Divider(height: 1, color: Ax.line)),
+        ],
+      ),
+    );
+  }
+
+  Widget _cardFooterButton(
+    IconData icon,
+    String label,
+    Color color,
+    VoidCallback onTap,
+  ) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: 1.7.h, horizontal: 2.w),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15.sp, color: color),
+            SizedBox(width: 1.4.w),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 13.5.sp,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The bottom, after Bevel: a floating "now" pill and one round button
+  /// that logs the next set. Pause and «إنهاء» moved up to the top bar.
+  Widget _buildFinishBar(BuildContext context) {
+    final total = _totalSets;
+    final completed = _completedSets;
+    final progress = total == 0 ? 0.0 : completed / total;
+
+    return Container(
+      // The page fades into the ground behind the pill instead of being cut
+      // off by a sheet.
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0.0, 0.4, 1.0],
+          colors: [
+            Ax.ground.withValues(alpha: 0),
+            Ax.ground.withValues(alpha: 0.94),
+            Ax.ground,
+          ],
+        ),
+      ),
+      // SafeArea keeps the bar above the phone's gesture / navigation bar so
+      // the log button is never tucked under the system bar.
+      child: SafeArea(
+        top: false,
+        minimum: EdgeInsets.only(bottom: 1.5.h),
+        child: Padding(
+          padding: EdgeInsetsDirectional.only(
+            start: 4.4.w,
+            end: 4.4.w,
+            top: 3.h,
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: _buildNowPill(context, completed, total, progress),
+              ),
+              SizedBox(width: 2.6.w),
+              Semantics(
+                button: true,
+                label: L.t('Log set', 'سجّل الجولة'),
+                child: GestureDetector(
+                  onTap: _logNextSet,
+                  child: Container(
+                    width: 17.w,
+                    height: 17.w,
+                    decoration: BoxDecoration(
+                      color: kBrandOrange,
+                      shape: BoxShape.circle,
+                      boxShadow: Ax.orangeShadow,
+                    ),
+                    child: Icon(
+                      Icons.check_rounded,
+                      color: Ax.onOrange,
+                      size: 26.sp,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),
@@ -2770,204 +2943,168 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  Widget _buildFinishBar(BuildContext context) {
-    int total = _totalSets;
-    int completed = _completedSets;
-    double progress = total == 0 ? 0 : completed / total;
+  /// Bevel's "now playing" pill. Outside a rest: the exercise up next —
+  /// routine.exercises[current + 1], tap to go there with _nextExercise —
+  /// or, on the last one, this one. With the rest sheet pulled down: navy,
+  /// the countdown, tap to raise the sheet again. The session's progress
+  /// runs along the bottom either way.
+  Widget _buildNowPill(
+    BuildContext context,
+    int completed,
+    int total,
+    double progress,
+  ) {
+    final resting = _isResting && _restMinimized;
+    final next = _currentExerciseIndex + 1;
+    final showNext = !_isResting && next < _exercises.length;
     final pct = (progress * 100).round();
 
-    return Container(
-      // A lifted sheet rather than a ruled-off strip: rounded top, and a
-      // shadow cast upward onto the page it floats over.
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
-        boxShadow: [
-          BoxShadow(
-            color: Ax.ink.withValues(alpha: 0.10),
-            blurRadius: 28,
-            offset: const Offset(0, -8),
-          ),
-        ],
-      ),
-      // SafeArea keeps the bar above the phone's gesture / navigation bar so
-      // the "log round" button is never tucked under the system bar.
-      child: SafeArea(
-        top: false,
-        minimum: EdgeInsets.only(bottom: 1.5.h),
-        child: Padding(
-          padding: EdgeInsetsDirectional.only(
-            start: 4.4.w,
-            end: 4.4.w,
-            top: 1.6.h,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _buildNextUpStrip(context),
-              Row(
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      // Isolated, or "1 / 6" reads "6 / 1" in Arabic.
-                      text: '\u2066$completed / $total\u2069',
-                      style: TextStyle(
-                        fontSize: 14.5.sp,
-                        fontWeight: FontWeight.w900,
-                        color: Ax.ink,
-                      ),
-                      children: [
-                        TextSpan(
-                          text: ' ${'sets'.tr(context)}',
-                          style: TextStyle(
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w700,
-                            color: Ax.muted,
-                          ),
-                        ),
-                      ],
-                    ),
+    final String kicker;
+    final String title;
+    final String? tag;
+    final VoidCallback? onTap;
+    if (resting) {
+      kicker = 'rest_time'.tr(context);
+      title = _fmtRest(_restSeconds);
+      tag = L.t('Show', 'افتح');
+      onTap = () => setState(() => _restMinimized = false);
+    } else if (showNext) {
+      final ex = _exercises[next];
+      kicker = L.t('Up next', 'التالي');
+      title = ex.shownName;
+      tag = '${ex.sets} × ${ex.reps}';
+      onTap = _nextExercise;
+    } else {
+      kicker = L.t('Now', 'هلّق');
+      title = _exercises[_currentExerciseIndex].shownName;
+      tag = null;
+      onTap = null;
+    }
+
+    final muted = resting ? Ax.onHeroMuted : Ax.muted;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        padding: EdgeInsetsDirectional.fromSTEB(4.4.w, 1.2.h, 4.4.w, 1.3.h),
+        decoration: BoxDecoration(
+          color: resting ? Ax.ink : Colors.white,
+          borderRadius: BorderRadius.circular(8.w),
+          boxShadow: [
+            BoxShadow(
+              color: Ax.ink.withValues(alpha: 0.14),
+              blurRadius: 26,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              children: [
+                if (resting) ...[
+                  Icon(Icons.timer_outlined, color: kBrandOrange, size: 15.sp),
+                  SizedBox(width: 1.4.w),
+                ],
+                Text(
+                  kicker,
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: muted,
                   ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: Container(
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: Ax.fill,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      alignment: AlignmentDirectional.centerStart,
-                      child: AnimatedFractionallySizedBox(
-                        duration: const Duration(milliseconds: 350),
-                        curve: Curves.easeOutCubic,
-                        alignment: AlignmentDirectional.centerStart,
-                        widthFactor: progress,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFB923C), kBrandOrange],
-                            ),
-                            borderRadius: BorderRadius.circular(99),
-                            boxShadow: [
-                              BoxShadow(
-                                color: kBrandOrange.withValues(alpha: 0.4),
-                                blurRadius: 8,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  SizedBox(width: 2.5.w),
-                  Text(
-                    '\u2066$pct%\u2069',
+                ),
+                SizedBox(width: 2.w),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: resting ? 17.sp : 14.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.orangeText,
+                      color: resting ? Colors.white : Ax.ink,
+                      fontFeatures: resting
+                          ? const [FontFeature.tabularFigures()]
+                          : null,
+                    ),
+                  ),
+                ),
+                if (tag != null) ...[
+                  SizedBox(width: 2.w),
+                  Text(
+                    tag,
+                    textDirection: resting ? null : TextDirection.ltr,
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w900,
+                      color: resting ? kBrandOrange : Ax.orangeText,
                     ),
                   ),
                 ],
-              ),
-              SizedBox(height: 1.6.h),
-              Row(
-                children: [
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => _isPaused = !_isPaused);
-                      if (_isPaused) {
-                        ref.read(activeSessionTimerProvider.notifier).pause();
-                      } else {
-                        ref.read(activeSessionTimerProvider.notifier).resume();
-                      }
-                    },
-                    child: Container(
-                      width: 13.w,
-                      height: 13.w,
-                      decoration: const BoxDecoration(
-                        color: Ax.fill,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        _isPaused
-                            ? Icons.play_arrow_rounded
-                            : Icons.pause_rounded,
-                        color: Ax.ink,
-                        size: 18.sp,
-                      ),
-                    ),
+                if (resting)
+                  Icon(Icons.keyboard_arrow_up_rounded,
+                      color: kBrandOrange, size: 17.sp)
+                else if (showNext) ...[
+                  SizedBox(width: 1.4.w),
+                  // Mirrors itself under an RTL Directionality.
+                  Icon(Icons.arrow_forward_rounded, color: muted, size: 14.sp),
+                ],
+              ],
+            ),
+            SizedBox(height: 0.9.h),
+            Row(
+              children: [
+                Text(
+                  // Isolated, or "1 / 6" reads "6 / 1" in Arabic.
+                  '\u2066$completed / $total\u2069',
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: muted,
                   ),
-                  SizedBox(width: 2.5.w),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: _logNextSet,
+                ),
+                SizedBox(width: 2.4.w),
+                Expanded(
+                  child: Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: resting
+                          ? Colors.white.withValues(alpha: 0.12)
+                          : Ax.fill,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AnimatedFractionallySizedBox(
+                      duration: const Duration(milliseconds: 350),
+                      curve: Curves.easeOutCubic,
+                      alignment: AlignmentDirectional.centerStart,
+                      widthFactor: progress,
                       child: Container(
-                        height: 13.w,
                         decoration: BoxDecoration(
-                          color: kBrandOrange,
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFB923C), kBrandOrange],
+                          ),
                           borderRadius: BorderRadius.circular(99),
-                          boxShadow: Ax.orangeShadow,
-                        ),
-                        alignment: Alignment.center,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Container(
-                              width: 7.w,
-                              height: 7.w,
-                              decoration: const BoxDecoration(
-                                color: Ax.ink,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Icon(
-                                Icons.check_rounded,
-                                color: kBrandOrange,
-                                size: 16.sp,
-                              ),
-                            ),
-                            SizedBox(width: 2.5.w),
-                            Text(
-                              // An action, not a report: the button logs the
-                              // set, so it says "log", not "logged".
-                              L.t('Log set', 'سجّل الجولة'),
-                              style: TextStyle(
-                                fontSize: 17.sp,
-                                fontWeight: FontWeight.w900,
-                                color: Ax.onOrange,
-                              ),
-                            ),
-                          ],
                         ),
                       ),
                     ),
                   ),
-                  SizedBox(width: 2.5.w),
-                  GestureDetector(
-                    onTap: () => _confirmFinish(context),
-                    child: Container(
-                      height: 13.w,
-                      padding: EdgeInsets.symmetric(horizontal: 4.4.w),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: Ax.line, width: 1.5),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        'finish'.tr(context),
-                        style: TextStyle(
-                          fontSize: 14.5.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Ax.inkSoft,
-                        ),
-                      ),
-                    ),
+                ),
+                SizedBox(width: 2.4.w),
+                Text(
+                  '\u2066$pct%\u2069',
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w900,
+                    color: resting ? kBrandOrange : Ax.orangeText,
                   ),
-                ],
-              ),
-            ],
-          ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -3395,41 +3532,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   }
 
 
-  /// «عدّل» / «احذف» / «تراجع» on a set's line.
-  Widget _setActionPill({
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: color.withValues(alpha: 0.3)),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 14.sp, color: color),
-            SizedBox(width: 1.w),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w900,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   /// Removes a set that is still to do, with a moment to bring it back.
   void _deleteSet(List<Map<String, dynamic>> sets, int idx) {
     final removed = sets[idx];
@@ -3490,23 +3592,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     });
   }
 
-  /// "60 kg × 12" for a set's line in the list.
-  String _setLine(Map<String, dynamic> set) {
-    final kg = (set['kgCtrl'] as TextEditingController).text.trim();
-    final reps = (set['repsCtrl'] as TextEditingController).text.trim();
-    return '\u2066${kg.isEmpty ? '0' : kg}\u2069 ${_unit == WeightUnit.kg ? L.t('kg', 'كغ') : 'lb'} × \u2066${reps.isEmpty ? '0' : reps}\u2069';
-  }
 
-  /// The navy panel: only the set being done (or edited) — big reps and
-  /// weight with − and +, the button that logs it and starts the rest, and
-  /// the rest time, plate calculator and «احذف» under it.
+  /// The open row: the set being done (or edited) where it sits in the
+  /// table — big weight and reps with − and +, the button that logs it and
+  /// starts the rest, and the plate calculator and «احذف» under it. With
+  /// every set in, the same row offers the next exercise.
   Widget _buildFocusPanel(
     RoutineExercise ex,
     List<Map<String, dynamic>> sets,
     int? focusIdx,
   ) {
-    final rest = _restDurations[_currentExerciseIndex] ?? 90;
-    final restText = '${rest ~/ 60}:${(rest % 60).toString().padLeft(2, '0')}';
     final equipment =
         ref.read(exerciseByNameProvider(ex.name))?.equipmentRequired ?? '';
 
@@ -3544,19 +3639,43 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             'Log set ${focusIdx! + 1} & rest',
             'سجّل جولة ${focusIdx + 1} وابدأ الراحة',
           );
+    final accent = isDone ? Ax.good : kBrandOrange;
 
-    return Container(
+    return AnimatedContainer(
       key: widget.practice ? _practiceRow : null,
-      padding: EdgeInsets.all(4.w),
+      duration: const Duration(milliseconds: 220),
+      margin: EdgeInsets.only(top: set == null ? 0.4.h : 0),
+      padding: EdgeInsets.all(2.8.w),
       decoration: BoxDecoration(
-        color: Ax.hero,
-        borderRadius: BorderRadius.circular(6.w),
-        boxShadow: Ax.heroShadow,
+        color: isDone ? Ax.goodBg : Ax.orangeBg,
+        borderRadius: BorderRadius.circular(5.w),
+        border: Border.all(color: accent, width: 1.5),
       ),
       child: Column(
         children: [
           Row(
             children: [
+              Container(
+                width: 8.w,
+                height: 8.w,
+                decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+                alignment: Alignment.center,
+                child: set == null
+                    ? Icon(Icons.check_rounded,
+                        size: 15.sp, color: Ax.onOrange)
+                    : Text(
+                        '${focusIdx! + 1}',
+                        strutStyle: _numStrut(13.sp),
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w900,
+                          height: 1.0,
+                          leadingDistribution: TextLeadingDistribution.even,
+                          color: isDone ? Colors.white : Ax.onOrange,
+                        ),
+                      ),
+              ),
+              SizedBox(width: 2.4.w),
               Expanded(
                 child: Text.rich(
                   TextSpan(
@@ -3564,18 +3683,18 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       TextSpan(
                         text: title,
                         style: TextStyle(
-                          fontSize: 17.sp,
+                          fontSize: 15.sp,
                           fontWeight: FontWeight.w900,
-                          color: Colors.white,
+                          color: Ax.ink,
                         ),
                       ),
                       if (state != null)
                         TextSpan(
                           text: '  ·  $state',
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w800,
-                            color: isDone ? Ax.goodOnHero : kBrandOrange,
+                            color: isDone ? Ax.goodText : Ax.orangeText,
                           ),
                         ),
                     ],
@@ -3587,9 +3706,25 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             ],
           ),
           if (set != null) ...[
-            SizedBox(height: 1.6.h),
+            SizedBox(height: 1.2.h),
+            // Weight, then reps — the table's own order.
             Row(
               children: [
+                Expanded(
+                  child: _panelStepper(
+                    label: '${L.t('Weight', 'الوزن')} · ${_unitWord()}',
+                    ctrl: set['kgCtrl'] as TextEditingController,
+                    prev: prevKg > 0 ? _unit.show(prevKg) : null,
+                    decimal: true,
+                    onStep: (dir) {
+                      final c = set['kgCtrl'] as TextEditingController;
+                      final kg = _unit.parseToKg(c.text) +
+                          dir * _unit.stepKgFor(equipment);
+                      c.text = _unit.show(kg < 0 ? 0 : kg);
+                    },
+                  ),
+                ),
+                SizedBox(width: 2.w),
                 Expanded(
                   child: _panelStepper(
                     label: L.t('Reps', 'العدّات'),
@@ -3602,26 +3737,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     },
                   ),
                 ),
-                SizedBox(width: 2.4.w),
-                Expanded(
-                  child: _panelStepper(
-                    label:
-                        '${L.t('Weight', 'الوزن')} · ${_unit == WeightUnit.kg ? L.t('kg', 'كغ') : 'lb'}',
-                    ctrl: set['kgCtrl'] as TextEditingController,
-                    prev: prevKg > 0 ? _unit.show(prevKg) : null,
-                    decimal: true,
-                    onStep: (dir) {
-                      final c = set['kgCtrl'] as TextEditingController;
-                      final kg = _unit.parseToKg(c.text) +
-                          dir * _unit.stepKgFor(equipment);
-                      c.text = _unit.show(kg < 0 ? 0 : kg);
-                    },
-                  ),
-                ),
               ],
             ),
           ],
-          SizedBox(height: 1.6.h),
+          SizedBox(height: 1.2.h),
           GestureDetector(
             onTap: () {
               if (set == null) {
@@ -3633,9 +3752,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               }
             },
             child: Container(
-              height: 6.6.h,
+              height: 6.2.h,
               decoration: BoxDecoration(
-                color: isDone ? Ax.goodOnHero : kBrandOrange,
+                color: accent,
                 borderRadius: BorderRadius.circular(4.w),
                 boxShadow: isDone ? null : Ax.orangeShadow,
               ),
@@ -3646,7 +3765,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     set == null
                         ? Icons.arrow_back_rounded
                         : Icons.check_rounded,
-                    color: Ax.onOrange,
+                    color: isDone ? Colors.white : Ax.onOrange,
                     size: 18.sp,
                   ),
                   SizedBox(width: 2.w),
@@ -3656,9 +3775,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15.5.sp,
+                        fontSize: 15.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.onOrange,
+                        color: isDone ? Colors.white : Ax.onOrange,
                       ),
                     ),
                   ),
@@ -3666,18 +3785,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               ),
             ),
           ),
-          if (!widget.practice) ...[
-            SizedBox(height: 1.2.h),
+          if (set != null && !widget.practice) ...[
+            SizedBox(height: 1.h),
             Row(
               children: [
-                Expanded(
-                  child: _panelTool(
-                    Icons.timer_outlined,
-                    '${L.t('Rest', 'الراحة')} \u2066$restText\u2069',
-                    () => _showRestDurationPicker(context),
-                  ),
-                ),
-                SizedBox(width: 2.w),
                 Expanded(
                   child: _panelTool(
                     Icons.calculate_outlined,
@@ -3692,6 +3803,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       Icons.delete_outline_rounded,
                       L.t('Delete set', 'احذف الجولة'),
                       () => _deleteSet(sets, focusIdx!),
+                      color: Ax.danger,
                     ),
                   ),
                 ],
@@ -3703,8 +3815,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  /// A big number on the panel with − and + either side; it can still be
-  /// typed. Last time's value under it.
+  /// A big number with − and + either side; it can still be typed. Last
+  /// time's value under it.
   Widget _panelStepper({
     required String label,
     required TextEditingController ctrl,
@@ -3715,20 +3827,20 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     Widget btn(IconData icon, int dir) => GestureDetector(
       onTap: () => setState(() => onStep(dir)),
       child: Container(
-        width: 8.6.w,
-        height: 8.6.w,
+        width: 8.4.w,
+        height: 8.4.w,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.14),
+          color: Ax.fill,
           borderRadius: BorderRadius.circular(3.w),
         ),
-        child: Icon(icon, size: 18.sp, color: Colors.white),
+        child: Icon(icon, size: 17.sp, color: Ax.ink),
       ),
     );
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 1.6.w, vertical: 1.2.h),
+      padding: EdgeInsets.symmetric(horizontal: 1.6.w, vertical: 1.h),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(4.5.w),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
       ),
       child: Column(
         children: [
@@ -3737,12 +3849,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.sp,
+              fontSize: 11.5.sp,
               fontWeight: FontWeight.w800,
-              color: Ax.onHeroMuted,
+              color: Ax.muted,
             ),
           ),
-          SizedBox(height: 0.6.h),
+          SizedBox(height: 0.4.h),
           Row(
             children: [
               btn(Icons.remove_rounded, -1),
@@ -3756,14 +3868,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   textAlign: TextAlign.center,
                   cursorColor: kBrandOrange,
                   style: TextStyle(
-                    fontSize: 23.sp,
+                    fontSize: 22.sp,
                     fontWeight: FontWeight.w900,
-                    color: Colors.white,
+                    color: Ax.ink,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                   // Every border and the fill spelled out: the app theme's
-                  // inputDecorationTheme is a filled white outlined box,
-                  // which hid the white number on this navy panel.
+                  // inputDecorationTheme is a filled outlined box, which
+                  // would draw a second box inside this one.
                   decoration: const InputDecoration(
                     filled: false,
                     border: InputBorder.none,
@@ -3779,15 +3891,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               btn(Icons.add_rounded, 1),
             ],
           ),
-          SizedBox(height: 0.4.h),
+          SizedBox(height: 0.3.h),
           Text(
             prev == null
                 ? L.t('first time', 'أول مرة')
                 : '${L.t('last', 'الماضي')} \u2066$prev\u2069',
             style: TextStyle(
-              fontSize: 11.5.sp,
+              fontSize: 11.sp,
               fontWeight: FontWeight.w700,
-              color: Ax.onHeroMuted,
+              color: Ax.muted,
             ),
           ),
         ],
@@ -3795,28 +3907,36 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  /// Rest · plates · delete, under the panel's button.
-  Widget _panelTool(IconData icon, String label, VoidCallback onTap) {
+  /// Plates · delete, under the open row's button.
+  Widget _panelTool(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    Color color = Ax.inkSoft,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.08),
+          color: Colors.white,
           borderRadius: BorderRadius.circular(3.4.w),
         ),
-        child: Column(
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 16.sp, color: Colors.white),
-            SizedBox(height: 0.4.h),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11.5.sp,
-                fontWeight: FontWeight.w800,
-                color: Colors.white,
+            Icon(icon, size: 15.sp, color: color),
+            SizedBox(width: 1.4.w),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w800,
+                  color: color,
+                ),
               ),
             ),
           ],
@@ -3825,184 +3945,193 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  /// One set in the list: its number, what was (or will be) lifted, and
-  /// its actions in words. The set in the panel says so instead.
-  Widget _buildSetRow(
-    List<Map<String, dynamic>> sets,
-    int idx, {
-    required int? focusIdx,
-  }) {
+  /// One set in the table (Bevel): its number, the weight and the reps, and
+  /// a round button at the end — ▶ to open it, ✓ once done. Done turns the
+  /// row green, a skipped set red, the set resting now orange. Tap a row to
+  /// open it (what «عدّل» did); «احذف» lives in the open row.
+  Widget _buildSetRow(List<Map<String, dynamic>> sets, int idx) {
     final set = sets[idx];
     final isDone = set['done'] == true;
     final isSkipped = set['skipped'] == true;
     final isPending =
         _pendingExerciseIndex == _currentExerciseIndex &&
         _pendingSetIndex == idx;
-    final inPanel = idx == focusIdx && !widget.isViewOnly;
     final canAct = !widget.isViewOnly && !widget.practice;
+    final kg = (set['kgCtrl'] as TextEditingController).text.trim();
+    final reps = (set['repsCtrl'] as TextEditingController).text.trim();
 
-    final bg = inPanel
-        ? Ax.orangeBg
-        : isDone
+    final Color? tint = isDone
         ? Ax.goodBg
         : isSkipped
         ? Ax.dangerBg
         : isPending
         ? Ax.orangeBg
-        : Ax.fill;
-    final badgeBg = isDone
-        ? Ax.good
+        : null;
+    final fg = isDone
+        ? Ax.goodText
         : isSkipped
         ? Ax.danger
-        : (inPanel || isPending)
-        ? kBrandOrange
-        : Colors.white;
+        : isPending
+        ? Ax.orangeText
+        : Ax.ink;
 
-    final actions = <Widget>[
-      if (canAct && !inPanel && !isPending)
-        _setActionPill(
-          icon: Icons.edit_outlined,
-          label: L.t('Edit', 'عدّل'),
-          color: Ax.inkSoft,
-          onTap: () => setState(
-            () => _editing = (ex: _currentExerciseIndex, set: idx),
-          ),
+    Widget cell(String value, String unit) => Expanded(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        height: 5.2.h,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: tint ?? Colors.white,
+          borderRadius: BorderRadius.circular(3.6.w),
+          border: Border.all(color: tint ?? Ax.line, width: 1.5),
         ),
-      if (canAct && isDone)
-        _setActionPill(
-          icon: Icons.undo_rounded,
-          label: L.t('Undo', 'تراجع'),
-          color: Ax.inkSoft,
-          onTap: () => setState(() => set['done'] = false),
-        )
-      else if (canAct && !isPending && !inPanel && sets.length > 1)
-        _setActionPill(
-          icon: Icons.delete_outline_rounded,
-          label: L.t('Delete', 'احذف'),
-          color: Ax.danger,
-          onTap: () => _deleteSet(sets, idx),
-        ),
-    ];
-
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 220),
-      margin: EdgeInsets.only(bottom: 1.h),
-      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 1.2.h),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(4.w),
-        border: inPanel ? Border.all(color: kBrandOrange, width: 1.5) : null,
-      ),
-      child: Column(
-        children: [
-          Row(
+        child: Text.rich(
+          TextSpan(
+            text: '\u2066${value.isEmpty ? '0' : value}\u2069',
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w900,
+              color: fg,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
             children: [
-              Container(
-                width: 7.5.w,
-                height: 7.5.w,
-                decoration: BoxDecoration(
-                  color: badgeBg,
-                  borderRadius: BorderRadius.circular(2.6.w),
-                ),
-                alignment: Alignment.center,
-                child: isDone
-                    ? Icon(Icons.check_rounded,
-                        size: 15.sp, color: Colors.white)
-                    : isSkipped
-                    ? Icon(Icons.close_rounded,
-                        size: 14.sp, color: Colors.white)
-                    : Text(
-                        '${idx + 1}',
-                        strutStyle: _numStrut(13.sp),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w900,
-                          height: 1.0,
-                          leadingDistribution: TextLeadingDistribution.even,
-                          color: (inPanel || isPending)
-                              ? Ax.onOrange
-                              : Ax.muted,
-                        ),
-                      ),
-              ),
-              SizedBox(width: 2.4.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${L.t('Set', 'جولة')} ${idx + 1}',
-                      style: TextStyle(
-                        fontSize: 14.5.sp,
-                        fontWeight: FontWeight.w900,
-                        color: Ax.ink,
-                      ),
-                    ),
-                    Text(
-                      inPanel
-                          ? (isDone
-                                ? L.t('editing above', 'بتعدّلها فوق')
-                                : L.t('in the panel above', 'بتسجّلها فوق'))
-                          : isPending
-                          ? '${_setLine(set)}  ·  ${L.t('resting', 'راحة')}'
-                          : isSkipped
-                          ? L.t('not done', 'ما انعملت')
-                          : _setLine(set),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 13.sp,
-                        fontWeight: FontWeight.w800,
-                        color: inPanel || isPending
-                            ? Ax.orangeText
-                            : isDone
-                            ? Ax.goodText
-                            : isSkipped
-                            ? Ax.danger
-                            : Ax.muted,
-                      ),
-                    ),
-                  ],
+              TextSpan(
+                text: ' $unit',
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w700,
+                  color: tint == null ? Ax.muted : fg,
                 ),
               ),
-              for (final a in actions) ...[SizedBox(width: 1.6.w), a],
             ],
           ),
-          // How many more clean reps were left: asked on the rest screen,
-          // and right here for as long as the player wants to change it.
-          if ((isDone || isPending) && !widget.isViewOnly) ...[
-            SizedBox(height: 1.h),
-            _rirInline(set, target: _targetRir(_currentExerciseIndex)),
-          ],
-        ],
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
+    );
+
+    final solid = isDone || isSkipped;
+    return Column(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: canAct && !isPending
+              ? () => setState(
+                  () => _editing = (ex: _currentExerciseIndex, set: idx),
+                )
+              : null,
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 9.w,
+                height: 9.w,
+                decoration: BoxDecoration(
+                  color: tint ?? Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: tint ?? Ax.line, width: 1.5),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  '${idx + 1}',
+                  strutStyle: _numStrut(13.sp),
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w900,
+                    height: 1.0,
+                    leadingDistribution: TextLeadingDistribution.even,
+                    color: fg,
+                  ),
+                ),
+              ),
+              SizedBox(width: 2.w),
+              cell(kg, _unitWord()),
+              SizedBox(width: 2.w),
+              cell(reps, L.t('reps', 'عدّة')),
+              SizedBox(width: 2.w),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 10.w,
+                height: 10.w,
+                decoration: BoxDecoration(
+                  color: isDone
+                      ? Ax.good
+                      : isSkipped
+                      ? Ax.danger
+                      : Colors.white,
+                  shape: BoxShape.circle,
+                  border: solid
+                      ? null
+                      : Border.all(
+                          color: isPending ? kBrandOrange : Ax.line,
+                          width: 1.5,
+                        ),
+                ),
+                child: Icon(
+                  isDone
+                      ? Icons.check_rounded
+                      : isSkipped
+                      ? Icons.close_rounded
+                      : isPending
+                      ? Icons.timer_outlined
+                      : Icons.play_arrow_rounded,
+                  size: 17.sp,
+                  color: solid
+                      ? Colors.white
+                      : isPending
+                      ? Ax.orangeText
+                      : Ax.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+        // How many more clean reps were left: asked on the rest screen,
+        // and right here for as long as the player wants to change it.
+        if ((isDone || isPending) && !widget.isViewOnly) ...[
+          SizedBox(height: 0.9.h),
+          _rirInline(
+            set,
+            target: _targetRir(_currentExerciseIndex),
+            onUndo: canAct && isDone
+                ? () => setState(() => set['done'] = false)
+                : null,
+          ),
+        ],
+      ],
     );
   }
 
-  /// «خلّيت كم عدّة؟» and its answers in one row under a done set.
-  Widget _rirInline(Map<String, dynamic> set, {required int target}) {
+  /// «خلّيت كم عدّة؟» and its answers in one row under a done set, with
+  /// «تراجع» at the end when the set can be taken back.
+  Widget _rirInline(
+    Map<String, dynamic> set, {
+    required int target,
+    VoidCallback? onUndo,
+  }) {
     const values = [0, 1, 2, 3, 4, -1];
     return Row(
       children: [
         Text(
           L.t('Reps left?', 'خلّيت كم عدّة؟'),
           style: TextStyle(
-            fontSize: 12.sp,
+            fontSize: 11.5.sp,
             fontWeight: FontWeight.w800,
             color: Ax.muted,
           ),
         ),
-        SizedBox(width: 2.w),
+        SizedBox(width: 1.6.w),
         for (final v in values) ...[
           Expanded(
             child: GestureDetector(
               onTap: () => setState(() => set['rir'] = v),
               child: Container(
-                height: 4.6.h,
+                height: 4.h,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: set['rir'] == v ? kBrandOrange : Colors.white,
-                  borderRadius: BorderRadius.circular(2.6.w),
+                  borderRadius: BorderRadius.circular(2.4.w),
                   border: Border.all(
                     color: v == target && set['rir'] != v
                         ? kBrandOrange
@@ -4013,7 +4142,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 child: Text(
                   v == -1 ? '؟' : _rirLabel(v),
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w900,
                     color: set['rir'] == v ? Ax.onOrange : Ax.ink,
                   ),
@@ -4021,7 +4150,25 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               ),
             ),
           ),
-          if (v != values.last) SizedBox(width: 1.2.w),
+          if (v != values.last) SizedBox(width: 1.w),
+        ],
+        if (onUndo != null) ...[
+          SizedBox(width: 1.6.w),
+          Tooltip(
+            message: L.t('Undo', 'تراجع'),
+            child: GestureDetector(
+              onTap: onUndo,
+              child: Container(
+                width: 8.w,
+                height: 4.h,
+                decoration: BoxDecoration(
+                  color: Ax.fill,
+                  borderRadius: BorderRadius.circular(2.4.w),
+                ),
+                child: Icon(Icons.undo_rounded, size: 14.sp, color: Ax.inkSoft),
+              ),
+            ),
+          ),
         ],
       ],
     );
@@ -4420,59 +4567,6 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  /// The rest, lowered: a strip in the finish bar (where "Next" sits outside
-  /// a rest) with the countdown. Tap it to bring the sheet back up.
-  Widget _buildRestMiniStrip(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: 1.4.h),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: () => setState(() => _restMinimized = false),
-        child: Container(
-          padding: EdgeInsetsDirectional.fromSTEB(4.w, 1.2.h, 3.w, 1.2.h),
-          decoration: BoxDecoration(
-            color: Ax.ink,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: Row(
-            children: [
-              Icon(Icons.timer_outlined, color: kBrandOrange, size: 17.sp),
-              SizedBox(width: 2.5.w),
-              Text(
-                'rest_time'.tr(context),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white.withValues(alpha: 0.75),
-                ),
-              ),
-              SizedBox(width: 2.5.w),
-              Text(
-                _fmtRest(_restSeconds),
-                style: TextStyle(
-                  fontSize: 18.sp,
-                  fontWeight: FontWeight.w900,
-                  color: Colors.white,
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
-              ),
-              const Spacer(),
-              Text(
-                L.t('Show', 'افتح'),
-                style: TextStyle(
-                  fontSize: 13.5.sp,
-                  fontWeight: FontWeight.w800,
-                  color: kBrandOrange,
-                ),
-              ),
-              Icon(Icons.keyboard_arrow_up_rounded, color: kBrandOrange, size: 18.sp),
-            ],
-          ),
-        ),
       ),
     );
   }
