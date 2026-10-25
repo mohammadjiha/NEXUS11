@@ -117,7 +117,12 @@ class ProfileScreen extends ConsumerWidget {
     final userAsync = ref.watch(profileUserProvider);
     final topInset = MediaQuery.paddingOf(context).top;
     final avatar = 28.w;
-    final arcHeight = topInset + 11.w + 6.h;
+    // The top bar's height (its ⋯ button is a 48px IconButton), then the
+    // arc runs down to 62% of the photo. Derived from the photo rather than
+    // from screen height: a fixed 6.h left the spacer below negative on
+    // ordinary phones, which throws.
+    const barHeight = kMinInteractiveDimension;
+    final arcHeight = topInset + NxSpace.xs + barHeight + avatar * 0.62;
 
     return userAsync.when(
       // This sits inside Column > SingleChildScrollView (build(), above), so
@@ -172,9 +177,11 @@ class ProfileScreen extends ConsumerWidget {
                         NxSpace.xs,
                         0,
                       ),
-                      child: _buildTopBar(context, user),
+                      child: SizedBox(
+                        height: barHeight,
+                        child: _buildTopBar(context, user),
+                      ),
                     ),
-                    SizedBox(height: arcHeight - topInset - 11.w - NxSpace.xs - avatar * 0.62),
                     _avatarFrame(context, ref, user, size: avatar),
                   ],
                 ),
