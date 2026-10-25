@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/data/body_data.dart';
@@ -40,6 +41,30 @@ String _factsLine(BodyMetrics m, SplitSetupData s, bool coachPlan) {
       L.t('${s.daysPerWeek} days a week', '${s.daysPerWeek} أيام بالأسبوع'),
     if (!coachPlan) s.trainingPlace == 'home' ? L.t('Home', 'بالبيت') : L.t('Gym', 'بالنادي'),
   ].join(' · ');
+}
+
+/// The same facts as [_factsLine], one chip each, with an icon that says
+/// what the number is so it needs no label.
+List<(IconData, String)> _factItems(
+    BodyMetrics m, SplitSetupData s, bool coachPlan) {
+  String n(double v) => v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
+  return [
+    if (m.weight > 0)
+      (Icons.monitor_weight_outlined, '${n(m.weight)} ${L.t('kg', 'كغ')}'),
+    if (m.height > 0)
+      (Icons.height_rounded, '${n(m.height)} ${L.t('cm', 'سم')}'),
+    if (canonicalBodyGoal(m.goal).isNotEmpty)
+      (Icons.flag_outlined, bodyGoalLabel(m.goal)),
+    if (!coachPlan && s.daysPerWeek > 0)
+      (
+        Icons.calendar_today_outlined,
+        L.t('${s.daysPerWeek} days a week', '${s.daysPerWeek} أيام بالأسبوع'),
+      ),
+    if (!coachPlan)
+      s.trainingPlace == 'home'
+          ? (Icons.home_outlined, L.t('Home', 'بالبيت'))
+          : (Icons.fitness_center_rounded, L.t('Gym', 'بالنادي')),
+  ];
 }
 
 Future<void> _confirmAsIs(BuildContext context, WidgetRef ref) async {
@@ -447,47 +472,65 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
                 Icons.schedule_rounded)
             : (L.t('Complete', 'مكتمل'), Ax.goodText, Ax.goodBg,
                 Icons.check_circle_rounded);
-    final facts = _factsLine(body, setup, q.coachPlan);
+    final facts = _factItems(body, setup, q.coachPlan);
 
     return Container(
       margin: margin ?? EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.6.h),
-      padding: EdgeInsets.all(4.w),
+      padding: EdgeInsets.all(NxSpace.md),
       decoration: Ax.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // Icon tile, title over «آخر تحديث», and the state as a small
+          // chip. When everything is in, «تعديل» lives up here as a quiet
+          // link rather than a full-width orange button.
           Row(
             children: [
-              Icon(Icons.assignment_ind_rounded, color: Ax.ink, size: 17.sp),
-              SizedBox(width: 2.4.w),
+              Container(
+                width: 10.w,
+                height: 10.w,
+                decoration: BoxDecoration(
+                  color: Ax.orangeBg,
+                  borderRadius: NxRadius.mdAll,
+                ),
+                child: Icon(Icons.assignment_ind_rounded,
+                    color: Ax.orange, size: NxIconSize.md),
+              ),
+              SizedBox(width: NxSpace.sm),
               Expanded(
-                child: Text(
-                  L.t('My training profile', 'ملفي التدريبي'),
-                  style: TextStyle(
-                    fontSize: 15.sp,
-                    fontWeight: FontWeight.w900,
-                    color: Ax.ink,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      L.t('My training profile', 'ملفي التدريبي'),
+                      style: Ax.heading,
+                    ),
+                    Text(
+                      questionnaireUpdatedText(q.updatedAt),
+                      style: Ax.caption,
+                    ),
+                  ],
                 ),
               ),
               Container(
-                padding:
-                    EdgeInsets.symmetric(horizontal: 2.4.w, vertical: 0.45.h),
+                padding: EdgeInsets.symmetric(
+                  horizontal: NxSpace.xs,
+                  vertical: NxSpace.xxs * 0.5,
+                ),
                 decoration: BoxDecoration(
                   color: bg,
-                  borderRadius: BorderRadius.circular(99),
+                  borderRadius: NxRadius.pillAll,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 11.5.sp, color: fg),
-                    SizedBox(width: 1.w),
+                    Icon(icon, size: NxIconSize.xs, color: fg),
+                    SizedBox(width: NxSpace.xxs),
                     Text(
                       pill,
-                      style: TextStyle(
-                        fontSize: 11.5.sp,
-                        fontWeight: FontWeight.w800,
+                      style: Ax.caption.copyWith(
                         color: fg,
+                        fontWeight: NxType.emphasis,
                       ),
                     ),
                   ],
@@ -495,27 +538,53 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
               ),
             ],
           ),
-          SizedBox(height: 1.h),
-          Text(
-            questionnaireUpdatedText(q.updatedAt),
-            style: Ax.caption.copyWith(fontWeight: FontWeight.w700),
-          ),
           if (facts.isNotEmpty) ...[
-            SizedBox(height: 0.4.h),
-            Text(facts, style: Ax.body.copyWith(fontWeight: FontWeight.w700)),
+            SizedBox(height: NxSpace.md),
+            Wrap(
+              spacing: NxSpace.xs,
+              runSpacing: NxSpace.xs,
+              children: [
+                for (final (factIcon, text) in facts)
+                  Container(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: NxSpace.sm,
+                      vertical: NxSpace.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Ax.fill,
+                      borderRadius: NxRadius.pillAll,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(factIcon, size: NxIconSize.sm, color: Ax.muted),
+                        SizedBox(width: NxSpace.xxs),
+                        Text(
+                          text,
+                          style: Ax.body.copyWith(fontWeight: NxType.emphasis),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
           ],
           if (!q.complete) ...[
-            SizedBox(height: 0.6.h),
+            SizedBox(height: NxSpace.sm),
             Text(
               L.t('Missing: ${q.missingText}', 'ناقص: ${q.missingText}'),
               style: Ax.caption.copyWith(
                 color: Ax.orangeText,
-                fontWeight: FontWeight.w800,
+                fontWeight: NxType.emphasis,
                 height: 1.45,
               ),
             ),
           ],
-          SizedBox(height: 1.4.h),
+          SizedBox(height: NxSpace.md),
+          Container(height: 1, color: Ax.line),
+          SizedBox(height: NxSpace.xs),
+          // The one action row: «كمّل الناقص» stays orange while something
+          // is missing; «تعديل البيانات» is a quiet line either way.
           Row(
             children: [
               if (!q.complete) ...[
@@ -527,13 +596,47 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
                         mode: QuestionnaireMode.missing),
                   ),
                 ),
-                SizedBox(width: 2.w),
+                SizedBox(width: NxSpace.xs),
               ],
               Expanded(
-                child: _pill(
-                  L.t('Edit details', 'تعديل البيانات'),
-                  filled: q.complete,
-                  onTap: () => openPlanQuestionnaire(context),
+                child: Semantics(
+                  button: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => openPlanQuestionnaire(context),
+                    child: SizedBox(
+                      height: kMinInteractiveDimension,
+                      child: Row(
+                        mainAxisAlignment: q.complete
+                            ? MainAxisAlignment.spaceBetween
+                            : MainAxisAlignment.center,
+                        children: [
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.edit_outlined,
+                                  size: NxIconSize.sm, color: Ax.ink),
+                              SizedBox(width: NxSpace.xs),
+                              Text(
+                                L.t('Edit details', 'تعديل البيانات'),
+                                style: Ax.body.copyWith(
+                                  fontWeight: NxType.emphasis,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (q.complete)
+                            // chevron_left/right do not flip.
+                            Icon(
+                                L.isAr
+                                    ? Icons.chevron_left_rounded
+                                    : Icons.chevron_right_rounded,
+                                size: NxIconSize.md,
+                                color: Ax.muted),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
