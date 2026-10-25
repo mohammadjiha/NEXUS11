@@ -199,7 +199,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
           L.t('Gym location', 'موقع النادي'),
           style: TextStyle(
             color: Ax.ink,
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -324,7 +324,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                             L.t('Radius', 'نصف القطر'),
                             style: TextStyle(
                               color: Ax.inkSoft,
-                              fontSize: 13.sp,
+                              fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -333,7 +333,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                             L.t('${_radius.round()} m', '${_radius.round()} متر'),
                             style: TextStyle(
                               color: Ax.ink,
-                              fontSize: 15.sp,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -366,7 +366,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                                 ? L.t('Saving…', 'عم نحفظ…')
                                 : L.t('Save gym location', 'احفظ موقع النادي'),
                             style: TextStyle(
-                              fontSize: 15.sp,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w900,
                             ),
                           ),

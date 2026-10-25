@@ -296,7 +296,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               leading: Icon(icon, color: color),
               title: Text('ai_tone_$key'.tr(sheetCtx),
                   style: TextStyle(
-                      fontSize: 15.sp,
+                      fontSize: 14.sp,
                       fontWeight:
                           _tone == key ? FontWeight.w800 : FontWeight.w600)),
               trailing: _tone == key
@@ -318,7 +318,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               SizedBox(height: 1.h),
               Text('ai_chat_tone'.tr(sheetCtx),
                   style:
-                      TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
+                      TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               SizedBox(height: 1.h),
               option('friendly', Icons.sentiment_satisfied_rounded,
                   Ax.goodText),
@@ -457,7 +457,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
           ? Center(
               child: Text(
                 _error,
-                style: TextStyle(color: Colors.red, fontSize: 13.sp),
+                style: TextStyle(color: Colors.red, fontSize: 12.5.sp),
                 textAlign: TextAlign.center,
               ),
             )
@@ -534,7 +534,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 Text(
                   'nexus_ai_coach'.tr(context),
                   style: TextStyle(
-                    fontSize: 16.5.sp,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                     letterSpacing: -0.3,
@@ -559,7 +559,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
                           color: Ax.goodText,
                         ),
@@ -872,7 +872,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         child: Text(
           label,
           style: TextStyle(
-            fontSize: 14.5.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w800,
             color: isPrimary ? Ax.onOrange : Ax.ink,
           ),
@@ -925,7 +925,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                           Text(
                             a['label']! as String,
                             style: TextStyle(
-                              fontSize: 14.5.sp,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w800,
                               color: Ax.ink,
                             ),

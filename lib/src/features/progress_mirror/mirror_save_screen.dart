@@ -107,7 +107,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
         backgroundColor: Ax.hero,
         foregroundColor: Colors.white,
         title: Text(L.t('This week\'s photo', 'صورة الأسبوع'),
-            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Colors.white)),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Colors.white)),
       ),
       body: ListView(
         padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
@@ -160,7 +160,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
           Wrap(spacing: 2.w, runSpacing: 0.8.h, children: [
             for (final q in _quickNotes)
               ActionChip(
-                label: Text(q, style: TextStyle(fontSize: 13.5.sp)),
+                label: Text(q, style: TextStyle(fontSize: 14.sp)),
                 backgroundColor: Colors.white,
                 side: const BorderSide(color: Ax.line),
                 onPressed: () {
@@ -174,7 +174,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
             controller: _note,
             maxLength: 200,
             maxLines: 2,
-            style: TextStyle(fontSize: 15.sp),
+            style: TextStyle(fontSize: 14.sp),
             decoration: InputDecoration(
               hintText: L.t('A short note…', 'ملاحظة قصيرة…'),
               filled: true,
@@ -192,7 +192,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
             Expanded(
               child: Text(
                 share ? L.t('Your coach can see this photo (change it in privacy)', 'مدربك بيقدر يشوف هالصورة (غيّرها من الإعدادات)') : L.t('Private to you — nobody else sees it', 'خاصة إلك بس — ما حدا بيشوفها'),
-                style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
               ),
             ),
           ]),
@@ -219,13 +219,13 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
   Widget _label(String t) => Padding(
     padding: EdgeInsets.only(bottom: 1.h),
     child: Text(t,
-        style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
   );
 
   Widget _field(TextEditingController c, String label, String unit) => TextField(
     controller: c,
     keyboardType: const TextInputType.numberWithOptions(decimal: true),
-    style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800),
+    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
     decoration: InputDecoration(
       labelText: label,
       suffixText: unit,

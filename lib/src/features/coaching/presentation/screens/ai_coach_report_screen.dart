@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../smart_workout/presentation/widgets/exercise_feedback_sheet.dart';
 import '../../domain/models/ai_coach_report.dart';
 
@@ -20,7 +21,7 @@ class AICoachReportScreen extends StatelessWidget {
         .length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7), // Match phone-w bg
+      backgroundColor: Ax.ground, // Match phone-w bg
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
@@ -29,7 +30,7 @@ class AICoachReportScreen extends StatelessWidget {
               // Header
               Container(
                 padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
-                color: const Color(0xFF1C1C1E),
+                color: Ax.ink,
                 child: Column(
                   children: [
                     Row(
@@ -60,7 +61,7 @@ class AICoachReportScreen extends StatelessWidget {
                                 'ai_coach_report'.tr(context).toUpperCase(),
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.5),
-                                  fontSize: 13.sp,
+                                  fontSize: 12.5.sp,
                                   letterSpacing: 1.0,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -69,7 +70,7 @@ class AICoachReportScreen extends StatelessWidget {
                                 "${report.exerciseName} · ${'set'.tr(context)} 1",
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 18.sp,
+                                  fontSize: 19.sp,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
@@ -105,7 +106,7 @@ class AICoachReportScreen extends StatelessWidget {
                                   Text(
                                     '${report.formScore}',
                                     style: TextStyle(
-                                      color: const Color(0xFFFF9500),
+                                      color: Ax.orange,
                                       fontSize: 30.sp,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -1,
@@ -139,7 +140,7 @@ class AICoachReportScreen extends StatelessWidget {
                                   Text(
                                     '${report.correctReps}',
                                     style: TextStyle(
-                                      color: const Color(0xFF34C759),
+                                      color: Ax.good,
                                       fontSize: 30.sp,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: -1,
@@ -166,22 +167,22 @@ class AICoachReportScreen extends StatelessWidget {
                             if (criticalCount > 0)
                               _buildBadge(
                                 "$criticalCount ${'errors'.tr(context)}",
-                                const Color(0xFFFF3B30),
-                                const Color(0xFFFF3B30).withValues(alpha: 0.15),
+                                Ax.danger,
+                                Ax.danger.withValues(alpha: 0.15),
                               ),
                             if (warningCount > 0) ...[
                               SizedBox(height: 0.5.h),
                               _buildBadge(
                                 "$warningCount ${'warning'.tr(context)}",
-                                const Color(0xFFFF9500),
-                                const Color(0xFFFF9500).withValues(alpha: 0.15),
+                                Ax.orange,
+                                Ax.orange.withValues(alpha: 0.15),
                               ),
                             ],
                             SizedBox(height: 0.5.h),
                             _buildBadge(
                               "${report.goodPoints.length} ${'good'.tr(context)}",
-                              const Color(0xFF34C759),
-                              const Color(0xFF34C759).withValues(alpha: 0.15),
+                              Ax.good,
+                              Ax.good.withValues(alpha: 0.15),
                             ),
                           ],
                         ),
@@ -200,8 +201,8 @@ class AICoachReportScreen extends StatelessWidget {
                     Container(
                       padding: EdgeInsets.all(3.w),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F5FF),
-                        border: Border.all(color: const Color(0xFF85B7EB)),
+                        color: Ax.blueBg,
+                        border: Border.all(color: Ax.line),
                         borderRadius: BorderRadius.circular(3.w),
                       ),
                       child: Row(
@@ -211,7 +212,7 @@ class AICoachReportScreen extends StatelessWidget {
                             width: 8.w,
                             height: 8.w,
                             decoration: BoxDecoration(
-                              color: const Color(0xFF007AFF),
+                              color: Ax.blueText,
                               borderRadius: BorderRadius.circular(2.w),
                             ),
                             alignment: Alignment.center,
@@ -229,7 +230,7 @@ class AICoachReportScreen extends StatelessWidget {
                                 Text(
                                   'gemini_ai_coach_says'.tr(context),
                                   style: TextStyle(
-                                    color: const Color(0xFF0A64B0),
+                                    color: Ax.blueText,
                                     fontSize: 16.sp,
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -238,8 +239,8 @@ class AICoachReportScreen extends StatelessWidget {
                                 Text(
                                   report.coachFeedback,
                                   style: TextStyle(
-                                    color: const Color(0xFF185FA5),
-                                    fontSize: 15.sp,
+                                    color: Ax.blueText,
+                                    fontSize: 14.sp,
                                     height: 1.5,
                                     fontWeight: FontWeight.w500,
                                   ),
@@ -258,8 +259,8 @@ class AICoachReportScreen extends StatelessWidget {
                       Text(
                         'suggested_alternative'.tr(context).toUpperCase(),
                         style: TextStyle(
-                          color: const Color(0xFF8E8E93),
-                          fontSize: 12.sp,
+                          color: Ax.muted,
+                          fontSize: 12.5.sp,
                           letterSpacing: 0.5,
                         ),
                       ),
@@ -268,7 +269,7 @@ class AICoachReportScreen extends StatelessWidget {
                         padding: EdgeInsets.all(4.w),
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                            colors: [Color(0xFF5E5CE6), Color(0xFF3B39C6)],
+                            colors: [Ax.ink, Ax.heroRaised],
                           ),
                           borderRadius: BorderRadius.circular(3.w),
                           boxShadow: [
@@ -304,7 +305,7 @@ class AICoachReportScreen extends StatelessWidget {
                                     "${'try_exercise'.tr(context)} ${report.recommendedAlternative}",
                                     style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 18.sp,
+                                      fontSize: 19.sp,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
@@ -359,19 +360,19 @@ class AICoachReportScreen extends StatelessWidget {
                           },
                           icon: Icon(
                             Icons.swap_horiz,
-                            color: const Color(0xFF5E5CE6),
+                            color: Ax.blueText,
                             size: 14.sp,
                           ),
                           label: Text(
                             'swap_leave_feedback'.tr(context),
                             style: TextStyle(
-                              color: const Color(0xFF5E5CE6),
+                              color: Ax.blueText,
                               fontSize: 14.sp,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           style: OutlinedButton.styleFrom(
-                            side: const BorderSide(color: Color(0xFF5E5CE6)),
+                            side: const BorderSide(color: Ax.blueText),
                             padding: EdgeInsets.symmetric(vertical: 1.5.h),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(3.w),
@@ -387,7 +388,7 @@ class AICoachReportScreen extends StatelessWidget {
                       Text(
                         'issues_found'.tr(context).toUpperCase(),
                         style: TextStyle(
-                          color: const Color(0xFF8E8E93),
+                          color: Ax.muted,
                           fontSize: 14.sp,
                           letterSpacing: 1.0,
                           fontWeight: FontWeight.bold,
@@ -403,7 +404,7 @@ class AICoachReportScreen extends StatelessWidget {
                       Text(
                         'what_you_did_well'.tr(context).toUpperCase(),
                         style: TextStyle(
-                          color: const Color(0xFF8E8E93),
+                          color: Ax.muted,
                           fontSize: 14.sp,
                           letterSpacing: 1.0,
                           fontWeight: FontWeight.bold,
@@ -413,7 +414,7 @@ class AICoachReportScreen extends StatelessWidget {
                       Container(
                         decoration: BoxDecoration(
                           color: Colors.white,
-                          border: Border.all(color: const Color(0xFFE5E5EA)),
+                          border: Border.all(color: Ax.line),
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         child: Column(
@@ -429,7 +430,7 @@ class AICoachReportScreen extends StatelessWidget {
                                         width: 8.w,
                                         height: 8.w,
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFE8FFF0),
+                                          color: Ax.goodBg,
                                           borderRadius: BorderRadius.circular(
                                             2.w,
                                           ),
@@ -437,7 +438,7 @@ class AICoachReportScreen extends StatelessWidget {
                                         alignment: Alignment.center,
                                         child: Icon(
                                           Icons.check,
-                                          color: const Color(0xFF34C759),
+                                          color: Ax.good,
                                           size: 16.sp,
                                         ),
                                       ),
@@ -446,8 +447,8 @@ class AICoachReportScreen extends StatelessWidget {
                                         child: Text(
                                           point,
                                           style: TextStyle(
-                                            color: const Color(0xFF1C1C1E),
-                                            fontSize: 15.sp,
+                                            color: Ax.ink,
+                                            fontSize: 14.sp,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -458,7 +459,7 @@ class AICoachReportScreen extends StatelessWidget {
                                 if (index < report.goodPoints.length - 1)
                                   Container(
                                     height: 0.5,
-                                    color: const Color(0xFFF0F0F5),
+                                    color: Ax.fill,
                                     margin: EdgeInsets.symmetric(
                                       horizontal: 4.w,
                                     ),
@@ -491,7 +492,7 @@ class AICoachReportScreen extends StatelessWidget {
         text,
         style: TextStyle(
           color: textColor,
-          fontSize: 11.sp,
+          fontSize: 12.5.sp,
           fontWeight: FontWeight.w500,
         ),
       ),
@@ -501,17 +502,17 @@ class AICoachReportScreen extends StatelessWidget {
   Widget _buildIssueCard(CoachIssue issue) {
     bool isCritical = issue.severity.toLowerCase() == 'critical';
     Color iconColor = isCritical
-        ? const Color(0xFFFF3B30)
-        : const Color(0xFFFF9500);
+        ? Ax.danger
+        : Ax.orange;
     Color iconBg = isCritical
-        ? const Color(0xFFFFEBEE)
-        : const Color(0xFFFFF8E8);
+        ? Ax.dangerBg
+        : Ax.orangeBg;
 
     return Container(
       margin: EdgeInsets.only(bottom: 1.5.h),
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border.all(color: const Color(0xFFE5E5EA)),
+        border: Border.all(color: Ax.line),
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Column(
@@ -549,8 +550,8 @@ class AICoachReportScreen extends StatelessWidget {
                             child: Text(
                               issue.title,
                               style: TextStyle(
-                                color: const Color(0xFF1C1C1E),
-                                fontSize: 17.sp,
+                                color: Ax.ink,
+                                fontSize: 16.sp,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -568,7 +569,7 @@ class AICoachReportScreen extends StatelessWidget {
                               issue.severity,
                               style: TextStyle(
                                 color: iconColor,
-                                fontSize: 12.sp,
+                                fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -579,7 +580,7 @@ class AICoachReportScreen extends StatelessWidget {
                       Text(
                         issue.description,
                         style: TextStyle(
-                          color: const Color(0xFF8E8E93),
+                          color: Ax.muted,
                           fontSize: 14.sp,
                           height: 1.4,
                           fontWeight: FontWeight.w500,
@@ -593,14 +594,14 @@ class AICoachReportScreen extends StatelessWidget {
                             vertical: 1.2.h,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFE8FFF0),
+                            color: Ax.goodBg,
                             borderRadius: BorderRadius.circular(2.w),
                           ),
                           child: Row(
                             children: [
                               Icon(
                                 Icons.lightbulb_outline,
-                                color: const Color(0xFF1A7A30),
+                                color: Ax.goodText,
                                 size: 16.sp,
                               ),
                               SizedBox(width: 2.w),
@@ -608,7 +609,7 @@ class AICoachReportScreen extends StatelessWidget {
                                 child: Text(
                                   'Fix: ${issue.fix}',
                                   style: TextStyle(
-                                    color: const Color(0xFF1A7A30),
+                                    color: Ax.goodText,
                                     fontSize: 14.sp,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -625,7 +626,7 @@ class AICoachReportScreen extends StatelessWidget {
             ),
           ),
           if (issue.reps.isNotEmpty) ...[
-            Container(height: 0.5, color: const Color(0xFFF0F0F5)),
+            Container(height: 0.5, color: Ax.fill),
             Padding(
               padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
               child: Row(
@@ -634,7 +635,7 @@ class AICoachReportScreen extends StatelessWidget {
                   Text(
                     "Detected at reps ${issue.reps.join(', ')}",
                     style: TextStyle(
-                      color: const Color(0xFF8E8E93),
+                      color: Ax.muted,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
                     ),
@@ -642,7 +643,7 @@ class AICoachReportScreen extends StatelessWidget {
                   Text(
                     'Watch clip ↗',
                     style: TextStyle(
-                      color: const Color(0xFF007AFF),
+                      color: Ax.blueText,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.bold,
                     ),

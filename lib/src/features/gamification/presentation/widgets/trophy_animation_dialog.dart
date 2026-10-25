@@ -133,7 +133,7 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                     Text(
                       "+${widget.amount} ${'gamification_trophies'.tr(context)}",
                       style: TextStyle(
-                        fontSize: 22.sp,
+                        fontSize: 24.sp,
                         fontWeight: FontWeight.w900,
                         color: Ax.orangeText,
                         letterSpacing: -0.5,

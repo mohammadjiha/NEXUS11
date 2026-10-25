@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/shop_product_model.dart';
@@ -13,7 +14,7 @@ class MyShopOrdersScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -39,7 +40,7 @@ class MyShopOrdersScreen extends StatelessWidget {
                         ],
                       ),
                       child: Icon(Icons.arrow_back_ios_new_rounded,
-                          size: 16.sp, color: const Color(0xFF1C1C1E)),
+                          size: 16.sp, color: Ax.ink),
                     ),
                   ),
                   SizedBox(width: 3.w),
@@ -48,7 +49,7 @@ class MyShopOrdersScreen extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 19.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF1C1C1E),
+                      color: Ax.ink,
                       letterSpacing: -0.5,
                     ),
                   ),
@@ -69,14 +70,14 @@ class MyShopOrdersScreen extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.receipt_long_rounded,
-                              size: 42.sp, color: const Color(0xFFC7C7CC)),
+                              size: 42.sp, color: Ax.faint),
                           SizedBox(height: 2.h),
                           Text(
                             'shop_no_orders_yet'.tr(context),
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFF8E8E93),
+                              color: Ax.muted,
                             ),
                           ),
                         ],
@@ -117,12 +118,12 @@ class _OrderCardState extends State<_OrderCard> {
         order.refunded
             ? 'shop_status_cancelled_refunded'.tr(context)
             : 'shop_status_cancelled'.tr(context),
-        const Color(0xFFFF3B30)
+        Ax.danger
       );
     }
-    if (order.isDelivered) return ('shop_status_delivered'.tr(context), const Color(0xFF34C759));
-    if (order.isPreparing) return ('shop_status_preparing'.tr(context), const Color(0xFF007AFF));
-    return ('shop_status_pending'.tr(context), const Color(0xFFFF9500));
+    if (order.isDelivered) return ('shop_status_delivered'.tr(context), Ax.good);
+    if (order.isPreparing) return ('shop_status_preparing'.tr(context), Ax.blueText);
+    return ('shop_status_pending'.tr(context), Ax.orange);
   }
 
   @override
@@ -151,16 +152,16 @@ class _OrderCardState extends State<_OrderCard> {
                 child: Container(
                   width: 15.w,
                   height: 15.w,
-                  color: const Color(0xFFF5F5F7),
+                  color: Ax.fill,
                   child: order.productImage.isNotEmpty
                       ? Image(
                           image: netImage(order.productImage, cacheWidth: 300),
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => const Icon(
                               Icons.shopping_bag_rounded,
-                              color: Color(0xFFC7C7CC)))
+                              color: Ax.faint))
                       : const Icon(Icons.shopping_bag_rounded,
-                          color: Color(0xFFC7C7CC)),
+                          color: Ax.faint),
                 ),
               ),
               SizedBox(width: 3.w),
@@ -173,17 +174,17 @@ class _OrderCardState extends State<_OrderCard> {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1C1C1E),
+                        color: Ax.ink,
                       ),
                     ),
                     SizedBox(height: 0.5.h),
                     Text(
                       '${order.quantity} × ${order.unitPrice.toStringAsFixed(2)} د.أ  —  ${order.totalAmount.toStringAsFixed(2)} د.أ',
                       style: TextStyle(
-                        fontSize: 11.5.sp,
-                        color: const Color(0xFF8E8E93),
+                        fontSize: 12.5.sp,
+                        color: Ax.muted,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -201,7 +202,7 @@ class _OrderCardState extends State<_OrderCard> {
                   child: Text(
                     label,
                     style: TextStyle(
-                      fontSize: 10.5.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
                       color: color,
                     ),
@@ -215,12 +216,12 @@ class _OrderCardState extends State<_OrderCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.location_on_rounded, size: 13.sp, color: const Color(0xFF8E8E93)),
+                Icon(Icons.location_on_rounded, size: 13.sp, color: Ax.muted),
                 SizedBox(width: 1.w),
                 Expanded(
                   child: Text(
                     '${order.deliveryAddress}${order.deliveryPhone.isNotEmpty ? ' — ${order.deliveryPhone}' : ''}',
-                    style: TextStyle(fontSize: 10.5.sp, color: const Color(0xFF8E8E93), fontWeight: FontWeight.w500),
+                    style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, fontWeight: FontWeight.w500),
                   ),
                 ),
               ],
@@ -230,10 +231,10 @@ class _OrderCardState extends State<_OrderCard> {
             SizedBox(height: 1.2.h),
             Row(
               children: [
-                Icon(Icons.hourglass_top_rounded, size: 13.sp, color: const Color(0xFF8E8E93)),
+                Icon(Icons.hourglass_top_rounded, size: 13.sp, color: Ax.muted),
                 SizedBox(width: 1.w),
                 Text('shop_cancel_under_review'.tr(context),
-                    style: TextStyle(fontSize: 10.5.sp, color: const Color(0xFF8E8E93), fontWeight: FontWeight.w600)),
+                    style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, fontWeight: FontWeight.w600)),
               ],
             ),
           ] else if (order.canRequestCancellation) ...[
@@ -243,9 +244,9 @@ class _OrderCardState extends State<_OrderCard> {
               child: Text(
                 _requesting ? 'shop_sending'.tr(context) : 'shop_request_cancellation'.tr(context),
                 style: TextStyle(
-                  fontSize: 11.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFFFF3B30),
+                  color: Ax.danger,
                   decoration: TextDecoration.underline,
                 ),
               ),

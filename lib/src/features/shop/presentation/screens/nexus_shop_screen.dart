@@ -204,7 +204,7 @@ class _ProductCard extends StatelessWidget {
                         child: Text(
                           '-${product.discountPercent.toStringAsFixed(0)}%',
                           style: TextStyle(
-                            fontSize: 10.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w800,
                             color: Colors.white,
                           ),
@@ -218,7 +218,7 @@ class _ProductCard extends StatelessWidget {
                       child: Text(
                         'shop_sold_out'.tr(context),
                         style: TextStyle(
-                          fontSize: 11.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
                         ),
@@ -248,7 +248,7 @@ class _ProductCard extends StatelessWidget {
                       Text(
                         '${product.effectivePrice.toStringAsFixed(2)} د.أ',
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
                           color: Ax.ink,
                         ),
@@ -258,7 +258,7 @@ class _ProductCard extends StatelessWidget {
                         Text(
                           product.price.toStringAsFixed(2),
                           style: TextStyle(
-                            fontSize: 10.sp,
+                            fontSize: 12.5.sp,
                             color: Ax.faint,
                             decoration: TextDecoration.lineThrough,
                           ),
@@ -371,7 +371,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   Text(
                     '${p.effectivePrice.toStringAsFixed(2)} د.أ',
                     style: TextStyle(
-                      fontSize: 17.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
                       color: Ax.orangeText,
                     ),
@@ -381,7 +381,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                     Text(
                       p.price.toStringAsFixed(2),
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         color: Ax.faint,
                         decoration: TextDecoration.lineThrough,
                       ),
@@ -396,7 +396,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                       child: Text(
                         '${'shop_save_prefix'.tr(context)}${p.discountPercent.toStringAsFixed(0)}%',
                         style: TextStyle(
-                          fontSize: 10.5.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w700,
                           color: Ax.danger,
                         ),
@@ -410,7 +410,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                 Text(
                   'shop_description_label'.tr(context),
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     color: Ax.muted,
                     letterSpacing: 0.4,
@@ -420,7 +420,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                 Text(
                   p.description,
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: 14.sp,
                     color: Ax.inkSoft,
                     height: 1.6,
                   ),
@@ -438,7 +438,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                   child: Text(
                     'shop_sold_out_product'.tr(context),
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
                       color: Ax.muted,
                     ),
@@ -451,7 +451,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                     Text(
                       'shop_quantity_label'.tr(context),
                       style: TextStyle(
-                        fontSize: 13.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
                         color: Ax.ink,
                       ),
@@ -492,7 +492,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                 Text(
                   'shop_delivery_address_label'.tr(context),
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     color: Ax.muted,
                     letterSpacing: 0.4,
@@ -514,13 +514,13 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                       borderSide: BorderSide.none,
                     ),
                   ),
-                  style: TextStyle(fontSize: 13.sp, color: Ax.ink),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.ink),
                 ),
                 SizedBox(height: 1.8.h),
                 Text(
                   'shop_phone_label'.tr(context),
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     color: Ax.muted,
                     letterSpacing: 0.4,
@@ -541,7 +541,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                       borderSide: BorderSide.none,
                     ),
                   ),
-                  style: TextStyle(fontSize: 13.sp, color: Ax.ink),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.ink),
                 ),
                 SizedBox(height: 2.5.h),
                 SizedBox(
@@ -564,7 +564,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                         : Text(
                             '${'shop_buy_now_prefix'.tr(context)}${(p.effectivePrice * _quantity).toStringAsFixed(2)} د.أ',
                             style: TextStyle(
-                              fontSize: 14.5.sp,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                             ),

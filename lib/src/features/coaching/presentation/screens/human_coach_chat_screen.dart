@@ -167,7 +167,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                             textAlign: TextAlign.center,
                             style: Ax.body.copyWith(
                               color: Ax.muted,
-                              fontSize: 15.sp,
+                              fontSize: 14.sp,
                               height: 1.5,
                             ),
                           ),
@@ -326,7 +326,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 16.5.sp,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                     letterSpacing: -0.3,
@@ -340,7 +340,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
                     // Green, matching the AI chat's "Online" line and the dot
                     // on the avatar right beside it — which was already green
@@ -433,12 +433,12 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
               padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 1.h),
               child: Text(
                 L.t('Report conversation', 'الإبلاغ عن المحادثة'),
-                style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900),
               ),
             ),
             ...reasons.entries.map(
               (e) => ListTile(
-                title: Text(e.value, style: TextStyle(fontSize: 14.5.sp)),
+                title: Text(e.value, style: TextStyle(fontSize: 14.sp)),
                 onTap: () => Navigator.pop(ctx, e.key),
               ),
             ),
@@ -480,7 +480,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
         title: Text('delete_chat_q'.tr(context),
-            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
         content: Text('delete_chat_desc'.tr(context),
             style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
         actions: [

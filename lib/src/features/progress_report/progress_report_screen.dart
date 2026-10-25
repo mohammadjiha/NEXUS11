@@ -185,7 +185,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                 L.t('Progress report', 'تقرير التقدّم'),
                 style: TextStyle(
                   color: Ax.onHeroMuted,
-                  fontSize: 13.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -196,7 +196,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
             _name(player),
             style: TextStyle(
               color: Colors.white,
-              fontSize: 22.sp,
+              fontSize: 24.sp,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -270,7 +270,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                 child: Text(
                   value,
                   style: TextStyle(
-                    fontSize: 20.sp,
+                    fontSize: 19.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                   ),
@@ -279,14 +279,14 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
               ),
               if (sub != null)
                 Text(
                   sub,
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
                     color: subColor ?? Ax.muted,
                   ),
@@ -438,7 +438,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                         ? '$lastLine · ${L.t('update it for a sharper report', 'حدّث قياساتك لتقرير أدق')}'
                         : lastLine,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 12.5.sp,
                       color: stale ? Ax.warn : Ax.muted,
                       fontWeight: FontWeight.w600,
                     ),
@@ -470,7 +470,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
             Text(
               L.t('New personal records 🏆', 'أرقام شخصية جديدة 🏆'),
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
                 color: Ax.orangeText,
               ),
@@ -491,7 +491,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                     child: Text(
                       '⁦${p.name}⁩ · ${_tw(p.weight)} $_twUnit',
                       style: TextStyle(
-                        fontSize: 12.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
                         color: Ax.orangeText,
                       ),
@@ -751,7 +751,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               L.t('Share report (PDF)', 'شارك التقرير (PDF)'),
               style: TextStyle(
                 color: Ax.onOrange,
-                fontSize: 15.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
               ),
             ),

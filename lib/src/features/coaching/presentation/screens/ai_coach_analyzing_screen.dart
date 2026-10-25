@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../providers/ai_coach_provider.dart';
 import 'ai_coach_report_screen.dart';
 
@@ -56,7 +57,7 @@ class _AICoachAnalyzingScreenState
 
     // ── Analyzing state ───────────────────────────────────────────────────────
     return Scaffold(
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: Ax.ink,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(6.w),
@@ -76,7 +77,7 @@ class _AICoachAnalyzingScreenState
                 alignment: Alignment.center,
                 child: Icon(
                   Icons.smart_toy_rounded,
-                  color: const Color(0xFF007AFF),
+                  color: Ax.blueText,
                   size: 10.sp * 2.5,
                 ),
               ),
@@ -114,7 +115,7 @@ class _AICoachAnalyzingScreenState
                   widthFactor: state.progress.clamp(0.1, 1.0),
                   child: Container(
                     decoration: BoxDecoration(
-                      color: const Color(0xFF007AFF),
+                      color: Ax.blueText,
                       borderRadius: BorderRadius.circular(1.w),
                     ),
                   ),
@@ -133,21 +134,21 @@ class _AICoachAnalyzingScreenState
               _buildStepRow(
                 Icons.check,
                 'video_uploaded_successfully'.tr(context),
-                const Color(0xFF34C759),
+                Ax.good,
                 state.progress > 0.1,
               ),
               SizedBox(height: 1.h),
               _buildStepRow(
                 Icons.check,
                 'pose_landmarks_extracted'.tr(context),
-                const Color(0xFF34C759),
+                Ax.good,
                 state.progress >= 0.3,
               ),
               SizedBox(height: 1.h),
               _buildStepRow(
                 Icons.hourglass_empty,
                 'gemini_vision_analyzing_form'.tr(context),
-                const Color(0xFF007AFF),
+                Ax.blueText,
                 state.progress >= 0.6,
               ),
             ],
@@ -164,7 +165,7 @@ class _AICoachAnalyzingScreenState
     if (msg.contains('Exception: ')) msg = msg.replaceAll('Exception: ', '');
 
     return Scaffold(
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: Ax.ink,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
@@ -176,13 +177,13 @@ class _AICoachAnalyzingScreenState
                 width: 20.w,
                 height: 20.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withValues(alpha: 0.12),
+                  color: Ax.danger.withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   Icons.error_outline_rounded,
-                  color: const Color(0xFFFF3B30),
+                  color: Ax.danger,
                   size: 10.sp * 2.5,
                 ),
               ),
@@ -194,7 +195,7 @@ class _AICoachAnalyzingScreenState
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 22.sp,
+                  fontSize: 24.sp,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -207,7 +208,7 @@ class _AICoachAnalyzingScreenState
                   color: Colors.white.withValues(alpha: 0.05),
                   borderRadius: BorderRadius.circular(3.w),
                   border: Border.all(
-                    color: const Color(0xFFFF3B30).withValues(alpha: 0.2),
+                    color: Ax.danger.withValues(alpha: 0.2),
                   ),
                 ),
                 child: Text(
@@ -215,7 +216,7 @@ class _AICoachAnalyzingScreenState
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     height: 1.5,
                   ),
                 ),
@@ -231,17 +232,17 @@ class _AICoachAnalyzingScreenState
                         .read(aiCoachProvider.notifier)
                         .analyzeVideo(widget.videoPath, widget.exerciseName);
                   },
-                  icon: const Icon(Icons.refresh_rounded, color: Colors.white),
+                  icon: const Icon(Icons.refresh_rounded, color: Ax.onOrange),
                   label: Text(
                     'retry'.tr(context),
                     style: TextStyle(
-                      fontSize: 15.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: Ax.onOrange,
                     ),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF007AFF),
+                    backgroundColor: Ax.orange,
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),
@@ -269,7 +270,7 @@ class _AICoachAnalyzingScreenState
                   child: Text(
                     'go_back'.tr(context),
                     style: TextStyle(
-                      fontSize: 15.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
                       color: Colors.white.withValues(alpha: 0.8),
                     ),
@@ -302,7 +303,7 @@ class _AICoachAnalyzingScreenState
             text,
             style: TextStyle(
               color: Colors.white.withValues(alpha: isActive ? 0.9 : 0.5),
-              fontSize: 15.sp,
+              fontSize: 14.sp,
               fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
             ),
           ),

@@ -72,7 +72,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         title: Text(
           'health_dashboard_title'.tr(context),
           style: TextStyle(
-            fontSize: 18.sp,
+            fontSize: 19.sp,
             fontWeight: FontWeight.w800,
             color: Ax.ink,
             letterSpacing: -0.3,
@@ -139,7 +139,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                 Text(
                   'heart_rate'.tr(context),
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     color: Colors.white.withValues(alpha: 0.7),
                     letterSpacing: 0.5,
@@ -182,12 +182,12 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                 final updatedAt = data?['updatedAt'];
                 if (updatedAt == null) {
                   return Text('tap_sync_for_latest'.tr(context),
-                      style: TextStyle(fontSize: 11.sp, color: Colors.white.withValues(alpha: 0.6)));
+                      style: TextStyle(fontSize: 12.5.sp, color: Colors.white.withValues(alpha: 0.6)));
                 }
                 final dt = (updatedAt as dynamic).toDate() as DateTime;
                 return Text(
                   '${'last_sync_label'.tr(context)}${DateFormat('h:mm a').format(dt)}',
-                  style: TextStyle(fontSize: 11.sp, color: Colors.white.withValues(alpha: 0.6)),
+                  style: TextStyle(fontSize: 12.5.sp, color: Colors.white.withValues(alpha: 0.6)),
                 );
               },
               loading: () => const SizedBox.shrink(),
@@ -259,7 +259,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                   label,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     color: Ax.muted,
                   ),
@@ -277,7 +277,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                   value,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 22.sp,
+                    fontSize: 24.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                     letterSpacing: -0.6,
@@ -287,7 +287,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               ),
               if (unit != null && value != '--') ...[
                 SizedBox(width: 1.w),
-                Text(unit, style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+                Text(unit, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
               ],
             ],
           ),
@@ -317,7 +317,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               Text(
                 'last_night_sleep'.tr(context),
                 style: TextStyle(
-                  fontSize: 15.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                   color: Ax.ink,
                 ),
@@ -330,7 +330,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               if (sleep == null) {
                 return Text(
                   'no_sleep_data'.tr(context),
-                  style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                 );
               }
               final h = sleep.totalAsleep.inMinutes ~/ 60;
@@ -374,7 +374,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                         child: Text(
                           qualityLabel,
                           style: TextStyle(
-                              fontSize: 11.sp, fontWeight: FontWeight.w700, color: qualityColor),
+                              fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: qualityColor),
                         ),
                       ),
                     ],
@@ -416,7 +416,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
               child: CircularProgressIndicator(color: Color(0xFF5B3FBF)),
             )),
             error: (_, _) => Text('sleep_data_error'.tr(context),
-                style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
           ),
         ],
       ),
@@ -460,7 +460,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         Container(width: 8, height: 8, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
         SizedBox(width: 1.w),
         Text('$label ${h > 0 ? '${h}h ' : ''}${m}m',
-            style: TextStyle(fontSize: 11.sp, color: Ax.muted)),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
       ],
     );
   }

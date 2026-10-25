@@ -51,7 +51,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
           L.t('Member journey', 'رحلة الأعضاء'),
           style: TextStyle(
             color: Ax.ink,
-            fontSize: 18.sp,
+            fontSize: 19.sp,
             fontWeight: FontWeight.w800,
           ),
         ),
@@ -140,7 +140,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
       children: [
         Text(
           L.t('Updated ${snap.day}', 'آخر تحديث ${snap.day}'),
-          style: TextStyle(color: _muted, fontSize: 12.sp),
+          style: TextStyle(color: _muted, fontSize: 12.5.sp),
         ),
         SizedBox(height: 1.2.h),
 
@@ -238,7 +238,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
             '$count',
             style: TextStyle(
               color: c,
-              fontSize: 20.sp,
+              fontSize: 19.sp,
               fontWeight: FontWeight.w900,
             ),
           ),
@@ -284,7 +284,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
             label,
             style: TextStyle(
               color: Ax.ink,
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -293,7 +293,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
           '$n',
           style: TextStyle(
             color: c,
-            fontSize: 15.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w900,
           ),
         ),
@@ -352,7 +352,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Ax.ink,
-                    fontSize: 15.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -360,7 +360,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
               if (days != null && days > 0)
                 Text(
                   L.t('$days d at this stage', 'من $days يوم'),
-                  style: TextStyle(color: _muted, fontSize: 13.sp),
+                  style: TextStyle(color: _muted, fontSize: 12.5.sp),
                 ),
             ],
           ),
@@ -381,7 +381,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
                     r.text,
                     style: TextStyle(
                       color: c,
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                     ),
                   ),

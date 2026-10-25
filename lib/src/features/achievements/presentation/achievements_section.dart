@@ -54,12 +54,12 @@ class AchievementsSection extends ConsumerWidget {
         children: [
           Text(L.t('My achievements', 'إنجازاتي'),
               style: TextStyle(
-                  fontSize: 15.5.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                  fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
           SizedBox(height: 0.3.h),
           Text(
             L.t('Tap one to make a card to share.',
                 'اكبس على إنجاز لتعمل بطاقة وتشاركها.'),
-            style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
           ),
           SizedBox(height: 1.h),
           SizedBox(
@@ -83,14 +83,14 @@ class AchievementsSection extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(a.emoji, style: TextStyle(fontSize: 18.sp)),
+                        Text(a.emoji, style: TextStyle(fontSize: 19.sp)),
                         const Spacer(),
                         Text(
                           a.headline(ar: L.isAr),
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 11.5.sp,
+                              fontSize: 12.5.sp,
                               fontWeight: FontWeight.w800,
                               color: Colors.white,
                               height: 1.3),

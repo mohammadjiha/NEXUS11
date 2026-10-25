@@ -190,7 +190,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                         child: Text(
                           p,
                           style: TextStyle(
-                            fontSize: 14.5.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w500,
                             color: Ax.ink,
                             height: 1.85,
@@ -215,7 +215,7 @@ class ResourceDetailScreen extends ConsumerWidget {
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 11.5.sp,
+        fontSize: 12.5.sp,
         fontWeight: FontWeight.w800,
         color: Ax.ink,
       ),
@@ -277,7 +277,7 @@ class ResourceDetailScreen extends ConsumerWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              fontSize: 12.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w600,
               color: Ax.muted,
             ),
@@ -336,7 +336,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                   ),
@@ -348,7 +348,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w600,
                       color: Ax.muted,
                     ),

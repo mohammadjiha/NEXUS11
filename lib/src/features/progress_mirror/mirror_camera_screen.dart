@@ -161,7 +161,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                     padding: EdgeInsets.all(8.w),
                     child: Text(_error!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.white, fontSize: 15.sp)),
+                        style: TextStyle(color: Colors.white, fontSize: 14.sp)),
                   )
                 : const CircularProgressIndicator(color: Ax.orange),
           ),
@@ -211,7 +211,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                       ? L.t('Match your last photo · head on the top line, feet on the bottom', 'طابق جسمك مع صورتك الماضية · راسك عالخط الفوق ورجليك عالتحت')
                       : L.t('Head on the top line, feet on the bottom · same spot and light every week', 'راسك عالخط الفوق ورجليك عالخط التحت · نفس المكان والإضاءة كل أسبوع'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                  style: TextStyle(color: Colors.white, fontSize: 12.5.sp),
                 ),
               ),
             ]),
@@ -298,7 +298,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
         Icon(icon, color: Colors.white, size: 18.sp),
         if (label != null) ...[
           SizedBox(width: 1.w),
-          Text(label, style: TextStyle(color: Colors.white, fontSize: 13.sp)),
+          Text(label, style: TextStyle(color: Colors.white, fontSize: 12.5.sp)),
         ],
       ]),
     ),

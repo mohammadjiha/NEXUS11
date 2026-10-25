@@ -145,7 +145,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
             child: Text(
               L.t('Trusted', 'موثوق'),
               style: TextStyle(
-                fontSize: 10.5.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w900,
                 color: Ax.orangeText,
               ),
@@ -161,7 +161,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
           : sub,
       maxLines: widget.tile ? 2 : null,
       overflow: widget.tile ? TextOverflow.ellipsis : null,
-      style: TextStyle(fontSize: 12.sp, color: Ax.muted, height: 1.35),
+      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.35),
     );
     // «محادثات المساندة»: active requests, people helped, archive.
     final chats = IconButton(
@@ -399,7 +399,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
         Text(
           L.t('Need a spot?', 'حدا يسنّدني؟'),
           style: TextStyle(
-            fontSize: 20.sp,
+            fontSize: 19.sp,
             fontWeight: FontWeight.w900,
             color: Ax.ink,
           ),
@@ -484,7 +484,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
                   'ask a coach.',
               'المساندة مسؤولية الطرفين. للأوزان الثقيلة جداً، الأفضل تطلب المدرب.',
             ),
-            style: TextStyle(fontSize: 12.sp, color: Ax.warn, height: 1.4),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.warn, height: 1.4),
           ),
         ),
         if (_error != null) ...[
@@ -492,7 +492,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
           Text(
             _error!,
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               color: Ax.danger,
               fontWeight: FontWeight.w700,
             ),
@@ -514,7 +514,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
             _sending
                 ? L.t('Checking you are in the gym…', 'عم نتأكد إنك بالنادي…')
                 : L.t('Ask for a spot', 'اطلب مساندة'),
-            style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900),
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900),
           ),
         ),
       ],
@@ -611,7 +611,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
       icon: icon == null ? const SizedBox.shrink() : Icon(icon, size: 16.sp),
       label: Text(
         label,
-        style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900),
+        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900),
       ),
       style: ElevatedButton.styleFrom(
         backgroundColor: primary ? Ax.orange : Ax.fill,
@@ -646,7 +646,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
             Text(
               r.requesterName.isEmpty ? L.t('A member', 'لاعب') : r.requesterName,
               style: TextStyle(
-                fontSize: 15.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
                 color: Ax.ink,
               ),
@@ -658,7 +658,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
           if (r.whereText.isNotEmpty)
             Text(
               '📍 ${r.whereText}',
-              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
             ),
         ],
       ),
@@ -680,13 +680,13 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
             SizedBox(width: 1.5.w),
             Text(
               '⁦${_mmss(left)}⁩ ${L.t('left', 'باقي')}',
-              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
             ),
             if (mine && r.notified > 0) ...[
               const Spacer(),
               Text(
                 L.t('Sent to ${r.notified}', 'وصل لـ ${r.notified}'),
-                style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
               ),
             ],
           ],
@@ -738,7 +738,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
           SizedBox(height: 1.h),
           Text(
             L.t('Thanks for being ready to help.', 'شكراً إنك كنت جاهز تساعد.'),
-            style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
           ),
         ]);
       }
@@ -755,7 +755,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
       children.addAll([
         _title(L.t('Request closed', 'الطلب انسكّر')),
         SizedBox(height: 1.h),
-        Text(msg, style: TextStyle(fontSize: 13.5.sp, color: Ax.muted, height: 1.4)),
+        Text(msg, style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.4)),
       ]);
     }
 
@@ -786,7 +786,7 @@ class SpotRequestScreen extends ConsumerWidget {
         title: Text(
           L.t('Spot request', 'طلب مساندة'),
           style: TextStyle(
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w900,
             color: Ax.ink,
           ),
@@ -847,14 +847,14 @@ class GymLocationTile extends StatelessWidget {
         L.t('Gym location (spot requests)', 'موقع النادي (طلبات المساندة)'),
         style: TextStyle(
           color: Ax.ink,
-          fontSize: 14.5.sp,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w700,
         ),
       ),
       subtitle: Text(
         L.t('Set it on the map — members must be inside the circle',
             'حدّده على الخريطة — اللاعب لازم يكون جوّا الدائرة'),
-        style: TextStyle(color: Ax.muted, fontSize: 12.sp),
+        style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
       ),
       trailing: const Icon(Icons.chevron_right_rounded, color: Ax.faint),
       onTap: () => Navigator.of(context).push(
