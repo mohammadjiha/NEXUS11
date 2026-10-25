@@ -111,8 +111,7 @@ class ProfileScreen extends ConsumerWidget {
 
   /// The top of the page, laid out after the reference the player picked:
   /// a pale arc with a large centred photo, the name, handle and badge, a
-  /// line about them, three big numbers, the achievements
-  /// card, and the month's volume with the muscles worked most.
+  /// line about them, three big numbers, and the achievements card.
   Widget _buildHeroSection(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(profileUserProvider);
     final topInset = MediaQuery.paddingOf(context).top;
@@ -261,107 +260,11 @@ class ProfileScreen extends ConsumerWidget {
                 0,
               ),
             ),
-            _buildVolumeSummary(context, ref),
           ],
         );
       },
     );
   }
-
-  /// «212 جولة آخر 30 يوم», then the muscles worked most this week as chips.
-  Widget _buildVolumeSummary(BuildContext context, WidgetRef ref) {
-    final volume = ref.watch(monthlyVolumeProvider);
-    final freq = [...ref.watch(muscleFreqProvider)]
-      ..sort((a, b) => (b['sets'] as int).compareTo(a['sets'] as int));
-    final sets = volume['totalSets'] as String;
-    return Padding(
-      padding: EdgeInsets.only(top: NxSpace.xl),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  L.isAr ? '$sets جولة آخر 30 يوم' : '$sets sets in 30 days',
-                  style: Ax.title,
-                ),
-                SizedBox(height: NxSpace.xxs * 0.5),
-                Text(
-                  L.isAr
-                      ? '${volume['sessions']} جلسة · ${volume['gymTime']} بالنادي'
-                      : '${volume['sessions']} sessions · ${volume['gymTime']} in the gym',
-                  style: Ax.caption,
-                ),
-              ],
-            ),
-          ),
-          if (freq.isNotEmpty) ...[
-            SizedBox(height: NxSpace.sm),
-            SizedBox(
-              height: 11.w,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
-                itemCount: freq.length,
-                separatorBuilder: (_, _) => SizedBox(width: NxSpace.xs),
-                itemBuilder: (_, i) {
-                  final m = freq[i];
-                  return Container(
-                    padding: EdgeInsetsDirectional.only(
-                      start: NxSpace.sm,
-                      end: NxSpace.xxs * 1.5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Ax.fill,
-                      borderRadius: NxRadius.pillAll,
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(_muscleLabel(m['name'] as String),
-                            style: Ax.body),
-                        SizedBox(width: NxSpace.xs),
-                        Container(
-                          padding: EdgeInsets.symmetric(
-                            horizontal: NxSpace.xs,
-                            vertical: NxSpace.xxs * 0.5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Ax.surface,
-                            borderRadius: NxRadius.pillAll,
-                          ),
-                          child: Text(
-                            '${m['sets']}',
-                            style: Ax.caption.copyWith(
-                              color: Ax.ink,
-                              fontWeight: NxType.emphasis,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  static String _muscleLabel(String cat) => switch (cat) {
-        'Chest' => L.t('Chest', 'صدر'),
-        'Back' => L.t('Back', 'ظهر'),
-        'Legs' => L.t('Legs', 'أرجل'),
-        'Shoulders' => L.t('Shoulders', 'أكتاف'),
-        'Arms' => L.t('Arms', 'ذراعين'),
-        'Core' => L.t('Core', 'بطن'),
-        _ => cat,
-      };
 
   /// The photo: a large circle with a white ring, centred on the arc's
   /// lower edge, with the camera badge on its bottom-start side. Tapping it
