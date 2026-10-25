@@ -1,11 +1,13 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart' show NxMotion;
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/router/app_router.dart'
     show prepareLogin2FA, isLogin2FAPending;
@@ -34,19 +36,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   //
   //   _tTitle  28 / _sTitle 14.5   "Welcome back" and the line under it
   //   _tField    15.5              what you type, and its placeholder
-  //   _tLabel    12.5              the label above a field
-  //   _tMeta     13                "Remember me", "Forgot password?"
+  //   _tLabel    13.5              the label above a field
+  //   _tMeta     13.5              "Remember me", "Forgot password?", sign-up
   //   _tButton   17                Sign In
   //
   // Every tier keeps its subtitle near 0.8x its title. Before, the headline
   // was 24 over a 13 subtitle — a ratio of 0.54 — while the field labels sat
   // at 11, smaller than anything else on a screen with only six elements on
-  // it. There was room to be bigger everywhere.
+  // it. There was room to be bigger everywhere. The label and meta lines
+  // then went from 12.5/13 to 13.5: at 12.5 in w800 inkSoft, upper-cased,
+  // the labels read as fine print rather than as the name of the field.
   static const _tTitle = 28.0;
   static const _sTitle = 14.5;
   static const _tField = 15.5;
-  static const _tLabel = 12.5;
-  static const _tMeta = 13.0;
+  static const _tLabel = 13.5;
+  static const _tMeta = 13.5;
   static const _tButton = 17.0;
 
   final _emailController = TextEditingController();
@@ -57,6 +61,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isPasswordOk = false;
   bool _rememberMe = false;
 
+  // The one message the form is showing, if any — inline under the fields
+  // rather than in a snackbar, so it is still there when the user looks back
+  // at what they typed. Cleared as soon as they start correcting.
+  String? _formError;
+  bool _emailMissing = false;
+  bool _passwordMissing = false;
+  bool _pressed = false;
+
   @override
   void initState() {
     super.initState();
@@ -65,10 +77,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           _emailController.text.contains('@') &&
           _emailController.text.contains('.');
       if (_isEmailOk != isOk) setState(() => _isEmailOk = isOk);
+      _clearFormError();
     });
     _passwordController.addListener(() {
       final isOk = _passwordController.text.length >= 8;
       if (_isPasswordOk != isOk) setState(() => _isPasswordOk = isOk);
+      _clearFormError();
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -90,6 +104,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
   }
 
+  void _clearFormError() {
+    if (_formError == null && !_emailMissing && !_passwordMissing) return;
+    setState(() {
+      _formError = null;
+      if (_emailController.text.trim().isNotEmpty) _emailMissing = false;
+      if (_passwordController.text.isNotEmpty) _passwordMissing = false;
+    });
+  }
+
+  void _showFormError(String message) {
+    // Rejection is acknowledged, not amplified — a light tap, never heavy.
+    HapticFeedback.lightImpact();
+    setState(() => _formError = message);
+  }
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -106,17 +135,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   void _submit(BuildContext context) {
-    if (_emailController.text.trim().isEmpty ||
-        _passwordController.text.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('auth_fill_fields'.tr(context)),
-          backgroundColor: const Color(0xFFE53935),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    FocusScope.of(context).unfocus();
+    final emailMissing = _emailController.text.trim().isEmpty;
+    final passwordMissing = _passwordController.text.isEmpty;
+    if (emailMissing || passwordMissing) {
+      setState(() {
+        _emailMissing = emailMissing;
+        _passwordMissing = passwordMissing;
+      });
+      _showFormError('auth_fill_fields'.tr(context));
       return;
     }
+    setState(() => _formError = null);
+    HapticFeedback.lightImpact();
 
     final prefs = ref.read(sharedPreferencesProvider);
     if (_rememberMe) {
@@ -149,6 +180,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     bool isPassword = false,
     bool isFocusedBlue = false,
     bool isOk = false,
+    bool hasError = false,
+    bool enabled = true,
     IconData? prefixIcon,
     Color? prefixIconColor,
     bool obscureText = false,
@@ -161,28 +194,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       children: [
         Padding(
           padding: EdgeInsetsDirectional.only(start: 1.w),
+          // Full ink and no upper-casing: Arabic has no capitals, and in
+          // English the caps only made a short label harder to read.
           child: Text(
-            label.toUpperCase(),
+            label,
             style: TextStyle(
               fontSize: _tLabel.sp,
-              fontWeight: FontWeight.w800,
-              color: Ax.inkSoft,
-              letterSpacing: 0.4,
+              fontWeight: FontWeight.w700,
+              color: Ax.ink,
             ),
           ),
         ),
         SizedBox(height: 0.9.h),
-        Container(
+        AnimatedContainer(
+          duration: _motion(NxMotion.fast),
+          curve: NxMotion.standard,
           decoration: BoxDecoration(
-            color: isOk ? Colors.white : Ax.fill,
+            color: isOk || hasError ? Ax.surface : Ax.fill,
             borderRadius: BorderRadius.circular(3.5.w),
             border: Border.all(
-              // Valid and focused are both kBrandOrange now — the field only
-              // ever lights up in one colour, and it is the brand's.
-              color: isOk || isFocusedBlue
+              // Valid and focused are both kBrandOrange — the field only
+              // ever lights up in one colour, and it is the brand's. A field
+              // left empty on submit takes the danger colour instead.
+              color: hasError
+                  ? Ax.danger
+                  : isOk || isFocusedBlue
                   ? kBrandOrange
                   : Ax.line,
-              width: isOk || isFocusedBlue ? 1.5 : 1,
+              width: hasError || isOk || isFocusedBlue ? 1.5 : 1,
             ),
           ),
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.3.h),
@@ -199,6 +238,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Expanded(
                 child: TextFormField(
                   controller: controller,
+                  // Read-only while signing in, so what is being checked is
+                  // what stays on screen.
+                  readOnly: !enabled,
                   obscureText: obscureText,
                   keyboardType: keyboardType,
                   autocorrect: false,
@@ -244,9 +286,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   size: 20,
                 ),
               if (isPassword)
-                GestureDetector(
-                  onTap: onToggleVisibility,
-                  child: Icon(
+                // An IconButton rather than a bare GestureDetector: a 44pt
+                // target and a name a screen reader can say.
+                IconButton(
+                  onPressed: onToggleVisibility,
+                  tooltip: obscureText
+                      ? 'auth_show_password'.tr(context)
+                      : 'auth_hide_password'.tr(context),
+                  constraints: const BoxConstraints(
+                    minWidth: 44,
+                    minHeight: 44,
+                  ),
+                  padding: EdgeInsets.zero,
+                  icon: Icon(
                     obscureText
                         ? Icons.visibility_off_outlined
                         : Icons.visibility_outlined,
@@ -260,6 +312,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ],
     );
   }
+
+  /// Every animation here collapses to nothing when the system asks for
+  /// reduced motion; the end state is the same either way.
+  Duration _motion(Duration d) =>
+      MediaQuery.of(context).disableAnimations ? Duration.zero : d;
 
   @override
   Widget build(BuildContext context) {
@@ -333,13 +390,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               : key.tr(context);
         }
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: const Color(0xFFE53935),
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        // Inline, under the fields it is about — not a snackbar that is
+        // gone before the user has re-read what they typed.
+        _showFormError(message);
       }
     });
 
@@ -352,11 +405,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         child: SingleChildScrollView(
           // Add the keyboard inset to the bottom padding so the last field/
           // button clears the keyboard when focused.
-          padding: EdgeInsets.fromLTRB(
-            4.w,
-            2.5.h,
-            4.w,
-            2.5.h + MediaQuery.of(context).viewInsets.bottom,
+          padding: EdgeInsets.only(
+            left: 4.w,
+            right: 4.w,
+            top: 2.5.h,
+            bottom: 2.5.h + MediaQuery.of(context).viewInsets.bottom,
           ),
           child: Form(
             key: _formKey,
@@ -366,7 +419,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 // ── زر الرجوع ──
                 Align(
                   alignment: AlignmentDirectional.centerStart,
-                  child: GestureDetector(
+                  child: Semantics(
+                    button: true,
+                    label: MaterialLocalizations.of(context).backButtonTooltip,
+                    child: GestureDetector(
                     onTap: () {
                       if (context.canPop()) {
                         context.pop();
@@ -389,6 +445,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         color: Ax.ink,
                       ),
                     ),
+                  ),
                   ),
                 ),
                 SizedBox(height: 3.h),
@@ -456,6 +513,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: _emailController,
                   isFocusedBlue: _isEmailOk,
                   isOk: _isEmailOk,
+                  hasError: _emailMissing,
+                  enabled: !isLoading,
                   prefixIcon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
                   // Orange once valid, matching the border and the check mark
@@ -472,6 +531,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   controller: _passwordController,
                   isPassword: true,
                   isOk: _isPasswordOk,
+                  hasError: _passwordMissing,
+                  enabled: !isLoading,
                   obscureText: isObscured,
                   onToggleVisibility: () => ref
                       .read(loginPasswordVisibilityProvider.notifier)
@@ -499,7 +560,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               }
                             },
                             activeColor: kBrandOrange,
-                            checkColor: Ax.ink,
+                            checkColor: Ax.onOrange,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(4),
                             ),
@@ -520,59 +581,192 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ],
                     ),
+                    // Navy, not the burnt orange it was: that orange sits next
+                    // to the danger red and read as an error message. And a
+                    // 44pt target instead of the bare text's 16pt.
                     TextButton(
-                      onPressed: () => _showForgotPasswordDialog(context),
+                      onPressed: isLoading
+                          ? null
+                          : () => _showForgotPasswordDialog(context),
                       style: TextButton.styleFrom(
-                        padding: EdgeInsets.zero,
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        foregroundColor: Ax.ink,
+                        padding: EdgeInsets.symmetric(horizontal: 2.w),
+                        minimumSize: const Size(44, 44),
                       ),
                       child: Text(
                         'auth_forgot_password'.tr(context),
                         style: TextStyle(
                           fontSize: _tMeta.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Ax.orangeText,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                          decorationColor: Ax.faint,
                         ),
                       ),
                     ),
                   ],
                 ),
 
+                // ── رسالة الخطأ ──
+                // One place for every failure the form can report. Announced
+                // as a live region so a screen reader hears it too.
+                AnimatedSize(
+                  duration: _motion(NxMotion.base),
+                  curve: NxMotion.enter,
+                  alignment: AlignmentDirectional.topCenter,
+                  child: _formError == null
+                      ? const SizedBox(width: double.infinity)
+                      : Padding(
+                          padding: EdgeInsets.only(top: 1.2.h),
+                          child: Semantics(
+                            liveRegion: true,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 3.5.w,
+                                vertical: 1.2.h,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Ax.dangerBg,
+                                borderRadius: BorderRadius.circular(3.w),
+                              ),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(
+                                    Icons.error_outline_rounded,
+                                    color: Ax.danger,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 2.5.w),
+                                  Expanded(
+                                    child: Text(
+                                      _formError!,
+                                      style: TextStyle(
+                                        fontSize: _tMeta.sp,
+                                        fontWeight: FontWeight.w600,
+                                        color: Ax.danger,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                ),
+
                 SizedBox(height: 3.h),
 
                 // ── زر تسجيل الدخول ──
-                GestureDetector(
-                  onTap: isLoading ? null : () => _submit(context),
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(vertical: 2.1.h),
-                    decoration: BoxDecoration(
-                      color: kBrandOrange,
-                      borderRadius: BorderRadius.circular(99),
-                      boxShadow: Ax.orangeShadow,
-                    ),
-                    child: Center(
-                      child: isLoading
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                color: Ax.ink,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : Text(
-                              'auth_sign_in'.tr(context),
-                              style: TextStyle(
-                                fontSize: _tButton.sp,
-                                fontWeight: FontWeight.w800,
-                                // Navy: white on this orange is 2.8:1.
-                                color: Ax.onOrange,
-                              ),
-                            ),
+                // Navy on the orange, not white: white on this orange is
+                // 2.8:1, navy is 6.0:1. The button scales down a touch the
+                // moment a finger lands, so the tap is felt before the
+                // network answers, and says what it is doing while it waits.
+                Listener(
+                  onPointerDown: (_) {
+                    if (!isLoading) setState(() => _pressed = true);
+                  },
+                  onPointerUp: (_) => setState(() => _pressed = false),
+                  onPointerCancel: (_) => setState(() => _pressed = false),
+                  child: AnimatedScale(
+                    scale: _pressed ? 0.97 : 1,
+                    duration: _motion(NxMotion.fast),
+                    curve: NxMotion.standard,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(99),
+                        boxShadow: isLoading ? null : Ax.orangeShadow,
+                      ),
+                      child: FilledButton(
+                        onPressed: isLoading ? null : () => _submit(context),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: kBrandOrange,
+                          foregroundColor: Ax.onOrange,
+                          // Still orange while busy — a grey button would
+                          // read as "not allowed", not "working on it".
+                          disabledBackgroundColor: kBrandOrange.withValues(
+                            alpha: 0.85,
+                          ),
+                          disabledForegroundColor: Ax.onOrange,
+                          minimumSize: Size(double.infinity, 6.5.h),
+                          shape: const StadiumBorder(),
+                          elevation: 0,
+                        ),
+                        child: AnimatedSwitcher(
+                          duration: _motion(NxMotion.fast),
+                          child: isLoading
+                              ? Row(
+                                  key: const ValueKey('loading'),
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        color: Ax.onOrange,
+                                        strokeWidth: 2.5,
+                                      ),
+                                    ),
+                                    SizedBox(width: 3.w),
+                                    Text(
+                                      'auth_signing_in'.tr(context),
+                                      style: TextStyle(
+                                        fontSize: _tButton.sp,
+                                        fontWeight: FontWeight.w800,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : Text(
+                                  'auth_sign_in'.tr(context),
+                                  key: const ValueKey('idle'),
+                                  style: TextStyle(
+                                    fontSize: _tButton.sp,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                        ),
+                      ),
                     ),
                   ),
+                ),
+
+                SizedBox(height: 2.5.h),
+
+                // ── ما عندك حساب؟ ──
+                // Players do not sign themselves up — their club's coach or
+                // admin creates the account. The way in for someone with no
+                // club is the NEXUS trial request, the same as onboarding.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'auth_no_account'.tr(context),
+                      style: TextStyle(
+                        fontSize: _tMeta.sp,
+                        fontWeight: FontWeight.w500,
+                        color: Ax.muted,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: isLoading
+                          ? null
+                          : () => context.push('/trial_request'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Ax.orangeText,
+                        padding: EdgeInsets.symmetric(horizontal: 1.5.w),
+                        minimumSize: const Size(44, 44),
+                      ),
+                      child: Text(
+                        'auth_request_trial'.tr(context),
+                        style: TextStyle(
+                          fontSize: _tMeta.sp,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
 
                 SizedBox(height: 2.h),
