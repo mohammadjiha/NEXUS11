@@ -111,7 +111,7 @@ class ProfileScreen extends ConsumerWidget {
 
   /// The top of the page, laid out after the reference the player picked:
   /// a pale arc with a large centred photo, the name, handle and badge, a
-  /// line about them, three big numbers, the two buttons, the achievements
+  /// line about them, three big numbers, the achievements
   /// card, and the month's volume with the muscles worked most.
   Widget _buildHeroSection(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(profileUserProvider);
@@ -250,57 +250,6 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                   SizedBox(height: NxSpace.lg),
                   _HeroStats(user: user),
-                  SizedBox(height: NxSpace.lg),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Pressable(
-                        onTap: () => context.push('/profile_settings'),
-                        child: Container(
-                          height: 12.w,
-                          padding: EdgeInsets.symmetric(horizontal: NxSpace.lg),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Ax.ink,
-                            borderRadius: NxRadius.pillAll,
-                          ),
-                          child: Text(
-                            'edit_profile'.tr(context),
-                            style: Ax.heading.copyWith(color: Colors.white),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: NxSpace.sm),
-                      // The outline button changes the photo — the one edit
-                      // done from this page rather than from settings.
-                      Semantics(
-                        button: true,
-                        label: L.t('Change photo', 'غيّر الصورة'),
-                        child: Pressable(
-                          onTap: () => _openAvatarPicker(context, ref, user),
-                          child: Container(
-                            height: 12.w,
-                            padding:
-                                EdgeInsets.symmetric(horizontal: NxSpace.md),
-                            decoration: BoxDecoration(
-                              borderRadius: NxRadius.pillAll,
-                              border: Border.all(color: Ax.ink, width: 1.5),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.photo_camera_outlined,
-                                    size: NxIconSize.sm, color: Ax.ink),
-                                SizedBox(width: NxSpace.xs),
-                                Icon(Icons.keyboard_arrow_down_rounded,
-                                    size: NxIconSize.sm, color: Ax.ink),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
