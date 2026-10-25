@@ -2623,23 +2623,23 @@ class _WeekStrip extends ConsumerWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          width: 8.w,
-          height: 8.w,
+          width: 11.w,
+          height: 11.w,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: done ? kBrandOrange : _kFill,
-            border: today ? Border.all(color: kBrandOrange, width: 2) : null,
+            border: today ? Border.all(color: kBrandOrange, width: 2.5) : null,
           ),
           child: done
-              ? Icon(Icons.check_rounded, size: NxIconSize.xs, color: Colors.white)
+              ? Icon(Icons.check_rounded, size: NxIconSize.md, color: Colors.white)
               : null,
         ),
-        SizedBox(height: NxSpace.xxs),
+        SizedBox(height: NxSpace.xs),
         Text(
           label,
-          style: _label.copyWith(
+          style: NxType.body.copyWith(
             color: today ? _kAccentInk : _kMuted,
-            fontWeight: today ? NxType.strong : null,
+            fontWeight: today ? NxType.strong : NxType.emphasis,
           ),
         ),
       ],
