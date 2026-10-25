@@ -6,6 +6,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/models/diet_template_model.dart';
@@ -80,19 +82,19 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: GestureDetector(
           onTap: () => widget.navigatorKey.currentState!.pop(),
-          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: const Color(0xFF1C1C1E)),
+          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: Ax.ink),
         ),
         title: Text(
           'ready_templates'.tr(context),
           style: TextStyle(
-            color: const Color(0xFF1C1C1E),
+            color: Ax.ink,
             fontSize: 16.sp,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.5,
@@ -106,14 +108,14 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
             },
             child: Padding(
               padding: EdgeInsetsDirectional.only(end: 3.w),
-              child: Icon(Icons.settings_rounded, size: 20.sp, color: const Color(0xFF1C1C1E)),
+              child: Icon(Icons.settings_rounded, size: 20.sp, color: Ax.ink),
             ),
           ),
           GestureDetector(
             onTap: () => _showFilterBottomSheet(context),
             child: Padding(
               padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(Icons.tune_rounded, size: 20.sp, color: const Color(0xFF1C1C1E)),
+              child: Icon(Icons.tune_rounded, size: 20.sp, color: Ax.ink),
             ),
           ),
         ],
@@ -140,7 +142,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF8E8E93),
+                            color: Ax.muted,
                             letterSpacing: 0.5,
                           ),
                         ),
@@ -191,8 +193,8 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
                     colors: [
-                      const Color(0xFFF5F5F7),
-                      const Color(0xFFF5F5F7).withValues(alpha: 0.0),
+                      Ax.fill,
+                      Ax.fill.withValues(alpha: 0.0),
                     ],
                     stops: const [0.5, 1.0],
                   ),
@@ -213,7 +215,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                       }
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF5B3FBF),
+                      backgroundColor: Ax.orange,
                       minimumSize: Size(double.infinity, 6.5.h),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.5.w)),
                       elevation: 0,
@@ -221,7 +223,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.check_rounded, color: Colors.white, size: 16.sp),
+                        Icon(Icons.check_rounded, color: Ax.onOrange, size: 16.sp),
                         SizedBox(width: 2.w),
                         Flexible(
                           child: Text(
@@ -229,7 +231,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                             style: TextStyle(
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w800,
-                              color: Colors.white,
+                              color: Ax.onOrange,
                             ),
                           ),
                         ),
@@ -249,11 +251,12 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
     final isSelected = _selectedTemplate?.title == plan.title;
     final icon = _getIconForGoal(plan.goal);
     final name = plan.title;
-    final kcal = '${plan.totalCalories} kcal';
+    final kcal = '${plan.totalCalories} ${L.t('kcal', 'سعرة')}';
     final desc = "${plan.numberOfMeals}${'meals_per_day_target'.tr(context)}${_localizeGoal(plan.goal, context)}.";
-    final p = '${plan.macros.protein}g';
-    final c = '${plan.macros.carbs}g';
-    final f = '${plan.macros.fat}g';
+    final g = L.t('g', 'غ');
+    final p = '${plan.macros.protein}$g';
+    final c = '${plan.macros.carbs}$g';
+    final f = '${plan.macros.fat}$g';
 
     return GestureDetector(
       onTap: () {
@@ -269,7 +272,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(4.w),
           border: Border.all(
-            color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
+            color: isSelected ? Ax.ink : Ax.line,
             width: isSelected ? 1.5 : 0.5,
           ),
           boxShadow: isSelected
@@ -297,7 +300,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                       Expanded(
                         child: Text(
                           name,
-                          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E), letterSpacing: -0.2),
+                          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Ax.ink, letterSpacing: -0.2),
                         ),
                       ),
                     ],
@@ -306,14 +309,14 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                 SizedBox(width: 2.w),
                 Row(
                   children: [
-                    Text(kcal, style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E))),
+                    Text(kcal, style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
                     SizedBox(width: 2.w),
                     Container(
                       width: 5.5.w, height: 5.5.w,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: isSelected ? const Color(0xFF1C1C1E) : Colors.transparent,
-                        border: Border.all(color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFFD1D1D6), width: 1.5),
+                        color: isSelected ? Ax.ink : Colors.transparent,
+                        border: Border.all(color: isSelected ? Ax.ink : Ax.faint, width: 1.5),
                       ),
                       alignment: Alignment.center,
                       child: isSelected ? Icon(Icons.circle, color: Colors.white, size: 2.w) : null,
@@ -325,16 +328,16 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
             SizedBox(height: 1.h),
             Text(
               desc,
-              style: TextStyle(fontSize: 15.sp, color: const Color(0xFF6E6E73), height: 1.4),
+              style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.4),
             ),
             SizedBox(height: 1.5.h),
             Row(
               children: [
-                _buildMacroPill('P: $p', const Color(0xFF0A64B0), const Color(0xFFE8F5FF)),
+                _buildMacroPill('protein_title'.tr(context), p, NexusPalette.protein),
                 SizedBox(width: 1.5.w),
-                _buildMacroPill('C: $c', const Color(0xFF7A4D0A), const Color(0xFFFFF8E8)),
+                _buildMacroPill('carbs_title'.tr(context), c, NexusPalette.carbs),
                 SizedBox(width: 1.5.w),
-                _buildMacroPill('F: $f', const Color(0xFFA0220A), const Color(0xFFFFF5F5)),
+                _buildMacroPill('fat_title'.tr(context), f, NexusPalette.fat),
               ],
             ),
           ],
@@ -343,14 +346,37 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
     );
   }
 
-  Widget _buildMacroPill(String text, Color color, Color bg) {
+  /// Label and grams on one neutral pill, with a dot in the macro's colour.
+  /// It used to read "P: 160g" in three tinted pills — English letters on an
+  /// Arabic card, in colours that matched nothing else in the app.
+  Widget _buildMacroPill(String label, String grams, Color color) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.8.h),
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
       decoration: BoxDecoration(
-        color: bg,
+        color: Ax.fill,
         borderRadius: BorderRadius.circular(2.5.w),
       ),
-      child: Text(text, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: color)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 2.w,
+            height: 2.w,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          SizedBox(width: 1.5.w),
+          Text(label, style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft)),
+          SizedBox(width: 1.w),
+          Text(
+            grams,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w800,
+              color: Ax.ink,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -373,10 +399,10 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
     }
     if (g.contains('maintain')) {
       return Icon(Icons.balance_rounded,
-          size: 6.w, color: const Color(0xFF1A7A30));
+          size: 6.w, color: Ax.goodText);
     }
     return Icon(Icons.restaurant_rounded,
-        size: 6.w, color: const Color(0xFF8E8E93));
+        size: 6.w, color: Ax.muted);
   }
 
   String _localizeBodyType(String type, BuildContext context) {
@@ -425,7 +451,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                       child: Container(
                         width: 12.w, height: 0.6.h,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFE5E5EA),
+                          color: Ax.line,
                           borderRadius: BorderRadius.circular(1.w),
                         ),
                       ),
@@ -436,7 +462,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                       children: [
                         Text(
                           'filters'.tr(context),
-                          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E)),
+                          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Ax.ink),
                         ),
                         GestureDetector(
                           onTap: () {
@@ -447,7 +473,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                           },
                           child: Text(
                             'reset'.tr(context),
-                            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: const Color(0xFF007AFF)),
+                            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Ax.blueText),
                           ),
                         ),
                       ],
@@ -455,7 +481,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                     SizedBox(height: 3.h),
                     Text(
                       'body_type'.tr(context),
-                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E)),
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Ax.ink),
                     ),
                     SizedBox(height: 1.5.h),
                     Wrap(
@@ -467,14 +493,14 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                           child: Container(
                             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.2.h),
                             decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFFF5F5F7),
+                              color: isSelected ? Ax.ink : Ax.fill,
                               borderRadius: BorderRadius.circular(5.w),
                             ),
                             child: Text(
                               _localizeBodyType(type, context),
                               style: TextStyle(
-                                fontSize: 13.sp, fontWeight: FontWeight.w600,
-                                color: isSelected ? Colors.white : const Color(0xFF8E8E93),
+                                fontSize: 12.5.sp, fontWeight: FontWeight.w600,
+                                color: isSelected ? Colors.white : Ax.muted,
                               ),
                             ),
                           ),
@@ -484,7 +510,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                     SizedBox(height: 3.h),
                     Text(
                       'goal_label'.tr(context),
-                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E)),
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Ax.ink),
                     ),
                     SizedBox(height: 1.5.h),
                     Wrap(
@@ -496,14 +522,14 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                           child: Container(
                             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.2.h),
                             decoration: BoxDecoration(
-                              color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFFF5F5F7),
+                              color: isSelected ? Ax.ink : Ax.fill,
                               borderRadius: BorderRadius.circular(5.w),
                             ),
                             child: Text(
                               _localizeGoal(goal, context),
                               style: TextStyle(
-                                fontSize: 13.sp, fontWeight: FontWeight.w600,
-                                color: isSelected ? Colors.white : const Color(0xFF8E8E93),
+                                fontSize: 12.5.sp, fontWeight: FontWeight.w600,
+                                color: isSelected ? Colors.white : Ax.muted,
                               ),
                             ),
                           ),
@@ -524,7 +550,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                         width: double.infinity,
                         padding: EdgeInsets.symmetric(vertical: 1.8.h),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF1C1C1E),
+                          color: Ax.ink,
                           borderRadius: BorderRadius.circular(3.5.w),
                         ),
                         alignment: Alignment.center,

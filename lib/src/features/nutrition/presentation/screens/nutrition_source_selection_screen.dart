@@ -350,7 +350,7 @@ class _NutritionSourceSelectionScreenState
                   'nav_nutrition'.tr(context),
                   style: NxType.display.copyWith(
                     color: Colors.white,
-                    fontSize: 26.sp,
+                    fontSize: 24.sp,
                   ),
                 ),
                 SizedBox(height: NxSpace.xxs),

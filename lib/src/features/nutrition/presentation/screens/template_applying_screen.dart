@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../domain/models/diet_template_model.dart';
 import 'template_overview_screen.dart';
 
@@ -97,20 +98,20 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                         width: 16.w,
                         height: 16.w,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B30),
+                          color: Ax.danger,
                           borderRadius: BorderRadius.circular(4.w),
                         ),
                         alignment: Alignment.center,
-                        child: Text('🔥', style: TextStyle(fontSize: 28.sp)),
+                        child: Text('🔥', style: TextStyle(fontSize: 24.sp)),
                       ),
                     ),
                     SizedBox(height: 4.h),
                     Text(
                       "${'applying'.tr(context)}${widget.template.title}",
                       style: TextStyle(
-                        fontSize: 22.sp,
+                        fontSize: 24.sp,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
+                        color: Ax.ink,
                         letterSpacing: -0.5,
                       ),
                       textAlign: TextAlign.center,
@@ -120,7 +121,7 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                       'adjusting_targets_body_data'.tr(context),
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: const Color(0xFF8E8E93),
+                        color: Ax.muted,
                         height: 1.4,
                       ),
                       textAlign: TextAlign.center,
@@ -143,8 +144,8 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
                                 color: isDone
-                                    ? const Color(0xFF34C759)
-                                    : const Color(0xFFE5E5EA),
+                                    ? Ax.good
+                                    : Ax.line,
                               ),
                               alignment: Alignment.center,
                               child: isDone
@@ -155,7 +156,7 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                                           height: 4.w,
                                           child: const CircularProgressIndicator(
                                             strokeWidth: 2.5,
-                                            color: Color(0xFF8E8E93),
+                                            color: Ax.muted,
                                           ),
                                         )
                                       : null,
@@ -167,10 +168,10 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w700,
                                 color: isDone
-                                    ? const Color(0xFF34C759)
+                                    ? Ax.good
                                     : isCurrent
-                                        ? const Color(0xFF3A3A3C)
-                                        : const Color(0xFFC7C7CC),
+                                        ? Ax.inkSoft
+                                        : Ax.faint,
                               ),
                             ),
                           ],
@@ -200,7 +201,7 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                       );
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF3B30),
+                      backgroundColor: Ax.orange,
                       minimumSize: Size(double.infinity, 7.5.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(4.w),
@@ -210,14 +211,14 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.rocket_launch_rounded, color: Colors.white, size: 20.sp),
+                        Icon(Icons.rocket_launch_rounded, color: Ax.onOrange, size: 20.sp),
                         SizedBox(width: 3.w),
                         Text(
                           'plan_ready_overview'.tr(context),
                           style: TextStyle(
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                            color: Ax.onOrange,
                           ),
                         ),
                       ],

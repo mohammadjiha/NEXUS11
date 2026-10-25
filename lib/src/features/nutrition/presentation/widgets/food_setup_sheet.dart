@@ -276,7 +276,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
             child: Text(
               L.t('Weight (g)', 'الوزن (غرام)'),
               style: TextStyle(
-                fontSize: 13.5.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 color: Ax.muted,
               ),
@@ -302,7 +302,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
           'Change the grams to match your plate. Set 0 to remove.',
           'عدّل الغرامات حسب صحنك. حط 0 لتشيل المكوّن.',
         ),
-        style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+        style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
       ),
       SizedBox(height: 1.2.h),
       for (var i = 0; i < _ingredients.length; i++) _ingredientRow(i),
@@ -329,14 +329,14 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
                 Text(
                   item.localizedName(_locale),
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
                     color: Ax.ink,
                   ),
                 ),
                 Text(
                   '${item.totalCalories.round()} ${L.t('kcal', 'سعرة')}',
-                  style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                 ),
               ],
             ),
@@ -419,7 +419,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
           SizedBox(height: 0.3.h),
           Text(
             label,
-            style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
           ),
         ],
       ),
@@ -456,7 +456,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
         child: Text(
           L.t('Add to meal', 'أضِف للوجبة'),
           style: TextStyle(
-            fontSize: 15.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w800,
             color: empty ? Ax.muted : Ax.onOrange,
           ),

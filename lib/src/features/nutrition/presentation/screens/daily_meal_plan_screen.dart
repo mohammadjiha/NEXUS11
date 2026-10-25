@@ -641,7 +641,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                     child: Text(
                       'finish_day'.tr(context),
                       style: TextStyle(
-                        fontSize: 17.sp,
+                        fontSize: 16.sp,
                         fontWeight: FontWeight.w900,
                         color: Ax.onOrange,
                       ),
