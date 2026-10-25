@@ -1937,6 +1937,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           // arrow_back_rounded mirrors itself under RTL.
           _circleButton(
             icon: Icons.arrow_back_rounded,
+            label: L.t('Back', 'رجوع'),
             onTap: () => context.pop(),
           ),
           SizedBox(width: 3.w),
@@ -2051,18 +2052,27 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   }
 
   /// White circle for the top bar's controls.
-  Widget _circleButton({required IconData icon, required VoidCallback onTap}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 11.w,
-        height: 11.w,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: Ax.cardShadow,
+  Widget _circleButton({
+    required IconData icon,
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 11.w,
+          height: 11.w,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: Ax.cardShadow,
+          ),
+          child: Icon(icon, size: 16.sp, color: Ax.ink),
         ),
-        child: Icon(icon, size: 16.sp, color: Ax.ink),
       ),
     );
   }
@@ -2225,17 +2235,22 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   Widget _buildExerciseStrip() {
     final count = _exercises.length;
 
-    Widget arrow(IconData icon, VoidCallback onTap) => GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 8.4.w,
-        height: 8.4.w,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          shape: BoxShape.circle,
-          boxShadow: Ax.cardShadow,
+    Widget arrow(IconData icon, String label, VoidCallback onTap) => Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+            boxShadow: Ax.cardShadow,
+          ),
+          child: Icon(icon, size: 17.sp, color: Ax.inkSoft),
         ),
-        child: Icon(icon, size: 16.sp, color: Ax.inkSoft),
       ),
     );
 
@@ -2275,9 +2290,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           ),
           SizedBox(width: 2.6.w),
           // chevron_left/right mirror under RTL on their own.
-          arrow(Icons.chevron_left_rounded, _prevExercise),
+          arrow(
+            Icons.chevron_left_rounded,
+            L.t('Previous exercise', 'التمرين السابق'),
+            _prevExercise,
+          ),
           SizedBox(width: 1.6.w),
-          arrow(Icons.chevron_right_rounded, _nextExercise),
+          arrow(
+            Icons.chevron_right_rounded,
+            L.t('Next exercise', 'التمرين التالي'),
+            _nextExercise,
+          ),
         ],
       ),
     );
@@ -2654,6 +2677,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                     ),
                   Text(
                     ex.shownName,
+                    textDirection: _dirOf(ex.shownName),
+                    textAlign: _startAlign(),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -2694,7 +2719,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             style: const TextStyle(color: Ax.goodText),
                           ),
                           TextSpan(
-                            text: '  ·  \u2066$vol\u2069 ${_unit.label}',
+                            text: '  ·  \u2066$vol\u2069 ${_unitWord()}',
                           ),
                         ],
                       ],
@@ -2723,17 +2748,17 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               GestureDetector(
                 onTap: () => _showRestDurationPicker(context),
                 child: Container(
-                  height: 10.w,
-                  padding: EdgeInsets.symmetric(horizontal: 2.6.w),
+                  constraints: const BoxConstraints(minHeight: 44),
+                  padding: EdgeInsets.symmetric(horizontal: 2.8.w),
                   decoration: BoxDecoration(
-                    color: Ax.ink,
-                    borderRadius: BorderRadius.circular(3.2.w),
+                    color: Ax.fill,
+                    borderRadius: BorderRadius.circular(99),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Icon(Icons.timer_outlined,
-                          size: 14.sp, color: Colors.white),
+                          size: 14.sp, color: Ax.inkSoft),
                       SizedBox(width: 1.2.w),
                       Text(
                         _fmtRest(rest),
@@ -2741,7 +2766,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                         style: TextStyle(
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w900,
-                          color: Colors.white,
+                          color: Ax.ink,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
@@ -2796,17 +2821,39 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// The rest after a set, on a hairline between the rows (Bevel): this
   /// exercise's rest time, or — under the set resting now — the live
   /// countdown in navy. Tap it to set the time, or to raise the rest sheet.
+  /// Exercise names are often Latin ("Hammer Strength …") on an Arabic
+  /// screen. Laid out RTL, a Latin name was cut from the wrong end
+  /// ("…Bench Pr"), so a name takes the direction of its first letter.
+  static TextDirection? _dirOf(String s) {
+    for (final r in s.runes) {
+      if ((r >= 0x0590 && r <= 0x08FF) || (r >= 0xFB1D && r <= 0xFEFC)) {
+        return TextDirection.rtl;
+      }
+      if ((r >= 0x41 && r <= 0x5A) || (r >= 0x61 && r <= 0x7A)) {
+        return TextDirection.ltr;
+      }
+    }
+    return null;
+  }
+
+  /// The screen's start edge as a fixed side, for text whose own direction
+  /// may differ from the screen's.
+  TextAlign _startAlign() => Directionality.of(context) == TextDirection.rtl
+      ? TextAlign.right
+      : TextAlign.left;
+
   Widget _restDivider(int idx, int rest) {
     final live = _isResting &&
         _pendingExerciseIndex == _currentExerciseIndex &&
         _pendingSetIndex == idx;
     final canTap = !widget.isViewOnly && !widget.practice;
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 0.8.h),
+      padding: EdgeInsets.symmetric(vertical: 0.2.h),
       child: Row(
         children: [
           const Expanded(child: Divider(height: 1, color: Ax.line)),
           GestureDetector(
+            behavior: HitTestBehavior.opaque,
             onTap: !canTap
                 ? null
                 : live
@@ -2814,7 +2861,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 : () => _showRestDurationPicker(context),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              margin: EdgeInsets.symmetric(horizontal: 2.w),
+              margin: EdgeInsets.symmetric(horizontal: 2.w, vertical: 8),
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.4.h),
               decoration: BoxDecoration(
                 color: live ? Ax.ink : Colors.white,
@@ -2876,8 +2923,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  /// The bottom, after Bevel: a floating "now" pill and one round button
-  /// that logs the next set. Pause and «إنهاء» moved up to the top bar.
+  /// The bottom, after Bevel: a floating "now" pill. Pause and «إنهاء»
+  /// moved up to the top bar.
   Widget _buildFinishBar(BuildContext context) {
     final total = _totalSets;
     final completed = _completedSets;
@@ -2909,35 +2956,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             end: 4.4.w,
             top: 3.h,
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: _buildNowPill(context, completed, total, progress),
-              ),
-              SizedBox(width: 2.6.w),
-              Semantics(
-                button: true,
-                label: L.t('Log set', 'سجّل الجولة'),
-                child: GestureDetector(
-                  onTap: _logNextSet,
-                  child: Container(
-                    width: 17.w,
-                    height: 17.w,
-                    decoration: BoxDecoration(
-                      color: kBrandOrange,
-                      shape: BoxShape.circle,
-                      boxShadow: Ax.orangeShadow,
-                    ),
-                    child: Icon(
-                      Icons.check_rounded,
-                      color: Ax.onOrange,
-                      size: 26.sp,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+          // The pill alone: the open row's orange button is the one way
+          // to log a set. A second orange ✓ here made two primaries on one
+          // screen and hid the last row behind it.
+          child: _buildNowPill(context, completed, total, progress),
         ),
       ),
     );
@@ -3020,6 +3042,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 Expanded(
                   child: Text(
                     title,
+                    textDirection: resting ? null : _dirOf(title),
+                    textAlign: _startAlign(),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -3647,7 +3671,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       margin: EdgeInsets.only(top: set == null ? 0.4.h : 0),
       padding: EdgeInsets.all(2.8.w),
       decoration: BoxDecoration(
-        color: isDone ? Ax.goodBg : Ax.orangeBg,
+        color: isDone ? Ax.goodBg : Colors.white,
         borderRadius: BorderRadius.circular(5.w),
         border: Border.all(color: accent, width: 1.5),
       ),
@@ -3830,8 +3854,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         width: 8.4.w,
         height: 8.4.w,
         decoration: BoxDecoration(
-          color: Ax.fill,
+          color: Colors.white,
           borderRadius: BorderRadius.circular(3.w),
+          boxShadow: Ax.cardShadow,
         ),
         child: Icon(icon, size: 17.sp, color: Ax.ink),
       ),
@@ -3839,7 +3864,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 1.6.w, vertical: 1.h),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Ax.ground,
         borderRadius: BorderRadius.circular(4.w),
       ),
       child: Column(
@@ -3917,9 +3942,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: EdgeInsets.symmetric(vertical: 1.h, horizontal: 1.w),
+        constraints: const BoxConstraints(minHeight: 44),
+        padding: EdgeInsets.symmetric(horizontal: 1.w),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Ax.ground,
           borderRadius: BorderRadius.circular(3.4.w),
         ),
         child: Row(
@@ -4103,73 +4129,100 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     );
   }
 
-  /// «خلّيت كم عدّة؟» and its answers in one row under a done set, with
-  /// «تراجع» at the end when the set can be taken back.
+  /// «خلّيت كم عدّة؟» under a done set: the question, «تراجع» when the set
+  /// can be taken back, and the answers on their own full-width line so each
+  /// is a real tap size. The coach's target is a soft orange fill; only the
+  /// chosen answer is solid orange, so the hint never reads as a choice.
   Widget _rirInline(
     Map<String, dynamic> set, {
     required int target,
     VoidCallback? onUndo,
   }) {
     const values = [0, 1, 2, 3, 4, -1];
-    return Row(
+    return Column(
       children: [
-        Text(
-          L.t('Reps left?', 'خلّيت كم عدّة؟'),
-          style: TextStyle(
-            fontSize: 11.5.sp,
-            fontWeight: FontWeight.w800,
-            color: Ax.muted,
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                L.t('Reps left?', 'خلّيت كم عدّة؟'),
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Ax.muted,
+                ),
+              ),
+            ),
+            // In words: the mirrored undo arrow read as "redo" in Arabic.
+            if (onUndo != null)
+              GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: onUndo,
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 36),
+                  padding: EdgeInsets.symmetric(horizontal: 2.w),
+                  alignment: Alignment.center,
+                  child: Text(
+                    L.t('Undo', 'تراجع'),
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Ax.blueText,
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-        SizedBox(width: 1.6.w),
-        for (final v in values) ...[
-          Expanded(
-            child: GestureDetector(
-              onTap: () => setState(() => set['rir'] = v),
-              child: Container(
-                height: 4.h,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: set['rir'] == v ? kBrandOrange : Colors.white,
-                  borderRadius: BorderRadius.circular(2.4.w),
-                  border: Border.all(
-                    color: v == target && set['rir'] != v
-                        ? kBrandOrange
-                        : Ax.line,
-                    width: v == target && set['rir'] != v ? 1.5 : 1,
-                  ),
-                ),
-                child: Text(
-                  v == -1 ? '؟' : _rirLabel(v),
-                  style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w900,
-                    color: set['rir'] == v ? Ax.onOrange : Ax.ink,
+        SizedBox(height: 0.5.h),
+        Row(
+          children: [
+            for (final v in values) ...[
+              Expanded(
+                child: Semantics(
+                  button: true,
+                  selected: set['rir'] == v,
+                  child: GestureDetector(
+                    onTap: () => setState(() => set['rir'] = v),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 160),
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: set['rir'] == v
+                            ? kBrandOrange
+                            : v == target
+                            ? Ax.orangeBg
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(3.w),
+                        border: Border.all(
+                          color: set['rir'] == v
+                              ? kBrandOrange
+                              : v == target
+                              ? Ax.orangeBg
+                              : Ax.line,
+                        ),
+                      ),
+                      child: Text(
+                        v == -1 ? '؟' : _rirLabel(v),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w900,
+                          color: set['rir'] == v
+                              ? Ax.onOrange
+                              : v == target
+                              ? Ax.orangeText
+                              : Ax.ink,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ),
-          if (v != values.last) SizedBox(width: 1.w),
-        ],
-        if (onUndo != null) ...[
-          SizedBox(width: 1.6.w),
-          Tooltip(
-            message: L.t('Undo', 'تراجع'),
-            child: GestureDetector(
-              onTap: onUndo,
-              child: Container(
-                width: 8.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: Ax.fill,
-                  borderRadius: BorderRadius.circular(2.4.w),
-                ),
-                child: Icon(Icons.undo_rounded, size: 14.sp, color: Ax.inkSoft),
-              ),
-            ),
-          ),
-        ],
+              if (v != values.last) SizedBox(width: 1.4.w),
+            ],
+          ],
+        ),
       ],
     );
   }
