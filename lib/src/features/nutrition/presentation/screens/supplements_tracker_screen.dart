@@ -88,7 +88,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
           'supplements'.tr(context),
           style: TextStyle(
             color: _kInk,
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.5,
           ),
@@ -172,7 +172,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
                                   '${takenNames.length} من ${routine.length} تم أخذها',
                                 ),
                                 style: TextStyle(
-                                  fontSize: 15.sp,
+                                  fontSize: 14.sp,
                                   fontWeight: FontWeight.w900,
                                   color: allDone ? _kGreen : _kInk,
                                   letterSpacing: -0.3,
@@ -284,7 +284,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
                 'add_supplement'.tr(context),
                 style: TextStyle(
                   color: Colors.white,
-                  fontSize: 15.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -304,7 +304,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
         // headings shouted while the Arabic ones didn't.
         title,
         style: TextStyle(
-          fontSize: 17.sp,
+          fontSize: 16.sp,
           fontWeight: FontWeight.w900,
           color: _kInk,
           letterSpacing: -0.4,
@@ -354,7 +354,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
               ),
               alignment: Alignment.center,
               // Also the user's own emoji, picked in the add sheet.
-              child: Text(item.emoji, style: TextStyle(fontSize: 20.sp)),
+              child: Text(item.emoji, style: TextStyle(fontSize: 19.sp)),
             ),
             SizedBox(width: 3.5.w),
             Expanded(
@@ -366,7 +366,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15.5.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
                       color: isDone ? _kGreen : _kInk,
                       letterSpacing: -0.3,
@@ -418,7 +418,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
                               return item.reminderTime!;
                             })(),
                             style: TextStyle(
-                              fontSize: 11.sp,
+                              fontSize: 12.5.sp,
                               fontWeight: FontWeight.w800,
                               color: kBrandOrange,
                             ),
@@ -551,7 +551,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
               children: [
                 Text(
                   widget.initialItem == null ? 'add_supplement'.tr(context) : 'edit_supplement'.tr(context),
-                  style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: textColor),
+                  style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: textColor),
                 ),
                 if (widget.onDelete != null)
                   GestureDetector(
@@ -572,7 +572,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 filled: true,
                 fillColor: inputBg,
                 labelText: 'supplement_name'.tr(context),
-                labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
+                labelStyle: TextStyle(color: subTextColor, fontSize: 12.5.sp),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: borderColor),
@@ -592,7 +592,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 filled: true,
                 fillColor: inputBg,
                 labelText: 'dosage_details'.tr(context),
-                labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
+                labelStyle: TextStyle(color: subTextColor, fontSize: 12.5.sp),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: borderColor),
@@ -614,7 +614,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 filled: true,
                 fillColor: inputBg,
                 labelText: 'timing'.tr(context),
-                labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
+                labelStyle: TextStyle(color: subTextColor, fontSize: 12.5.sp),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: borderColor),
@@ -635,7 +635,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
             SizedBox(height: 2.h),
 
             // Reminder Time Section
-            Text('reminder_time'.tr(context), style: TextStyle(fontSize: 12.sp, color: subTextColor)),
+            Text('reminder_time'.tr(context), style: TextStyle(fontSize: 12.5.sp, color: subTextColor)),
             SizedBox(height: 1.h),
             Row(
               children: [
@@ -671,7 +671,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                         borderRadius: BorderRadius.circular(99)),
                     padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.5.h),
                   ),
-                  child: Text('set_time'.tr(context), style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.bold)),
+                  child: Text('set_time'.tr(context), style: TextStyle(color: Colors.white, fontSize: 12.5.sp, fontWeight: FontWeight.bold)),
                 ),
                 if (_reminderTime != null) ...[
                   SizedBox(width: 2.w),
@@ -685,7 +685,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
             ),
             SizedBox(height: 3.h),
 
-            Text('select_or_type_emoji'.tr(context), style: TextStyle(fontSize: 12.sp, color: subTextColor)),
+            Text('select_or_type_emoji'.tr(context), style: TextStyle(fontSize: 12.5.sp, color: subTextColor)),
             SizedBox(height: 1.h),
             
             Wrap(
@@ -707,7 +707,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                         width: 1.6,
                       ),
                     ),
-                    child: Text(e, style: TextStyle(fontSize: 20.sp)),
+                    child: Text(e, style: TextStyle(fontSize: 19.sp)),
                   ),
                 );
               }).toList(),
@@ -721,7 +721,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                 filled: true,
                 fillColor: inputBg,
                 labelText: 'custom_emoji'.tr(context),
-                labelStyle: TextStyle(color: subTextColor, fontSize: 13.sp),
+                labelStyle: TextStyle(color: subTextColor, fontSize: 12.5.sp),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.5.w),
                   borderSide: BorderSide(color: borderColor),

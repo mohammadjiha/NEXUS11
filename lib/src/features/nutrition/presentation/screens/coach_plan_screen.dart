@@ -381,7 +381,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           Text(
             'assigned_by'.tr(context),
             style: TextStyle(
-              fontSize: 11.5.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w800,
               color: _kMuted,
               letterSpacing: 0.7,
@@ -416,7 +416,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 18.sp,
+                        fontSize: 19.sp,
                         fontWeight: FontWeight.w900,
                         color: _kInk,
                         letterSpacing: -0.5,
@@ -429,7 +429,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w600,
                         color: _kMuted,
                         height: 1.4,
@@ -489,14 +489,14 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         Text(
           val,
           style: TextStyle(
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w900,
             color: color,
           ),
           // Tajawal ships no Latin digits; without a forced strut the fallback
           // face sits high and the four figures don't share a baseline.
           strutStyle: StrutStyle(
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             forceStrutHeight: true,
             height: 1.0,
             leading: 0,
@@ -507,7 +507,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         Text(
           lbl,
           style: TextStyle(
-            fontSize: 10.5.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
             color: _kMuted,
             letterSpacing: 0.3,
@@ -555,7 +555,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
               Text(
                 L.t('$done of $total meals', '$done من $total وجبات'),
                 style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
                   // Green only once the day is actually finished. Painting the
                   // counter green at 0/5 called an untouched plan a success.
@@ -612,7 +612,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
                     color: _kMuted,
                     letterSpacing: 0.4,
@@ -661,7 +661,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                 Text(
                   'coachs_meal_plan'.tr(context),
                   style: TextStyle(
-                    fontSize: 17.sp,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
                     color: _kInk,
                     letterSpacing: -0.4,
@@ -744,7 +744,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 15.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.w900,
                           color: isCompleted ? _kGreen : _kInk,
                           letterSpacing: -0.3,
@@ -757,7 +757,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w600,
                           color: _kMuted,
                         ),
@@ -837,7 +837,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                     color: _kInk,
                   ),
@@ -848,7 +848,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 11.5.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w600,
                     color: _kMuted,
                   ),
@@ -860,12 +860,12 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           Text(
             '\u2066${food.calories} kcal\u2069',
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w900,
               color: Ax.orangeText,
             ),
             strutStyle: StrutStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               forceStrutHeight: true,
               height: 1.0,
               leading: 0,

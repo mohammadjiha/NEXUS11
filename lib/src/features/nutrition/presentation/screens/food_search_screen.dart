@@ -237,7 +237,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
           'food_search'.tr(context),
           style: TextStyle(
             color: _kInk,
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w900,
             letterSpacing: -0.5,
           ),
@@ -338,7 +338,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                               // Section heading, not a caption: same 17.sp ink
                               // as every other heading in the redesign.
                               style: TextStyle(
-                                fontSize: 17.sp,
+                                fontSize: 16.sp,
                                 fontWeight: FontWeight.w900,
                                 color: _kInk,
                                 letterSpacing: -0.4,
@@ -411,7 +411,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               text,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14.5.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
                 color: _kMuted,
                 height: 1.5,
@@ -454,7 +454,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                   Text(
                     'favorites_only'.tr(context),
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                       color: on ? Colors.white : _kMuted,
                     ),
@@ -484,7 +484,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                   Text(
                     L.t('Suggest a food', 'اقترح طعام'),
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                       color: Ax.orangeText,
                     ),
@@ -552,7 +552,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               child: TextField(
                 controller: _searchController,
                 style: TextStyle(
-                  fontSize: 15.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
                   color: _kInk,
                 ),
@@ -560,7 +560,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                   hintText: 'search_food_brand_scan'.tr(context),
                   hintStyle: TextStyle(
                     color: Ax.faint,
-                    fontSize: 15.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
                   ),
                   // MUST stay false. AppTheme's global inputDecorationTheme
@@ -683,7 +683,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 15.5.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
                       color: _kInk,
                       letterSpacing: -0.3,
@@ -712,14 +712,14 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 Text(
                   '\u2066${food.calories.toInt()} kcal\u2069',
                   style: TextStyle(
-                    fontSize: 14.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
                     color: _kInk,
                   ),
                   // Tajawal ships no Latin digits; without a forced strut the
                   // fallback face sits high above the badge below it.
                   strutStyle: StrutStyle(
-                    fontSize: 14.5.sp,
+                    fontSize: 14.sp,
                     forceStrutHeight: true,
                     height: 1.0,
                     leading: 0,
@@ -742,7 +742,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                       Text(
                         '${food.gymScore}',
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w900,
                           color: scoreColor,
                         ),

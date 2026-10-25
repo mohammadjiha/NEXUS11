@@ -239,7 +239,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     width: 11.w,
                     height: 11.w,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF4E6),
+                      color: Ax.orangeBg,
                       borderRadius: BorderRadius.circular(3.5.w),
                     ),
                     child: Icon(
@@ -253,7 +253,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     child: Text(
                       'resolve_warnings_proceed'.tr(context),
                       style: TextStyle(
-                        fontSize: 16.5.sp,
+                        fontSize: 16.sp,
                         fontWeight: FontWeight.w800,
                         color: _kInk,
                       ),
@@ -290,7 +290,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               child: Text(
                                 text,
                                 style: TextStyle(
-                                  fontSize: 14.5.sp,
+                                  fontSize: 14.sp,
                                   height: 1.6,
                                   fontWeight: FontWeight.w600,
                                   color: Ax.ink,
@@ -321,7 +321,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     L.t('Got it', 'فهمت'),
                     style: TextStyle(
                       color: Ax.onOrange,
-                      fontSize: 15.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -387,7 +387,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
         title: Text(
           'why_track_fiber'.tr(context),
           style: TextStyle(
-            fontSize: 18.sp,
+            fontSize: 19.sp,
             fontWeight: FontWeight.w800,
             color: _kInk,
           ),
@@ -962,7 +962,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           Text(
             step,
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w900,
               // Was iOS system blue, the one colour on this screen that
               // belonged to no part of the design.
@@ -985,7 +985,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           Text(
             sub,
             style: TextStyle(
-              fontSize: 13.5.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w600,
               color: _kMuted,
               height: 1.4,
@@ -1033,7 +1033,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             Text(
               text,
               style: TextStyle(
-                fontSize: 17.sp,
+                fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
                 color: Ax.onOrange,
               ),
@@ -1099,7 +1099,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 17.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
                       color: _kInk,
                       letterSpacing: -0.4,
@@ -1112,7 +1112,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w600,
                       color: _kMuted,
                       height: 1.4,
@@ -1150,7 +1150,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 Text(
                   'kcal',
                   style: TextStyle(
-                    fontSize: 11.5.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     color: _kMuted,
                   ),
@@ -1227,7 +1227,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           // pieces of full-colour artwork. They identify the
                           // goals rather than acting as a brand accent, which
                           // is the same reason the hub keeps its nine.
-                          const Color(0xFFFFF4E6),
+                          Ax.orangeBg,
                           'lean_bulk'.tr(context),
                           'build_muscle_minimal_fat'.tr(context),
                           tdee + 300,
@@ -1269,7 +1269,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               cacheWidth: decodePx(context, 8.6.w),
                             ),
                           ),
-                          const Color(0xFFF0EEFF),
+                          Ax.blueBg,
                           'custom_goal'.tr(context),
                           'set_own_targets'.tr(context),
                           tdee,
@@ -1328,7 +1328,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       Text(
                         title,
                         style: TextStyle(
-                          fontSize: 17.sp,
+                          fontSize: 16.sp,
                           fontWeight: FontWeight.w800,
                           color: Ax.ink,
                         ),
@@ -1350,7 +1350,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   Text(
                     goalTxt,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       color: Ax.muted,
                     ),
                   ),
@@ -1362,7 +1362,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   Text(
                     '${value}g',
                     style: TextStyle(
-                      fontSize: 22.sp,
+                      fontSize: 24.sp,
                       fontWeight: FontWeight.w900,
                       color: color,
                     ),
@@ -1423,7 +1423,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   Text(
                     title,
                     style: TextStyle(
-                      fontSize: 17.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
                       color: Ax.ink,
                     ),
@@ -1431,7 +1431,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   Text(
                     goalTxt,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       color: Ax.muted,
                     ),
                   ),
@@ -1443,7 +1443,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   Text(
                     '${value.toStringAsFixed(1)}L',
                     style: TextStyle(
-                      fontSize: 22.sp,
+                      fontSize: 24.sp,
                       fontWeight: FontWeight.w900,
                       color: color,
                     ),
@@ -1539,7 +1539,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              fontSize: 11.5.sp,
+                              fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700,
                               color: _kMuted,
                             ),
@@ -1548,7 +1548,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           Text(
                             '$_targetKcal',
                             style: TextStyle(
-                              fontSize: 26.sp,
+                              fontSize: 24.sp,
                               fontWeight: FontWeight.w900,
                               color: Ax.orangeText,
                               letterSpacing: -1,
@@ -1566,7 +1566,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             // invisible, which is why this went unnoticed
                             // everywhere else it was written the same way.
                             strutStyle: StrutStyle(
-                              fontSize: 26.sp,
+                              fontSize: 24.sp,
                               forceStrutHeight: true,
                               height: 1.0,
                               leading: 0,
@@ -1707,7 +1707,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             child: Text(
               text,
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 12.5.sp,
                 color: Ax.ink,
                 fontWeight: FontWeight.w600,
                 height: 1.3,
@@ -1742,7 +1742,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     Text(
                       'logged_today_upper'.tr(context),
                       style: TextStyle(
-                        fontSize: 11.5.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                         color: _kMuted,
                       ),
@@ -1770,7 +1770,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           Text(
                             ' / $_targetKcal kcal',
                             style: TextStyle(
-                              fontSize: 17.sp,
+                              fontSize: 16.sp,
                               fontWeight: FontWeight.w700,
                               color: _kMuted,
                             ),
@@ -1799,7 +1799,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       ? "$rem${'remaining_text'.tr(context)}"
                       : "${rem.abs()}${'over_text'.tr(context)}",
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
                     color: rem >= 0
                         ? Ax.good
@@ -1814,7 +1814,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             children: [
               Expanded(
                 child: _buildMiniBar(
-                  'P: ${_getLoggedProtein()}g',
+                  '${'protein_title'.tr(context)} ${_getLoggedProtein()}${L.t('g', 'غ')}',
                   _getLoggedProtein() /
                       (_targetProtein == 0 ? 1 : _targetProtein),
                   NexusPalette.protein,
@@ -1823,7 +1823,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               SizedBox(width: 1.w),
               Expanded(
                 child: _buildMiniBar(
-                  'C: ${_getLoggedCarbs()}g',
+                  '${'carbs_title'.tr(context)} ${_getLoggedCarbs()}${L.t('g', 'غ')}',
                   _getLoggedCarbs() / (_targetCarbs == 0 ? 1 : _targetCarbs),
                   NexusPalette.carbs,
                 ),
@@ -1831,7 +1831,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               SizedBox(width: 1.w),
               Expanded(
                 child: _buildMiniBar(
-                  'F: ${_getLoggedFat()}g',
+                  '${'fat_title'.tr(context)} ${_getLoggedFat()}${L.t('g', 'غ')}',
                   _getLoggedFat() / (_targetFat == 0 ? 1 : _targetFat),
                   NexusPalette.fat,
                 ),
@@ -1874,8 +1874,10 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
         SizedBox(height: 0.6.h),
         Text(
           label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 12.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w800,
             color: _kMuted,
           ),
@@ -1910,7 +1912,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
         title: Text(
           L.t('Weight (g)', 'الوزن (غرام)'),
           style: TextStyle(
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w800,
             color: _kInk,
           ),
@@ -1919,7 +1921,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           controller: ctrl,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700),
+          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w700),
           decoration: InputDecoration(
             suffixText: L.t('g', 'غ'),
             hintText: '${f.baseGrams.round()}',
@@ -1976,7 +1978,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
         Text(
           L.t('Weight', 'الوزن'),
           style: TextStyle(
-            fontSize: 11.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w600,
             color: Ax.muted,
           ),
@@ -2077,7 +2079,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w600,
                           color: Ax.muted,
                         ),
@@ -2114,7 +2116,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         Text(
                           timeStr,
                           style: TextStyle(
-                            fontSize: 11.5.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w800,
                             color: _kInk,
                           ),
@@ -2179,7 +2181,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 13.5.sp,
+                                    fontSize: 14.sp,
                                     fontWeight: FontWeight.w800,
                                     color: _kInk,
                                   ),
@@ -2190,7 +2192,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 11.sp,
+                                    fontSize: 12.5.sp,
                                     fontWeight: FontWeight.w600,
                                     color: Ax.muted,
                                   ),
@@ -2266,7 +2268,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     Text(
                       'add_food'.tr(context),
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w900,
                         color: Ax.orangeText,
                       ),
@@ -2326,7 +2328,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           Text(
                             'add_custom_meal'.tr(context),
                             style: TextStyle(
-                              fontSize: 15.sp,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
                               color: Ax.orangeText,
                             ),
@@ -2393,7 +2395,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             'plan_saved'.tr(context),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 27.sp,
+              fontSize: 24.sp,
               fontWeight: FontWeight.w900,
               color: _kInk,
               letterSpacing: -1,
@@ -2466,7 +2468,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               child: Text(
                 'start_logging_today'.tr(context),
                 style: TextStyle(
-                  fontSize: 17.sp,
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w900,
                   color: Ax.onOrange,
                 ),
@@ -2485,7 +2487,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             child: Text(
               'edit_plan'.tr(context),
               style: TextStyle(
-                fontSize: 14.5.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
                 color: Ax.muted,
               ),
@@ -2524,7 +2526,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 10.5.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
             color: Ax.muted,
             letterSpacing: 0.3,
@@ -2709,7 +2711,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
               children: [
                 Text(
                   L.t('Add food manually', 'إضافة طعام يدويًا'),
-                  style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900),
                 ),
                 SizedBox(height: 0.5.h),
                 Text(
@@ -2831,7 +2833,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     child: Text(
                       L.t('Add to meal', 'أضِف للوجبة'),
                       style: TextStyle(
-                        fontSize: 15.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                         color: Ax.onOrange,
                       ),
@@ -2858,7 +2860,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
         Text(
           label,
           style: TextStyle(
-            fontSize: 12.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
             color: Ax.muted,
           ),
@@ -2872,7 +2874,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle:
-                TextStyle(fontSize: 13.sp, color: Ax.faint),
+                TextStyle(fontSize: 12.5.sp, color: Ax.faint),
             filled: true,
             fillColor: Ax.fill,
             isDense: true,
@@ -2916,7 +2918,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
               padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 1.h),
               child: Text(
                 L.t('Sort by', 'ترتيب حسب'),
-                style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900),
               ),
             ),
             _sortTile(ctx, L.t('Default', 'الافتراضي'), _PickerSort.none),
@@ -2937,7 +2939,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
       title: Text(
         title,
         style: TextStyle(
-          fontSize: 14.5.sp,
+          fontSize: 14.sp,
           fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
           color: selected ? Ax.orangeText : _kInk,
         ),
@@ -3032,7 +3034,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 17.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
                       color: _kInk,
                       letterSpacing: -0.4,
@@ -3179,7 +3181,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     controller: _searchController,
                     onChanged: _onSearchChanged,
                     style: TextStyle(
-                      fontSize: 15.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
                       color: _kInk,
                     ),
@@ -3187,7 +3189,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       hintText: 'search_food'.tr(context),
                       hintStyle: TextStyle(
                         color: Ax.faint,
-                        fontSize: 15.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
                       ),
                       // MUST stay false. AppTheme's global
@@ -3451,7 +3453,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
-                                        fontSize: 15.5.sp,
+                                        fontSize: 16.sp,
                                         fontWeight: FontWeight.w900,
                                         color: _kInk,
                                         letterSpacing: -0.3,
@@ -3480,12 +3482,12 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                   Text(
                                     '\u2066${food.calories.toInt()} kcal\u2069',
                                     style: TextStyle(
-                                      fontSize: 14.5.sp,
+                                      fontSize: 14.sp,
                                       fontWeight: FontWeight.w900,
                                       color: _kInk,
                                     ),
                                     strutStyle: StrutStyle(
-                                      fontSize: 14.5.sp,
+                                      fontSize: 14.sp,
                                       forceStrutHeight: true,
                                       height: 1.0,
                                       leading: 0,
@@ -3514,7 +3516,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                               Text(
                                                 L.t('Added', 'أُضيف'),
                                                 style: TextStyle(
-                                                  fontSize: 12.sp,
+                                                  fontSize: 12.5.sp,
                                                   fontWeight: FontWeight.w900,
                                                   color: Ax.good,
                                                 ),
@@ -3544,7 +3546,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                               Text(
                                                 '${food.gymScore}',
                                                 style: TextStyle(
-                                                  fontSize: 13.sp,
+                                                  fontSize: 12.5.sp,
                                                   fontWeight: FontWeight.w900,
                                                   color: scoreColor,
                                                 ),

@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../domain/models/food_model.dart';
 import '../../services/ai_food_service.dart';
 import '../../services/barcode_food_service.dart';
@@ -249,7 +250,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                   decoration: InputDecoration(
                     labelText: label,
                     filled: true,
-                    fillColor: const Color(0xFFF5F5F7),
+                    fillColor: Ax.fill,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(3.w),
                       borderSide: BorderSide.none,
@@ -292,7 +293,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                 Text(
                   '${'barcode_code_label'.tr(sheetCtx)}: $code',
                   style: TextStyle(
-                      fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                      fontSize: 12.5.sp, color: Ax.muted),
                 ),
                 SizedBox(height: 1.h),
                 // Source badge — tells the user where the values came from.
@@ -301,8 +302,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                       EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
                   decoration: BoxDecoration(
                     color: (source == 'ai'
-                            ? const Color(0xFF8E2DE2)
-                            : const Color(0xFF8E8E93))
+                            ? Ax.blueText
+                            : Ax.muted)
                         .withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
@@ -312,11 +313,11 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                             : 'barcode_src_manual')
                         .tr(sheetCtx),
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                       color: source == 'ai'
-                          ? const Color(0xFF8E2DE2)
-                          : const Color(0xFF8E8E93),
+                          ? Ax.blueText
+                          : Ax.muted,
                     ),
                   ),
                 ),
@@ -374,8 +375,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                             setSheet(() => saving = false);
                           },
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF8E2DE2),
-                      side: const BorderSide(color: Color(0xFF8E2DE2)),
+                      foregroundColor: Ax.blueText,
+                      side: const BorderSide(color: Ax.blueText),
                       padding: EdgeInsets.symmetric(vertical: 1.5.h),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w)),
@@ -384,7 +385,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                     label: Text(
                       'barcode_read_label'.tr(sheetCtx),
                       style: TextStyle(
-                          fontSize: 13.sp, fontWeight: FontWeight.w800),
+                          fontSize: 12.5.sp, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -434,17 +435,17 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                             }
                           },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF007AFF),
-                      foregroundColor: Colors.white,
+                      backgroundColor: Ax.orange,
+                      foregroundColor: Ax.onOrange,
                       padding: EdgeInsets.symmetric(vertical: 1.7.h),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w)),
                     ),
                     child: saving
-                        ? const CircularProgressIndicator(color: Colors.white)
+                        ? const CircularProgressIndicator(color: Ax.onOrange)
                         : Text('barcode_manual_save'.tr(sheetCtx),
                             style: TextStyle(
-                                fontSize: 15.sp,
+                                fontSize: 14.sp,
                                 fontWeight: FontWeight.w800)),
                   ),
                 ),
@@ -474,7 +475,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                     color: Colors.white,
-                    fontSize: 18.sp,
+                    fontSize: 19.sp,
                     fontWeight: FontWeight.w800),
               ),
               SizedBox(height: 1.5.h),
@@ -590,7 +591,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
               height: 65.w,
               decoration: BoxDecoration(
                 border: Border.all(
-                    color: const Color(0xFF34C759), width: 3),
+                    color: Ax.good, width: 3),
                 borderRadius: BorderRadius.circular(4.w),
               ),
             ),
@@ -616,7 +617,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white,
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -648,7 +649,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 17.sp,
+                                  fontSize: 16.sp,
                                   fontWeight: FontWeight.w800),
                             ),
                             SizedBox(height: 1.h),
@@ -656,7 +657,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                               'barcode_not_found_desc'.tr(context),
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                  color: Colors.white70, fontSize: 13.sp),
+                                  color: Colors.white70, fontSize: 12.5.sp),
                             ),
                             SizedBox(height: 3.h),
                             SizedBox(
@@ -664,8 +665,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                               child: ElevatedButton.icon(
                                 onPressed: _openManual,
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF007AFF),
-                                  foregroundColor: Colors.white,
+                                  backgroundColor: Ax.orange,
+                                  foregroundColor: Ax.onOrange,
                                   padding:
                                       EdgeInsets.symmetric(vertical: 1.7.h),
                                   shape: RoundedRectangleBorder(
@@ -686,7 +687,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                               child: Text('barcode_try_again'.tr(context),
                                   style: TextStyle(
                                       color: Colors.white,
-                                      fontSize: 13.sp,
+                                      fontSize: 12.5.sp,
                                       fontWeight: FontWeight.w700)),
                             ),
                           ],

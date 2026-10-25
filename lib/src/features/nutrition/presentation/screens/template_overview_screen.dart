@@ -6,7 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/services/ad_manager.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../domain/models/diet_template_model.dart';
 import 'daily_meal_plan_screen.dart';
@@ -19,7 +21,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -29,14 +31,14 @@ class TemplateOverviewScreen extends ConsumerWidget {
           child: Icon(
             Icons.arrow_back_ios_new_rounded,
             size: 16.sp,
-            color: const Color(0xFF1C1C1E),
+            color: Ax.ink,
           ),
         ),
         title: Text(
           "${_localizeGoal(template.goal, context)} ${'plan'.tr(context)}",
           style: TextStyle(
-            color: const Color(0xFF1C1C1E),
-            fontSize: 18.sp,
+            color: Ax.ink,
+            fontSize: 19.sp,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.5,
           ),
@@ -70,8 +72,8 @@ class TemplateOverviewScreen extends ConsumerWidget {
                   begin: Alignment.bottomCenter,
                   end: Alignment.topCenter,
                   colors: [
-                    const Color(0xFFF5F5F7),
-                    const Color(0xFFF5F5F7).withValues(alpha: 0.0),
+                    Ax.fill,
+                    Ax.fill.withValues(alpha: 0.0),
                   ],
                   stops: const [0.7, 1.0],
                 ),
@@ -95,7 +97,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFF3B30),
+                  backgroundColor: Ax.orange,
                   minimumSize: Size(double.infinity, 7.5.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(4.w),
@@ -105,14 +107,14 @@ class TemplateOverviewScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.calendar_month_rounded, color: Colors.white, size: 20.sp),
+                    Icon(Icons.calendar_month_rounded, color: Ax.onOrange, size: 20.sp),
                     SizedBox(width: 3.w),
                     Text(
                       'see_my_meal_plan'.tr(context),
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w800,
-                        color: Colors.white,
+                        color: Ax.onOrange,
                       ),
                     ),
                   ],
@@ -130,7 +132,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
       margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.5.h),
       padding: EdgeInsets.all(5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFFF3B30),
+        color: Ax.danger,
         borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
@@ -139,7 +141,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
           Text(
             "${'template_applied'.tr(context)}${_localizeGoal(template.goal, context).toUpperCase()}",
             style: TextStyle(
-              fontSize: 9.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
               color: Colors.white.withValues(alpha: 0.6),
               letterSpacing: 0.7,
@@ -149,7 +151,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
           Text(
             '${template.title} 🔥',
             style: TextStyle(
-              fontSize: 20.sp,
+              fontSize: 19.sp,
               fontWeight: FontWeight.w900,
               color: Colors.white,
               letterSpacing: -0.5,
@@ -159,7 +161,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
           Text(
             "${_localizeBodyType(template.bodyType, context)} · ${template.numberOfMeals}${'meals_per_day'.tr(context)}",
             style: TextStyle(
-              fontSize: 11.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w500,
               color: Colors.white.withValues(alpha: 0.8),
             ),
@@ -194,7 +196,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
         Text(
           lbl,
           style: TextStyle(
-            fontSize: 11.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
             color: Colors.white.withValues(alpha: 0.7),
             letterSpacing: 0.3,
@@ -220,15 +222,15 @@ class TemplateOverviewScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: Ax.ink,
             ),
           ),
           SizedBox(height: 2.h),
-          _buildBarRow('protein_title'.tr(context), '${template.macros.protein}g', const Color(0xFF007AFF)),
+          _buildBarRow('protein_title'.tr(context), '${template.macros.protein}g', NexusPalette.protein),
           SizedBox(height: 1.5.h),
-          _buildBarRow('carbs_title'.tr(context), '${template.macros.carbs}g', const Color(0xFFFF9500)),
+          _buildBarRow('carbs_title'.tr(context), '${template.macros.carbs}g', NexusPalette.carbs),
           SizedBox(height: 1.5.h),
-          _buildBarRow('fat_title'.tr(context), '${template.macros.fat}g', const Color(0xFFFF3B30)),
+          _buildBarRow('fat_title'.tr(context), '${template.macros.fat}g', NexusPalette.fat),
         ],
       ),
     );
@@ -246,13 +248,13 @@ class TemplateOverviewScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF3A3A3C),
+                color: Ax.inkSoft,
               ),
             ),
             Text(
               value,
               style: TextStyle(
-                fontSize: 15.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
                 color: color,
               ),
@@ -297,25 +299,25 @@ class TemplateOverviewScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: Ax.ink,
             ),
           ),
           SizedBox(height: 2.h),
           _buildRuleItem(
             '🔥',
-            const Color(0xFFFFF0F0),
+            Ax.dangerBg,
             'stick_to_calories'.tr(context),
             'stick_to_calories_desc'.tr(context),
           ),
           _buildRuleItem(
             '💪',
-            const Color(0xFFE8F5FF),
+            Ax.blueBg,
             'hit_protein'.tr(context),
             'hit_protein_desc'.tr(context),
           ),
           _buildRuleItem(
             '💧',
-            const Color(0xFFF0EEFF),
+            Ax.blueBg,
             'water_minimum'.tr(context),
             'water_minimum_desc'.tr(context),
             isLast: true,
@@ -339,7 +341,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(2.w),
             ),
             alignment: Alignment.center,
-            child: Text(emoji, style: TextStyle(fontSize: 18.sp)),
+            child: Text(emoji, style: TextStyle(fontSize: 19.sp)),
           ),
           SizedBox(width: 4.w),
           Expanded(
@@ -349,9 +351,9 @@ class TemplateOverviewScreen extends ConsumerWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    color: Ax.ink,
                   ),
                 ),
                 SizedBox(height: 0.5.h),
@@ -359,7 +361,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
                   sub,
                   style: TextStyle(
                     fontSize: 14.sp,
-                    color: const Color(0xFF6E6E73),
+                    color: Ax.muted,
                     height: 1.4,
                   ),
                 ),

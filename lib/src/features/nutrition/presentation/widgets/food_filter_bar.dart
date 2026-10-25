@@ -201,7 +201,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 child: Text(
                   L.t('Filter foods', 'فلترة الأكل'),
                   style: TextStyle(
-                    fontSize: 17.sp,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                   ),
@@ -213,7 +213,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   child: Text(
                     L.t('Clear', 'مسح'),
                     style: TextStyle(
-                      fontSize: 13.5.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
                       color: Ax.orangeText,
                     ),
@@ -231,7 +231,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     Text(
                       g.label,
                       style: TextStyle(
-                        fontSize: 13.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                         color: Ax.ink,
                       ),
@@ -243,7 +243,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                           'Estimated from the recipe — always check the label.',
                           'تقديري حسب الوصفة، تأكد دايمًا من الملصق.',
                         ),
-                        style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
+                        style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                       ),
                     ],
                     SizedBox(height: 1.h),
@@ -273,7 +273,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               child: Text(
                 L.t('Show foods', 'اعرض الأكل'),
                 style: TextStyle(
-                  fontSize: 15.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                   color: Ax.onOrange,
                 ),

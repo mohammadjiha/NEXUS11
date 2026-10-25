@@ -8,8 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
+import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/ai_food_provider.dart';
@@ -51,19 +53,19 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(height: 2.h),
-            Text('scan_food_title'.tr(context), style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E))),
+            Text('scan_food_title'.tr(context), style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
             SizedBox(height: 2.h),
             ListTile(
-              leading: const Icon(Icons.camera_alt_rounded, color: Color(0xFF1C1C1E)),
-              title: Text('take_photo'.tr(context), style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600)),
+              leading: const Icon(Icons.camera_alt_rounded, color: Ax.ink),
+              title: Text('take_photo'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(context);
                 _pickImage(ImageSource.camera);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_rounded, color: Color(0xFF1C1C1E)),
-              title: Text('choose_from_gallery'.tr(context), style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w600)),
+              leading: const Icon(Icons.photo_library_rounded, color: Ax.ink),
+              title: Text('choose_from_gallery'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(context);
                 _pickImage(ImageSource.gallery);
@@ -97,17 +99,17 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
     final aiState = ref.watch(aiFoodScanStateProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: GestureDetector(
           onTap: () => Navigator.pop(context),
-          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: const Color(0xFF1C1C1E)),
+          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: Ax.ink),
         ),
         title: Text(
           'ai_food_scanner_title'.tr(context),
-          style: TextStyle(color: const Color(0xFF1C1C1E), fontSize: 16.sp, fontWeight: FontWeight.w800),
+          style: TextStyle(color: Ax.ink, fontSize: 16.sp, fontWeight: FontWeight.w800),
         ),
         centerTitle: true,
       ),
@@ -131,9 +133,9 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.add_a_photo_rounded, size: 30.sp, color: const Color(0xFF8E8E93)),
+                          Icon(Icons.add_a_photo_rounded, size: 30.sp, color: Ax.muted),
                           SizedBox(height: 2.h),
-                          Text('tap_to_scan'.tr(context), style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93), fontWeight: FontWeight.w600)),
+                          Text('tap_to_scan'.tr(context), style: TextStyle(fontSize: 14.sp, color: Ax.muted, fontWeight: FontWeight.w600)),
                         ],
                       ),
                     ),
@@ -156,7 +158,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                       return Center(
                         child: ElevatedButton(
                           onPressed: () => _showImageSourceActionSheet(context),
-                          style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF1C1C1E)),
+                          style: ElevatedButton.styleFrom(backgroundColor: Ax.ink),
                           child: Text('try_again'.tr(context), style: const TextStyle(color: Colors.white)),
                         ),
                       );
@@ -164,7 +166,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                     if (data.containsKey('error')) {
                       return Padding(
                         padding: EdgeInsets.all(5.w),
-                        child: Text(data['error'], style: TextStyle(fontSize: 16.sp, color: const Color(0xFFFF3B30))),
+                        child: Text(data['error'], style: TextStyle(fontSize: 16.sp, color: Ax.danger)),
                       );
                     }
 
@@ -173,9 +175,9 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(data['food_name'] ?? 'unknown_food'.tr(context), style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.w800, color: const Color(0xFF1C1C1E))),
+                          Text(data['food_name'] ?? 'unknown_food'.tr(context), style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
                           SizedBox(height: 1.h),
-                          Text("${'estimated_portion'.tr(context)} ${data['estimated_weight_g'] ?? 0}g", style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: const Color(0xFF8E8E93))),
+                          Text("${'estimated_portion'.tr(context)} ${data['estimated_weight_g'] ?? 0}g", style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Ax.muted)),
                           SizedBox(height: 3.h),
                           _buildNutritionalTable('total_estimated_values'.tr(context), data['total_estimated'], context),
                           SizedBox(height: 3.h),
@@ -225,10 +227,10 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                                 }
                               },
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF1C1C1E),
+                                backgroundColor: Ax.ink,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
                               ),
-                              child: Text('add_to_meal'.tr(context), style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: Colors.white)),
+                              child: Text('add_to_meal'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Colors.white)),
                             ),
                           ),
                           SizedBox(height: 5.h),
@@ -239,9 +241,9 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                   loading: () => Column(
                     children: [
                       SizedBox(height: 5.h),
-                      const CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+                      const CircularProgressIndicator(color: Ax.ink),
                       SizedBox(height: 3.h),
-                      Text('ai_analyzing_food'.tr(context), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: const Color(0xFF1C1C1E))),
+                      Text('ai_analyzing_food'.tr(context), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Ax.ink)),
                     ],
                   ),
                   error: (e, _) => Padding(
@@ -249,7 +251,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.error_outline_rounded, size: 10.w, color: const Color(0xFFFF3B30)),
+                        Icon(Icons.error_outline_rounded, size: 10.w, color: Ax.danger),
                         SizedBox(height: 1.5.h),
                         Text(
                           // Only ever show a curated message. Printing the raw
@@ -260,7 +262,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                               ? e.message
                               : 'تعذّر إتمام العملية. حاول مرة أخرى.',
                           textAlign: TextAlign.center,
-                          style: TextStyle(color: const Color(0xFFFF3B30), fontSize: 13.sp),
+                          style: TextStyle(color: Ax.danger, fontSize: 12.5.sp),
                         ),
                         SizedBox(height: 2.h),
                         ElevatedButton.icon(
@@ -271,12 +273,12 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                                   ref.read(aiFoodScanStateProvider.notifier).scanImage(bytes);
                                 },
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1C1C1E),
+                            backgroundColor: Ax.ink,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           icon: const Icon(Icons.refresh_rounded, size: 18),
-                          label: Text('retry'.tr(context), style: TextStyle(fontSize: 13.sp)),
+                          label: Text('retry'.tr(context), style: TextStyle(fontSize: 12.5.sp)),
                         ),
                       ],
                     ),
@@ -313,8 +315,8 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
           Text(
             label,
             style: TextStyle(
-              fontSize: 10.sp,
-              color: const Color(0xFF8E8E93),
+              fontSize: 12.5.sp,
+              color: Ax.muted,
             ),
           ),
         ],
@@ -327,7 +329,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+        border: Border.all(color: Ax.line, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -335,9 +337,9 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
           Text(
             title,
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: Ax.ink,
             ),
           ),
           SizedBox(height: 2.h),
@@ -349,10 +351,10 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
               // reused the same *_upper keys already used elsewhere in
               // nutrition screens (e.g. daily_meal_plan_screen.dart) for
               // consistency.
-              buildMacro('calories_upper'.tr(context), calories, const Color(0xFFFF9500)),
-              buildMacro('protein_upper'.tr(context), '${protein}g', const Color(0xFFFF3B30)),
-              buildMacro('carbs_upper'.tr(context), '${carbs}g', const Color(0xFF007AFF)),
-              buildMacro('fat_upper'.tr(context), '${fat}g', const Color(0xFF34C759)),
+              buildMacro('calories_upper'.tr(context), calories, Ax.orange),
+              buildMacro('protein_upper'.tr(context), '${protein}g', NexusPalette.protein),
+              buildMacro('carbs_upper'.tr(context), '${carbs}g', NexusPalette.carbs),
+              buildMacro('fat_upper'.tr(context), '${fat}g', NexusPalette.fat),
             ],
           ),
         ],

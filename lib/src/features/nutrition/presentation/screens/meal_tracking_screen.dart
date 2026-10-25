@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../meal_vendors/presentation/widgets/meal_market_entry.dart';
@@ -27,7 +28,7 @@ class MealTrackingScreen extends ConsumerWidget {
     final today = DateFormat('EEEE, MMM d').format(DateTime.now());
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,
@@ -36,21 +37,21 @@ class MealTrackingScreen extends ConsumerWidget {
         leading: GestureDetector(
           onTap: () => Navigator.pop(context),
           child: Icon(Icons.arrow_back_ios_new_rounded,
-              size: 20.sp, color: const Color(0xFF1C1C1E)),
+              size: 20.sp, color: Ax.ink),
         ),
         title: Column(
           children: [
             Text(
               "Today's Meals",
               style: TextStyle(
-                  fontSize: 17.sp,
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E)),
+                  color: Ax.ink),
             ),
             Text(
               today,
               style:
-                  TextStyle(fontSize: 11.sp, color: const Color(0xFF8E8E93)),
+                  TextStyle(fontSize: 12.5.sp, color: Ax.muted),
             ),
           ],
         ),
@@ -64,7 +65,7 @@ class MealTrackingScreen extends ConsumerWidget {
             return Center(
               child: Text(
                 'no_coach_plan_yet'.tr(context),
-                style: TextStyle(fontSize: 15.sp, color: const Color(0xFF8E8E93)),
+                style: TextStyle(fontSize: 14.sp, color: Ax.muted),
               ),
             );
           }
@@ -101,15 +102,15 @@ class MealTrackingScreen extends ConsumerWidget {
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
                               color: done == total && total > 0
-                                  ? const Color(0xFF34C759)
-                                  : const Color(0xFF1C1C1E)),
+                                  ? Ax.good
+                                  : Ax.ink),
                         ),
                         Text(
                           '${(done / total * 100).round()}%',
                           style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF34C759)),
+                              color: Ax.good),
                         ),
                       ],
                     ),
@@ -119,9 +120,9 @@ class MealTrackingScreen extends ConsumerWidget {
                       child: LinearProgressIndicator(
                         value: total > 0 ? done / total : 0,
                         minHeight: 10,
-                        backgroundColor: const Color(0xFFE5E5EA),
+                        backgroundColor: Ax.line,
                         valueColor: const AlwaysStoppedAnimation<Color>(
-                            Color(0xFF34C759)),
+                            Ax.good),
                       ),
                     ),
                   ],
@@ -183,11 +184,11 @@ class _MealTrackCard extends ConsumerWidget {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 250),
       decoration: BoxDecoration(
-        color: isCompleted ? const Color(0xFFEFFAF3) : Colors.white,
+        color: isCompleted ? Ax.goodBg : Colors.white,
         borderRadius: BorderRadius.circular(4.w),
         border: Border.all(
           color:
-              isCompleted ? const Color(0xFF34C759) : Colors.transparent,
+              isCompleted ? Ax.good : Colors.transparent,
           width: 1.5,
         ),
       ),
@@ -203,13 +204,13 @@ class _MealTrackCard extends ConsumerWidget {
                   height: 12.w,
                   decoration: BoxDecoration(
                     color: isCompleted
-                        ? const Color(0xFFD4F5E2)
-                        : const Color(0xFFF5F5F7),
+                        ? Ax.goodBg
+                        : Ax.fill,
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   alignment: Alignment.center,
                   child: Text(meal.icon,
-                      style: TextStyle(fontSize: 22.sp)),
+                      style: TextStyle(fontSize: 24.sp)),
                 ),
                 SizedBox(width: 3.w),
                 Expanded(
@@ -219,11 +220,11 @@ class _MealTrackCard extends ConsumerWidget {
                       Text(
                         meal.name,
                         style: TextStyle(
-                            fontSize: 18.sp,
+                            fontSize: 19.sp,
                             fontWeight: FontWeight.w800,
                             color: isCompleted
-                                ? const Color(0xFF1A7A30)
-                                : const Color(0xFF1C1C1E)),
+                                ? Ax.goodText
+                                : Ax.ink),
                       ),
                       if (meal.time.isNotEmpty) ...[
                         SizedBox(height: 0.3.h),
@@ -231,12 +232,12 @@ class _MealTrackCard extends ConsumerWidget {
                           children: [
                             Icon(Icons.access_time_rounded,
                                 size: 13.sp,
-                                color: const Color(0xFF8E8E93)),
+                                color: Ax.muted),
                             SizedBox(width: 1.w),
                             Text(meal.time,
                                 style: TextStyle(
-                                    fontSize: 13.sp,
-                                    color: const Color(0xFF8E8E93))),
+                                    fontSize: 12.5.sp,
+                                    color: Ax.muted)),
                           ],
                         ),
                       ],
@@ -244,8 +245,8 @@ class _MealTrackCard extends ConsumerWidget {
                       Text(
                         '${meal.totalCalories} kcal · P:${meal.totalProtein.toStringAsFixed(0)}g · C:${meal.totalCarbs.toStringAsFixed(0)}g · F:${meal.totalFat.toStringAsFixed(0)}g',
                         style: TextStyle(
-                            fontSize: 13.sp,
-                            color: const Color(0xFF8E8E93)),
+                            fontSize: 12.5.sp,
+                            color: Ax.muted),
                       ),
                     ],
                   ),
@@ -267,12 +268,12 @@ class _MealTrackCard extends ConsumerWidget {
                     height: 14.w,
                     decoration: BoxDecoration(
                       color: isCompleted
-                          ? const Color(0xFF34C759)
+                          ? Ax.good
                           : Colors.transparent,
                       border: Border.all(
                         color: isCompleted
-                            ? const Color(0xFF34C759)
-                            : const Color(0xFFD1D1D6),
+                            ? Ax.good
+                            : Ax.faint,
                         width: 2,
                       ),
                       shape: BoxShape.circle,
@@ -293,8 +294,8 @@ class _MealTrackCard extends ConsumerWidget {
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(
                 color: isCompleted
-                    ? const Color(0xFFD4F5E2).withValues(alpha: 0.4)
-                    : const Color(0xFFF8F8F8),
+                    ? Ax.goodBg.withValues(alpha: 0.4)
+                    : Ax.fill,
                 borderRadius: BorderRadius.circular(3.w),
               ),
               child: Column(
@@ -304,7 +305,7 @@ class _MealTrackCard extends ConsumerWidget {
                           child: Row(
                             children: [
                               Text(f.emoji,
-                                  style: TextStyle(fontSize: 18.sp)),
+                                  style: TextStyle(fontSize: 19.sp)),
                               SizedBox(width: 2.w),
                               Expanded(
                                 child: Text(
@@ -313,7 +314,7 @@ class _MealTrackCard extends ConsumerWidget {
                                       : f.name,
                                   style: TextStyle(
                                       fontSize: 14.sp,
-                                      color: const Color(0xFF3A3A3C)),
+                                      color: Ax.inkSoft),
                                 ),
                               ),
                               Text(
@@ -321,7 +322,7 @@ class _MealTrackCard extends ConsumerWidget {
                                 style: TextStyle(
                                     fontSize: 14.sp,
                                     fontWeight: FontWeight.w600,
-                                    color: const Color(0xFF8E8E93)),
+                                    color: Ax.muted),
                               ),
                             ],
                           ),
