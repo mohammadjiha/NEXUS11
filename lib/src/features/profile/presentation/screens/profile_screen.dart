@@ -111,7 +111,7 @@ class ProfileScreen extends ConsumerWidget {
 
   /// The top of the page, laid out after the reference the player picked:
   /// a pale arc with a large centred photo, the name, handle and badge, a
-  /// line about them, three big numbers, the two buttons, the achievements
+  /// line about them, three big numbers, the achievements
   /// card, and the month's volume with the muscles worked most.
   Widget _buildHeroSection(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(profileUserProvider);
@@ -250,57 +250,6 @@ class ProfileScreen extends ConsumerWidget {
                   ],
                   SizedBox(height: NxSpace.lg),
                   _HeroStats(user: user),
-                  SizedBox(height: NxSpace.lg),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Pressable(
-                        onTap: () => context.push('/profile_settings'),
-                        child: Container(
-                          height: 12.w,
-                          padding: EdgeInsets.symmetric(horizontal: NxSpace.lg),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: Ax.ink,
-                            borderRadius: NxRadius.pillAll,
-                          ),
-                          child: Text(
-                            'edit_profile'.tr(context),
-                            style: Ax.heading.copyWith(color: Colors.white),
-                          ),
-                        ),
-                      ),
-                      SizedBox(width: NxSpace.sm),
-                      // The outline button changes the photo — the one edit
-                      // done from this page rather than from settings.
-                      Semantics(
-                        button: true,
-                        label: L.t('Change photo', 'غيّر الصورة'),
-                        child: Pressable(
-                          onTap: () => _openAvatarPicker(context, ref, user),
-                          child: Container(
-                            height: 12.w,
-                            padding:
-                                EdgeInsets.symmetric(horizontal: NxSpace.md),
-                            decoration: BoxDecoration(
-                              borderRadius: NxRadius.pillAll,
-                              border: Border.all(color: Ax.ink, width: 1.5),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(Icons.photo_camera_outlined,
-                                    size: NxIconSize.sm, color: Ax.ink),
-                                SizedBox(width: NxSpace.xs),
-                                Icon(Icons.keyboard_arrow_down_rounded,
-                                    size: NxIconSize.sm, color: Ax.ink),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
@@ -1755,6 +1704,7 @@ class _HeroStatsState extends State<_HeroStats> {
       ),
     ];
     final shown = stats.skip(_offset).take(3).toList();
+    final numberSize = NxType.title.fontSize! * 1.15;
 
     Widget arrow(IconData icon, bool enabled, int delta) => Semantics(
           button: true,
@@ -1786,19 +1736,28 @@ class _HeroStatsState extends State<_HeroStats> {
           Expanded(
             child: Column(
               children: [
-                FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (s.$3)
-                        Text('🔥', style: TextStyle(fontSize: 24.sp)),
-                      Text(
-                        s.$1,
-                        textDirection: TextDirection.ltr,
-                        style: Ax.numeral.copyWith(color: s.$4 ?? Ax.ink),
-                      ),
-                    ],
+                // One fixed-height line for every number, so a long value
+                // («+10.0kg») shrinks inside it instead of sitting lower than
+                // its neighbours and pushing its label down.
+                SizedBox(
+                  height: numberSize * 1.3,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (s.$3)
+                          Text('🔥', style: TextStyle(fontSize: numberSize * 0.8)),
+                        Text(
+                          s.$1,
+                          textDirection: TextDirection.ltr,
+                          style: Ax.numeral.copyWith(
+                            fontSize: numberSize,
+                            color: s.$4 ?? Ax.ink,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 SizedBox(height: NxSpace.xxs),
