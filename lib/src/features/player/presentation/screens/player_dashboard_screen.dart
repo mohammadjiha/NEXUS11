@@ -46,6 +46,8 @@ import '../../../../features/smart_workout/presentation/screens/ai_coach_flow_co
 import '../../../../features/smart_workout/providers/coach_plan_provider.dart';
 import '../../../../features/smart_workout/providers/routines_provider.dart';
 import '../../../../features/smart_workout/providers/split_setup_provider.dart';
+import '../../../../features/smart_workout/providers/week_pool_provider.dart';
+import '../../../../features/smart_workout/services/week_pool_engine.dart';
 import '../../../../features/smart_workout/utils/workout_labels.dart';
 import '../../../../features/wearables/presentation/screens/connect_device_screen.dart';
 import '../../../../features/wearables/providers/wearables_provider.dart'
@@ -2544,6 +2546,107 @@ class _StatusPills extends ConsumerWidget {
   }
 }
 
+/// The rings card's last row: this week, Saturday to Friday, from the same
+/// week pool the workout tab draws (one dot per day, filled where a session
+/// was logged), and how many of the plan's workouts are done.
+class _WeekStrip extends ConsumerWidget {
+  const _WeekStrip({required this.onTap});
+
+  final VoidCallback onTap;
+
+  static const _arDays = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
+  static const _enDays = ['S', 'S', 'M', 'T', 'W', 'T', 'F'];
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final week = ref.watch(weekPoolProvider);
+    final trained =
+        week.days.where((d) => d.outcome == DayOutcome.done).length;
+    final planned = week.done.length + week.remaining.length;
+
+    final String headline;
+    if (planned > 0) {
+      headline = L.t(
+        '${week.done.length} of $planned workouts this week',
+        'تمرّنت ${week.done.length} من $planned هالأسبوع',
+      );
+    } else if (trained > 0) {
+      headline = L.t(
+        '$trained training ${trained == 1 ? 'day' : 'days'} this week',
+        trained == 1 ? 'تمرّنت يوم هالأسبوع' : 'تمرّنت $trained أيام هالأسبوع',
+      );
+    } else {
+      headline = L.t('No training yet this week', 'ما تمرّنت لسّا هالأسبوع');
+    }
+    final days = L.code == 'ar' ? _arDays : _enDays;
+
+    return Pressable(
+      scale: 0.98,
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.all(NxSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    headline,
+                    style: NxType.body.copyWith(
+                      color: _kInk,
+                      fontWeight: NxType.strong,
+                    ),
+                  ),
+                ),
+                _cornerArrow(),
+              ],
+            ),
+            SizedBox(height: NxSpace.sm),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                for (var i = 0; i < week.days.length && i < 7; i++)
+                  _day(days[i], week.days[i].outcome),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _day(String label, DayOutcome outcome) {
+    final done = outcome == DayOutcome.done;
+    final today = outcome == DayOutcome.today;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 8.w,
+          height: 8.w,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: done ? kBrandOrange : _kFill,
+            border: today ? Border.all(color: kBrandOrange, width: 2) : null,
+          ),
+          child: done
+              ? Icon(Icons.check_rounded, size: NxIconSize.xs, color: Colors.white)
+              : null,
+        ),
+        SizedBox(height: NxSpace.xxs),
+        Text(
+          label,
+          style: _label.copyWith(
+            color: today ? _kAccentInk : _kMuted,
+            fontWeight: today ? NxType.strong : null,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 /// «12,345» — thousands grouped with commas, as the cards always showed.
 String _groupedInt(int n) {
   final s = n.abs().toString();
@@ -3231,30 +3334,6 @@ class _TodayRingsCard extends ConsumerWidget {
       ),
     };
 
-    // One summary line: food first, then steps.
-    final String headline;
-    if (tKcal > 0 && cKcal < tKcal) {
-      headline = L.t(
-        '${grouped(tKcal - cKcal)} kcal left today',
-        'باقيلك ${grouped(tKcal - cKcal)} سعرة اليوم',
-      );
-    } else if (tKcal > 0) {
-      headline = L.t("You've hit today's calories", 'وصلت هدف سعراتك اليوم');
-    } else if (cKcal > 0) {
-      headline = L.t(
-        '${grouped(cKcal)} kcal so far today',
-        'أكلت ${grouped(cKcal)} سعرة لحد هلأ',
-      );
-    } else {
-      headline = L.t('Log your first meal today', 'سجّل أول وجبة اليوم');
-    }
-    final detail = steps >= goal
-        ? L.t('Step goal reached — nice work.', 'وصلت هدف الخطوات، شغل نظيف.')
-        : L.t(
-            '${grouped(steps)} of ${grouped(goal)} steps so far.',
-            'مشيت ${grouped(steps)} من ${grouped(goal)} خطوة.',
-          );
-
     void toTab(int i) => ref.read(bottomNavIndexProvider.notifier).setIndex(i);
 
     return Container(
@@ -3351,40 +3430,9 @@ class _TodayRingsCard extends ConsumerWidget {
               ),
             ),
             const Divider(height: 1, thickness: 1, color: _kLine),
-            Padding(
-              padding: EdgeInsets.all(NxSpace.md),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    CupertinoIcons.flame_fill,
-                    size: NxIconSize.sm,
-                    color: kBrandOrange,
-                  ),
-                  SizedBox(width: NxSpace.xs),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(
-                        text: '$headline\n',
-                        style: NxType.body.copyWith(
-                          color: _kInk,
-                          fontWeight: NxType.strong,
-                        ),
-                        children: [
-                          TextSpan(
-                            text: detail,
-                            style: NxType.caption.copyWith(
-                              color: _kMuted,
-                              height: 1.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            // This week, day by day. It used to repeat the calories and
+            // steps the rings above already show.
+            _WeekStrip(onTap: () => toTab(1)),
           ],
         ),
       ),
