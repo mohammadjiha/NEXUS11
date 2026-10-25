@@ -42,8 +42,6 @@ import '../../../../features/smart_workout/presentation/screens/ai_coach_flow_co
 import '../../../../features/smart_workout/providers/coach_plan_provider.dart';
 import '../../../../features/smart_workout/providers/routines_provider.dart';
 import '../../../../features/smart_workout/providers/split_setup_provider.dart';
-import '../../../../features/smart_workout/providers/week_pool_provider.dart';
-import '../../../../features/smart_workout/services/week_pool_engine.dart';
 import '../../../../features/smart_workout/utils/workout_labels.dart';
 import '../../../../features/wearables/presentation/screens/connect_device_screen.dart';
 import '../../../../features/wearables/providers/wearables_provider.dart'
@@ -642,9 +640,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         ),
                       ),
                     ),
-                    // Where the week stands — done out of planned — right under
-                    // today's answer. Zero height without a plan.
-                    const _WeekProgress(),
                     SizedBox(height: NxSpace.xl),
 
                     // ── Fitness metrics ───────────────────────────────────────
@@ -3466,120 +3461,6 @@ class _HeroSkeletonState extends State<_HeroSkeleton>
                 ),
               ),
       ),
-    );
-  }
-}
-
-/// «أسبوعك»: how many of this week's planned workouts are done, and a dot per
-/// day, Saturday to Friday — the same week the workout tab counts.
-///
-/// The home showed today's card and nothing about the week around it, so a
-/// player who had trained three times saw the same page as one who had not
-/// trained at all. Progress toward a number pulls people to the next one.
-///
-/// Nothing (zero height) when there is no plan to count against.
-class _WeekProgress extends ConsumerWidget {
-  const _WeekProgress();
-
-  static const _dayLetters = ['س', 'ح', 'ن', 'ث', 'ر', 'خ', 'ج'];
-  static const _dayLettersEn = ['Sa', 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr'];
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final week = ref.watch(weekPoolProvider);
-    final done = week.done.length;
-    final planned = done + week.remaining.length;
-    if (planned == 0) return const SizedBox.shrink();
-    final allDone = week.remaining.isEmpty;
-
-    final headline = allDone
-        ? L.t('Week done — $done of $planned', 'خلّصت أسبوعك — $done من $planned')
-        : L.t(
-            '$done of $planned workouts this week',
-            '$done من $planned تمارين هالأسبوع',
-          );
-
-    return Padding(
-      padding: EdgeInsets.only(top: NxSpace.sm),
-      child: Pressable(
-        scale: 0.98,
-        onTap: () => ref.read(bottomNavIndexProvider.notifier).select(1),
-        child: Container(
-          padding: EdgeInsets.symmetric(
-            horizontal: NxSpace.md,
-            vertical: NxSpace.sm,
-          ),
-          decoration: _cardDecoration,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(L.t('Your week', 'أسبوعك'), style: _label),
-                  SizedBox(width: NxSpace.xs),
-                  Expanded(
-                    child: Text(
-                      headline,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: NxType.body.copyWith(
-                        fontWeight: NxType.strong,
-                        color: allDone ? _kOnline : _kInk,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              SizedBox(height: NxSpace.xs),
-              // Seven days, Saturday first, spread across the card. Each dot
-              // carries its own letter or a tick, so the state is never
-              // colour alone.
-              Semantics(
-                label: headline,
-                excludeSemantics: true,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    for (var i = 0; i < week.days.length && i < 7; i++)
-                      _dot(context, week.days[i].outcome, i),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _dot(BuildContext context, DayOutcome outcome, int i) {
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final (Color bg, Color fg, Border? border) = switch (outcome) {
-      DayOutcome.done => (kBrandOrange, _kInk, null),
-      DayOutcome.today => (
-          Colors.white,
-          _kInk,
-          Border.all(color: kBrandOrange, width: 1.5),
-        ),
-      DayOutcome.rest || DayOutcome.upcoming => (_kFill, _kMuted, null),
-    };
-    return Container(
-      width: 8.w,
-      height: 8.w,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(color: bg, shape: BoxShape.circle, border: border),
-      child: outcome == DayOutcome.done
-          ? Icon(Icons.check_rounded, size: NxIconSize.xs, color: fg)
-          : Text(
-              isAr ? _dayLetters[i] : _dayLettersEn[i],
-              style: NxType.caption.copyWith(
-                fontSize: 10.5.sp,
-                fontWeight: NxType.emphasis,
-                color: fg,
-                height: 1,
-              ),
-            ),
     );
   }
 }
