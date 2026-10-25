@@ -115,13 +115,15 @@ void main() {
   testWidgets('the coach is mentioned only when there is one', (t) async {
     L.code = 'ar';
     var c = await _pump(t);
-    c.read(tourPracticeProvider.notifier).show(TourPractice.hubSupport);
+    c.read(tourPracticeProvider.notifier).show(TourPractice.homeCoaches);
     await _settle(t);
-    expect(find.text('راسل مدربك من هون.'), findsNothing);
+    expect(find.text('المدرب الذكي بيرد على أسئلتك بأي وقت.'), findsOneWidget);
     c = await _pump(t, coach: true);
-    c.read(tourPracticeProvider.notifier).show(TourPractice.hubSupport);
+    c.read(tourPracticeProvider.notifier).show(TourPractice.homeCoaches);
     await _settle(t);
-    expect(find.text('راسل مدربك من هون.'), findsOneWidget);
+    expect(
+        find.text('المدرب الذكي بيرد عليك بأي وقت، ومدربك على بعد كبسة.'),
+        findsOneWidget);
   });
 
   testWidgets('skip ends the tour', (t) async {

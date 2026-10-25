@@ -71,8 +71,17 @@ enum TourPractice {
   cAdd,
 }
 
-/// The steps after the practice set, in order.
-final kTourSteps = TourPractice.values.sublist(2);
+/// The steps after the practice set, in order. The Hub's steps are left
+/// out: it has no tab in the bar any more (its tools are in the «+»).
+final kTourSteps = TourPractice.values
+    .sublist(2)
+    .where((s) => !const {
+          TourPractice.tapHub,
+          TourPractice.hubAi,
+          TourPractice.hubLife,
+          TourPractice.hubSupport,
+        }.contains(s))
+    .toList();
 
 /// A step where the player taps a tab on the real bottom bar.
 bool tourStepIsTap(TourPractice s) => const {

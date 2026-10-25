@@ -12,7 +12,9 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../trial/domain/trial_info.dart';
 import '../../../trial/presentation/trial_gate.dart';
@@ -25,14 +27,19 @@ import '../../../../features/app_tour/tour_practice.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
+import '../../../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
+import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../../features/community/presentation/screens/community_screen.dart';
+import '../../../../features/gym/presentation/screens/exercises_screen.dart';
 import '../../../../features/hub/presentation/screens/hub_screen.dart';
 import '../../../../features/meal_vendors/presentation/widgets/meal_market_entry.dart';
+import '../../../../features/nutrition/presentation/screens/ai_food_scanner_screen.dart';
 import '../../../../features/nutrition/presentation/screens/nutrition_flow_coordinator.dart';
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/profile/providers/body_metrics_provider.dart';
+import '../../../../features/shop/presentation/screens/nexus_shop_screen.dart';
 import '../../../../features/smart_workout/models/routine_model.dart';
 import '../../../../features/smart_workout/presentation/screens/ai_coach_flow_coordinator.dart';
 import '../../../../features/smart_workout/providers/coach_plan_provider.dart';
@@ -1820,7 +1827,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     int currentIndex,
   ) {
     // Structure is untouched: still a blurred bar pinned to the bottom of the
-    // Stack, still five destinations wired to the same indices. What changed is
+    // Stack, still wired to the same indices — four tabs now, the Hub's tools
+    // moved into the «+». What changed is
     // that it floats as a rounded pill instead of spanning edge to edge, with
     // a round «+» beside it for quick actions (Bevel).
     return Padding(
@@ -1889,16 +1897,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         currentIndex,
                         ref,
                       ),
-                      // A plain tab now: the round button beside the pill is the
-                      // «+» sheet, and two round buttons would compete.
-                      _buildNavItem(
-                        Icons.grid_view_outlined,
-                        Icons.grid_view_rounded,
-                        L.t('Hub', 'المركز'),
-                        2,
-                        currentIndex,
-                        ref,
-                      ),
+                      // No Hub tab: its tools live in the «+» sheet. Index 2
+                      // still opens HubScreen for a notification link.
                       _buildNavItem(
                         Icons.eco_outlined,
                         Icons.eco_rounded,
@@ -2044,71 +2044,69 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
   }
 
-  /// The «+» sheet: shortcuts to places that already exist, a tap from any
-  /// tab. Each tile does exactly what the matching card or tab does.
+  /// The «+» sheet: the Hub's tools, now that the Hub has no tab. Each tile
+  /// opens what the Hub's tile opened, behind the same PRO or trial gate.
+  /// Hub entries that home already shows (smart coach, your coach, profile)
+  /// are left out, so nothing appears twice.
   void _showQuickActions(BuildContext context, WidgetRef ref) {
-    void toTab(int i) => ref.read(bottomNavIndexProvider.notifier).setIndex(i);
     void push(Widget page) =>
         Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    final foodScanOpen = ref.read(proFeatureProvider(ProFeature.foodScan));
+    final formOpen = ref.read(proFeatureProvider(ProFeature.formCheck));
 
-    final actions = <(IconData, Color, String, VoidCallback)>[
+    final actions = <(IconData, Color, String, bool, VoidCallback)>[
       (
-        Icons.restaurant_rounded,
+        Icons.document_scanner_outlined,
         _kAccentInk,
-        L.t('Log a meal', 'سجّل وجبة'),
-        () => toTab(3),
+        'food_scanner'.tr(context),
+        !foodScanOpen,
+        () => pushIfPro(
+          context,
+          ref,
+          ProFeature.foodScan,
+          () => const AIFoodScannerScreen(),
+        ),
       ),
       (
-        Icons.monitor_weight_outlined,
-        _kBlueText,
-        L.t('Add your weight', 'سجّل وزنك'),
-        () => push(const ProfileScreen()),
-      ),
-      (
-        Icons.fitness_center_rounded,
+        Icons.videocam_outlined,
         _kAccentInk,
-        L.t("Today's workout", 'تمرين اليوم'),
-        () => toTab(1),
+        'form_coach'.tr(context),
+        !formOpen,
+        () => pushIfPro(
+          context,
+          ref,
+          ProFeature.formCheck,
+          () => const AICoachLiveScreen(),
+        ),
       ),
       (
-        Icons.auto_awesome_rounded,
-        _kInk,
-        L.t('Smart Coach', 'المدرب الذكي'),
-        () => push(const AiCoachChatScreen()),
-      ),
-      (
-        Icons.chat_bubble_outline_rounded,
-        _kInk,
-        L.t('Message coach', 'راسل مدرّبك'),
-        () {
-          final userModel = ref.read(currentUserModelProvider).asData?.value;
-          final coach = ref.read(assignedCoachProvider).asData?.value;
-          _openCoachChat(context, userModel, _coachLiveName(coach, userModel));
-        },
-      ),
-      (
-        Icons.directions_walk_rounded,
+        Icons.track_changes_rounded,
         _kBlueText,
-        L.t('Steps', 'الخطوات'),
-        () => push(const StepsDetailScreen()),
+        'ai_tracking'.tr(context),
+        // Gated on formCheck — the same gate the Hub gave it.
+        !formOpen,
+        () => pushIfPro(
+          context,
+          ref,
+          ProFeature.formCheck,
+          () => const AiTrackingScreen(),
+        ),
       ),
       (
-        Icons.insights_rounded,
+        Icons.menu_book_rounded,
         _kBlueText,
-        L.t('All metrics', 'كل المؤشرات'),
-        () => push(const FitnessScoreScreen()),
+        'exercises_label'.tr(context),
+        false,
+        () => ref.read(trialLockedProvider(TrialFeature.exerciseLibrary))
+            ? showTrialLockedSheet(context, TrialFeature.exerciseLibrary)
+            : push(const ExercisesScreen()),
       ),
       (
-        Icons.watch_outlined,
+        Icons.storefront_outlined,
         _kInk,
-        L.t('Connect your watch', 'اربط ساعتك'),
-        () => push(const ConnectDeviceScreen()),
-      ),
-      (
-        Icons.notifications_none_rounded,
-        _kInk,
-        L.t('Notifications', 'الإشعارات'),
-        () => _showNotificationsModal(context, ref),
+        'nexus_shop'.tr(context),
+        false,
+        () => push(const NexusShopScreen()),
       ),
     ];
 
@@ -2148,7 +2146,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               mainAxisSpacing: NxSpace.md,
               childAspectRatio: 1.05,
               children: [
-                for (final (icon, color, label, onTap) in actions)
+                for (final (icon, color, label, locked, onTap) in actions)
                   Pressable(
                     onTap: () {
                       // Close the sheet first, so the page or tab opens on
@@ -2159,15 +2157,42 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 16.w,
-                          height: 16.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: _kCardShadow,
-                          ),
-                          child: Icon(icon, size: NxIconSize.md, color: color),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 16.w,
+                              height: 16.w,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: _kCardShadow,
+                              ),
+                              child: Icon(
+                                icon,
+                                size: NxIconSize.md,
+                                color: color,
+                              ),
+                            ),
+                            // PRO says so before the tap, as on the Hub.
+                            if (locked)
+                              PositionedDirectional(
+                                top: 0,
+                                end: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: const BoxDecoration(
+                                    color: _kInk,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.lock_rounded,
+                                    size: 10.sp,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                         SizedBox(height: NxSpace.xs),
                         Text(
@@ -2220,9 +2245,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       child: SizedBox(
         // The tour lights each tab (TourWorkoutCoach).
         key: tourTabKeys[index],
-        // 14.w leaves room for the «+» beside the pill; FittedBox scales
+        // Four tabs share the pill beside the «+»; FittedBox scales
         // 'الرئيسية', the longest label, rather than cutting its tail.
-        width: 14.w,
+        width: 17.w,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

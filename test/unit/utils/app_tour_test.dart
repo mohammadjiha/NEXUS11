@@ -37,12 +37,12 @@ void main() {
   test('after the practice: the Workout tab in detail, then each tab, then the end', () {
     expect(kTourSteps.first, TourPractice.wLog);
     expect(kTourSteps.last, TourPractice.cAdd);
-    // Tabs: the Workout tab first and longest, then Home, Hub, Nutrition,
-    // Community — each opened by tapping it.
-    expect([for (final s in kTourSteps) if (tourStepIsTap(s)) tourStepTab(s)], [0, 2, 3, 4]);
+    // Tabs: the Workout tab first and longest, then Home, Nutrition,
+    // Community — each opened by tapping it. The Hub has no tab any more.
+    expect([for (final s in kTourSteps) if (tourStepIsTap(s)) tourStepTab(s)], [0, 3, 4]);
     expect(kTourSteps.where((s) => tourStepTab(s) == 1).length, 11);
     expect(tourStepTab(TourPractice.homeCoaches), 0);
-    expect(tourStepTab(TourPractice.hubSupport), 2);
+    expect(kTourSteps.where((s) => tourStepTab(s) == 2), isEmpty);
     expect(tourStepTab(TourPractice.nMeals), 3);
     expect(tourStepTab(TourPractice.cAdd), 4);
     // Every section has its own key on the real screen.
