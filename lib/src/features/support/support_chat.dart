@@ -214,7 +214,7 @@ class _SupportThreadState extends ConsumerState<SupportThread> {
                 ),
                 child: Text(m.text,
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13.sp, color: Ax.goodText)),
+                    style: TextStyle(fontSize: 12.5.sp, color: Ax.goodText)),
               ),
             ),
           );
@@ -237,13 +237,13 @@ class _SupportThreadState extends ConsumerState<SupportThread> {
               children: [
                 SelectableText(m.text,
                     style: TextStyle(
-                        fontSize: 14.5.sp,
+                        fontSize: 14.sp,
                         height: 1.4,
                         color: own ? Colors.white : Ax.ink)),
                 SizedBox(height: 0.3.h),
                 Text(_hm(m.at),
                     style: TextStyle(
-                        fontSize: 11.5.sp,
+                        fontSize: 12.5.sp,
                         color: own ? Ax.onHeroMuted : Ax.muted)),
               ],
             ),
@@ -305,7 +305,7 @@ class _SupportComposerState extends State<SupportComposer> {
               minLines: 1,
               maxLines: 5,
               textInputAction: TextInputAction.newline,
-              style: TextStyle(fontSize: 15.sp, color: Ax.ink),
+              style: TextStyle(fontSize: 14.sp, color: Ax.ink),
               decoration: InputDecoration(
                 hintText: widget.hint ?? 'اكتب رسالتك…',
                 hintStyle: TextStyle(fontSize: 14.sp, color: Ax.muted),
@@ -403,7 +403,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                   ),
                   onPressed: () => setState(() => _startNew = true),
                   child: Text('ابدأ محادثة جديدة',
-                      style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
+                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
                 ),
               ),
             ),
@@ -464,10 +464,10 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
               Text('الدعم المباشر',
                   style: TextStyle(
                       color: Colors.white,
-                      fontSize: 18.sp,
+                      fontSize: 19.sp,
                       fontWeight: FontWeight.w900)),
               Text('فريق NEXUS بيرد عليك هون',
-                  style: TextStyle(color: Ax.onHeroMuted, fontSize: 13.sp)),
+                  style: TextStyle(color: Ax.onHeroMuted, fontSize: 12.5.sp)),
             ],
           ),
         ),
@@ -488,7 +488,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         SizedBox(height: 2.h),
         Text('كيف فينا نساعدك؟',
             style: TextStyle(
-                fontSize: 18.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
         SizedBox(height: 1.h),
         Text(
           'اكتب مشكلتك تحت وبيوصلك الرد هون وكإشعار. المحادثة بتضل مفتوحة لحد ما تنحل.',

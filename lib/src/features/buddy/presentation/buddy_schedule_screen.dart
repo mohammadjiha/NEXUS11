@@ -117,7 +117,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
 
   Widget _grid(BuddyPair p, Set<String> slots) {
     final cell = TextStyle(
-      fontSize: 11.sp,
+      fontSize: 12.5.sp,
       fontWeight: FontWeight.w700,
       color: Ax.muted,
     );
@@ -128,7 +128,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
           Text(
             L.t('My free times', 'أوقاتي المتاحة'),
             style: TextStyle(
-              fontSize: 15.sp,
+              fontSize: 14.sp,
               fontWeight: FontWeight.w900,
               color: Ax.ink,
             ),
@@ -136,7 +136,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
           SizedBox(height: 0.3.h),
           Text(
             L.t('Tap the times that suit you.', 'اكبس عالأوقات اللي بتناسبك.'),
-            style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
           ),
           SizedBox(height: 1.2.h),
           Row(
@@ -189,7 +189,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
               'Your buddy never sees your whole week — only where you overlap.',
               'رفيقك ما بيشوف جدولك كامل، بس الأوقات اللي بتلتقوا فيها.',
             ),
-            style: TextStyle(fontSize: 12.sp, color: Ax.muted, height: 1.4),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
           ),
           if (_dirty) ...[
             SizedBox(height: 1.2.h),
@@ -214,7 +214,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
               child: Text(
                 L.t('Save my times', 'احفظ أوقاتي'),
                 style: TextStyle(
-                  fontSize: 14.5.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
                 ),
               ),
@@ -239,7 +239,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
       SizedBox(width: 1.w),
       Text(
         label,
-        style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700),
+        style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700),
       ),
     ],
   );
@@ -340,7 +340,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
           Text(
             ready ? plan.label(once: p.once) : L.t('Pick a day', 'اختار يوم'),
             style: TextStyle(
-              fontSize: 17.sp,
+              fontSize: 16.sp,
               fontWeight: FontWeight.w900,
               color: Colors.white,
             ),
@@ -438,7 +438,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
                 child: Text(
                   buddyTimeLabel(time),
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
                   ),
                 ),

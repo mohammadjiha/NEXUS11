@@ -123,7 +123,7 @@ class PlayerProfileSheet extends ConsumerWidget {
           Text(
             L.t('This member is no longer in your gym',
                 'هذا العضو ما عاد بناديك'),
-            style: TextStyle(fontSize: 15.5.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 16.sp, color: Ax.muted),
           ),
           SizedBox(height: 6.h),
         ],
@@ -186,7 +186,7 @@ class PlayerProfileSheet extends ConsumerWidget {
                         name.isEmpty ? L.t('Player', 'لاعب') : name,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: Ax.display.copyWith(fontSize: 21.sp),
+                        style: Ax.display.copyWith(fontSize: 19.sp),
                       ),
                       if (since != null) ...[
                         SizedBox(height: 0.2.h),
@@ -461,7 +461,7 @@ class PlayerProfileSheet extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 15.5.sp,
+                fontSize: 16.sp,
                 fontWeight: FontWeight.w600,
                 color: Ax.ink,
               ),
@@ -474,7 +474,7 @@ class PlayerProfileSheet extends ConsumerWidget {
                 TextSpan(
                   text: kg,
                   style: TextStyle(
-                    fontSize: 17.sp,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                   ),
@@ -482,7 +482,7 @@ class PlayerProfileSheet extends ConsumerWidget {
                 TextSpan(
                   text: ' ${L.t('kg', 'كغم')}',
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w600,
                     color: Ax.muted,
                   ),

@@ -114,7 +114,7 @@ class ResourcesTab extends ConsumerWidget {
     child: Text(
       text,
       style: TextStyle(
-        fontSize: 18.sp,
+        fontSize: 19.sp,
         fontWeight: FontWeight.w900,
         color: Ax.ink,
         letterSpacing: -0.5,
@@ -157,7 +157,7 @@ class ResourcesTab extends ConsumerWidget {
                   Text(
                     _labelFor(type, context),
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                       color: on ? Colors.white : Ax.inkSoft,
                     ),
@@ -427,7 +427,7 @@ class _RowCard extends StatelessWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 14.5.sp,
+                      fontSize: 14.sp,
                       fontWeight: FontWeight.w900,
                       color: Ax.ink,
                       height: 1.3,
@@ -440,7 +440,7 @@ class _RowCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w600,
                         color: Ax.muted,
                       ),
@@ -475,7 +475,7 @@ class _MetaRow extends StatelessWidget {
           Text(
             L.t('${item.readMinutes} min', '${item.readMinutes} د'),
             style: TextStyle(
-              fontSize: 11.5.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
               color: Ax.muted,
             ),
@@ -487,7 +487,7 @@ class _MetaRow extends StatelessWidget {
         Text(
           '${item.likesCount}',
           style: TextStyle(
-            fontSize: 11.5.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
             color: Ax.muted,
           ),
@@ -517,7 +517,7 @@ class _Tag extends StatelessWidget {
       child: Text(
         text,
         style: TextStyle(
-          fontSize: 12.sp,
+          fontSize: 12.5.sp,
           fontWeight: FontWeight.w800,
           color: onFill ? Ax.ink : Colors.white,
         ),
@@ -555,7 +555,7 @@ class _Message extends StatelessWidget {
               title,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 17.sp,
+                fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
                 color: Ax.ink,
                 letterSpacing: -0.4,
@@ -566,7 +566,7 @@ class _Message extends StatelessWidget {
               body,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w600,
                 color: Ax.muted,
                 height: 1.5,

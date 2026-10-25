@@ -96,7 +96,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
         title: Text(
           'wearables_connect_title'.tr(context),
           style: TextStyle(
-            fontSize: 18.sp,
+            fontSize: 19.sp,
             fontWeight: FontWeight.w800,
             color: Ax.ink,
             letterSpacing: -0.3,
@@ -125,7 +125,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
               'wearables_connect_heading'.tr(context),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 22.sp,
+                fontSize: 24.sp,
                 fontWeight: FontWeight.w900,
                 color: Ax.ink,
                 letterSpacing: -0.4,
@@ -175,7 +175,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                             Text(
                               _platformName,
                               style: TextStyle(
-                                fontSize: 15.sp,
+                                fontSize: 14.sp,
                                 fontWeight: FontWeight.w700,
                                 color: Ax.ink,
                               ),
@@ -221,7 +221,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                                   ? 'wearables_reconnect_permissions'.tr(context)
                                   : '${'wearables_connect_prefix'.tr(context)}$_platformName',
                               style: TextStyle(
-                                fontSize: 14.5.sp,
+                                fontSize: 14.sp,
                                 fontWeight: FontWeight.w800,
                                 color: Colors.white,
                               ),
@@ -241,7 +241,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                     Text(
                       'wearables_permission_denied'.tr(context),
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.sp, color: Ax.danger),
+                      style: TextStyle(fontSize: 12.5.sp, color: Ax.danger),
                     ),
                   ],
                   if (_result == HealthAccess.needsHealthConnect) ...[
@@ -250,7 +250,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                       'wearables_hc_missing_title'.tr(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
                         color: Ax.ink,
                       ),
@@ -260,7 +260,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                       'wearables_hc_missing_desc'.tr(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 12.sp,
+                        fontSize: 12.5.sp,
                         height: 1.6,
                         color: Ax.muted,
                       ),
@@ -272,7 +272,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                       label: Text(
                         'wearables_hc_install'.tr(context),
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
                           color: Ax.ink,
                         ),
@@ -291,7 +291,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                       'wearables_no_data_title'.tr(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
                         color: Ax.ink,
                       ),
@@ -303,7 +303,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                           : 'wearables_no_data_android'.tr(context),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 12.sp,
+                        fontSize: 12.5.sp,
                         height: 1.6,
                         color: Ax.muted,
                       ),
@@ -320,7 +320,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                       },
                       child: Text(
                         'wearables_continue_to_dashboard'.tr(context),
-                        style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+                        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
                       ),
                     ),
                   ],

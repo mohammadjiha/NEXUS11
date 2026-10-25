@@ -329,7 +329,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             selectedColor: Ax.orangeBg,
             label: Text(
               '${x.nameOf(x.otherOf(me))} · ${x.once ? L.t('one-off', 'مرة وحدة') : L.t('buddy', 'دائم')}',
-              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
+              style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800),
             ),
             onSelected: (_) => setState(() => _pairId = x.id),
           ),
@@ -356,7 +356,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   'Your buddy link with ${endedByOther.nameOf(endedByOther.otherOf(me))} ended. You can invite someone else any time.',
                   'الربط مع ${endedByOther.nameOf(endedByOther.otherOf(me))} انتهى. بتقدر تدعي حدا تاني وقت ما بدك.',
                 ),
-          style: TextStyle(fontSize: 13.5.sp, color: Ax.inkSoft, height: 1.45),
+          style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft, height: 1.45),
         ),
       ),
     _Card(
@@ -369,7 +369,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             L.t('Train with a buddy', 'تمرّن مع رفيق'),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 18.sp,
+              fontSize: 19.sp,
               fontWeight: FontWeight.w900,
               color: Ax.ink,
             ),
@@ -381,7 +381,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               'اختار لاعب من ناديك، لتمرين مشترك مرة وحدة أو كرفيق دائم. بتتفقوا على موعد، وبيوصلكم تذكير، وبتعدّوا المرات اللي تمرّنتوا فيها سوا. أوزانك وتمارينك بتضل إلك.',
             ),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.5.sp, color: Ax.muted, height: 1.5),
+            style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.5),
           ),
           SizedBox(height: 2.h),
           FilledButton.icon(
@@ -395,7 +395,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             label: Text(
               L.t('Invite a player you know', 'ادعُ لاعب بتعرفه'),
               style: TextStyle(
-                fontSize: 15.sp,
+                fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
                 color: Ax.onOrange,
               ),
@@ -466,7 +466,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 child: Text(
                   L.t('Accept', 'قبول'),
                   style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.onOrange,
                   ),
@@ -543,7 +543,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   'الشراكة موقّفة لحد ${_dayLabel(buddyDayOf(p.pausedUntil), now)}، وما في تذكيرات لحدا فيكم.',
                 ),
                 style: TextStyle(
-                  fontSize: 13.5.sp,
+                  fontSize: 14.sp,
                   color: Ax.inkSoft,
                   height: 1.45,
                 ),
@@ -574,7 +574,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   '${p.nameOf(other)} شارك تمرينه اليوم',
                 ),
                 style: TextStyle(
-                  fontSize: 14.5.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
                   color: Ax.ink,
                 ),
@@ -583,7 +583,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 SizedBox(height: 0.3.h),
                 Text(
                   s.$2,
-                  style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                 ),
               ],
               SizedBox(height: 0.8.h),
@@ -612,7 +612,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
     ),
     child: Text(
       text,
-      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: fg),
+      style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: fg),
     ),
   );
 
@@ -637,7 +637,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
           Text(
             '💬',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 26.sp),
+            style: TextStyle(fontSize: 24.sp),
           ),
           Text(
             once
@@ -679,7 +679,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             ),
             child: Text(
               L.t('Sure, let\'s keep going 🤝', 'أكيد، نكمّل 🤝'),
-              style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900),
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900),
             ),
           ),
           SizedBox(height: 0.6.h),
@@ -736,7 +736,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     ? L.t('Pick your day', 'اختاروا يوم التمرين')
                     : L.t('Agree on a time', 'اتفقوا على موعد'),
                 style: TextStyle(
-                  fontSize: 15.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
                   color: Ax.ink,
                 ),
@@ -758,7 +758,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                         'كل واحد بيحدد أوقاته، والتطبيق بيقترح وقت بيناسبكم انتو التنين.',
                       ),
                 style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 12.5.sp,
                   color: Ax.muted,
                   height: 1.45,
                 ),
@@ -783,7 +783,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   'No fixed time? Train when it suits and say «we trained together» after.',
                   'ما في موعد ثابت؟ تمرّنوا وقت ما يزبط، وبعدها أكّدوا «تمرّنا سوا».',
                 ),
-                style: TextStyle(fontSize: 12.sp, color: Ax.muted, height: 1.4),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
               ),
             ],
           ),
@@ -812,7 +812,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                         '${p.nameOf(other)} اقترح موعد',
                       ),
                 style: TextStyle(
-                  fontSize: 13.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w900,
                   color: mine ? Ax.muted : Ax.orangeText,
                 ),
@@ -821,7 +821,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               Text(
                 plan.label(once: p.once),
                 style: TextStyle(
-                  fontSize: 17.sp,
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w900,
                   color: Ax.ink,
                 ),
@@ -964,7 +964,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
       Text(
         '$who: ${_rsvpLabel(a)}',
         style: TextStyle(
-          fontSize: 13.sp,
+          fontSize: 12.5.sp,
           fontWeight: FontWeight.w800,
           color: Colors.white,
         ),
@@ -1001,7 +1001,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     child: Text(
                       label,
                       style: TextStyle(
-                        fontSize: 13.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w900,
                         color: Ax.onOrange,
                       ),
@@ -1025,7 +1025,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     child: Text(
                       label,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -1069,7 +1069,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   child: Text(
                     soon,
                     style: TextStyle(
-                      fontSize: 11.5.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w900,
                       color: Ax.goodOnHero,
                     ),
@@ -1081,7 +1081,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
           Text(
             '${_dayLabel(day, now)} · ${buddyTimeLabel(p.plan!.time)}',
             style: TextStyle(
-              fontSize: 17.sp,
+              fontSize: 16.sp,
               fontWeight: FontWeight.w900,
               color: Colors.white,
             ),
@@ -1103,7 +1103,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 'مش هالمرة 🙏، والموعد الجاي بمكانه.',
               ),
               style: TextStyle(
-                fontSize: 13.5.sp,
+                fontSize: 14.sp,
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
               ),
@@ -1120,7 +1120,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                       'تأجّل هالمرة. اتفقوا على يوم تاني برسالة.',
                     ),
               style: TextStyle(
-                fontSize: 13.5.sp,
+                fontSize: 14.sp,
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
               ),
@@ -1139,7 +1139,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 'Each of you logs your own workout. Your weights are not shared.',
                 'كل واحد بيسجّل تمرينه من حسابه. أوزانك ما بتنشارك.',
               ),
-              style: TextStyle(fontSize: 12.sp, color: Ax.onHeroMuted),
+              style: TextStyle(fontSize: 12.5.sp, color: Ax.onHeroMuted),
             ),
           Align(
             alignment: AlignmentDirectional.centerEnd,
@@ -1168,7 +1168,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
           Text(
             '🤝',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 26.sp),
+            style: TextStyle(fontSize: 24.sp),
           ),
           Text(
             L.t(
@@ -1190,7 +1190,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 '${p.nameOf(other)} أكّد إنكم تمرّنتوا سوا.',
               ),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.sp, color: Ax.inkSoft),
+              style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft),
             ),
           ],
           SizedBox(height: 1.2.h),
@@ -1207,7 +1207,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             ),
             child: Text(
               L.t('We trained together ✓', 'تمرّنا سوا ✓'),
-              style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900),
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900),
             ),
           ),
           SizedBox(height: 0.6.h),
@@ -1238,7 +1238,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               '«I couldn\'t make it» reaches ${p.nameOf(other)} as «sorry, not this time 🙏» — no absence count, no blame.',
               '«ما قدرت أجي» بتوصل لـ ${p.nameOf(other)} كـ «اعتذر هالمرة 🙏» بس. بدون عدّاد غياب ولا لوم.',
             ),
-            style: TextStyle(fontSize: 12.sp, color: Ax.inkSoft, height: 1.45),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft, height: 1.45),
           ),
         ],
       ),
@@ -1259,7 +1259,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
       children: [
         for (final k in m.keys)
           ActionChip(
-            label: Text(buddyCheerText(k), style: TextStyle(fontSize: 13.sp)),
+            label: Text(buddyCheerText(k), style: TextStyle(fontSize: 12.5.sp)),
             onPressed: _busy || left == 0
                 ? null
                 : () => _run(
@@ -1282,7 +1282,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     'رسالة سريعة لـ ${p.nameOf(other)}',
                   ),
                   style: TextStyle(
-                    fontSize: 14.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                   ),
@@ -1290,7 +1290,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               ),
               Text(
                 L.t('$left left today', 'باقيلك $left اليوم'),
-                style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
               ),
             ],
           ),
@@ -1300,7 +1300,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               children: [
                 Text(
                   '${p.nameOf(other)}: ',
-                  style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                 ),
                 _pill(buddyCheerText(p.lastCheerKey), Ax.orangeBg, Ax.ink),
               ],
@@ -1340,7 +1340,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 child: Text(
                   L.t('Your goal this week', 'هدفكم هالأسبوع'),
                   style: TextStyle(
-                    fontSize: 14.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                   ),
@@ -1384,7 +1384,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             Text(
               L.t('Done for the week 🎉', 'خلّصتوا هدف الأسبوع 🎉'),
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
                 color: Ax.goodText,
               ),
@@ -1414,7 +1414,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             ),
             Text(
               small,
-              style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
             ),
           ],
         ),
@@ -1472,7 +1472,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                           'عدد المرات اللي تمرّنتوا فيها سوا، بيظهر بس إذا الاتنين وافقوا.',
                         ),
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     color: Ax.muted,
                     height: 1.4,
                   ),
@@ -1505,7 +1505,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
         Text(
           L.t('Active workout buddy', 'رفيق تمرين نشط'),
           style: TextStyle(
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w900,
             color: Colors.white,
           ),
@@ -1535,7 +1535,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 child: Text(
                   L.t('Yes, show it', 'آه، أظهرها'),
                   style: TextStyle(
-                    fontSize: 13.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.onOrange,
                   ),
@@ -1578,7 +1578,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
           ? null
           : Text(
               sub,
-              style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
             ),
       value: value,
       onChanged: _busy ? null : (v) => _run(() => set(v)),
@@ -1700,7 +1700,7 @@ class _BuddyHeader extends ConsumerWidget {
         Text(
           name,
           style: TextStyle(
-            fontSize: 17.sp,
+            fontSize: 16.sp,
             fontWeight: FontWeight.w900,
             color: Ax.ink,
           ),
@@ -1721,7 +1721,7 @@ class _PrivacyNote extends StatelessWidget {
         'Your buddy sees your first name, your answer to a session, the sessions you did together, and whether you trained today (you can hide it). Never your weights, measurements, plan, food, injuries or place — nor your whole week, only the times you both are free. There are no ratings. You can mute, pause, end, block or report any time.',
         'رفيقك بيشوف اسمك الأول، وردّك على الموعد، والمرات اللي تمرّنتوا فيها سوا، وإذا تمرّنت اليوم (وبتقدر تخبّيها). ما بيشوف أبداً أوزانك ولا قياساتك ولا خطتك ولا أكلك ولا إصاباتك ولا مكانك، ولا جدولك كامل، بس الأوقات اللي فاضيين فيها انتو التنين. ما في تقييم. بتقدر تكتم أو توقّف أو تنهي أو تحظر أو تبلّغ وقت ما بدك.',
       ),
-      style: TextStyle(fontSize: 12.sp, color: Ax.muted, height: 1.5),
+      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.5),
     ),
   );
 }
@@ -1773,7 +1773,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                 color: on ? Ax.orange : Ax.faint,
               ),
               SizedBox(width: 2.w),
-              Text(icon, style: TextStyle(fontSize: 18.sp)),
+              Text(icon, style: TextStyle(fontSize: 19.sp)),
               SizedBox(width: 2.w),
               Expanded(
                 child: Column(
@@ -1790,7 +1790,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                     Text(
                       sub,
                       style: TextStyle(
-                        fontSize: 12.sp,
+                        fontSize: 12.5.sp,
                         color: Ax.muted,
                         height: 1.4,
                       ),
@@ -1827,7 +1827,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                 Text(
                   L.t('Invite a buddy', 'ادعُ رفيق'),
                   style: TextStyle(
-                    fontSize: 17.sp,
+                    fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.ink,
                   ),
@@ -1836,7 +1836,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                 Text(
                   L.t('What kind?', 'شو نوع الشراكة؟'),
                   style: TextStyle(
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
                     color: Ax.muted,
                   ),
@@ -1867,7 +1867,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                   Text(
                     L.t('Together, a week', 'هدفكم سوا بالأسبوع'),
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
                       color: Ax.muted,
                     ),
@@ -1883,7 +1883,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                           label: Text(
                             _BuddyScreenState._times(t),
                             style: TextStyle(
-                              fontSize: 13.5.sp,
+                              fontSize: 14.sp,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -1915,7 +1915,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                     'They see your name and the kind of partnership only. Your weights and workouts stay yours.',
                     'بيشوف اسمك ونوع الشراكة بس. أوزانك وتمارينك بتضل إلك.',
                   ),
-                  style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                 ),
               ],
             ),
@@ -1944,7 +1944,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                     title: Text(
                       m.name,
                       style: TextStyle(
-                        fontSize: 14.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1954,7 +1954,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                       child: Text(
                         L.t('Invite', 'ادعُ'),
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           fontWeight: FontWeight.w900,
                         ),
                       ),

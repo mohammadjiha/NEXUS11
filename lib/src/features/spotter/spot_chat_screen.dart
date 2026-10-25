@@ -82,11 +82,11 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
           padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, MediaQuery.viewInsetsOf(ctx).bottom + 3.h),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(L.t('Where are you in the gym?', 'وين إنت بالنادي؟'),
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
             SizedBox(height: 0.6.h),
             Text(L.t('Shared once, by you — your location is never tracked.',
                     'بتنشارك مرة وحدة منك — موقعك ما بيتتبّع.'),
-                style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
             SizedBox(height: 1.6.h),
             Wrap(spacing: 2.w, runSpacing: 1.h, children: [
               for (final z in spotZones)
@@ -117,7 +117,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(L.t('Share', 'شارك'), style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900)),
+              child: Text(L.t('Share', 'شارك'), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900)),
             ),
           ]),
         ),
@@ -186,11 +186,11 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     SizedBox(height: 0.8.h),
                     Text(otherName,
-                        style: TextStyle(color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.w900)),
+                        style: TextStyle(color: Colors.white, fontSize: 19.sp, fontWeight: FontWeight.w900)),
                     Text(r.summary,
-                        style: TextStyle(color: Ax.onHeroMuted, fontSize: 13.5.sp, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: Ax.onHeroMuted, fontSize: 14.sp, fontWeight: FontWeight.w700)),
                     if (r.whereText.isNotEmpty)
-                      Text('📍 ${r.whereText}', style: TextStyle(color: Ax.onHeroMuted, fontSize: 13.sp)),
+                      Text('📍 ${r.whereText}', style: TextStyle(color: Ax.onHeroMuted, fontSize: 12.5.sp)),
                   ]),
                 ),
                 if (live && r.doneRequestedBy.isEmpty)
@@ -204,7 +204,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                       ),
                       onPressed: _busy ? null : _askDone,
                       child: Text(L.t('Done', 'تمت المساعدة'),
-                          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w900)),
+                          style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w900)),
                     ),
                   ),
               ]),
@@ -278,7 +278,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                         maxLength: 500,
                         minLines: 1,
                         maxLines: 4,
-                        style: TextStyle(fontSize: 15.sp, color: Ax.ink),
+                        style: TextStyle(fontSize: 14.sp, color: Ax.ink),
                         decoration: InputDecoration(
                           hintText: L.t('Message…', 'اكتب رسالة…'),
                           counterText: '',
@@ -311,7 +311,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
   Widget _quick(String label, VoidCallback onTap) => Padding(
         padding: EdgeInsetsDirectional.only(end: 2.w),
         child: ActionChip(
-          label: Text(label, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
+          label: Text(label, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
           backgroundColor: Ax.fill,
           side: BorderSide.none,
           onPressed: onTap,
@@ -341,12 +341,12 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${m['text'] ?? ''}',
               style: TextStyle(
-                fontSize: 14.5.sp,
+                fontSize: 14.sp,
                 color: loc ? Ax.orangeText : (mine ? Colors.white : Ax.ink),
                 fontWeight: loc ? FontWeight.w800 : FontWeight.w600,
               )),
           Text(_hm(at),
-              style: TextStyle(fontSize: 11.sp, color: mine && !loc ? Ax.onHeroMuted : Ax.muted)),
+              style: TextStyle(fontSize: 12.5.sp, color: mine && !loc ? Ax.onHeroMuted : Ax.muted)),
         ]),
       ),
     );
@@ -359,7 +359,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
         child: Row(children: [
           Expanded(
             child: Text(text,
-                style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800, color: color ?? Ax.orangeText)),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: color ?? Ax.orangeText)),
           ),
           if (action != null)
             FilledButton(
@@ -368,7 +368,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: action.$2,
-              child: Text(action.$1, style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w900)),
+              child: Text(action.$1, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900)),
             ),
         ]),
       );
@@ -408,7 +408,7 @@ class _RatingCardState extends State<_RatingCard> {
           widget.forHelper
               ? L.t('How was ${widget.otherName}\'s help?', 'كيف كانت مساعدة ${widget.otherName}؟')
               : L.t('How was it helping ${widget.otherName}?', 'كيف كانت تجربتك مع ${widget.otherName}؟'),
-          style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.ink),
         ),
         Text(L.t('Optional', 'اختياري'), style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
         SizedBox(height: 1.h),
@@ -457,7 +457,7 @@ class _RatingCardState extends State<_RatingCard> {
                       }
                     },
               child: Text(L.t('Send rating', 'ابعت التقييم'),
-                  style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900)),
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900)),
             ),
           ),
         ]),
@@ -506,12 +506,12 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
                   icon: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20.sp),
                 ),
                 Text(L.t('Spotting chats', 'محادثات المساندة'),
-                    style: TextStyle(color: Colors.white, fontSize: 21.sp, fontWeight: FontWeight.w900)),
+                    style: TextStyle(color: Colors.white, fontSize: 19.sp, fontWeight: FontWeight.w900)),
                 if (record != null && record.completed > 0)
                   Text(
                     L.t('You helped ${record.completed} times${record.ratings > 0 ? ' · ★ ${record.avg.toStringAsFixed(1)}' : ''}',
                         'ساعدت ${record.completed} مرة${record.ratings > 0 ? ' · ★ ${record.avg.toStringAsFixed(1)}' : ''}'),
-                    style: TextStyle(color: Ax.onHeroMuted, fontSize: 13.5.sp, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: Ax.onHeroMuted, fontSize: 14.sp, fontWeight: FontWeight.w700),
                   ),
                 SizedBox(height: 1.4.h),
                 Row(children: [
@@ -561,7 +561,7 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(label,
-                style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w800)),
+                style: TextStyle(color: Colors.white, fontSize: 12.5.sp, fontWeight: FontWeight.w800)),
           ),
         ),
       );
@@ -591,11 +591,11 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
           SizedBox(width: 3.w),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
-              Text(r.summary, style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
+              Text(name, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+              Text(r.summary, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
               if (when != null)
                 Text('${when.day}/${when.month} · ${_hm(when)}${rated != null ? ' · ★ ${rated['stars']}' : ''}',
-                    style: TextStyle(fontSize: 12.sp, color: Ax.faint)),
+                    style: TextStyle(fontSize: 12.5.sp, color: Ax.faint)),
             ]),
           ),
           Icon(Icons.chevron_left_rounded, color: Ax.muted, size: 20.sp),
@@ -632,11 +632,11 @@ class SpotRecordCard extends ConsumerWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(L.t('Verified spots', 'مساندات موثّقة'),
-                  style: TextStyle(fontSize: 13.sp, color: Ax.muted, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, fontWeight: FontWeight.w700)),
               Text(
                 L.t('Helped ${r.completed} times${r.ratings > 0 ? ' · ★ ${r.avg.toStringAsFixed(1)}' : ''}',
                     'ساعد ${r.completed} مرة${r.ratings > 0 ? ' · ★ ${r.avg.toStringAsFixed(1)}' : ''}'),
-                style: TextStyle(fontSize: 15.5.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.ink),
               ),
               if (top.isNotEmpty)
                 Text(top.map((e) => spotTagLabel(e.key)).join(' · '),

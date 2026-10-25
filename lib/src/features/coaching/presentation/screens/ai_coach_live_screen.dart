@@ -286,7 +286,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                 isAr ? 'ميزة Pro' : 'Pro feature',
                 style: TextStyle(
                     color: Colors.white,
-                    fontSize: 22.sp,
+                    fontSize: 24.sp,
                     fontWeight: FontWeight.w800),
               ),
               SizedBox(height: 1.5.h),
@@ -296,7 +296,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                     : 'AI camera form-analysis is a Pro feature. Contact the developer to enable it on your account.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                    color: Colors.white70, fontSize: 15.sp, height: 1.5),
+                    color: Colors.white70, fontSize: 14.sp, height: 1.5),
               ),
               SizedBox(height: 4.h),
               SizedBox(
@@ -359,7 +359,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                 Text(
                   'camera_unavailable_title'.tr(context),
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.w800),
+                  style: TextStyle(color: Colors.white, fontSize: 19.sp, fontWeight: FontWeight.w800),
                 ),
                 SizedBox(height: 1.5.h),
                 Text(
@@ -536,7 +536,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                           'rec'.tr(context),
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 13.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -569,7 +569,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                               .toUpperCase(),
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 12.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -648,7 +648,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                           '$_detectedExercise — AI Analysis',
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 15.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -661,7 +661,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                         color: goodForm
                             ? Colors.white.withValues(alpha: 0.9)
                             : const Color(0xFFFF3B30),
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -749,7 +749,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
             label,
             style: TextStyle(
               color: Colors.white.withValues(alpha: 0.7),
-              fontSize: 11.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -758,7 +758,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
             value,
             style: TextStyle(
               color: color,
-              fontSize: 17.sp,
+              fontSize: 16.sp,
               fontWeight: FontWeight.w800,
             ),
           ),

@@ -106,7 +106,7 @@ class _AchievementCardScreenState extends ConsumerState<AchievementCardScreen> {
               selectedColor: Ax.orangeBg,
               label: Text(e.value,
                   style:
-                      TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800)),
+                      TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800)),
               onSelected: (_) => setState(() => on(e.key)),
             ),
         ],
@@ -208,7 +208,7 @@ class _AchievementCardScreenState extends ConsumerState<AchievementCardScreen> {
                       TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
               subtitle: Text(
                   L.t('Off unless you turn it on.', 'مطفّى إلا إذا شغّلته.'),
-                  style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
               value: _showWeight,
               onChanged: (v) => setState(() {
                 _showWeight = v;
@@ -229,7 +229,7 @@ class _AchievementCardScreenState extends ConsumerState<AchievementCardScreen> {
               'Nothing is posted by itself. The card shows no weight, measurements, health details, gym name or training times unless you turn them on — and never progress photos.',
               'ما في شي بينزل لحاله. البطاقة ما بتعرض وزن ولا قياسات ولا صحة ولا اسم النادي ولا أوقات التمرين إلا إذا شغّلتها — وصور التقدم أبداً.',
             ),
-            style: TextStyle(fontSize: 12.sp, color: Ax.muted, height: 1.5),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.5),
           ),
           SizedBox(height: 2.h),
           FilledButton.icon(
@@ -243,7 +243,7 @@ class _AchievementCardScreenState extends ConsumerState<AchievementCardScreen> {
                 : const Icon(Icons.ios_share_rounded, color: Ax.onOrange),
             label: Text(L.t('Share', 'مشاركة'),
                 style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
                     color: Ax.onOrange)),
             style: FilledButton.styleFrom(

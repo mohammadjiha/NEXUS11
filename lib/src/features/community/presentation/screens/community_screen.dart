@@ -284,7 +284,7 @@ class CommunityScreen extends ConsumerWidget {
               'nav_community'.tr(context),
               style: NxType.display.copyWith(
                 color: Colors.white,
-                fontSize: 26.sp,
+                fontSize: 24.sp,
               ),
             ),
           ),
@@ -366,7 +366,7 @@ class CommunityScreen extends ConsumerWidget {
                     child: Text(
                       tabs[index],
                       style: TextStyle(
-                        fontSize: 14.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                         // Ink on the orange, not white. White on brand orange
                         // measures 2.80:1 — below the 3:1 floor for large
@@ -480,7 +480,7 @@ class CommunityScreen extends ConsumerWidget {
                       Text(
                         'be_first_share'.tr(context),
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           color: Ax.muted,
                         ),
                       ),
@@ -567,7 +567,7 @@ class CommunityScreen extends ConsumerWidget {
                     ? 'active_challenge_upper'.tr(context)
                     : "${'active_challenge_upper'.tr(context)} · $daysLeft ${'days_left_upper'.tr(context)}",
                 style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
                   color: Colors.white.withValues(alpha: 0.6),
                   letterSpacing: 1.2,
@@ -579,7 +579,7 @@ class CommunityScreen extends ConsumerWidget {
           Text(
             challenge.title,
             style: TextStyle(
-              fontSize: 18.sp,
+              fontSize: 19.sp,
               fontWeight: FontWeight.w900,
               color: Colors.white,
             ),
@@ -588,7 +588,7 @@ class CommunityScreen extends ConsumerWidget {
           Text(
             challenge.description,
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               color: Colors.white.withValues(alpha: 0.6),
               height: 1.4,
             ),
@@ -658,7 +658,7 @@ class CommunityScreen extends ConsumerWidget {
                         : 'gym_team_can_add_challenges'.tr(context),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       color: Ax.muted,
                     ),
                   ),
@@ -709,7 +709,7 @@ class CommunityScreen extends ConsumerWidget {
                   Text(
                     challenge.description,
                     style: TextStyle(
-                      fontSize: 13.sp,
+                      fontSize: 12.5.sp,
                       height: 1.4,
                       color: Ax.ink,
                     ),
@@ -718,7 +718,7 @@ class CommunityScreen extends ConsumerWidget {
                   Text(
                     "${'by_prefix'.tr(context)}${challenge.createdByName} · ${_ago(challenge.createdAt)}",
                     style: TextStyle(
-                      fontSize: 11.sp,
+                      fontSize: 12.5.sp,
                       color: Ax.muted,
                       fontWeight: FontWeight.w700,
                     ),
@@ -777,7 +777,7 @@ class CommunityScreen extends ConsumerWidget {
                       L.t('Global Rank', 'الرانك العام'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 14.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                         color: !isStrength ? Colors.white : _kOffLabel,
                       ),
@@ -801,7 +801,7 @@ class CommunityScreen extends ConsumerWidget {
                       L.t('💪  Strength Rank', '💪  رانك القوة'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 14.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
                         color: isStrength ? Colors.white : _kOffLabel,
                       ),
@@ -908,7 +908,7 @@ class CommunityScreen extends ConsumerWidget {
                               Text(
                                 name,
                                 style: TextStyle(
-                                  fontSize: 15.sp,
+                                  fontSize: 14.sp,
                                   fontWeight: isCurrentUser
                                       ? FontWeight.w900
                                       : FontWeight.w700,
@@ -918,7 +918,7 @@ class CommunityScreen extends ConsumerWidget {
                               if (badge.isNotEmpty)
                                 Text(
                                   badge,
-                                  style: TextStyle(fontSize: 12.sp),
+                                  style: TextStyle(fontSize: 12.5.sp),
                                 ),
                             ],
                           ),
@@ -1030,7 +1030,7 @@ class CommunityScreen extends ConsumerWidget {
               Text(
                 'ACTIVE CHALLENGE · 3 DAYS LEFT',
                 style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
                   color: Colors.white.withValues(alpha: 0.6),
                   letterSpacing: 1.2,
@@ -1042,7 +1042,7 @@ class CommunityScreen extends ConsumerWidget {
           Text(
             '💪 30-Day Squat Challenge',
             style: TextStyle(
-              fontSize: 18.sp,
+              fontSize: 19.sp,
               fontWeight: FontWeight.w900,
               color: Colors.white,
               letterSpacing: -0.5,
@@ -1052,7 +1052,7 @@ class CommunityScreen extends ConsumerWidget {
           Text(
             'Complete 100 squats every day. 847 members competing. Iron Peak Gym leads! 🏆',
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               color: Colors.white.withValues(alpha: 0.6),
               height: 1.4,
             ),
@@ -1127,7 +1127,7 @@ class CommunityScreen extends ConsumerWidget {
                       Text(
                         post.userName,
                         style: TextStyle(
-                          fontSize: 15.sp,
+                          fontSize: 14.sp,
                           fontWeight: FontWeight.w800,
                           color: Ax.ink,
                         ),
@@ -1135,7 +1135,7 @@ class CommunityScreen extends ConsumerWidget {
                       Text(
                         "${post.gymName != null ? '${post.gymName} · ' : ''}${_ago(post.createdAt)}",
                         style: TextStyle(
-                          fontSize: 12.sp,
+                          fontSize: 12.5.sp,
                           color: Ax.muted,
                           fontWeight: FontWeight.w500,
                         ),
@@ -1243,7 +1243,7 @@ class CommunityScreen extends ConsumerWidget {
               child: Text(
                 post.content,
                 style: TextStyle(
-                  fontSize: 14.5.sp,
+                  fontSize: 14.sp,
                   fontWeight: FontWeight.w600,
                   color: Ax.ink,
                   height: 1.5,
@@ -1457,7 +1457,7 @@ class CommunityScreen extends ConsumerWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
-                                fontSize: 13.sp,
+                                fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w800,
                                 color: Ax.ink,
                               ),
@@ -1487,7 +1487,7 @@ class CommunityScreen extends ConsumerWidget {
                   ? L.t('1 vote', 'صوت واحد')
                   : L.t('$total votes', '$total أصوات'),
               style: TextStyle(
-                fontSize: 11.5.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
                 color: Ax.muted,
               ),
@@ -1523,7 +1523,7 @@ class CommunityScreen extends ConsumerWidget {
                     Text(
                       'completed_workout_upper'.tr(context),
                       style: TextStyle(
-                        fontSize: 10.sp,
+                        fontSize: 12.5.sp,
                         color: Colors.white.withValues(alpha: 0.6),
                         fontWeight: FontWeight.w800,
                       ),
@@ -1546,7 +1546,7 @@ class CommunityScreen extends ConsumerWidget {
                       Text(
                         '${post.formScore}',
                         style: TextStyle(
-                          fontSize: 20.sp,
+                          fontSize: 19.sp,
                           color: Ax.good,
                           fontWeight: FontWeight.w900,
                         ),
@@ -1554,7 +1554,7 @@ class CommunityScreen extends ConsumerWidget {
                       Text(
                         'form_score_upper'.tr(context),
                         style: TextStyle(
-                          fontSize: 10.sp,
+                          fontSize: 12.5.sp,
                           color: Colors.white.withValues(alpha: 0.6),
                           fontWeight: FontWeight.w800,
                         ),
@@ -1599,7 +1599,7 @@ class CommunityScreen extends ConsumerWidget {
         Text(
           val,
           style: TextStyle(
-            fontSize: 15.sp,
+            fontSize: 14.sp,
             fontWeight: FontWeight.w900,
             color: Ax.ink,
           ),
@@ -1608,7 +1608,7 @@ class CommunityScreen extends ConsumerWidget {
         Text(
           label,
           style: TextStyle(
-            fontSize: 10.sp,
+            fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
             color: Ax.muted,
           ),
@@ -1633,7 +1633,7 @@ class CommunityScreen extends ConsumerWidget {
             Text(
               count,
               style: TextStyle(
-                fontSize: 13.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
                 color: color,
               ),
@@ -1663,7 +1663,7 @@ class CommunityScreen extends ConsumerWidget {
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
         title: Text(L.t('Delete post?', 'حذف المنشور؟'),
-            style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
         content: Text(
           L.t('This will permanently remove your post and its comments.',
               'سيُحذف منشورك وتعليقاته نهائيًا.'),
@@ -1732,7 +1732,7 @@ class CommunityScreen extends ConsumerWidget {
                       Text(
                         'edit_post'.tr(context),
                         style: TextStyle(
-                          fontSize: 18.sp,
+                          fontSize: 19.sp,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1746,12 +1746,12 @@ class CommunityScreen extends ConsumerWidget {
                   TextField(
                     controller: contentController,
                     maxLines: 5,
-                    style: TextStyle(fontSize: 15.sp),
+                    style: TextStyle(fontSize: 14.sp),
                     decoration: InputDecoration(
                       hintText: 'whats_on_your_mind'.tr(context),
                       hintStyle: TextStyle(
                         color: Ax.faint,
-                        fontSize: 15.sp,
+                        fontSize: 14.sp,
                       ),
                       border: InputBorder.none,
                     ),
@@ -1762,7 +1762,7 @@ class CommunityScreen extends ConsumerWidget {
                       error,
                       style: TextStyle(
                         color: Ax.danger,
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -1927,7 +1927,7 @@ class CommunityScreen extends ConsumerWidget {
                       Text(
                         'create_challenge'.tr(context),
                         style: TextStyle(
-                          fontSize: 18.sp,
+                          fontSize: 19.sp,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -1940,12 +1940,12 @@ class CommunityScreen extends ConsumerWidget {
                   SizedBox(height: 2.h),
                   TextField(
                     controller: titleController,
-                    style: TextStyle(fontSize: 15.sp),
+                    style: TextStyle(fontSize: 14.sp),
                     decoration: InputDecoration(
                       hintText: 'challenge_title'.tr(context),
                       hintStyle: TextStyle(
                         color: Ax.faint,
-                        fontSize: 15.sp,
+                        fontSize: 14.sp,
                       ),
                       border: const OutlineInputBorder(),
                     ),
@@ -1954,12 +1954,12 @@ class CommunityScreen extends ConsumerWidget {
                   TextField(
                     controller: descriptionController,
                     maxLines: 4,
-                    style: TextStyle(fontSize: 15.sp),
+                    style: TextStyle(fontSize: 14.sp),
                     decoration: InputDecoration(
                       hintText: 'challenge_details'.tr(context),
                       hintStyle: TextStyle(
                         color: Ax.faint,
-                        fontSize: 15.sp,
+                        fontSize: 14.sp,
                       ),
                       border: const OutlineInputBorder(),
                     ),
@@ -1970,7 +1970,7 @@ class CommunityScreen extends ConsumerWidget {
                       error,
                       style: TextStyle(
                         color: Ax.danger,
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -2125,7 +2125,7 @@ Future<void> _confirmReport(
               child: Text(
                 L.t('Report', 'الإبلاغ'),
                 style:
-                    TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900),
+                    TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900),
               ),
             ),
             Padding(
@@ -2134,12 +2134,12 @@ Future<void> _confirmReport(
                 L.t('Why are you reporting this?',
                     'ليش تبلّغ عن هذا المحتوى؟'),
                 style: TextStyle(
-                    fontSize: 13.sp, color: Ax.muted),
+                    fontSize: 12.5.sp, color: Ax.muted),
               ),
             ),
             ...reasons.entries.map(
               (e) => ListTile(
-                title: Text(e.value, style: TextStyle(fontSize: 14.5.sp)),
+                title: Text(e.value, style: TextStyle(fontSize: 14.sp)),
                 onTap: () => Navigator.pop(ctx, e.key),
               ),
             ),
@@ -2196,7 +2196,7 @@ Future<void> _confirmBlockUser(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
       title: Text(L.t('Block $name?', 'حظر $name؟'),
-          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
       content: Text(
         L.t("You won't see their posts or comments anymore.",
             'لن ترى منشوراته أو تعليقاته بعد الآن.'),
@@ -2247,7 +2247,7 @@ Future<void> _confirmDeleteComment(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
       title: Text(L.t('Delete comment?', 'حذف التعليق؟'),
-          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800)),
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
@@ -2502,7 +2502,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                         "${'error_loading_comments'.tr(context)}$e",
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           color: Ax.muted,
                         ),
                       ),

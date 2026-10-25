@@ -267,7 +267,7 @@ class HubScreen extends ConsumerWidget {
                               'the_hub'.tr(context),
                               style: NxType.display.copyWith(
                                 color: Colors.white,
-                                fontSize: 26.sp,
+                                fontSize: 24.sp,
                               ),
                             ),
                             SizedBox(height: NxSpace.xxs),
@@ -384,13 +384,13 @@ class HubScreen extends ConsumerWidget {
                           'PRO',
                           textDirection: TextDirection.ltr,
                           strutStyle: StrutStyle(
-                            fontSize: 12.sp,
+                            fontSize: 12.5.sp,
                             height: 1,
                             forceStrutHeight: true,
                             leadingDistribution: TextLeadingDistribution.even,
                           ),
                           style: TextStyle(
-                            fontSize: 12.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w900,
                             // Navy: white on this orange is 2.8:1.
                             color: Ax.onOrange,

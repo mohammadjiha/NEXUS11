@@ -141,7 +141,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
       appBar: AppBar(
         backgroundColor: Ax.hero,
         foregroundColor: Colors.white,
-        title: Text(L.t('Compare', 'قارن'), style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Colors.white)),
+        title: Text(L.t('Compare', 'قارن'), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Colors.white)),
         actions: [
           IconButton(
             tooltip: _slider ? L.t('Side by side', 'جنب بعض') : L.t('Slider', 'خط سحب'),
@@ -194,7 +194,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
                       n == 0
                           ? L.t('No workouts logged between the two photos', 'ما في تمارين مسجّلة بين الصورتين')
                           : L.t('$n workouts between the two photos', 'بين الصورتين: $n تمرين'),
-                      style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.w800),
+                      style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ]),
@@ -218,7 +218,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
       decoration: Ax.card,
       child: Column(children: [
         Text(before ? L.t('Before', 'قبل') : L.t('After', 'بعد'),
-            style: TextStyle(fontSize: 13.sp, color: before ? Ax.muted : Ax.orangeText, fontWeight: FontWeight.w800)),
+            style: TextStyle(fontSize: 12.5.sp, color: before ? Ax.muted : Ax.orangeText, fontWeight: FontWeight.w800)),
         Text('${mirrorDate(p.takenAt)} · ${p.pose.label}',
             style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
         Text(L.t('Change', 'تغيير'), style: TextStyle(fontSize: 12.5.sp, color: Ax.blueText)),
@@ -282,7 +282,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
   Widget _tag(String t) => Container(
     padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.4.h),
     decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(99)),
-    child: Text(t, style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w800)),
+    child: Text(t, style: TextStyle(color: Colors.white, fontSize: 12.5.sp, fontWeight: FontWeight.w800)),
   );
 
   Widget _numbers() {
@@ -315,7 +315,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
               child: Row(children: [
                 SizedBox(width: 18.w, child: Text(r.$1, style: TextStyle(fontSize: 14.sp, color: Ax.muted))),
                 Expanded(child: Text('${f(r.$2)} ← ${f(r.$3)} ${r.$4}',
-                    style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Ax.ink))),
+                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink))),
                 if (r.$2 != null && r.$3 != null) _delta(r.$3! - r.$2!, r.$4),
               ]),
             ),
@@ -344,7 +344,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
       decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(99)),
-      child: Text('\u2066$s$v\u2069 $unit', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
+      child: Text('\u2066$s$v\u2069 $unit', style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
     );
   }
 

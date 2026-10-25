@@ -115,7 +115,7 @@ class BuddyCard extends ConsumerWidget {
                     Text(
                       title,
                       style: TextStyle(
-                        fontSize: 14.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w900,
                         color: Ax.ink,
                       ),

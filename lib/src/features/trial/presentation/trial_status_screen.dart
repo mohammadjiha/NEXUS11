@@ -123,13 +123,13 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                           SizedBox(height: 1.5.h),
                           Text(title,
                               style: TextStyle(
-                                  fontSize: 20.sp,
+                                  fontSize: 19.sp,
                                   fontWeight: FontWeight.w900,
                                   color: Ax.ink)),
                           SizedBox(height: 1.h),
                           Text(body,
                               style: TextStyle(
-                                  fontSize: 14.5.sp, color: Ax.inkSoft, height: 1.6)),
+                                  fontSize: 14.sp, color: Ax.inkSoft, height: 1.6)),
                           if (status != null) ...[
                             SizedBox(height: 1.6.h),
                             _Pill(TrialStatus.label(status), color: color),
@@ -153,13 +153,13 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                           children: [
                             Text('سؤال فريق NEXUS',
                                 style: TextStyle(
-                                    fontSize: 13.sp,
+                                    fontSize: 12.5.sp,
                                     fontWeight: FontWeight.w800,
                                     color: Ax.muted)),
                             SizedBox(height: 0.6.h),
                             Text('${r?['infoQuestion'] ?? ''}',
                                 style: TextStyle(
-                                    fontSize: 15.sp,
+                                    fontSize: 14.sp,
                                     fontWeight: FontWeight.w700,
                                     color: Ax.ink)),
                             SizedBox(height: 1.5.h),
@@ -184,7 +184,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                               onPressed: _busy ? null : () => _sendAnswer('${r!['id']}'),
                               child: Text(_busy ? '...' : 'أرسل الرد',
                                   style: TextStyle(
-                                      fontSize: 15.sp, fontWeight: FontWeight.w800)),
+                                      fontSize: 14.sp, fontWeight: FontWeight.w800)),
                             ),
                           ],
                         ),
@@ -200,7 +200,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                         onPressed: () => context.go('/trial_request'),
                         child: Text('اطلب تجربة NEXUS',
                             style:
-                                TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
+                                TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
                       ),
                     ],
                     SizedBox(height: 3.h),

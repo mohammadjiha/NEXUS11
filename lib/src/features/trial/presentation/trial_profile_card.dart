@@ -40,7 +40,7 @@ class TrialProfileCard extends ConsumerWidget {
             Icon(Icons.hourglass_top_rounded, color: Ax.orangeText, size: 18.sp),
             SizedBox(width: 2.w),
             Text('تجربة NEXUS',
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
           ]),
           SizedBox(height: 1.h),
           Text(line, style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft)),
@@ -56,7 +56,7 @@ class TrialProfileCard extends ConsumerWidget {
                   ),
                   child: Text(TrialFeature.labels[f] ?? f,
                       style: TextStyle(
-                          fontSize: 12.sp, fontWeight: FontWeight.w700, color: Ax.orangeText)),
+                          fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.orangeText)),
                 ),
             ]),
           ],

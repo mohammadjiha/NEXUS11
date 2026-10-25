@@ -159,7 +159,7 @@ class ChatVideoCard extends ConsumerWidget {
                         child: Text(
                           exercise.targetMuscleGroup,
                           style: TextStyle(
-                            fontSize: 10.5.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w900,
                             color: Colors.white,
                           ),
@@ -178,7 +178,7 @@ class ChatVideoCard extends ConsumerWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 14.5.sp,
+                        fontSize: 14.sp,
                         fontWeight: FontWeight.w900,
                         color: Colors.white,
                         height: 1.25,
@@ -194,7 +194,7 @@ class ChatVideoCard extends ConsumerWidget {
                           : L.t('No video for this one',
                               'لا يوجد فيديو لهذه الحركة'),
                       style: TextStyle(
-                        fontSize: 11.5.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                         color: Colors.white.withValues(alpha: 0.65),
                       ),
@@ -263,7 +263,7 @@ class ChatScoreCard extends ConsumerWidget {
               Text(
                 '${score.overall}',
                 style: TextStyle(
-                  fontSize: 26.sp,
+                  fontSize: 24.sp,
                   fontWeight: FontWeight.w900,
                   color: kBrandOrange,
                   letterSpacing: -1,
@@ -272,7 +272,7 @@ class ChatScoreCard extends ConsumerWidget {
                 // own fontSize — without it the line box is pinned to the
                 // ambient default and the glyphs paint outside it.
                 strutStyle: StrutStyle(
-                  fontSize: 26.sp,
+                  fontSize: 24.sp,
                   forceStrutHeight: true,
                   height: 1.0,
                   leading: 0,
@@ -285,7 +285,7 @@ class ChatScoreCard extends ConsumerWidget {
                 child: Text(
                   L.t('/ 100 fitness score', '/ ١٠٠ درجة لياقة'),
                   style: TextStyle(
-                    fontSize: 12.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     color: NexusPalette.muted,
                   ),
@@ -309,7 +309,7 @@ class ChatScoreCard extends ConsumerWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11.5.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                         color: NexusPalette.muted,
                       ),
@@ -335,7 +335,7 @@ class ChatScoreCard extends ConsumerWidget {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
                       style: TextStyle(
-                        fontSize: 11.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
                         color: NexusPalette.ink,
                       ),

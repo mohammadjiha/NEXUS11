@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../providers/payment_provider.dart';
 import 'payment_checkout_step.dart';
 import 'payment_success_step.dart';
@@ -44,7 +45,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     final state = ref.watch(paymentProvider);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Ax.ground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -71,7 +72,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
     String title = step == 0 ? 'payment_choose_plan'.tr(context) : 'payment_checkout'.tr(context);
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.5.h),
-      color: const Color(0xFFF5F5F7),
+      color: Ax.fill,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -89,12 +90,12 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFE5E5EA)),
+                border: Border.all(color: Ax.line),
               ),
               child: Icon(
                 Icons.arrow_back_ios_new_rounded,
                 size: 14.sp,
-                color: const Color(0xFF1C1C1E),
+                color: Ax.ink,
               ),
             ),
           ),
@@ -103,7 +104,7 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: Ax.ink,
               letterSpacing: -0.3,
             ),
           ),
@@ -144,8 +145,8 @@ class _PlanPickerStep extends ConsumerWidget {
                   child: Text(
                     'payment_cancel_no_fees'.tr(context),
                     style: TextStyle(
-                      fontSize: 11.sp,
-                      color: const Color(0xFFC7C7CC),
+                      fontSize: 12.5.sp,
+                      color: Ax.faint,
                     ),
                   ),
                 ),
@@ -166,15 +167,15 @@ class _PlanPickerStep extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.bolt_rounded, color: const Color(0xFF007AFF), size: 14.sp),
+              Icon(Icons.bolt_rounded, color: Ax.blueText, size: 14.sp),
               SizedBox(width: 1.w),
               Text(
                 'payment_nexus_premium'.tr(context),
                 style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.4,
-                  color: const Color(0xFF007AFF),
+                  color: Ax.blueText,
                 ),
               ),
             ],
@@ -183,20 +184,20 @@ class _PlanPickerStep extends ConsumerWidget {
           Text(
             'payment_unlock_potential'.tr(context),
             style: TextStyle(
-              fontSize: 22.sp,
+              fontSize: 24.sp,
               fontWeight: FontWeight.w900,
               letterSpacing: -0.5,
               height: 1.2,
-              color: const Color(0xFF1C1C1E),
+              color: Ax.ink,
             ),
           ),
           SizedBox(height: 0.5.h),
           Text(
             'payment_hero_desc'.tr(context),
             style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               height: 1.5,
-              color: const Color(0xFF6E6E73),
+              color: Ax.muted,
             ),
           ),
         ],
@@ -209,7 +210,7 @@ class _PlanPickerStep extends ConsumerWidget {
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
       padding: EdgeInsets.all(0.5.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFE5E5EA),
+        color: Ax.line,
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Row(
@@ -248,9 +249,9 @@ class _PlanPickerStep extends ConsumerWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontSize: 12.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
-                  color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFF8E8E93),
+                  color: isSelected ? Ax.ink : Ax.muted,
                 ),
               ),
               if (showSave)
@@ -260,12 +261,12 @@ class _PlanPickerStep extends ConsumerWidget {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 0.3.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF34C759),
+                      color: Ax.good,
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
                       'payment_save_40'.tr(context),
-                      style: TextStyle(fontSize: 8.sp, fontWeight: FontWeight.w800, color: Colors.white),
+                      style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Colors.white),
                     ),
                   ),
                 ),
@@ -290,13 +291,13 @@ class _PlanPickerStep extends ConsumerWidget {
             title: 'payment_basic'.tr(context),
             price: 'payment_free'.tr(context),
             period: 'payment_forever'.tr(context),
-            bgColor: const Color(0xFFF9F9FB),
-            borderColor: const Color(0xFFE5E5EA),
-            titleColor: const Color(0xFF8E8E93),
-            priceColor: const Color(0xFF1C1C1E),
-            periodColor: const Color(0xFF8E8E93),
+            bgColor: Ax.fill,
+            borderColor: Ax.line,
+            titleColor: Ax.muted,
+            priceColor: Ax.ink,
+            periodColor: Ax.muted,
             featBg: Colors.white,
-            featBorder: const Color(0xFFE5E5EA),
+            featBorder: Ax.line,
             features: [
               _feat('payment_workout_tracking'.tr(context), true, false),
               _feat('payment_3_workouts'.tr(context), true, false),
@@ -315,8 +316,8 @@ class _PlanPickerStep extends ConsumerWidget {
             period: 'payment_per_month'.tr(context),
             was: isYearly ? 'payment_was_699'.tr(context) : null,
             badge: 'payment_most_popular'.tr(context),
-            bgColor: const Color(0xFF1C1C1E),
-            borderColor: const Color(0xFF007AFF),
+            bgColor: Ax.ink,
+            borderColor: Ax.blueText,
             titleColor: Colors.white.withValues(alpha: 0.45),
             priceColor: Colors.white,
             periodColor: Colors.white.withValues(alpha: 0.5),
@@ -363,10 +364,10 @@ class _PlanPickerStep extends ConsumerWidget {
   }
 
   Widget _feat(String label, bool active, bool isDark, {bool isGold = false}) {
-    Color activeColor = isGold ? const Color(0xFFFFD700) : const Color(0xFF34C759);
+    Color activeColor = isGold ? const Color(0xFFFFD700) : Ax.good;
     Color activeBg = activeColor.withValues(alpha: 0.2);
-    Color inactiveColor = isDark ? Colors.white.withValues(alpha: 0.3) : const Color(0xFFC7C7CC);
-    Color inactiveBg = isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFF5F5F7);
+    Color inactiveColor = isDark ? Colors.white.withValues(alpha: 0.3) : Ax.faint;
+    Color inactiveBg = isDark ? Colors.white.withValues(alpha: 0.08) : Ax.fill;
     return Padding(
       padding: EdgeInsets.only(bottom: 0.8.h),
       child: Row(
@@ -387,8 +388,8 @@ class _PlanPickerStep extends ConsumerWidget {
           Text(
             label,
             style: TextStyle(
-              fontSize: 12.sp,
-              color: active ? (isDark ? Colors.white : const Color(0xFF3A3A3C)) : inactiveColor,
+              fontSize: 12.5.sp,
+              color: active ? (isDark ? Colors.white : Ax.inkSoft) : inactiveColor,
             ),
           ),
         ],
@@ -443,12 +444,12 @@ class _PlanPickerStep extends ConsumerWidget {
                         child: Container(
                           padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF007AFF),
+                            color: Ax.blueText,
                             borderRadius: BorderRadius.circular(2.w),
                           ),
                           child: Text(
                             badge,
-                            style: TextStyle(fontSize: 9.sp, fontWeight: FontWeight.w800, color: Colors.white),
+                            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Colors.white),
                           ),
                         ),
                       ),
@@ -462,22 +463,22 @@ class _PlanPickerStep extends ConsumerWidget {
                         children: [
                           Text(
                             title,
-                            style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: titleColor),
+                            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, letterSpacing: 0.5, color: titleColor),
                           ),
                           SizedBox(height: 0.5.h),
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.baseline,
                             textBaseline: TextBaseline.alphabetic,
                             children: [
-                              Text(price, style: TextStyle(fontSize: 28.sp, fontWeight: FontWeight.w900, letterSpacing: -1, color: priceColor)),
+                              Text(price, style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.w900, letterSpacing: -1, color: priceColor)),
                               SizedBox(width: 1.w),
-                              Text(period, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w500, color: periodColor)),
+                              Text(period, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w500, color: periodColor)),
                             ],
                           ),
                           if (was != null)
                             Padding(
                               padding: EdgeInsets.only(top: 0.2.h),
-                              child: Text(was, style: TextStyle(fontSize: 12.sp, decoration: TextDecoration.lineThrough, color: wasColor)),
+                              child: Text(was, style: TextStyle(fontSize: 12.5.sp, decoration: TextDecoration.lineThrough, color: wasColor)),
                             ),
                         ],
                       ),
@@ -486,11 +487,11 @@ class _PlanPickerStep extends ConsumerWidget {
                         height: 6.w,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: isSel ? (planType == PlanType.basic ? const Color(0xFF1C1C1E) : Colors.white) : Colors.transparent,
+                          color: isSel ? (planType == PlanType.basic ? Ax.ink : Colors.white) : Colors.transparent,
                           border: Border.all(color: isSel ? Colors.transparent : titleColor.withValues(alpha: 0.3), width: 2),
                         ),
                         child: isSel
-                            ? Icon(Icons.circle, color: planType == PlanType.pro || planType == PlanType.elite ? const Color(0xFF1C1C1E) : Colors.white, size: 8.sp)
+                            ? Icon(Icons.circle, color: planType == PlanType.pro || planType == PlanType.elite ? Ax.ink : Colors.white, size: 8.sp)
                             : null,
                       ),
                     ],
@@ -525,10 +526,10 @@ class _PlanPickerStep extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
             child: Row(
               children: [
-                Expanded(child: Text('payment_feature'.tr(context), style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: const Color(0xFF8E8E93)))),
-                SizedBox(width: 14.w, child: Text('payment_basic_table'.tr(context), textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: const Color(0xFF8E8E93)))),
-                SizedBox(width: 14.w, child: Text('payment_pro_table'.tr(context), textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: const Color(0xFF1C1C1E)))),
-                SizedBox(width: 14.w, child: Text('payment_elite_table'.tr(context), textAlign: TextAlign.center, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: const Color(0xFF7B2FBE)))),
+                Expanded(child: Text('payment_feature'.tr(context), style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.muted))),
+                SizedBox(width: 14.w, child: Text('payment_basic_table'.tr(context), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.muted))),
+                SizedBox(width: 14.w, child: Text('payment_pro_table'.tr(context), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.ink))),
+                SizedBox(width: 14.w, child: Text('payment_elite_table'.tr(context), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: const Color(0xFF7B2FBE)))),
               ],
             ),
           ),
@@ -546,13 +547,13 @@ class _PlanPickerStep extends ConsumerWidget {
   Widget _cmpRow(String feat, bool b, bool p, bool e, {bool last = false}) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-      decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Color(0xFFF8F8F8)))),
+      decoration: BoxDecoration(border: last ? null : const Border(bottom: BorderSide(color: Ax.fill))),
       child: Row(
         children: [
-          Expanded(child: Text(feat, style: TextStyle(fontSize: 12.sp, color: const Color(0xFF3A3A3C)))),
-          SizedBox(width: 14.w, child: Text(b ? '✓' : '✕', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: b ? const Color(0xFF1C1C1E) : const Color(0xFFC7C7CC)))),
-          SizedBox(width: 14.w, child: Text(p ? '✓' : '✕', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: p ? const Color(0xFF1C1C1E) : const Color(0xFFC7C7CC)))),
-          SizedBox(width: 14.w, child: Text(e ? '✓' : '✕', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: e ? const Color(0xFF7B2FBE) : const Color(0xFFC7C7CC)))),
+          Expanded(child: Text(feat, style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft))),
+          SizedBox(width: 14.w, child: Text(b ? '✓' : '✕', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: b ? Ax.ink : Ax.faint))),
+          SizedBox(width: 14.w, child: Text(p ? '✓' : '✕', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: p ? Ax.ink : Ax.faint))),
+          SizedBox(width: 14.w, child: Text(e ? '✓' : '✕', textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: e ? const Color(0xFF7B2FBE) : Ax.faint))),
         ],
       ),
     );
@@ -569,7 +570,7 @@ class _PlanPickerStep extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 4.h),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [const Color(0xFFF5F5F7), const Color(0xFFF5F5F7).withValues(alpha: 0)],
+            colors: [Ax.fill, Ax.fill.withValues(alpha: 0)],
             begin: Alignment.bottomCenter,
             end: Alignment.topCenter,
           ),
@@ -577,11 +578,11 @@ class _PlanPickerStep extends ConsumerWidget {
         child: ElevatedButton(
           onPressed: onNext,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1C1C1E),
+            backgroundColor: Ax.ink,
             padding: EdgeInsets.symmetric(vertical: 2.h),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.5.w)),
           ),
-          child: Text(btnText, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Colors.white)),
+          child: Text(btnText, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Colors.white)),
         ),
       ),
     );

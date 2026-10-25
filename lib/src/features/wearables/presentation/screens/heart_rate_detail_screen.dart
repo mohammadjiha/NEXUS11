@@ -58,7 +58,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
         title: Text(
           'heart_rate'.tr(context),
           style: TextStyle(
-            fontSize: 18.sp,
+            fontSize: 19.sp,
             fontWeight: FontWeight.w800,
             color: Ax.ink,
             letterSpacing: -0.3,
@@ -104,7 +104,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
               Text(
                 'last_reading_label'.tr(context),
                 style: TextStyle(
-                  fontSize: 10.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                   color: Colors.white.withValues(alpha: 0.6),
                   letterSpacing: 0.7,
@@ -135,7 +135,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
           SizedBox(height: 0.3.h),
           Text(
             'bpm',
-            style: TextStyle(fontSize: 11.sp, color: Colors.white.withValues(alpha: 0.6)),
+            style: TextStyle(fontSize: 12.5.sp, color: Colors.white.withValues(alpha: 0.6)),
           ),
           SizedBox(height: 2.h),
           Row(
@@ -162,7 +162,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
         SizedBox(height: 0.2.h),
         Text(
           label,
-          style: TextStyle(fontSize: 9.sp, color: Colors.white.withValues(alpha: 0.5), fontWeight: FontWeight.w600),
+          style: TextStyle(fontSize: 12.5.sp, color: Colors.white.withValues(alpha: 0.5), fontWeight: FontWeight.w600),
         ),
       ],
     );
@@ -184,12 +184,12 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
         children: [
           Text(
             'heart_rate_today'.tr(context),
-            style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Ax.ink),
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink),
           ),
           SizedBox(height: 0.5.h),
           Text(
             'last_24_hours'.tr(context),
-            style: TextStyle(fontSize: 11.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
           ),
           SizedBox(height: 2.h),
           samplesAsync.when(
@@ -200,7 +200,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
                   child: Center(
                     child: Text(
                       'no_hr_data_today'.tr(context),
-                      style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+                      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                     ),
                   ),
                 );
@@ -241,9 +241,9 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(DateFormat('h:mm a').format(samples.first.time),
-                          style: TextStyle(fontSize: 10.sp, color: Ax.muted)),
+                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
                       Text(DateFormat('h:mm a').format(samples.last.time),
-                          style: TextStyle(fontSize: 10.sp, color: Ax.muted)),
+                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
                     ],
                   ),
                 ],
@@ -255,7 +255,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
               child: CircularProgressIndicator(color: Ax.danger),
             )),
             error: (_, _) => Text('hr_data_error'.tr(context),
-                style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
+                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
           ),
         ],
       ),

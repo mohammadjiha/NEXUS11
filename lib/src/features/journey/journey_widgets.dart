@@ -64,7 +64,7 @@ class CoachJourneyCard extends ConsumerWidget {
                     Text(
                       j.stage.label,
                       style: TextStyle(
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
                         color: c,
                       ),
@@ -76,13 +76,13 @@ class CoachJourneyCard extends ConsumerWidget {
               if (days != null && days > 0)
                 Text(
                   L.t('for $days days', 'من $days يوم'),
-                  style: TextStyle(fontSize: 12.sp, color: _muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: _muted),
                 ),
               const Spacer(),
               Text(
                 L.t('Journey', 'رحلة اللاعب'),
                 style: TextStyle(
-                  fontSize: 12.sp,
+                  fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                   color: _muted,
                 ),
@@ -109,7 +109,7 @@ class CoachJourneyCard extends ConsumerWidget {
                       child: Text(
                         r.text,
                         style: TextStyle(
-                          fontSize: 13.sp,
+                          fontSize: 12.5.sp,
                           color: _ink,
                           fontWeight: FontWeight.w600,
                         ),
@@ -136,7 +136,7 @@ class CoachJourneyCard extends ConsumerWidget {
                         Text(
                           L.t('Suggested next step', 'الخطوة المقترحة'),
                           style: TextStyle(
-                            fontSize: 11.5.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w700,
                             color: _muted,
                           ),
@@ -145,7 +145,7 @@ class CoachJourneyCard extends ConsumerWidget {
                         Text(
                           journeyNextStepText(j.next),
                           style: TextStyle(
-                            fontSize: 13.5.sp,
+                            fontSize: 14.sp,
                             fontWeight: FontWeight.w800,
                             color: _ink,
                             height: 1.35,
@@ -206,7 +206,7 @@ class JourneyStagePill extends StatelessWidget {
           Text(
             stage.label,
             style: TextStyle(
-              fontSize: 11.5.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w800,
               color: c,
             ),
@@ -250,7 +250,7 @@ class PlayerJourneyCard extends ConsumerWidget {
               color: Ax.orangeBg,
               shape: BoxShape.circle,
             ),
-            child: Text(emoji, style: TextStyle(fontSize: 18.sp)),
+            child: Text(emoji, style: TextStyle(fontSize: 19.sp)),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -260,7 +260,7 @@ class PlayerJourneyCard extends ConsumerWidget {
                 Text(
                   title,
                   style: TextStyle(
-                    fontSize: 14.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                     color: Ax.ink,
                   ),

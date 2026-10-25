@@ -191,7 +191,7 @@ class _AutoAttendanceCardState extends ConsumerState<AutoAttendanceCard> {
                 child: Text(
                   L.t('Automatic attendance', 'تسجيل الحضور تلقائياً'),
                   style: TextStyle(
-                    fontSize: 14.5.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                     color: Ax.ink,
                   ),
@@ -239,7 +239,7 @@ class _AutoAttendanceCardState extends ConsumerState<AutoAttendanceCard> {
                 onPressed: _dismiss,
                 child: Text(
                   L.t('Not now', 'لاحقاً'),
-                  style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                 ),
               ),
             ],

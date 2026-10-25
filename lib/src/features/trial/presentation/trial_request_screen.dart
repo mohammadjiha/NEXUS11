@@ -474,7 +474,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                     SizedBox(width: 1.5.w),
                     Text('إعادة الإرسال بعد $_resendIn ثانية',
                         style: TextStyle(
-                            fontSize: 13.5.sp, fontWeight: FontWeight.w600, color: Ax.muted)),
+                            fontSize: 14.sp, fontWeight: FontWeight.w600, color: Ax.muted)),
                   ]),
                 )
               : TextButton.icon(
@@ -517,7 +517,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                 )
               : Text(text,
                   style: TextStyle(
-                      fontSize: 16.5.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
                       // Navy: white on this orange is 2.8:1.
                       color: Ax.onOrange)),
@@ -537,7 +537,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
             child: Text(_error!,
                 style: TextStyle(
                     color: Ax.danger,
-                    fontSize: 13.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     height: 1.45)),
           ),
@@ -552,7 +552,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
           if (optional) ...[
             SizedBox(width: 1.5.w),
             Text('اختياري',
-                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: Ax.faint)),
+                style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Ax.faint)),
           ],
         ]),
       );
@@ -565,7 +565,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
     return InputDecoration(
       counterText: '',
       hintText: hint,
-      hintStyle: TextStyle(color: Ax.faint, fontSize: 15.sp, fontWeight: FontWeight.w500),
+      hintStyle: TextStyle(color: Ax.faint, fontSize: 14.sp, fontWeight: FontWeight.w500),
       prefixIcon: Icon(icon, color: Ax.muted, size: 18.sp),
       filled: true,
       fillColor: Ax.fill,
@@ -637,7 +637,7 @@ class _StepDot extends StatelessWidget {
       SizedBox(width: 2.w),
       Text(label,
           style: TextStyle(
-              fontSize: 13.sp,
+              fontSize: 12.5.sp,
               fontWeight: FontWeight.w800,
               color: active ? Colors.white : Ax.onHeroMuted)),
     ]);
@@ -675,7 +675,7 @@ class _GoalChip extends StatelessWidget {
           ],
           Text(label,
               style: TextStyle(
-                  fontSize: 13.5.sp,
+                  fontSize: 14.sp,
                   fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
                   color: selected ? Ax.orangeText : Ax.inkSoft)),
         ]),

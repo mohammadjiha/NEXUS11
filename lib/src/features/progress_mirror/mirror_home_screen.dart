@@ -96,7 +96,7 @@ class MirrorHomeScreen extends ConsumerWidget {
               ? L.t('This player has not shared photos with you yet.', 'اللاعب ما شارك صوره معك لسا.')
               : L.t('One photo a week, same spot and light. Over time you will see the change even when the scale does not move.\n\nYour photos are private — nobody sees them unless you share them with your coach.', 'صورة وحدة بالأسبوع، بنفس المكان والإضاءة. مع الوقت بتشوف التغيير حتى لو الميزان ما تحرّك.\n\nصورك خاصة إلك — ما حدا بيشوفها إلا إذا إنت شاركتها مع مدربك.'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14.5.sp, color: Ax.muted, height: 1.6),
+          style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.6),
         ),
         if (!coachView) ...[
           SizedBox(height: 3.h),
@@ -180,10 +180,10 @@ class MirrorHomeScreen extends ConsumerWidget {
                       Text(L.t('Compare your journey', 'قارن رحلتك'),
                           style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w900)),
                       Text(L.t('From ${mirrorDate(first.takenAt)} to today', 'من ${mirrorDate(first.takenAt)} لليوم'),
-                          style: TextStyle(color: Ax.onHeroMuted, fontSize: 13.sp)),
+                          style: TextStyle(color: Ax.onHeroMuted, fontSize: 12.5.sp)),
                       SizedBox(height: 0.6.h),
                       Text(L.t('Slider or side by side →', 'خط سحب أو جنب بعض ←'),
-                          style: TextStyle(color: Ax.orange, fontSize: 13.5.sp, fontWeight: FontWeight.w800)),
+                          style: TextStyle(color: Ax.orange, fontSize: 14.sp, fontWeight: FontWeight.w800)),
                     ],
                   ),
                 ),
@@ -194,7 +194,7 @@ class MirrorHomeScreen extends ConsumerWidget {
           Padding(
             padding: EdgeInsets.fromLTRB(1.w, 2.2.h, 1.w, 1.h),
             child: Text(L.t('Week of ${mirrorDate(e.key)}', 'أسبوع ${mirrorDate(e.key)}'),
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
           ),
           GridView.count(
             crossAxisCount: 3,
@@ -254,7 +254,7 @@ class MirrorHomeScreen extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 3.h),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(L.t('Privacy', 'الخصوصية'),
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
             SizedBox(height: 1.h),
             Text(L.t('Your photos are private. Nobody sees them — not the gym, not anyone — except your coach, and only if you turn sharing on.', 'صورك خاصة إلك. ما حدا بيشوفها — لا إدارة النادي ولا غيرها — إلا مدربك وبس إذا شغّلت المشاركة.'),
                 style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.5)),
@@ -263,12 +263,12 @@ class MirrorHomeScreen extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               activeTrackColor: Ax.orange,
               title: Text(L.t('Share my photos with my coach', 'شارك صوري مع مدربي'),
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               subtitle: Text(
                 (coach?.assignedCoachName ?? '').isNotEmpty
                     ? L.t('Your coach: ${coach!.assignedCoachName}', 'مدربك: ${coach.assignedCoachName}')
                     : L.t('You have no assigned coach', 'ما عندك مدرب معيّن'),
-                style: TextStyle(fontSize: 13.sp),
+                style: TextStyle(fontSize: 12.5.sp),
               ),
               value: share,
               onChanged: (v) async {
@@ -284,8 +284,8 @@ class MirrorHomeScreen extends ConsumerWidget {
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.delete_forever_rounded, color: Ax.danger),
               title: Text(L.t('Delete all my photos', 'احذف كل صوري'),
-                  style: TextStyle(fontSize: 15.sp, color: Ax.danger, fontWeight: FontWeight.w800)),
-              subtitle: Text(L.t('Permanent — cannot be undone', 'نهائي — ما بترجع'), style: TextStyle(fontSize: 13.sp)),
+                  style: TextStyle(fontSize: 14.sp, color: Ax.danger, fontWeight: FontWeight.w800)),
+              subtitle: Text(L.t('Permanent — cannot be undone', 'نهائي — ما بترجع'), style: TextStyle(fontSize: 12.5.sp)),
               onTap: photos.isEmpty
                   ? null
                   : () async {
@@ -347,10 +347,10 @@ class _Header extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title,
-                style: TextStyle(color: Colors.white, fontSize: 20.sp, fontWeight: FontWeight.w900)),
+                style: TextStyle(color: Colors.white, fontSize: 19.sp, fontWeight: FontWeight.w900)),
             Text(
               photos.isEmpty ? L.t('A photo a week tells the story', 'صورة بالأسبوع بتحكي القصة') : L.t('${photos.length} photos · $weeks weeks', '${photos.length} صورة · $weeks أسبوع'),
-              style: TextStyle(color: Ax.onHeroMuted, fontSize: 13.5.sp),
+              style: TextStyle(color: Ax.onHeroMuted, fontSize: 14.sp),
             ),
           ]),
         ),
@@ -394,7 +394,7 @@ class _PhotoScreen extends StatelessWidget {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         title: Text('${mirrorDate(photo.takenAt)} · ${photo.pose.label}',
-            style: TextStyle(fontSize: 15.sp, color: Colors.white)),
+            style: TextStyle(fontSize: 14.sp, color: Colors.white)),
         actions: [
           if (all.length > 1)
             IconButton(
@@ -445,7 +445,7 @@ class _PhotoScreen extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 if (bits.isNotEmpty)
                   Text(bits.join(' · '),
-                      style: TextStyle(color: Colors.white, fontSize: 14.5.sp, fontWeight: FontWeight.w700)),
+                      style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w700)),
                 if (photo.note.isNotEmpty) ...[
                   SizedBox(height: 0.6.h),
                   Text('“${photo.note}”',
