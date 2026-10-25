@@ -11,10 +11,8 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../achievements/presentation/achievements_section.dart';
 import '../../../buddy/presentation/buddy_card.dart';
-import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/avatar_catalog.dart';
 import '../../data/profile_photo_service.dart';
 import '../../providers/body_metrics_provider.dart';
@@ -62,7 +60,7 @@ class ProfileScreen extends ConsumerWidget {
                     _buildHeroSection(context, ref),
                     SizedBox(height: NxSpace.lg),
                     _buildSegmentTabs(ref),
-                    SizedBox(height: NxSpace.sm),
+                    SizedBox(height: NxSpace.md),
                     _buildTabContent(context, ref),
                     SizedBox(height: 12.h), // padding for bottom nav
                   ],
@@ -182,18 +180,16 @@ class ProfileScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar and Info
+              // Avatar beside the name, not stacked above it. Stacked, the
+              // photo and a display-size name took half the first screen
+              // before anything the player came here for.
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4.8.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    // No longer straddling the header: the header is pinned,
-                    // and a straddling avatar would slide under it.
                     _avatarFrame(context, ref, user),
-                    SizedBox(height: 1.6.h),
-                    Transform.translate(
-                      offset: Offset.zero,
+                    SizedBox(width: NxSpace.sm),
+                    Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -201,7 +197,7 @@ class ProfileScreen extends ConsumerWidget {
                             user['name'] as String,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: Ax.display,
+                            style: Ax.title,
                           ),
                           SizedBox(height: NxSpace.xxs * 0.5),
                           Text(
@@ -214,102 +210,82 @@ class ProfileScreen extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: Ax.caption,
                           ),
-                          if ((user['bio'] as String).trim().isNotEmpty) ...[
+                          if ((user['tags'] as List).isNotEmpty) ...[
                             SizedBox(height: NxSpace.xs),
-                            Text(user['bio'] as String, style: Ax.body),
-                          ],
-                          SizedBox(height: NxSpace.sm),
-                          Wrap(
-                            spacing: 2.w,
-                            runSpacing: 1.h,
-                            children: (user['tags'] as List)
-                                .cast<Map<String, Object>>()
-                                .map<Widget>((tag) {
-                                  // One chip style. Each tag used to carry
-                                  // its own colour pair (amber, violet…) —
-                                  // two tags, two palettes, no meaning.
-                                  return Container(
-                                    padding: EdgeInsets.symmetric(
-                                      horizontal: NxSpace.sm,
-                                      vertical: NxSpace.xxs,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(99),
-                                      border: Border.all(color: Ax.line),
-                                    ),
-                                    child: Text(
-                                      tag['name'] as String,
-                                      style: NxType.caption.copyWith(
-                                        fontWeight: NxType.emphasis,
-                                        color: Ax.inkSoft,
+                            Wrap(
+                              spacing: 1.5.w,
+                              runSpacing: 0.8.h,
+                              children: (user['tags'] as List)
+                                  .cast<Map<String, Object>>()
+                                  .map<Widget>((tag) {
+                                    // One chip style. Each tag used to carry
+                                    // its own colour pair (amber, violet…) —
+                                    // two tags, two palettes, no meaning.
+                                    return Container(
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: NxSpace.xs,
+                                        vertical: NxSpace.xxs * 0.5,
                                       ),
-                                    ),
-                                  );
-                                })
-                                .toList(),
-                          ),
-                          SizedBox(height: NxSpace.md),
-                          Row(
-                            children: [
-                              // Secondary, not a full orange slab. Editing a
-                              // profile is something done once; a loud primary
-                              // button made it the page's main event.
-                              Expanded(
-                                child: Pressable(
-                                  onTap: () =>
-                                      context.push('/profile_settings'),
-                                  child: Container(
-                                    height: 12.w,
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(99),
-                                      border: Border.all(color: Ax.line),
-                                      boxShadow: Ax.cardShadow,
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Icon(
-                                          Icons.edit_outlined,
-                                          size: NxIconSize.sm,
-                                          color: Ax.ink,
+                                      decoration: BoxDecoration(
+                                        color: Colors.white,
+                                        borderRadius: BorderRadius.circular(99),
+                                        border: Border.all(color: Ax.line),
+                                      ),
+                                      child: Text(
+                                        tag['name'] as String,
+                                        style: NxType.caption.copyWith(
+                                          fontWeight: NxType.emphasis,
+                                          color: Ax.inkSoft,
                                         ),
-                                        SizedBox(width: NxSpace.xs),
-                                        Text(
-                                          'edit_profile'.tr(context),
-                                          style: Ax.heading,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              if (user['role'] == 'coach' ||
-                                  user['role'] == 'admin' ||
-                                  user['role'] == 'owner' ||
-                                  user['role'] == 'gym_admin')
-                                Padding(
-                                  padding: EdgeInsetsDirectional.only(
-                                    start: NxSpace.xs,
-                                  ),
-                                  child: Pressable(
-                                    onTap: () =>
-                                        context.push('/members_management'),
-                                    child: _buildIconButton(
-                                      Icons.people_alt_rounded,
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
+                                      ),
+                                    );
+                                  })
+                                  .toList(),
+                            ),
+                          ],
                         ],
                       ),
+                    ),
+                    SizedBox(width: NxSpace.xs),
+                    // Editing is a small pencil at the end of the name row,
+                    // not a full-width button: it is done once, and the
+                    // header's settings button already opens the same page.
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Semantics(
+                          button: true,
+                          label: 'edit_profile'.tr(context),
+                          child: Pressable(
+                            onTap: () => context.push('/profile_settings'),
+                            child: _buildIconButton(Icons.edit_outlined),
+                          ),
+                        ),
+                        if (user['role'] == 'coach' ||
+                            user['role'] == 'admin' ||
+                            user['role'] == 'owner' ||
+                            user['role'] == 'gym_admin') ...[
+                          SizedBox(height: NxSpace.xs),
+                          Pressable(
+                            onTap: () => context.push('/members_management'),
+                            child: _buildIconButton(Icons.people_alt_rounded),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
               ),
+              if ((user['bio'] as String).trim().isNotEmpty)
+                Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    4.8.w,
+                    NxSpace.sm,
+                    4.8.w,
+                    0,
+                  ),
+                  child: Text(user['bio'] as String, style: Ax.body),
+                ),
 
               // Stats — a card, not a band ruled across the page. The band's
               // top and bottom rules were the only full-width lines on the
@@ -319,7 +295,7 @@ class ProfileScreen extends ConsumerWidget {
                 // card with no gap between them.
                 margin: EdgeInsets.fromLTRB(
                   NxSpace.gutter,
-                  2.h,
+                  NxSpace.md,
                   NxSpace.gutter,
                   0,
                 ),
@@ -351,41 +327,6 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  void _handleRenewTap(BuildContext context, Map<String, dynamic> user) {
-    final coachUid = (user['assignedCoachUid'] as String?)?.trim();
-    final playerUid = (user['uid'] as String?)?.trim();
-    final gymId = (user['gymId'] as String?)?.trim();
-
-    if (coachUid != null &&
-        coachUid.isNotEmpty &&
-        playerUid != null &&
-        playerUid.isNotEmpty) {
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => HumanCoachChatScreen(
-            chatId: '${playerUid}_$coachUid',
-            participantName:
-                (user['assignedCoachName'] as String?)?.trim().isNotEmpty ??
-                    false
-                ? (user['assignedCoachName'] as String).trim()
-                : 'dash_assigned_coach'.tr(context),
-          ),
-        ),
-      );
-      return;
-    }
-
-    if (gymId != null && gymId.isNotEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('renew_contact_gym'.tr(context))));
-      return;
-    }
-
-    context.push('/payment');
-  }
-
   /// The avatar, set in a white squircle that cuts into the dark header.
   ///
   /// The frame is a rounded SQUARE, not a ring — that's what makes the shape
@@ -409,7 +350,7 @@ class ProfileScreen extends ConsumerWidget {
     WidgetRef ref,
     Map<String, dynamic> user,
   ) {
-    final frame = 24.w;
+    final frame = 19.5.w;
     // A thin, even orange border — the same width on the flats AND in the
     // corners, which only works because both shapes are squircles.
     final inset = 1.2.w;
@@ -476,8 +417,8 @@ class ProfileScreen extends ConsumerWidget {
             start: -1.2.w,
             child: IgnorePointer(
               child: Container(
-                width: 8.w,
-                height: 8.w,
+                width: 7.w,
+                height: 7.w,
                 decoration: BoxDecoration(
                   color: Ax.orange,
                   shape: BoxShape.circle,
@@ -530,8 +471,8 @@ class ProfileScreen extends ConsumerWidget {
 
   Widget _buildIconButton(IconData icon) {
     return Container(
-      width: 12.w,
-      height: 12.w,
+      width: 10.5.w,
+      height: 10.5.w,
       decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.circle,
@@ -667,8 +608,7 @@ class ProfileScreen extends ConsumerWidget {
         AchievementsSection(
           margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
         ),
-        _buildProgressReportEntry(context),
-        _buildMirrorEntry(context),
+        _buildProgressLinks(context),
         // «مساندات موثّقة» — shows once the player has a completed help.
         if (FirebaseAuth.instance.currentUser != null)
           Padding(
@@ -771,261 +711,80 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  /// Entry to مرآة التقدّم — weekly photos next to the numbers.
-  Widget _buildMirrorEntry(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
-      child: Pressable(
-        onTap: () => context.push('/progress_mirror'),
-        child: Container(
-          padding: EdgeInsets.all(4.w),
-          decoration: Ax.card,
-          child: Row(
-            children: [
-              Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: const BoxDecoration(
-                  color: Ax.orangeBg,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.photo_camera_front_rounded,
-                    color: Ax.orangeText, size: 17.sp),
-              ),
-              SizedBox(width: 3.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L.t('Progress mirror', 'مرآة التقدّم'),
-                      style: TextStyle(
-                        color: Ax.ink,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      L.t('A weekly photo next to your numbers',
-                          'صورة بالأسبوع جنب أرقامك — وقارن التغيير'),
-                      style: TextStyle(color: Ax.muted, fontSize: 13.sp),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                L.isAr
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: Ax.faint,
-                size: 20.sp,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  /// Entry to the monthly Progress Report (Progress Passport).
-  Widget _buildProgressReportEntry(BuildContext context) {
-    return Padding(
-      // Same side inset as the cards around it, so it doesn't touch the edges.
-      padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
-      child: Pressable(
-        onTap: () => context.push('/progress_report'),
-        child: Container(
-          padding: EdgeInsets.all(4.w),
-          decoration: BoxDecoration(
-            color: Ax.hero,
-            borderRadius: NxRadius.lgAll,
-            boxShadow: Ax.heroShadow,
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: const BoxDecoration(
-                  color: Ax.orange,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.insights_rounded,
-                    color: Ax.onOrange, size: 17.sp),
-              ),
-              SizedBox(width: 3.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L.t('Monthly progress report', 'تقرير تقدّمك الشهري'),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    Text(
-                      L.t('Training, body, lifts and your coach\'s note',
-                          'التمرين، القياسات، الأوزان وملاحظة مدربك'),
-                      style: TextStyle(
-                        color: Ax.onHeroMuted,
-                        fontSize: 12.sp,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                L.isAr
-                    ? Icons.chevron_left_rounded
-                    : Icons.chevron_right_rounded,
-                color: Ax.onHeroMuted,
-                size: 20.sp,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildPhotoCard(String month, String change, Color bg) {
+  /// The monthly report and the progress mirror, as two rows of one card.
+  ///
+  /// They were two cards in two styles: the report a navy slab that competed
+  /// with the header above it, the mirror a white card with its own font
+  /// sizes. Both are "look at your progress" — one card, one style.
+  Widget _buildProgressLinks(BuildContext context) {
     return Container(
-      width: 20.w,
-      height: 26.w,
-      margin: EdgeInsetsDirectional.only(end: 2.w),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(3.w),
-      ),
-      child: Stack(
+      margin: EdgeInsets.fromLTRB(NxSpace.gutter, 0, NxSpace.gutter, NxSpace.md),
+      decoration: Ax.card,
+      clipBehavior: Clip.antiAlias,
+      child: Column(
         children: [
-          Align(
-            child: Icon(
-              Icons.person,
-              color: Colors.white.withValues(alpha: 0.15),
-              size: 18.w,
-            ),
+          _progressLinkRow(
+            icon: Icons.insights_rounded,
+            title: L.t('Monthly progress report', 'تقرير تقدّمك الشهري'),
+            subtitle: L.t('Training, body, lifts and your coach\'s note',
+                'التمرين، القياسات، الأوزان وملاحظة مدربك'),
+            onTap: () => context.push('/progress_report'),
           ),
-          PositionedDirectional(
-            bottom: 0,
-            start: 0,
-            end: 0,
-            child: Container(
-              padding: EdgeInsets.all(1.5.w),
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    Colors.black.withValues(alpha: 0.7),
-                    Colors.transparent,
-                  ],
-                  begin: Alignment.bottomCenter,
-                  end: Alignment.topCenter,
-                ),
+          Divider(
+            height: 1,
+            thickness: 1,
+            color: Ax.line,
+            indent: NxSpace.md + 11.w + NxSpace.sm,
+          ),
+          _progressLinkRow(
+            icon: Icons.photo_camera_front_rounded,
+            title: L.t('Progress mirror', 'مرآة التقدّم'),
+            subtitle: L.t('A weekly photo next to your numbers',
+                'صورة بالأسبوع جنب أرقامك — وقارن التغيير'),
+            onTap: () => context.push('/progress_mirror'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _progressLinkRow({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required VoidCallback onTap,
+  }) {
+    return Pressable(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.all(NxSpace.md),
+        child: Row(
+          children: [
+            Container(
+              width: 11.w,
+              height: 11.w,
+              decoration: const BoxDecoration(
+                color: Ax.orangeBg,
+                shape: BoxShape.circle,
               ),
+              child: Icon(icon, color: Ax.orangeText, size: NxIconSize.sm),
+            ),
+            SizedBox(width: NxSpace.sm),
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    month,
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white.withValues(alpha: 0.8),
-                    ),
-                  ),
-                  Text(
-                    change,
-                    style: TextStyle(
-                      fontSize: 11.sp,
-                      fontWeight: FontWeight.w800,
-                      color: Ax.good,
-                    ),
-                  ),
+                  Text(title, style: Ax.heading),
+                  Text(subtitle, style: Ax.caption),
                 ],
               ),
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAddPhotoCard() {
-    return Container(
-      width: 20.w,
-      height: 26.w,
-      decoration: BoxDecoration(
-        color: Ax.fill,
-        borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(
-          color: Ax.line,
-        ), // Dashboard dash pattern requires custom painter
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            padding: EdgeInsets.all(1.5.w),
-            decoration: BoxDecoration(
-              color: Ax.line,
-              borderRadius: BorderRadius.circular(2.w),
-            ),
-            child: Icon(
-              Icons.add_rounded,
-              color: Ax.muted,
-              size: 16.sp,
-            ),
-          ),
-          SizedBox(height: 1.h),
-          Text(
-            'Add Photo',
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w700,
-              color: Ax.muted,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBadgeCard(
-    String emoji,
-    String title,
-    Color bg, {
-    bool locked = false,
-  }) {
-    return Container(
-      width: 18.w,
-      margin: EdgeInsetsDirectional.only(end: 2.w),
-      child: Opacity(
-        opacity: locked ? 0.4 : 1.0,
-        child: Column(
-          children: [
-            Container(
-              width: 14.w,
-              height: 14.w,
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(4.w),
-              ),
-              alignment: Alignment.center,
-              child: Text(emoji, style: TextStyle(fontSize: 22.sp)),
-            ),
-            SizedBox(height: 1.h),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12.sp,
-                fontWeight: FontWeight.w800,
-                color: Ax.ink,
-                height: 1.2,
-              ),
+            Icon(
+              L.isAr
+                  ? Icons.chevron_left_rounded
+                  : Icons.chevron_right_rounded,
+              color: Ax.faint,
+              size: NxIconSize.md,
             ),
           ],
         ),
@@ -1053,43 +812,43 @@ class ProfileScreen extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 _buildActivityBar(
-                  'S',
+                  L.t('S', 'سبت'),
                   activity[5],
                   Ax.ink,
                   isToday: DateTime.now().weekday == 6,
                 ),
                 _buildActivityBar(
-                  'S',
+                  L.t('S', 'أحد'),
                   activity[6],
                   Ax.ink,
                   isToday: DateTime.now().weekday == 7,
                 ),
                 _buildActivityBar(
-                  'M',
+                  L.t('M', 'إثنين'),
                   activity[0],
                   Ax.ink,
                   isToday: DateTime.now().weekday == 1,
                 ),
                 _buildActivityBar(
-                  'T',
+                  L.t('T', 'ثلاثاء'),
                   activity[1],
                   Ax.ink,
                   isToday: DateTime.now().weekday == 2,
                 ),
                 _buildActivityBar(
-                  'W',
+                  L.t('W', 'أربعاء'),
                   activity[2],
                   Ax.ink,
                   isToday: DateTime.now().weekday == 3,
                 ),
                 _buildActivityBar(
-                  'T',
+                  L.t('T', 'خميس'),
                   activity[3],
                   Ax.ink,
                   isToday: DateTime.now().weekday == 4,
                 ),
                 _buildActivityBar(
-                  'F',
+                  L.t('F', 'جمعة'),
                   activity[4],
                   Ax.ink,
                   isToday: DateTime.now().weekday == 5,
@@ -1120,6 +879,7 @@ class ProfileScreen extends ConsumerWidget {
                 volume['gymTime'] as String,
                 'gym_time'.tr(context),
                 '',
+                isLast: true,
               ),
             ],
           ),
@@ -1159,7 +919,7 @@ class ProfileScreen extends ConsumerWidget {
                                   child: Text(
                                     m['name'] as String,
                                     style: TextStyle(
-                                      fontSize: 13.sp,
+                                      fontSize: 12.5.sp,
                                       fontWeight: FontWeight.w700,
                                       color: Ax.ink,
                                     ),
@@ -1193,7 +953,7 @@ class ProfileScreen extends ConsumerWidget {
                                     '${m['sets']}',
                                     textAlign: TextAlign.end,
                                     style: TextStyle(
-                                      fontSize: 13.sp,
+                                      fontSize: 12.5.sp,
                                       fontWeight: FontWeight.w800,
                                       color: Ax.ink,
                                     ),
@@ -1218,42 +978,39 @@ class ProfileScreen extends ConsumerWidget {
     String trend, {
     bool neutral = false,
     double? valSize,
+    bool isLast = false,
   }) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: BorderDirectional(
-          end: BorderSide(color: Ax.line),
+          end: isLast ? BorderSide.none : const BorderSide(color: Ax.line),
         ),
       ),
-      padding: EdgeInsets.all(2.5.w),
+      padding: EdgeInsets.all(NxSpace.sm),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             val,
-            style: TextStyle(
-              fontSize: valSize ?? 20.sp,
-              fontWeight: FontWeight.w800,
-              color: Ax.ink,
+            style: valSize == null
+                ? Ax.title
+                : Ax.title.copyWith(fontSize: valSize),
+          ),
+          SizedBox(height: NxSpace.xxs * 0.5),
+          Text(lbl, style: Ax.caption),
+          // Only when there is one: every caller passes '', and the empty
+          // line still took its height under each figure.
+          if (trend.isNotEmpty) ...[
+            SizedBox(height: NxSpace.xxs),
+            Text(
+              trend,
+              style: NxType.caption.copyWith(
+                fontWeight: NxType.strong,
+                color: neutral ? Ax.muted : Ax.goodText,
+              ),
             ),
-          ),
-          SizedBox(height: 0.3.h),
-          Text(
-            lbl,
-            style: TextStyle(fontSize: 13.sp, color: Ax.muted),
-          ),
-          SizedBox(height: 0.5.h),
-          Text(
-            trend,
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w800,
-              color: neutral
-                  ? Ax.muted
-                  : Ax.good,
-            ),
-          ),
+          ],
         ],
       ),
     );
@@ -1280,7 +1037,7 @@ class ProfileScreen extends ConsumerWidget {
                 margin: EdgeInsets.symmetric(horizontal: 0.5.w),
                 decoration: BoxDecoration(
                   color: isToday
-                      ? kBrandOrange
+                      ? Ax.orange
                       : color.withValues(alpha: val == 0 ? 0.2 : 1.0),
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(1.w),
@@ -1290,14 +1047,19 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
           SizedBox(height: 1.h),
-          Text(
-            day,
-            style: TextStyle(
-              fontSize: 11.sp,
-              fontWeight: isToday ? FontWeight.w800 : FontWeight.w700,
-              color: isToday
-                  ? Ax.ink
-                  : Ax.faint,
+          // Arabic day names, scaled down to fit a seventh of the card.
+          // They were "S M T W" in both languages, in a grey (faint) that
+          // barely read on white.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              day,
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: isToday ? FontWeight.w800 : FontWeight.w700,
+                color: isToday ? Ax.ink : Ax.muted,
+              ),
             ),
           ),
         ],
@@ -1464,7 +1226,7 @@ class ProfileScreen extends ConsumerWidget {
                   Text(
                     'update_body_metrics'.tr(context),
                     style: TextStyle(
-                      fontSize: 20.sp,
+                      fontSize: 19.sp,
                       fontWeight: FontWeight.w800,
                       color: Ax.ink,
                     ),
@@ -1480,7 +1242,7 @@ class ProfileScreen extends ConsumerWidget {
                       decoration: BoxDecoration(
                         // Was a blue-to-violet gradient — a colour pair that
                         // appears nowhere else in the app.
-                        color: kBrandOrange,
+                        color: Ax.orange,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: isAnalyzing
@@ -1501,7 +1263,7 @@ class ProfileScreen extends ConsumerWidget {
                                 Text(
                                   'scan_inbody_file_ai'.tr(context),
                                   style: TextStyle(
-                                    fontSize: 15.sp,
+                                    fontSize: 14.sp,
                                     fontWeight: FontWeight.w800,
                                     color: Ax.onOrange,
                                   ),
@@ -1515,7 +1277,7 @@ class ProfileScreen extends ConsumerWidget {
                     child: Text(
                       'extracts_scan_file_desc'.tr(context),
                       style: TextStyle(
-                        fontSize: 15.sp,
+                        fontSize: 14.sp,
                         color: Ax.muted,
                       ),
                     ),
@@ -1526,7 +1288,7 @@ class ProfileScreen extends ConsumerWidget {
                       errorMsg,
                       style: TextStyle(
                         color: Colors.red,
-                        fontSize: 13.sp,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w600,
                       ),
                       textAlign: TextAlign.center,
@@ -1705,7 +1467,7 @@ class ProfileScreen extends ConsumerWidget {
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           style: TextStyle(
-            fontSize: 20.sp,
+            fontSize: 19.sp,
             fontWeight: FontWeight.w800,
             color: Ax.ink,
           ),
@@ -1765,9 +1527,11 @@ class _ProfileSection extends StatelessWidget {
           );
 
     return Container(
-      margin: EdgeInsets.symmetric(
-        horizontal: NxSpace.gutter,
-        vertical: NxSpace.xs,
+      margin: EdgeInsets.fromLTRB(
+        NxSpace.gutter,
+        0,
+        NxSpace.gutter,
+        NxSpace.md,
       ),
       decoration: Ax.card,
       clipBehavior: Clip.antiAlias,
@@ -1875,7 +1639,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                               ? 'عرض ${remaining < _pageSize ? remaining : _pageSize} أكثر · باقي $remaining'
                               : 'Show ${remaining < _pageSize ? remaining : _pageSize} more · $remaining left',
                           style: TextStyle(
-                            fontSize: 13.sp,
+                            fontSize: 12.5.sp,
                             fontWeight: FontWeight.w700,
                             color: Ax.orangeText,
                           ),
@@ -1909,7 +1673,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
             child: Text(
               r['rank'] as String,
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
                 color: Color(r['rankColor'] as int),
               ),
@@ -1923,7 +1687,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                 Text(
                   r['name'] as String,
                   style: TextStyle(
-                    fontSize: 15.sp,
+                    fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
                     color: Ax.ink,
                   ),
@@ -1931,7 +1695,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                 SizedBox(height: 0.2.h),
                 Text(
                   r['date'] as String,
-                  style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
                 ),
               ],
             ),
@@ -1942,7 +1706,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
               Text(
                 r['val'] as String,
                 style: TextStyle(
-                  fontSize: 17.sp,
+                  fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
                   color: Ax.ink,
                 ),
@@ -1957,7 +1721,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                 child: Text(
                   r['badge'] as String,
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
                     color: Ax.goodText,
                   ),
