@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' show cos, sin;
 import 'dart:ui';
 
+import 'package:flutter/cupertino.dart' show CupertinoIcons;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -2374,7 +2375,7 @@ class _StatusPills extends ConsumerWidget {
     final (IconData icon, Color tint, String title, String sub) =
         switch (state) {
       TodayWorkoutState.scheduled => (
-          Icons.fitness_center_rounded,
+          CupertinoIcons.bolt_fill,
           kBrandOrange,
           routine == null
               ? 'todays_workout'.tr(context)
@@ -2382,25 +2383,25 @@ class _StatusPills extends ConsumerWidget {
           L.t('Training day', 'يوم تمرين'),
         ),
       TodayWorkoutState.restDay => (
-          Icons.nightlight_round,
+          CupertinoIcons.moon_stars_fill,
           _kOnline,
           L.t('Rest day', 'يوم راحة'),
           L.t('Recovery is part of the plan', 'الراحة جزء من الخطة'),
         ),
       TodayWorkoutState.coachEmpty => (
-          Icons.person_outline_rounded,
+          CupertinoIcons.person_fill,
           _kMuted,
           L.t('Nothing today', 'ما في تمرين اليوم'),
           L.t('From your coach', 'من مدرّبك'),
         ),
       TodayWorkoutState.noPlan => (
-          Icons.auto_awesome_rounded,
+          CupertinoIcons.sparkles,
           kBrandOrange,
           L.t('No plan yet', 'لسّا ما في خطة'),
           L.t('Build one in a minute', 'ابنِها بدقيقة'),
         ),
       TodayWorkoutState.loading => (
-          Icons.fitness_center_rounded,
+          CupertinoIcons.bolt_fill,
           _kLine,
           '…',
           '',
@@ -2448,15 +2449,27 @@ class _StatusPills extends ConsumerWidget {
               context,
               MaterialPageRoute(builder: (_) => const ProfileScreen()),
             ),
+            // Drawn as the plan pill's disc, in blue, so the two match.
             disc: Container(
-              decoration: const BoxDecoration(
-                color: _kBlueBg,
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [_kBlue.withValues(alpha: 0.75), _kBlue],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: _kBlue.withValues(alpha: 0.30),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
               ),
               child: Icon(
-                Icons.monitor_weight_outlined,
+                CupertinoIcons.gauge,
                 size: NxIconSize.sm,
-                color: _kBlueText,
+                color: Colors.white,
               ),
             ),
             title: weight > 0
@@ -3187,31 +3200,31 @@ class _TodayRingsCard extends ConsumerWidget {
       String wSub,
     ) = switch (state) {
       TodayWorkoutState.scheduled => (
-        Icons.fitness_center_rounded,
+        CupertinoIcons.bolt_fill,
         kBrandOrange,
         0.0,
         _exerciseCount(routine?.exercises.length ?? 0),
       ),
       TodayWorkoutState.restDay => (
-        Icons.nightlight_round,
+        CupertinoIcons.moon_stars_fill,
         _kOnline,
         1.0,
         L.t('Rest day', 'يوم راحة'),
       ),
       TodayWorkoutState.coachEmpty => (
-        Icons.person_outline_rounded,
+        CupertinoIcons.person_fill,
         _kMuted,
         0.0,
         L.t('Nothing today', 'ما في تمرين'),
       ),
       TodayWorkoutState.noPlan => (
-        Icons.auto_awesome_rounded,
+        CupertinoIcons.sparkles,
         kBrandOrange,
         0.0,
         L.t('No plan yet', 'ما في خطة'),
       ),
       TodayWorkoutState.loading => (
-        Icons.fitness_center_rounded,
+        CupertinoIcons.bolt_fill,
         _kLine,
         0.0,
         '—',
@@ -3284,7 +3297,7 @@ class _TodayRingsCard extends ConsumerWidget {
                                 style: _ringNumber,
                               )
                             : Icon(
-                                Icons.local_fire_department_rounded,
+                                CupertinoIcons.flame_fill,
                                 size: NxIconSize.md,
                                 color: kBrandOrange,
                               ),
@@ -3344,7 +3357,7 @@ class _TodayRingsCard extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Icon(
-                    Icons.local_fire_department_rounded,
+                    CupertinoIcons.flame_fill,
                     size: NxIconSize.sm,
                     color: kBrandOrange,
                   ),
