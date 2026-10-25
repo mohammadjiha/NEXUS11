@@ -6,17 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-// hide TextDirection: intl exports a class of that name (with LTR/RTL
-// constants) which shadows dart:ui's enum, so `TextDirection.ltr` in the
-// Activities tab strip resolved to the wrong type and failed to compile.
-import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../trial/domain/trial_info.dart';
 import '../../../trial/presentation/trial_gate.dart';
@@ -29,14 +27,19 @@ import '../../../../features/app_tour/tour_practice.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
+import '../../../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
+import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../../../features/community/presentation/screens/community_screen.dart';
+import '../../../../features/gym/presentation/screens/exercises_screen.dart';
 import '../../../../features/hub/presentation/screens/hub_screen.dart';
 import '../../../../features/meal_vendors/presentation/widgets/meal_market_entry.dart';
+import '../../../../features/nutrition/presentation/screens/ai_food_scanner_screen.dart';
 import '../../../../features/nutrition/presentation/screens/nutrition_flow_coordinator.dart';
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/profile/providers/body_metrics_provider.dart';
+import '../../../../features/shop/presentation/screens/nexus_shop_screen.dart';
 import '../../../../features/smart_workout/models/routine_model.dart';
 import '../../../../features/smart_workout/presentation/screens/ai_coach_flow_coordinator.dart';
 import '../../../../features/smart_workout/providers/coach_plan_provider.dart';
@@ -77,14 +80,11 @@ const Color _kLine = Color(0xFFE3E9F3); // hairlines, empty bars
 const Color _kFill = Color(0xFFEEF2F8); // insets, chips, quiet buttons
 const Color _kGround = Color(0xFFF3F6FB); // the page
 const Color _kDark = _kInk; // the hero card
-const Color _kHeroRaised = Color(0xFF1A2D57); // a quiet button on the hero
-const Color _kOnHeroMuted = Color(0xFF9FB0D6); // secondary text on the hero
 const Color _kBlue = Color(0xFF2F6BFF); // body metrics — fills and lines
 const Color _kBlueText = Color(0xFF1F5AE6); // blue as text on white
 const Color _kBlueBg = Color(0xFFE8EFFF);
 const Color _kAccentInk = Color(0xFFC2410C); // orange as text on white
 const Color _kOnline = Color(0xFF12A150);
-const Color _kRest = Color(0xFF6EE7A0); // rest day — reads on the navy hero
 const Color _kWarn = Color(0xFFB54708);
 const Color _kWarnBg = Color(0xFFFFF4E5);
 const Color _kDanger = Color(0xFFB42318);
@@ -107,13 +107,6 @@ final List<BoxShadow> _kCardShadow = [
     color: _kInk.withValues(alpha: 0.06),
     blurRadius: 18,
     offset: const Offset(0, 8),
-  ),
-];
-final List<BoxShadow> _kHeroShadow = [
-  BoxShadow(
-    color: _kInk.withValues(alpha: 0.25),
-    blurRadius: 24,
-    offset: const Offset(0, 10),
   ),
 ];
 BoxDecoration get _cardDecoration => BoxDecoration(
@@ -537,10 +530,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     //
     // ORDER — what a player opens the app to find out, top to bottom:
     //   who am I / what's new (header) → anything wrong with my account →
-    //   what do I train today → where am I on food and weight → what do I
-    //   eat → my coaches → my week of food → extras.
-    // Today's workout used to sit third, under two alert banners and a
-    // carousel, and was below the fold on a normal phone.
+    //   today's rings → where am I on food and weight → what do I eat →
+    //   my coaches → extras.
+    // The today's-workout hero is gone from home: the rings card's workout
+    // ring and the workout tab already carry it.
     //
     // The header scrolls with the page (Bevel's large date title). It used
     // to be a pinned white panel; the page ground now runs to the top.
@@ -674,27 +667,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     // while there is something to do.
                     const PlanQuestionnaireHomeCard(),
 
-                    // ── Today's workout — the hero ────────────────────────────
-                    _buildSectionHeader(
-                      title: 'todays_workout'.tr(context),
-                      linkText: L.t('Full plan', 'الخطة كاملة'),
-                      onTap: () =>
-                          ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-                    ),
-                    SizedBox(height: NxSpace.sm),
-                    // The tour lights these sections (TourWorkoutCoach).
-                    KeyedSubtree(
-                      key: tourSectionKeys[TourPractice.homeToday],
-                      child: Consumer(
-                        builder: (context, ref, _) => _buildTodayWorkoutCard(
-                          context,
-                          ref.watch(todaysRoutineProvider),
-                          ref,
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: NxSpace.xl),
-
                     // ── Fitness metrics ───────────────────────────────────────
                     _buildSectionHeader(
                       title: L.t('Today', 'مؤشراتك'),
@@ -735,14 +707,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(3),
                     ),
                     SizedBox(height: NxSpace.sm),
-                    // Today's food first (Bevel's dial and macro grids), then
-                    // the calories history it belongs with.
+                    // Today's food: Bevel's dial and macro grids. The
+                    // calories history chart that sat under it said the same
+                    // thing again; the full history lives in Nutrition.
                     const _TodayFoodsCard(),
-                    SizedBox(height: NxSpace.sm),
-                    // const, so Flutter reuses the same widget instance and
-                    // skips this subtree unless its own state or providers
-                    // change.
-                    const _ActivitySection(),
                     SizedBox(height: NxSpace.xl),
 
                     // ── Diet & nutrition ──────────────────────────────────────
@@ -1582,364 +1550,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
   }
 
-  /// Maps a routine category to its hero image.
-  ///
-  /// Matching is keyword-based on the ENGLISH category, which is what
-  /// RoutineModel stores — localizeWorkoutLabel is display-only, so an Arabic
-  /// UI still arrives here with "Chest Day". Order matters: the two-word
-  /// compounds are tested before the single words they contain, otherwise
-  /// "Upper Body" would match "body" and land on full_body.
-  static String _workoutImageFor(String category) {
-    final c = category.toLowerCase();
-    const table = <String, String>{
-      'upper body': 'upper_body',
-      'lower body': 'lower_body',
-      'full body': 'full_body',
-      'push': 'push',
-      'pull': 'pull',
-      'chest': 'chest',
-      'back': 'back',
-      'leg': 'legs',
-      'shoulder': 'shoulders',
-      'bicep': 'arms',
-      'tricep': 'arms',
-      'arm': 'arms',
-      'core': 'core',
-      'ab': 'core',
-      'cardio': 'cardio',
-      'rest': 'rest',
-      'recovery': 'rest',
-    };
-    for (final entry in table.entries) {
-      if (c.contains(entry.key)) return entry.value;
-    }
-    return 'default';
-  }
-
-  Widget _buildTodayWorkoutCard(
-    BuildContext context,
-    RoutineModel? todaysRoutine,
-    WidgetRef ref,
-  ) {
-    // ── Nothing scheduled ─────────────────────────────────────────────────
-    //
-    // Three different situations used to share one card and one sentence:
-    // "No Workout Scheduled · Tap to create a smart workout plan". For a
-    // player on a REST DAY that was actively wrong — they have a plan, today
-    // is deliberately off, and the app was telling them to go build the thing
-    // they already built. The rest-day card in the workouts tab has said
-    // "recovery is part of the plan" all along; the dashboard contradicted it.
-    if (todaysRoutine == null) {
-      final state = ref.watch(todayWorkoutStateProvider);
-      if (state == TodayWorkoutState.loading) return const _HeroSkeleton();
-
-      final (IconData icon, Color tint, String title, String body,
-              String cta, VoidCallback onTap) =
-          switch (state) {
-        // Rest is a state of the plan, not an absence of one. Green and a
-        // moon, matching the rest card the workouts tab already shows, so the
-        // two screens stop disagreeing about the same day.
-        TodayWorkoutState.restDay => (
-            Icons.nightlight_round,
-            // _kRest (NexusPalette.good), not the raw iOS #34C759 that was
-            // here. That green belongs to Apple's system palette and is far
-            // more saturated than anything else on this screen — beside the
-            // muted ink and the single brand orange it read as an alert,
-            // which is the opposite of what a rest day is.
-            _kRest,
-            'rest_day_today'.tr(context),
-            'rest_day_today_sub'.tr(context),
-            'see_the_week'.tr(context),
-            () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-          ),
-
-        // Not the player's doing, so not the player's problem to solve. The
-        // action offers the way out rather than implying they forgot
-        // something.
-        TodayWorkoutState.coachEmpty => (
-            Icons.person_outline_rounded,
-            kBrandOrange,
-            'coach_no_workout_today'.tr(context),
-            'coach_no_workout_today_sub'.tr(context),
-            'go_to_workouts'.tr(context),
-            () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-          ),
-
-        // The only case where "create a plan" was ever the right advice.
-        _ => (
-            Icons.auto_awesome_rounded,
-            kBrandOrange,
-            'no_plan_yet'.tr(context),
-            'no_plan_yet_sub'.tr(context),
-            'build_your_plan'.tr(context),
-            () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-          ),
-      };
-
-      // The navy hero — the one dark surface on the page, so today's
-      // answer is the first solid thing under the greeting whatever it is.
-      // Compact: it was a tall grey block with a small moon and a white
-      // button that barely read as a button.
-      final isRest = state == TodayWorkoutState.restDay;
-      return Container(
-        width: double.infinity,
-        padding: EdgeInsets.all(NxSpace.md),
-        decoration: BoxDecoration(
-          color: _kDark,
-          borderRadius: NxRadius.lgAll,
-          boxShadow: _kHeroShadow,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 11.w,
-                  height: 11.w,
-                  decoration: BoxDecoration(
-                    color: tint.withValues(alpha: 0.18),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(icon, color: tint, size: NxIconSize.md),
-                ),
-                SizedBox(width: NxSpace.sm),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        title,
-                        style: NxType.title.copyWith(color: Colors.white),
-                      ),
-                      SizedBox(height: NxSpace.xxs * 0.5),
-                      Text(
-                        body,
-                        style: NxType.caption.copyWith(
-                          color: _kOnHeroMuted,
-                          height: 1.45,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: NxSpace.md),
-            Pressable(
-              onTap: onTap,
-              child: Container(
-                height: 12.w,
-                width: double.infinity,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  // A rest day's button is a quiet one: it leads somewhere
-                  // useful, but nothing here needs doing.
-                  color: isRest ? _kHeroRaised : kBrandOrange,
-                  borderRadius: NxRadius.mdAll,
-                ),
-                child: Text(
-                  cta,
-                  style: NxType.body.copyWith(
-                    fontWeight: NxType.strong,
-                    // Navy on orange (6.0:1); white on orange is 2.8:1.
-                    color: isRest ? Colors.white : _kInk,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-
-    // ── Today's session ───────────────────────────────────────────────────
-    final locale = Localizations.localeOf(context).languageCode;
-    final exercises = todaysRoutine.exercises;
-    // Both chips are counted, never estimated. The reference shows "25min" and
-    // "412kcal"; a RoutineModel carries neither a duration nor an energy cost,
-    // and guessing them from set counts would put a fabricated number next to
-    // real ones — where the user has no way to tell which is which.
-    final totalSets = exercises.fold<int>(0, (sum, e) => sum + e.sets);
-    final image = _workoutImageFor(todaysRoutine.category);
-
-    return Pressable(
-      scale: 0.98,
-      onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: NxRadius.lgAll,
-          boxShadow: _kHeroShadow,
-        ),
-        child: ClipRRect(
-        borderRadius: NxRadius.lgAll,
-        child: Container(
-          height: 26.h,
-          color: _kDark,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              // The asset may not exist yet — errorBuilder degrades to a plain
-              // dark panel rather than Flutter's grey "broken image" box, so
-              // the card is shippable before the photography lands.
-              Image.asset(
-                'assets/images/workouts/$image.jpg',
-                fit: BoxFit.cover,
-                // Decode at roughly the on-screen width instead of full size.
-                cacheWidth: 1000,
-                errorBuilder: (c, e, st) => const SizedBox.shrink(),
-              ),
-              // Scrim: strongest where the text sits, so white copy keeps its
-              // contrast whatever the photo underneath happens to be.
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      Colors.black.withValues(alpha: 0.35),
-                      Colors.black.withValues(alpha: 0.80),
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.all(4.w),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        _glassChip(
-                          Icons.fitness_center_rounded,
-                          '${exercises.length} ${'exercises'.tr(context)}',
-                        ),
-                        SizedBox(width: 2.w),
-                        _glassChip(
-                          Icons.repeat_rounded,
-                          '$totalSets ${'sets'.tr(context).toLowerCase()}',
-                        ),
-                      ],
-                    ),
-                    const Spacer(),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                localizeWorkoutLabel(
-                                  todaysRoutine.routineName,
-                                  locale,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 20.sp,
-                                  fontWeight: FontWeight.w900,
-                                  color: Colors.white,
-                                  letterSpacing: -0.5,
-                                ),
-                              ),
-                              SizedBox(height: 0.4.h),
-                              Text(
-                                exercises.isEmpty
-                                    ? localizeWorkoutLabel(
-                                        todaysRoutine.category,
-                                        locale,
-                                      )
-                                    : '${exercises.first.shownName}'
-                                          '${exercises.length > 1 ? '  ·  + ${exercises.length - 1} ${'more_exercises'.tr(context)}' : ''}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12.5.sp,
-                                  fontWeight: FontWeight.w600,
-                                  color: Colors.white.withValues(alpha: 0.75),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        SizedBox(width: 3.w),
-                        // "Start", said with a word and not only a glyph.
-                        // Navy on orange: white on this orange is 2.8:1.
-                        Container(
-                          height: 12.w,
-                          padding: EdgeInsetsDirectional.fromSTEB(
-                            NxSpace.md,
-                            0,
-                            NxSpace.sm,
-                            0,
-                          ),
-                          decoration: BoxDecoration(
-                            color: kBrandOrange,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                L.t('Start', 'ابدأ'),
-                                style: NxType.body.copyWith(
-                                  fontWeight: NxType.strong,
-                                  color: _kInk,
-                                ),
-                              ),
-                              SizedBox(width: NxSpace.xxs),
-                              Icon(
-                                Icons.play_arrow_rounded,
-                                color: _kInk,
-                                size: NxIconSize.md,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      ),
-    );
-  }
-
-  /// Translucent pill used over the workout photo.
-  Widget _glassChip(IconData icon, String label) {
-    return Container(
-      padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.5.h),
-      decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.45),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: Colors.white.withValues(alpha: 0.22)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 13.sp, color: Colors.white),
-          SizedBox(width: 1.4.w),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11.5.sp,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   /// The two coaches, merged into one dark card (reference: "Virtual AI
   /// Coach"). Previously two side-by-side white tiles.
   ///
@@ -2217,7 +1827,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     int currentIndex,
   ) {
     // Structure is untouched: still a blurred bar pinned to the bottom of the
-    // Stack, still five destinations wired to the same indices. What changed is
+    // Stack, still wired to the same indices — four tabs now, the Hub's tools
+    // moved into the «+». What changed is
     // that it floats as a rounded pill instead of spanning edge to edge, with
     // a round «+» beside it for quick actions (Bevel).
     return Padding(
@@ -2286,16 +1897,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         currentIndex,
                         ref,
                       ),
-                      // A plain tab now: the round button beside the pill is the
-                      // «+» sheet, and two round buttons would compete.
-                      _buildNavItem(
-                        Icons.grid_view_outlined,
-                        Icons.grid_view_rounded,
-                        L.t('Hub', 'المركز'),
-                        2,
-                        currentIndex,
-                        ref,
-                      ),
+                      // No Hub tab: its tools live in the «+» sheet. Index 2
+                      // still opens HubScreen for a notification link.
                       _buildNavItem(
                         Icons.eco_outlined,
                         Icons.eco_rounded,
@@ -2441,71 +2044,69 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
   }
 
-  /// The «+» sheet: shortcuts to places that already exist, a tap from any
-  /// tab. Each tile does exactly what the matching card or tab does.
+  /// The «+» sheet: the Hub's tools, now that the Hub has no tab. Each tile
+  /// opens what the Hub's tile opened, behind the same PRO or trial gate.
+  /// Hub entries that home already shows (smart coach, your coach, profile)
+  /// are left out, so nothing appears twice.
   void _showQuickActions(BuildContext context, WidgetRef ref) {
-    void toTab(int i) => ref.read(bottomNavIndexProvider.notifier).setIndex(i);
     void push(Widget page) =>
         Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    final foodScanOpen = ref.read(proFeatureProvider(ProFeature.foodScan));
+    final formOpen = ref.read(proFeatureProvider(ProFeature.formCheck));
 
-    final actions = <(IconData, Color, String, VoidCallback)>[
+    final actions = <(IconData, Color, String, bool, VoidCallback)>[
       (
-        Icons.restaurant_rounded,
+        Icons.document_scanner_outlined,
         _kAccentInk,
-        L.t('Log a meal', 'سجّل وجبة'),
-        () => toTab(3),
+        'food_scanner'.tr(context),
+        !foodScanOpen,
+        () => pushIfPro(
+          context,
+          ref,
+          ProFeature.foodScan,
+          () => const AIFoodScannerScreen(),
+        ),
       ),
       (
-        Icons.monitor_weight_outlined,
-        _kBlueText,
-        L.t('Add your weight', 'سجّل وزنك'),
-        () => push(const ProfileScreen()),
-      ),
-      (
-        Icons.fitness_center_rounded,
+        Icons.videocam_outlined,
         _kAccentInk,
-        L.t("Today's workout", 'تمرين اليوم'),
-        () => toTab(1),
+        'form_coach'.tr(context),
+        !formOpen,
+        () => pushIfPro(
+          context,
+          ref,
+          ProFeature.formCheck,
+          () => const AICoachLiveScreen(),
+        ),
       ),
       (
-        Icons.auto_awesome_rounded,
-        _kInk,
-        L.t('Smart Coach', 'المدرب الذكي'),
-        () => push(const AiCoachChatScreen()),
-      ),
-      (
-        Icons.chat_bubble_outline_rounded,
-        _kInk,
-        L.t('Message coach', 'راسل مدرّبك'),
-        () {
-          final userModel = ref.read(currentUserModelProvider).asData?.value;
-          final coach = ref.read(assignedCoachProvider).asData?.value;
-          _openCoachChat(context, userModel, _coachLiveName(coach, userModel));
-        },
-      ),
-      (
-        Icons.directions_walk_rounded,
+        Icons.track_changes_rounded,
         _kBlueText,
-        L.t('Steps', 'الخطوات'),
-        () => push(const StepsDetailScreen()),
+        'ai_tracking'.tr(context),
+        // Gated on formCheck — the same gate the Hub gave it.
+        !formOpen,
+        () => pushIfPro(
+          context,
+          ref,
+          ProFeature.formCheck,
+          () => const AiTrackingScreen(),
+        ),
       ),
       (
-        Icons.insights_rounded,
+        Icons.menu_book_rounded,
         _kBlueText,
-        L.t('All metrics', 'كل المؤشرات'),
-        () => push(const FitnessScoreScreen()),
+        'exercises_label'.tr(context),
+        false,
+        () => ref.read(trialLockedProvider(TrialFeature.exerciseLibrary))
+            ? showTrialLockedSheet(context, TrialFeature.exerciseLibrary)
+            : push(const ExercisesScreen()),
       ),
       (
-        Icons.watch_outlined,
+        Icons.storefront_outlined,
         _kInk,
-        L.t('Connect your watch', 'اربط ساعتك'),
-        () => push(const ConnectDeviceScreen()),
-      ),
-      (
-        Icons.notifications_none_rounded,
-        _kInk,
-        L.t('Notifications', 'الإشعارات'),
-        () => _showNotificationsModal(context, ref),
+        'nexus_shop'.tr(context),
+        false,
+        () => push(const NexusShopScreen()),
       ),
     ];
 
@@ -2545,7 +2146,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               mainAxisSpacing: NxSpace.md,
               childAspectRatio: 1.05,
               children: [
-                for (final (icon, color, label, onTap) in actions)
+                for (final (icon, color, label, locked, onTap) in actions)
                   Pressable(
                     onTap: () {
                       // Close the sheet first, so the page or tab opens on
@@ -2556,15 +2157,42 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Container(
-                          width: 16.w,
-                          height: 16.w,
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: _kCardShadow,
-                          ),
-                          child: Icon(icon, size: NxIconSize.md, color: color),
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            Container(
+                              width: 16.w,
+                              height: 16.w,
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                boxShadow: _kCardShadow,
+                              ),
+                              child: Icon(
+                                icon,
+                                size: NxIconSize.md,
+                                color: color,
+                              ),
+                            ),
+                            // PRO says so before the tap, as on the Hub.
+                            if (locked)
+                              PositionedDirectional(
+                                top: 0,
+                                end: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: const BoxDecoration(
+                                    color: _kInk,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.lock_rounded,
+                                    size: 10.sp,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                          ],
                         ),
                         SizedBox(height: NxSpace.xs),
                         Text(
@@ -2617,9 +2245,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       child: SizedBox(
         // The tour lights each tab (TourWorkoutCoach).
         key: tourTabKeys[index],
-        // 14.w leaves room for the «+» beside the pill; FittedBox scales
+        // Four tabs share the pill beside the «+»; FittedBox scales
         // 'الرئيسية', the longest label, rather than cutting its tail.
-        width: 14.w,
+        width: 17.w,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -3235,7 +2863,7 @@ class _MonitorTile extends StatelessWidget {
 
 /// Bevel's «Today's foods»: a tick dial with today's calories in it, and
 /// beside it one dot grid per macro. Today's numbers, from the same
-/// nutrition history the calories chart reads; opens Nutrition.
+/// nutrition history the Nutrition tab reads; opens Nutrition.
 class _TodayFoodsCard extends ConsumerWidget {
   const _TodayFoodsCard();
 
@@ -3743,535 +3371,6 @@ class _TodayRingsCard extends ConsumerWidget {
   }
 }
 
-class _ActivitySection extends ConsumerStatefulWidget {
-  const _ActivitySection();
-
-  @override
-  ConsumerState<_ActivitySection> createState() => _ActivitySectionState();
-}
-
-class _ActivitySectionState extends ConsumerState<_ActivitySection> {
-  /// Which span the chart is showing.
-  KcalRange _range = KcalRange.week;
-
-  @override
-  Widget build(BuildContext context) {
-    final series = ref.watch(kcalSeriesProvider(_range));
-    final rangeDelta = ref.watch(rangeVsPreviousProvider(_range));
-    final macros = ref.watch(macroTotalsProvider(_range));
-    final macroPoints = ref.watch(macroSeriesProvider(_range));
-    final kcalUnit = 'kcal_upper'.tr(context).toLowerCase();
-
-
-    // 1d is deliberately absent.
-    //
-    // This series is ONE POINT PER DAY, so a one-day window is a single value
-    // — it drew as a lone dot floating in an empty card, which is not a chart
-    // and told you nothing the big number underneath didn't already say.
-    //
-    // Today's figure has its own home: the Calories card at the top of the
-    // dashboard, where a single number belongs.
-    const labels = <KcalRange, String>{
-      KcalRange.week: '1w',
-      KcalRange.month: '1m',
-      KcalRange.year: '1y',
-      KcalRange.all: 'All',
-    };
-
-    return Container(
-      padding: EdgeInsets.all(NxSpace.md),
-      decoration: _cardDecoration,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // The comparison — the thing this card was missing. It showed one
-          // total with nothing to judge it against, so a big number meant
-          // neither "good week" nor "bad week".
-          if (rangeDelta.hasBase || series.loggedDays > 1) ...[
-            Row(
-              children: [
-                if (rangeDelta.hasBase)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 2.4.w,
-                      vertical: 0.4.h,
-                    ),
-                    decoration: BoxDecoration(
-                      // Neither direction is "good" on its own — eating more
-                      // is right for a bulk and wrong for a cut — so this
-                      // stays brand orange rather than green/red.
-                      color: _kFill,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          rangeDelta.isFlat
-                              ? Icons.remove_rounded
-                              : rangeDelta.isUp
-                              ? Icons.arrow_upward_rounded
-                              : Icons.arrow_downward_rounded,
-                          size: 11.sp,
-                          color: _kInk,
-                        ),
-                        SizedBox(width: 1.w),
-                        Text(
-                          rangeDelta.label(asPercent: true),
-                          style: NxType.caption.copyWith(
-                            fontWeight: NxType.strong,
-                            color: _kInk,
-                          ),
-                        ),
-                        SizedBox(width: 1.2.w),
-                        Text(
-                          L.t('vs previous', 'عن السابقة'),
-                          style: _label,
-                        ),
-                      ],
-                    ),
-                  ),
-                const Spacer(),
-                if (series.loggedDays > 1)
-                  Text(
-                    L.t(
-                      'avg ${NumberFormat('#,##0').format(series.dailyAverage)}',
-                      'المتوسط ${NumberFormat('#,##0').format(series.dailyAverage)}',
-                    ),
-                    style: _label.copyWith(fontWeight: NxType.emphasis),
-                  ),
-              ],
-            ),
-            SizedBox(height: NxSpace.sm),
-          ],
-
-          // Range tabs.
-          //
-          // Forced LTR: the labels are a left-to-right time axis (1d → All) in
-          // Latin script, and under the app's RTL Directionality the row came
-          // out reversed — "All" first, "1d" last — which reads as a different
-          // control. The strip is pinned; the Arabic text around it is not.
-          // A segmented control: one track, the chosen span a white pill on
-          // it. The old solid-black selected tab was the darkest thing in
-          // the card, darker than the data.
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: _kFill,
-                borderRadius: NxRadius.mdAll,
-              ),
-              child: Row(
-                children: [
-                  for (final entry in labels.entries)
-                    Expanded(
-                      child: Pressable(
-                        onTap: () => setState(() => _range = entry.key),
-                        child: AnimatedContainer(
-                          duration: NxMotion.fast,
-                          padding: EdgeInsets.symmetric(vertical: 1.h),
-                          decoration: BoxDecoration(
-                            color: _range == entry.key
-                                ? Colors.white
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(
-                              NxRadius.md - 3,
-                            ),
-                            boxShadow: _range == entry.key
-                                ? _kCardShadow
-                                : const [],
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            entry.value,
-                            style: NxType.caption.copyWith(
-                              fontWeight: NxType.strong,
-                              color: _range == entry.key ? _kInk : _kMuted,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: NxSpace.md),
-
-          SizedBox(
-            height: 13.h,
-            width: double.infinity,
-            // Empty is an invitation, not a grey box: it says what would
-            // fill it and offers the way there.
-            child: series.isEmpty
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          L.t(
-                            'Log a meal to see your calories here',
-                            'سجّل وجباتك وبتشوف سعراتك هون',
-                          ),
-                          textAlign: TextAlign.center,
-                          style: _label,
-                        ),
-                        SizedBox(height: NxSpace.sm),
-                        Pressable(
-                          onTap: () => ref
-                              .read(bottomNavIndexProvider.notifier)
-                              .setIndex(3),
-                          child: Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: NxSpace.md,
-                              vertical: NxSpace.xs,
-                            ),
-                            decoration: BoxDecoration(
-                              color: _kInk,
-                              borderRadius: BorderRadius.circular(99),
-                            ),
-                            child: Text(
-                              L.t('Log a meal', 'سجّل وجبة'),
-                              style: NxType.caption.copyWith(
-                                fontWeight: NxType.strong,
-                                color: Colors.white,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                : CustomPaint(
-                    // Stacked by macro when the days carry macro data, plain
-                    // orange when they do not. Older rows predate the day the
-                    // writer started recording protein/carbs/fat, and drawing
-                    // an empty stack for them would show a flat floor where
-                    // the calorie line used to be.
-                    painter: macroPoints.length == series.points.length &&
-                            macroPoints.any((m) => m.total > 0)
-                        ? _StackedMacroPainter(
-                            points: macroPoints,
-                            protein: _kProtein,
-                            carbs: _kCarbs,
-                            fat: _kFat,
-                          )
-                        : _AreaChartPainter(
-                            values: series.points,
-                            color: kBrandOrange,
-                          ),
-                  ),
-          ),
-          // A "0 kcal" under an empty chart said the same nothing twice.
-          if (!series.isEmpty) ...[
-            SizedBox(height: NxSpace.sm),
-            Text.rich(
-              TextSpan(
-                text: NumberFormat('#,##0').format(series.total),
-                style: _number,
-                children: [TextSpan(text: ' $kcalUnit', style: _unit)],
-              ),
-            ),
-          ],
-
-          // ── What those calories were made of ────────────────────────────
-          //
-          // The card used to end at the total. A calorie figure on its own
-          // cannot distinguish 2,300 kcal of protein and vegetables from
-          // 2,300 kcal of bread — which is most of what a player wants to
-          // know from it.
-          //
-          // Read from the same nutrition_history rows the chart above already
-          // uses: daily_meal_plan_screen writes protein/carbs/fat beside the
-          // calories on every day it records. No new storage, no new sync,
-          // and the two halves of this card cannot disagree.
-          if (!macros.isEmpty) ...[
-            SizedBox(height: 2.h),
-            _MacroBar(macros: macros),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-/// The protein / carbs / fat split under the calorie total.
-///
-/// One stacked bar plus three labelled figures, rather than three separate
-/// rings — the question being answered is "how was this divided", and a single
-/// bar shows division in a way three gauges do not.
-class _MacroBar extends StatelessWidget {
-  const _MacroBar({required this.macros});
-
-  final MacroTotals macros;
-
-  @override
-  Widget build(BuildContext context) {
-    final parts = <({String label, int grams, Color color})>[
-      (label: L.t('Protein', 'بروتين'), grams: macros.protein,
-       color: _kProtein),
-      (label: L.t('Carbs', 'كربوهيدرات'), grams: macros.carbs,
-       color: _kCarbs),
-      (label: L.t('Fat', 'دهون'), grams: macros.fat,
-       color: _kFat),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // The bar. Flex weights, so the three widths always sum to the full
-        // width without any rounding gap — a percentage-of-parent approach
-        // leaves a visible sliver when the shares do not divide evenly.
-        ClipRRect(
-          borderRadius: BorderRadius.circular(99),
-          child: SizedBox(
-            height: 1.1.h,
-            child: Row(
-              children: [
-                for (final p in parts)
-                  if (p.grams > 0)
-                    Expanded(
-                      flex: p.grams,
-                      child: ColoredBox(color: p.color),
-                    ),
-              ],
-            ),
-          ),
-        ),
-        SizedBox(height: 1.4.h),
-        Row(
-          children: [
-            for (final p in parts) ...[
-              Expanded(
-                child: Row(
-                  children: [
-                    Container(
-                      width: 2.2.w,
-                      height: 2.2.w,
-                      decoration: BoxDecoration(
-                        color: p.color,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    SizedBox(width: 1.6.w),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              '${NumberFormat('#,##0').format(p.grams)}'
-                              '${L.t('g', 'غ')}',
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w900,
-                                color: _kInk,
-                                height: 1.1,
-                              ),
-                            ),
-                          ),
-                          Text(
-                            p.label,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 11.sp,
-                              fontWeight: FontWeight.w600,
-                              color: _kMuted,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-        SizedBox(height: 1.h),
-        // Said out loud, because the bar is drawn by WEIGHT and a reader will
-        // assume energy. Fat carries 9 kcal/g against 4 for the other two, so
-        // a third of the bar in fat is closer to half the calories.
-        Text(
-          L.t(
-            'Split by grams, not calories.',
-            'التقسيم بالغرامات، لا بالسعرات.',
-          ),
-          style: TextStyle(
-            fontSize: 10.5.sp,
-            fontWeight: FontWeight.w500,
-            color: _kMuted,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The same day-by-day calorie area as [_AreaChartPainter], split into the
-/// three macros that made it up.
-///
-/// STACKED, NOT OVERLAID. Three separate lines would let a reader compare
-/// protein against fat but would say nothing about the day — and on this axis
-/// they would sit almost on top of each other. Stacked, the outline of the top
-/// band is still the calorie curve the card's total describes, and the bands
-/// beneath say what it was built from.
-///
-/// Everything is converted to CALORIES upstream (see MacroDayPoint): grams
-/// cannot be stacked, because a gram of fat is worth 9 and a gram of protein 4.
-class _StackedMacroPainter extends CustomPainter {
-  _StackedMacroPainter({
-    required this.points,
-    required this.protein,
-    required this.carbs,
-    required this.fat,
-  });
-
-  final List<MacroDayPoint> points;
-  final Color protein;
-  final Color carbs;
-  final Color fat;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (points.isEmpty) return;
-
-    // Scaled to the tallest DAY, not the tallest band, and never to zero.
-    final peak = points
-        .map((p) => p.total)
-        .reduce((a, b) => a > b ? a : b);
-    if (peak <= 0) return;
-
-    final dx = points.length == 1 ? 0.0 : size.width / (points.length - 1);
-    double x(int i) => points.length == 1 ? size.width / 2 : i * dx;
-    double y(double v) => size.height - (v / peak) * size.height;
-
-    // Bottom band first, then each one stacked on the running total, so a
-    // later band paints over the join rather than leaving a hairline.
-    final bands = <(Color, double Function(MacroDayPoint))>[
-      (protein, (p) => p.proteinKcal),
-      (carbs, (p) => p.proteinKcal + p.carbsKcal),
-      (fat, (p) => p.total),
-    ];
-
-    for (final (color, height) in bands.reversed) {
-      final path = Path()..moveTo(x(0), size.height);
-      for (var i = 0; i < points.length; i++) {
-        path.lineTo(x(i), y(height(points[i])));
-      }
-      path
-        ..lineTo(x(points.length - 1), size.height)
-        ..close();
-
-      canvas.drawPath(path, Paint()..color = color.withValues(alpha: 0.85));
-    }
-
-    // A single point is a dot, not an area — the same fallback the calorie
-    // painter makes, so one logged day looks the same in both.
-    if (points.length == 1) {
-      canvas.drawCircle(
-        Offset(x(0), y(points.first.total)),
-        3,
-        Paint()..color = fat,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _StackedMacroPainter old) =>
-      old.points.length != points.length ||
-      old.points.isNotEmpty &&
-          points.isNotEmpty &&
-          old.points.last.total != points.last.total;
-}
-
-class _AreaChartPainter extends CustomPainter {
-  _AreaChartPainter({required this.values, required this.color});
-
-  final List<int> values;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (values.isEmpty) return;
-
-    final maxValue = values.reduce((a, b) => a > b ? a : b).toDouble();
-    // All-zero history would divide by zero below.
-    if (maxValue <= 0) return;
-
-    // A single data point has no line to draw — mark it instead.
-    if (values.length == 1) {
-      canvas.drawCircle(
-        Offset(size.width / 2, size.height * 0.5),
-        4,
-        Paint()..color = color,
-      );
-      return;
-    }
-
-    final dx = size.width / (values.length - 1);
-    // Inset the top so the peak's stroke isn't clipped by the canvas edge.
-    double yFor(int v) => size.height * (1 - (v / maxValue)) * 0.88 + 4;
-
-    final line = Path()..moveTo(0, yFor(values.first));
-    for (var i = 1; i < values.length; i++) {
-      line.lineTo(dx * i, yFor(values[i]));
-    }
-
-    // Fill under the curve, closed along the bottom edge.
-    final fill = Path.from(line)
-      ..lineTo(size.width, size.height)
-      ..lineTo(0, size.height)
-      ..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            color.withValues(alpha: 0.28),
-            color.withValues(alpha: 0.0),
-          ],
-        ).createShader(Offset.zero & size),
-    );
-
-    canvas.drawPath(
-      line,
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round,
-    );
-
-    // End dot on the most recent day.
-    canvas.drawCircle(
-      Offset(size.width, yFor(values.last)),
-      3.6,
-      Paint()..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _AreaChartPainter old) {
-    if (old.color != color) return true;
-    // Compared element by element rather than with listEquals: that helper
-    // lives in foundation.dart, and material.dart only re-exports a `show`
-    // subset of it that leaves listEquals out.
-    if (old.values.length != values.length) return true;
-    for (var i = 0; i < values.length; i++) {
-      if (old.values[i] != values[i]) return true;
-    }
-    return false;
-  }
-}
-
 /// The picture at the top of a meal card.
 ///
 /// Three sources, in order of how much they actually know about the meal:
@@ -4315,96 +3414,6 @@ class _MealVisual extends StatelessWidget {
       color: kBrandOrange.withValues(alpha: 0.10),
       alignment: Alignment.center,
       child: child,
-    );
-  }
-}
-
-/// Today's card while the plan is still loading: the hero's own shape and
-/// colour, so nothing jumps when the workout lands.
-///
-/// For the first 250 ms it is a plain navy block — a fast load never shows
-/// the placeholder bars at all — then two soft bars pulse until the data
-/// arrives. Under reduced motion the bars hold still.
-class _HeroSkeleton extends StatefulWidget {
-  const _HeroSkeleton();
-
-  @override
-  State<_HeroSkeleton> createState() => _HeroSkeletonState();
-}
-
-class _HeroSkeletonState extends State<_HeroSkeleton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: NxMotion.breathe,
-    lowerBound: 0.35,
-  );
-  Timer? _delay;
-  bool _showBars = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _delay = Timer(const Duration(milliseconds: 250), () {
-      if (!mounted) return;
-      setState(() => _showBars = true);
-      // Stops on its own: the widget leaves the tree the moment the plan
-      // arrives, and dispose() stops the controller with it.
-      if (!MediaQuery.of(context).disableAnimations) {
-        _pulse.repeat(reverse: true);
-      } else {
-        _pulse.value = 0.6;
-      }
-    });
-  }
-
-  @override
-  void dispose() {
-    _delay?.cancel();
-    _pulse.dispose();
-    super.dispose();
-  }
-
-  Widget _bar(double widthFactor, double height) => FractionallySizedBox(
-    widthFactor: widthFactor,
-    alignment: AlignmentDirectional.centerStart,
-    child: Container(
-      height: height,
-      decoration: BoxDecoration(
-        color: _kHeroRaised,
-        borderRadius: BorderRadius.circular(99),
-      ),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      label: L.t("Loading today's workout", 'عم نجيب تمرين اليوم'),
-      child: Container(
-        height: 26.h,
-        width: double.infinity,
-        padding: EdgeInsets.all(NxSpace.md),
-        decoration: BoxDecoration(
-          color: _kDark,
-          borderRadius: NxRadius.lgAll,
-          boxShadow: _kHeroShadow,
-        ),
-        child: !_showBars
-            ? null
-            : FadeTransition(
-                opacity: _pulse,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    _bar(0.55, NxSpace.lg),
-                    SizedBox(height: NxSpace.xs),
-                    _bar(0.35, NxSpace.sm),
-                  ],
-                ),
-              ),
-      ),
     );
   }
 }
