@@ -2048,16 +2048,18 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   /// opens what the Hub's tile opened, behind the same PRO or trial gate.
   /// Hub entries that home already shows (smart coach, your coach, profile)
   /// are left out, so nothing appears twice.
+  ///
+  /// Drawn as Bevel's: a frosted card floating over the blurred page, one
+  /// dark glyph per white disc, and an «×» where the «+» was.
   void _showQuickActions(BuildContext context, WidgetRef ref) {
     void push(Widget page) =>
         Navigator.push(context, MaterialPageRoute(builder: (_) => page));
     final foodScanOpen = ref.read(proFeatureProvider(ProFeature.foodScan));
     final formOpen = ref.read(proFeatureProvider(ProFeature.formCheck));
 
-    final actions = <(IconData, Color, String, bool, VoidCallback)>[
+    final actions = <(IconData, String, bool, VoidCallback)>[
       (
-        Icons.document_scanner_outlined,
-        _kAccentInk,
+        Icons.qr_code_scanner_rounded,
         'food_scanner'.tr(context),
         !foodScanOpen,
         () => pushIfPro(
@@ -2068,8 +2070,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
         ),
       ),
       (
-        Icons.videocam_outlined,
-        _kAccentInk,
+        Icons.videocam_rounded,
         'form_coach'.tr(context),
         !formOpen,
         () => pushIfPro(
@@ -2080,8 +2081,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
         ),
       ),
       (
-        Icons.track_changes_rounded,
-        _kBlueText,
+        Icons.auto_awesome_rounded,
         'ai_tracking'.tr(context),
         // Gated on formCheck — the same gate the Hub gave it.
         !formOpen,
@@ -2093,8 +2093,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
         ),
       ),
       (
-        Icons.menu_book_rounded,
-        _kBlueText,
+        Icons.fitness_center_rounded,
         'exercises_label'.tr(context),
         false,
         () => ref.read(trialLockedProvider(TrialFeature.exerciseLibrary))
@@ -2102,119 +2101,197 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             : push(const ExercisesScreen()),
       ),
       (
-        Icons.storefront_outlined,
-        _kInk,
+        Icons.shopping_bag_rounded,
         'nexus_shop'.tr(context),
         false,
         () => push(const NexusShopScreen()),
       ),
     ];
 
-    showModalBottomSheet(
+    // Same bottom inset as the tab bar, so the «×» lands on the «+».
+    final bottom =
+        1.4.h +
+        (Theme.of(context).platform == TargetPlatform.android
+            ? MediaQuery.of(context).padding.bottom * 0.7
+            : 1.2.h);
+
+    showGeneralDialog<void>(
       context: context,
-      useSafeArea: true,
-      backgroundColor: _kGround,
-      barrierColor: _kInk.withValues(alpha: 0.25),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(NxRadius.sheet),
-        ),
-      ),
-      builder: (sheetContext) => Padding(
-        padding: EdgeInsets.only(
-          left: NxSpace.md,
-          right: NxSpace.md,
-          top: NxSpace.sm,
-          bottom: NxSpace.lg,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+      barrierDismissible: true,
+      barrierLabel: L.t('Close', 'إغلاق'),
+      barrierColor: Colors.transparent,
+      transitionDuration: NxMotion.fast,
+      pageBuilder: (sheetContext, _, _) {
+        void close() => Navigator.pop(sheetContext);
+        // A dialog route has no Material of its own: without this the
+        // labels draw with the debug underline.
+        return Material(
+          type: MaterialType.transparency,
+          child: Stack(
           children: [
-            Container(
-              width: 10.w,
-              height: 4,
-              decoration: BoxDecoration(
-                color: _kLine,
-                borderRadius: BorderRadius.circular(99),
+            // The page stays in view, frosted (Bevel).
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: close,
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: ColoredBox(color: _kGround.withValues(alpha: 0.4)),
+                ),
               ),
             ),
-            SizedBox(height: NxSpace.lg),
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: NxSpace.md,
-              childAspectRatio: 1.05,
-              children: [
-                for (final (icon, color, label, locked, onTap) in actions)
-                  Pressable(
-                    onTap: () {
-                      // Close the sheet first, so the page or tab opens on
-                      // top of the app rather than under the sheet.
-                      Navigator.pop(sheetContext);
-                      onTap();
-                    },
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Container(
-                              width: 16.w,
-                              height: 16.w,
-                              decoration: BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                                boxShadow: _kCardShadow,
-                              ),
-                              child: Icon(
-                                icon,
-                                size: NxIconSize.md,
-                                color: color,
-                              ),
+            PositionedDirectional(
+              start: 3.w,
+              end: 3.w,
+              bottom: bottom,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(NxRadius.sheet),
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                      child: Container(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: NxSpace.sm,
+                          vertical: NxSpace.lg,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.82),
+                          borderRadius: BorderRadius.circular(NxRadius.sheet),
+                          border: Border.all(color: Colors.white),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _kInk.withValues(alpha: 0.12),
+                              blurRadius: 32,
+                              offset: const Offset(0, 12),
                             ),
-                            // PRO says so before the tap, as on the Hub.
-                            if (locked)
-                              PositionedDirectional(
-                                top: 0,
-                                end: 0,
-                                child: Container(
-                                  padding: const EdgeInsets.all(3),
-                                  decoration: const BoxDecoration(
-                                    color: _kInk,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.lock_rounded,
-                                    size: 10.sp,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ),
                           ],
                         ),
-                        SizedBox(height: NxSpace.xs),
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: NxType.caption.copyWith(
-                            color: _kInk,
-                            fontWeight: NxType.emphasis,
+                        child: LayoutBuilder(
+                          builder: (context, box) => Wrap(
+                            // A short last row sits in the middle.
+                            alignment: WrapAlignment.center,
+                            runSpacing: NxSpace.lg,
+                            children: [
+                              for (final (icon, label, locked, onTap)
+                                  in actions)
+                                SizedBox(
+                                  width: box.maxWidth / 3,
+                                  child: _quickAction(
+                                    icon: icon,
+                                    label: label,
+                                    locked: locked,
+                                    onTap: () {
+                                      // Close first, so the page opens on
+                                      // top of the app, not under the card.
+                                      close();
+                                      onTap();
+                                    },
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
-                      ],
+                      ),
                     ),
                   ),
-              ],
+                  SizedBox(height: NxSpace.sm),
+                  _floatingDisc(
+                    label: L.t('Close', 'إغلاق'),
+                    onTap: close,
+                    child: Icon(Icons.close_rounded, size: 24.sp, color: _kInk),
+                  ),
+                ],
+              ),
             ),
           ],
-        ),
-      ),
+          ),
+        );
+      },
+      transitionBuilder: (_, animation, _, child) {
+        final curved = CurvedAnimation(
+          parent: animation,
+          curve: Curves.easeOutCubic,
+        );
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 0.04),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
     );
   }
+
+  /// One tile of the «+» card: a dark glyph on a white disc, its name under.
+  /// A PRO tool carries a small lock before the tap, as on the Hub.
+  Widget _quickAction({
+    required IconData icon,
+    required String label,
+    required bool locked,
+    required VoidCallback onTap,
+  }) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: Pressable(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 15.w,
+                height: 15.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: _kCardShadow,
+                ),
+                child: Icon(icon, size: NxIconSize.lg, color: _kInk),
+              ),
+              if (locked)
+                PositionedDirectional(
+                  top: -2,
+                  end: -2,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: kBrandOrange,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: Icon(
+                      Icons.lock_rounded,
+                      size: 9.sp,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          SizedBox(height: NxSpace.xs),
+          Text(
+            label,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: NxType.caption.copyWith(
+              color: _kInk,
+              fontWeight: NxType.emphasis,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Widget _buildNavItem(
     IconData inactiveIcon,
