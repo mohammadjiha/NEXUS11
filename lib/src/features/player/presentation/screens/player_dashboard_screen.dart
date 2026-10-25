@@ -2547,8 +2547,8 @@ class _StatusPills extends ConsumerWidget {
 }
 
 /// The rings card's last row: this week, Saturday to Friday, from the same
-/// week pool the workout tab draws (one dot per day, filled where a session
-/// was logged), and how many of the plan's workouts are done.
+/// week pool the workout tab draws (one disc per day: green trained, red
+/// missed, orange today), and how many of the plan's workouts are done.
 class _WeekStrip extends ConsumerWidget {
   const _WeekStrip({required this.onTap});
 
@@ -2617,22 +2617,24 @@ class _WeekStrip extends ConsumerWidget {
   }
 
   Widget _day(String label, DayOutcome outcome) {
-    final done = outcome == DayOutcome.done;
     final today = outcome == DayOutcome.today;
+    // Solid discs: trained green, missed red, today orange, later grey.
+    final (Color fill, IconData? mark) = switch (outcome) {
+      DayOutcome.done => (_kOnline, Icons.check_rounded),
+      DayOutcome.rest => (_kDanger, Icons.close_rounded),
+      DayOutcome.today => (kBrandOrange, null),
+      DayOutcome.upcoming => (_kFill, null),
+    };
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 11.w,
           height: 11.w,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: done ? kBrandOrange : _kFill,
-            border: today ? Border.all(color: kBrandOrange, width: 2.5) : null,
-          ),
-          child: done
-              ? Icon(Icons.check_rounded, size: NxIconSize.md, color: Colors.white)
-              : null,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
+          child: mark == null
+              ? null
+              : Icon(mark, size: NxIconSize.md, color: Colors.white),
         ),
         SizedBox(height: NxSpace.xs),
         Text(
