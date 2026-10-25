@@ -30,395 +30,428 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // The header is dark and runs under the status bar, so its icons flip
-      // to white. Scoped here so the rest of the app keeps dark ones.
+      // The top of the page is light now (a pale arc, not a navy panel), so
+      // the status bar icons are dark.
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        statusBarBrightness: Brightness.dark,
+        statusBarIconBrightness: Brightness.dark,
+        statusBarBrightness: Brightness.light,
       ),
       child: Scaffold(
-      backgroundColor: Ax.ground,
-      // No SafeArea at the top: the dark panel absorbs the inset itself, the
-      // way the workout and hub headers do. SafeArea would have reserved a
-      // white strip above it.
-      body: SafeArea(
-        top: false,
-        bottom: false,
-        // The navy header is pinned: the page scrolls beneath it, under its
-        // rounded corners. It is laid out first so the scroll area can start
-        // where it ends, and painted last so its shadow falls on the cards.
-        child: CustomMultiChildLayout(
-          delegate: _PinnedHeaderLayout(overlap: 7.w),
-          children: [
-            LayoutId(
-              id: _PinnedHeaderLayout.body,
-              child: SingleChildScrollView(
-                padding: EdgeInsets.only(top: 7.w + 2.h),
-                child: Column(
-                  children: [
-                    _buildHeroSection(context, ref),
-                    SizedBox(height: NxSpace.lg),
-                    _buildSegmentTabs(ref),
-                    SizedBox(height: NxSpace.md),
-                    _buildTabContent(context, ref),
-                    SizedBox(height: 12.h), // padding for bottom nav
-                  ],
-                ),
-              ),
-            ),
-            LayoutId(
-              id: _PinnedHeaderLayout.header,
-              child: _buildHeaderPanel(context),
-            ),
-          ],
+        backgroundColor: Ax.ground,
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              _buildHeroSection(context, ref),
+              SizedBox(height: NxSpace.lg),
+              _buildSegmentTabs(ref),
+              SizedBox(height: NxSpace.md),
+              _buildTabContent(context, ref),
+              SizedBox(height: 12.h), // padding for bottom nav
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
 
-  /// The row that sits ON the dark header panel.
-  ///
-  /// Title on the START edge beside the back button, not centred: the
-  /// reference puts it there, and it leaves the settings button alone on the
-  /// far side instead of squeezing a centred title between two controls.
-  Widget _buildTopBar(BuildContext context) {
-    Widget roundButton(IconData icon, VoidCallback onTap, String label) =>
-        Semantics(
-          button: true,
-          label: label,
-          child: Pressable(
-            onTap: onTap,
-            child: Container(
-              width: 11.w,
-              height: 11.w,
-              decoration: const BoxDecoration(
-                color: Ax.heroRaised,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Icon(icon, size: NxIconSize.sm, color: Colors.white),
-            ),
-          ),
-        );
+  static bool _isStaff(Map<String, dynamic> user) =>
+      user['role'] == 'coach' ||
+      user['role'] == 'admin' ||
+      user['role'] == 'owner' ||
+      user['role'] == 'gym_admin';
 
+  /// Back on one side, «⋯» on the other, over the arc.
+  ///
+  /// «⋯» holds settings (and member management for staff). The edit button
+  /// below opens the same settings page; the menu is where the rest lives.
+  Widget _buildTopBar(BuildContext context, Map<String, dynamic>? user) {
+    final staff = user != null && _isStaff(user);
     return Row(
       children: [
-        roundButton(
-          // Carries matchTextDirection and flips in Arabic.
-          Icons.arrow_back_rounded,
-          () {
-            if (Navigator.canPop(context)) Navigator.pop(context);
-          },
-          L.t('Back', 'رجوع'),
-        ),
-        SizedBox(width: NxSpace.sm),
-        Expanded(
-          child: Text(
-            'nav_profile'.tr(context),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: NxType.title.copyWith(color: Colors.white),
+        Semantics(
+          button: true,
+          label: L.t('Back', 'رجوع'),
+          child: Pressable(
+            onTap: () {
+              if (Navigator.canPop(context)) Navigator.pop(context);
+            },
+            child: SizedBox(
+              width: 11.w,
+              height: 11.w,
+              // Carries matchTextDirection and flips in Arabic.
+              child: Icon(Icons.arrow_back_rounded,
+                  size: NxIconSize.md, color: Ax.ink),
+            ),
           ),
         ),
-        // THE settings entry. There used to be three controls on this screen
-        // that all opened /profile_settings — this one, a gear beside the
-        // edit button, and the edit button itself. Three doors to one room
-        // make the player wonder which room each opens.
-        roundButton(
-          Icons.tune_rounded,
-          () => context.push('/profile_settings'),
-          L.t('Settings', 'الإعدادات'),
+        const Spacer(),
+        PopupMenuButton<String>(
+          tooltip: L.t('More', 'المزيد'),
+          icon: Icon(Icons.more_horiz_rounded,
+              size: NxIconSize.md, color: Ax.ink),
+          color: Ax.surface,
+          shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
+          onSelected: (v) => context.push(v),
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              value: '/profile_settings',
+              child: Text(L.t('Settings', 'الإعدادات'), style: Ax.body),
+            ),
+            if (staff)
+              PopupMenuItem(
+                value: '/members_management',
+                child: Text(L.t('Members', 'إدارة الأعضاء'), style: Ax.body),
+              ),
+          ],
         ),
       ],
     );
   }
 
-  /// The dark panel with the header row — pinned at the top of the screen.
-  ///
-  /// It used to be the first thing inside the hero, with the avatar
-  /// straddling its lower edge. Pinned, anything straddling it would slide
-  /// underneath and be cut off, so the avatar now opens the scrolling page
-  /// just below it instead, and the panel no longer needs the extra depth it
-  /// kept for the avatar's top half.
-  Widget _buildHeaderPanel(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsetsDirectional.only(
-        start: 4.8.w,
-        end: 4.8.w,
-        top: MediaQuery.paddingOf(context).top + 1.5.h,
-        bottom: 2.6.h,
-      ),
-      decoration: BoxDecoration(
-        color: Ax.hero,
-        borderRadius: BorderRadiusDirectional.only(
-          bottomStart: Radius.circular(7.w),
-          bottomEnd: Radius.circular(7.w),
-        ).resolve(Directionality.of(context)),
-        boxShadow: Ax.heroShadow,
-      ),
-      child: _buildTopBar(context),
-    );
-  }
-
+  /// The top of the page, laid out after the reference the player picked:
+  /// a pale arc with a large centred photo, the name, handle and badge, a
+  /// line about them, three big numbers, the two buttons, the achievements
+  /// card, and the month's volume with the muscles worked most.
   Widget _buildHeroSection(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(profileUserProvider);
+    final topInset = MediaQuery.paddingOf(context).top;
+    final avatar = 28.w;
+    final arcHeight = topInset + 11.w + 6.h;
 
     return userAsync.when(
       // This sits inside Column > SingleChildScrollView (build(), above), so
       // height here is unbounded. SkeletonListPage measures that itself and
       // shrink-wraps — see the note on its build(). It used to throw and take
       // the whole Scaffold's layout down with it.
-      loading: () => const SkeletonListPage(count: 5),
-      error: (e, st) =>
-          Center(child: Text('${'error_loading_profile'.tr(context)}: $e')),
+      loading: () => Padding(
+        padding: EdgeInsets.only(top: topInset),
+        child: const SkeletonListPage(count: 5),
+      ),
+      error: (e, st) => Padding(
+        padding: EdgeInsets.only(top: topInset + NxSpace.xl),
+        child: Center(
+          child: Text('${'error_loading_profile'.tr(context)}: $e'),
+        ),
+      ),
       data: (user) {
-        return Container(
-          padding: EdgeInsets.only(bottom: NxSpace.xs),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Avatar beside the name, not stacked above it. Stacked, the
-              // photo and a display-size name took half the first screen
-              // before anything the player came here for.
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.8.w),
-                child: Row(
-                  children: [
-                    _avatarFrame(context, ref, user),
-                    SizedBox(width: NxSpace.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user['name'] as String,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: Ax.title,
-                          ),
-                          SizedBox(height: NxSpace.xxs * 0.5),
-                          Text(
-                            // The handle is Latin inside an Arabic line. Left
-                            // bare, the bidi algorithm moved its "@" to the
-                            // wrong end ("name@ · gym"). The isolate marks
-                            // (LRI … PDI) keep it one left-to-right unit.
-                            '\u2066${user['handle']}\u2069 · ${user['gym']}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Ax.caption,
-                          ),
-                          if ((user['tags'] as List).isNotEmpty) ...[
-                            SizedBox(height: NxSpace.xs),
-                            Wrap(
-                              spacing: 1.5.w,
-                              runSpacing: 0.8.h,
-                              children: (user['tags'] as List)
-                                  .cast<Map<String, Object>>()
-                                  .map<Widget>((tag) {
-                                    // One chip style. Each tag used to carry
-                                    // its own colour pair (amber, violet…) —
-                                    // two tags, two palettes, no meaning.
-                                    return Container(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: NxSpace.xs,
-                                        vertical: NxSpace.xxs * 0.5,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(99),
-                                        border: Border.all(color: Ax.line),
-                                      ),
-                                      child: Text(
-                                        tag['name'] as String,
-                                        style: NxType.caption.copyWith(
-                                          fontWeight: NxType.emphasis,
-                                          color: Ax.inkSoft,
-                                        ),
-                                      ),
-                                    );
-                                  })
-                                  .toList(),
-                            ),
-                          ],
-                        ],
+        final bio = (user['bio'] as String).trim();
+        final tags = (user['tags'] as List)
+            .cast<Map<String, Object>>()
+            .map((t) => t['name'] as String)
+            .toList();
+        final gym = (user['gym'] as String?)?.trim() ?? '';
+        return Column(
+          children: [
+            Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.topCenter,
+              children: [
+                // The arc: wider than the screen so only its lower curve
+                // shows, the way the reference's header bows down.
+                Positioned(
+                  top: 0,
+                  left: -15.w,
+                  right: -15.w,
+                  height: arcHeight,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: Ax.line,
+                      borderRadius: BorderRadius.vertical(
+                        bottom: Radius.elliptical(65.w, 9.h),
                       ),
                     ),
-                    SizedBox(width: NxSpace.xs),
-                    // Editing is a small pencil at the end of the name row,
-                    // not a full-width button: it is done once, and the
-                    // header's settings button already opens the same page.
-                    Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Semantics(
-                          button: true,
-                          label: 'edit_profile'.tr(context),
-                          child: Pressable(
-                            onTap: () => context.push('/profile_settings'),
-                            child: _buildIconButton(Icons.edit_outlined),
+                  ),
+                ),
+                Column(
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        NxSpace.xs,
+                        topInset + NxSpace.xs,
+                        NxSpace.xs,
+                        0,
+                      ),
+                      child: _buildTopBar(context, user),
+                    ),
+                    SizedBox(height: arcHeight - topInset - 11.w - NxSpace.xs - avatar * 0.62),
+                    _avatarFrame(context, ref, user, size: avatar),
+                  ],
+                ),
+              ],
+            ),
+            Padding(
+              padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
+              child: Column(
+                children: [
+                  SizedBox(height: NxSpace.md),
+                  Text(
+                    user['name'] as String,
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Ax.display.copyWith(fontSize: 21.sp),
+                  ),
+                  SizedBox(height: NxSpace.xxs),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          // Latin handle inside an Arabic line: the isolate
+                          // marks (LRI … PDI) keep its "@" at the front.
+                          '\u2066${user['handle']}\u2069',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Ax.body.copyWith(color: Ax.muted),
+                        ),
+                      ),
+                      if (gym.isNotEmpty) ...[
+                        SizedBox(width: NxSpace.xxs),
+                        // The badge: a member of a gym on NEXUS.
+                        Icon(Icons.verified_rounded,
+                            size: NxIconSize.sm, color: Ax.orange),
+                      ],
+                    ],
+                  ),
+                  if (bio.isNotEmpty) ...[
+                    SizedBox(height: NxSpace.sm),
+                    Text(
+                      bio,
+                      textAlign: TextAlign.center,
+                      style: Ax.body,
+                    ),
+                  ],
+                  if (gym.isNotEmpty || tags.isNotEmpty) ...[
+                    SizedBox(height: NxSpace.md),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          if (gym.isNotEmpty)
+                            TextSpan(
+                              text: gym,
+                              style: Ax.caption.copyWith(color: Ax.inkSoft),
+                            ),
+                          if (gym.isNotEmpty && tags.isNotEmpty)
+                            TextSpan(text: ' · ', style: Ax.caption),
+                          if (tags.isNotEmpty)
+                            TextSpan(text: tags.join(' · '), style: Ax.caption),
+                        ],
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                  SizedBox(height: NxSpace.lg),
+                  _HeroStats(user: user),
+                  SizedBox(height: NxSpace.lg),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Pressable(
+                        onTap: () => context.push('/profile_settings'),
+                        child: Container(
+                          height: 12.w,
+                          padding: EdgeInsets.symmetric(horizontal: NxSpace.lg),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: Ax.ink,
+                            borderRadius: NxRadius.pillAll,
+                          ),
+                          child: Text(
+                            'edit_profile'.tr(context),
+                            style: Ax.heading.copyWith(color: Colors.white),
                           ),
                         ),
-                        if (user['role'] == 'coach' ||
-                            user['role'] == 'admin' ||
-                            user['role'] == 'owner' ||
-                            user['role'] == 'gym_admin') ...[
-                          SizedBox(height: NxSpace.xs),
-                          Pressable(
-                            onTap: () => context.push('/members_management'),
-                            child: _buildIconButton(Icons.people_alt_rounded),
+                      ),
+                      SizedBox(width: NxSpace.sm),
+                      // The outline button changes the photo — the one edit
+                      // done from this page rather than from settings.
+                      Semantics(
+                        button: true,
+                        label: L.t('Change photo', 'غيّر الصورة'),
+                        child: Pressable(
+                          onTap: () => _openAvatarPicker(context, ref, user),
+                          child: Container(
+                            height: 12.w,
+                            padding:
+                                EdgeInsets.symmetric(horizontal: NxSpace.md),
+                            decoration: BoxDecoration(
+                              borderRadius: NxRadius.pillAll,
+                              border: Border.all(color: Ax.ink, width: 1.5),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.photo_camera_outlined,
+                                    size: NxIconSize.sm, color: Ax.ink),
+                                SizedBox(width: NxSpace.xs),
+                                Icon(Icons.keyboard_arrow_down_rounded,
+                                    size: NxIconSize.sm, color: Ax.ink),
+                              ],
+                            ),
                           ),
-                        ],
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              if ((user['bio'] as String).trim().isNotEmpty)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    4.8.w,
-                    NxSpace.sm,
-                    4.8.w,
-                    0,
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Text(user['bio'] as String, style: Ax.body),
-                ),
-
-              // Stats — a card, not a band ruled across the page. The band's
-              // top and bottom rules were the only full-width lines on the
-              // screen and cut the profile in two.
-              Container(
-                // Space above it: the edit button sat right on top of this
-                // card with no gap between them.
-                margin: EdgeInsets.fromLTRB(
-                  NxSpace.gutter,
-                  NxSpace.md,
-                  NxSpace.gutter,
-                  0,
-                ),
-                padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
-                decoration: Ax.card,
-                child: Row(
-                  children: [
-                    _buildStatItem(
-                        user['workouts'] as String, L.t('Workouts', 'تمارين')),
-                    _buildDivider(),
-                    _buildStatItem(
-                        user['streak'] as String, L.t('Streak', 'تتابع')),
-                    _buildDivider(),
-                    _buildStatItem(
-                      user['progress'] as String,
-                      L.t('Progress', 'تقدّم'),
-                      valColor: Ax.goodText,
-                    ),
-                    _buildDivider(),
-                    _buildStatItem(user['thisWeek'] as String,
-                        L.t('This Week', 'هذا الأسبوع')),
-                  ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            AchievementsSummaryCard(
+              margin: EdgeInsets.fromLTRB(
+                NxSpace.gutter,
+                NxSpace.xl,
+                NxSpace.gutter,
+                0,
+              ),
+            ),
+            _buildVolumeSummary(context, ref),
+          ],
         );
       },
     );
   }
 
-  /// The avatar, set in a white squircle that cuts into the dark header.
-  ///
-  /// The frame is a rounded SQUARE, not a ring — that's what makes the shape
-  /// read as a notch carved out of the panel rather than as a circle with a
-  /// thick white outline. It's also why the avatar can't just carry a
-  /// `borderWidth`: a circular border of any thickness is still a circle.
-  ///
-  /// The photo is a SQUIRCLE too, not a circle.
-  ///
-  /// That's what closes the gap. A circle inside a rounded square leaves four
-  /// crescents of white at the corners that no amount of scaling removes —
-  /// growing the circle to cover them makes it overflow the flat edges first.
-  /// Matching the two shapes means the photo tracks the frame all the way
-  /// round, and the white becomes an even border instead of four gaps.
-  ///
-  /// The corner radius is 34% of the side. Much lower and it looks like a
-  /// square with rounded corners; at 50% it becomes a circle and the effect
-  /// disappears entirely.
+  /// «212 جولة آخر 30 يوم», then the muscles worked most this week as chips.
+  Widget _buildVolumeSummary(BuildContext context, WidgetRef ref) {
+    final volume = ref.watch(monthlyVolumeProvider);
+    final freq = [...ref.watch(muscleFreqProvider)]
+      ..sort((a, b) => (b['sets'] as int).compareTo(a['sets'] as int));
+    final sets = volume['totalSets'] as String;
+    return Padding(
+      padding: EdgeInsets.only(top: NxSpace.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  L.isAr ? '$sets جولة آخر 30 يوم' : '$sets sets in 30 days',
+                  style: Ax.title,
+                ),
+                SizedBox(height: NxSpace.xxs * 0.5),
+                Text(
+                  L.isAr
+                      ? '${volume['sessions']} جلسة · ${volume['gymTime']} بالنادي'
+                      : '${volume['sessions']} sessions · ${volume['gymTime']} in the gym',
+                  style: Ax.caption,
+                ),
+              ],
+            ),
+          ),
+          if (freq.isNotEmpty) ...[
+            SizedBox(height: NxSpace.sm),
+            SizedBox(
+              height: 11.w,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
+                itemCount: freq.length,
+                separatorBuilder: (_, _) => SizedBox(width: NxSpace.xs),
+                itemBuilder: (_, i) {
+                  final m = freq[i];
+                  return Container(
+                    padding: EdgeInsetsDirectional.only(
+                      start: NxSpace.sm,
+                      end: NxSpace.xxs * 1.5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Ax.fill,
+                      borderRadius: NxRadius.pillAll,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(_muscleLabel(m['name'] as String),
+                            style: Ax.body),
+                        SizedBox(width: NxSpace.xs),
+                        Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: NxSpace.xs,
+                            vertical: NxSpace.xxs * 0.5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Ax.surface,
+                            borderRadius: NxRadius.pillAll,
+                          ),
+                          child: Text(
+                            '${m['sets']}',
+                            style: Ax.caption.copyWith(
+                              color: Ax.ink,
+                              fontWeight: NxType.emphasis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  static String _muscleLabel(String cat) => switch (cat) {
+        'Chest' => L.t('Chest', 'صدر'),
+        'Back' => L.t('Back', 'ظهر'),
+        'Legs' => L.t('Legs', 'أرجل'),
+        'Shoulders' => L.t('Shoulders', 'أكتاف'),
+        'Arms' => L.t('Arms', 'ذراعين'),
+        'Core' => L.t('Core', 'بطن'),
+        _ => cat,
+      };
+
+  /// The photo: a large circle with a white ring, centred on the arc's
+  /// lower edge, with the camera badge on its bottom-start side. Tapping it
+  /// opens the avatar picker.
   Widget _avatarFrame(
     BuildContext context,
     WidgetRef ref,
-    Map<String, dynamic> user,
-  ) {
-    final frame = 19.5.w;
-    // A thin, even orange border — the same width on the flats AND in the
-    // corners, which only works because both shapes are squircles.
-    final inset = 1.2.w;
-    final inner = frame - inset * 2;
-
+    Map<String, dynamic> user, {
+    required double size,
+  }) {
+    final ring = 1.2.w;
     return SizedBox(
-      width: frame,
-      height: frame,
+      width: size,
+      height: size,
       child: Stack(
         clipBehavior: Clip.none,
-        alignment: Alignment.center,
         children: [
-          // The border itself, drawn as a filled shape rather than a
-          // Border.all: a border is painted INSIDE the box, so the photo
-          // stacked on top would cover it. A filled squircle with the photo
-          // inset on top leaves exactly `inset` of orange showing all round.
-          // White frame with a navy-tinted shadow: it lifts the photo off
-          // the header instead of outlining it in orange — orange is for
-          // things you press.
-          Container(
-            width: frame,
-            height: frame,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(frame * 0.34),
-              boxShadow: Ax.heroShadow,
-            ),
-          ),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            // Tapping the avatar opens the picker. Before, the only way to
-            // change it was Settings -> Profile photo, and nothing on the
-            // avatar said so.
             onTap: () => _openAvatarPicker(context, ref, user),
-            child: ClipRRect(
-              // Clipped to the frame's own curve, inset by the border. Using
-              // UserAvatar's circle here is what left the corner gaps.
-              borderRadius: BorderRadius.circular(
-                frame * 0.34 - inset,
+            child: Container(
+              width: size,
+              height: size,
+              padding: EdgeInsets.all(ring),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: Ax.cardShadow,
               ),
-              child: SizedBox(
-                width: inner,
-                height: inner,
-                child: UserAvatar(
-                  // Square, not round: the ClipRRect above supplies the shape,
-                  // and a circle inside it would clip twice and shrink again.
-                  size: inner,
-                  shape: BoxShape.rectangle,
-                  photoUrl: user['photoUrl'] as String?,
-                  avatarId: user['avatarId'] as String?,
-                  initials: user['initials'] as String,
-                ),
+              child: UserAvatar(
+                size: size - ring * 2,
+                photoUrl: user['photoUrl'] as String?,
+                avatarId: user['avatarId'] as String?,
+                initials: user['initials'] as String,
               ),
             ),
           ),
-
-          // Edit badge, hanging off the frame's bottom-start corner.
-          //
-          // IgnorePointer: the badge sits INSIDE the tap target, so without it
-          // a tap that lands on the badge would miss the GestureDetector
-          // behind it and do nothing.
+          // IgnorePointer: the badge sits inside the tap target, so a tap on
+          // it would otherwise miss the GestureDetector behind it.
           PositionedDirectional(
-            bottom: -1.2.w,
-            start: -1.2.w,
+            bottom: 0,
+            start: 0,
             child: IgnorePointer(
               child: Container(
-                width: 7.w,
-                height: 7.w,
+                width: 8.w,
+                height: 8.w,
                 decoration: BoxDecoration(
                   color: Ax.orange,
                   shape: BoxShape.circle,
@@ -429,14 +462,11 @@ class ProfileScreen extends ConsumerWidget {
                   Icons.photo_camera_rounded,
                   // Navy on orange (6:1); white was 2.8:1.
                   color: Ax.onOrange,
-                  size: 12.sp,
+                  size: 12.5.sp,
                 ),
               ),
             ),
           ),
-
-          // (The green "online" dot is gone: on your OWN profile you are
-          // always online, so it could only ever say one thing.)
         ],
       ),
     );
@@ -467,55 +497,6 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
     if (saved ?? false) ref.invalidate(profileUserProvider);
-  }
-
-  Widget _buildIconButton(IconData icon) {
-    return Container(
-      width: 10.5.w,
-      height: 10.5.w,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(color: Ax.line),
-        boxShadow: Ax.cardShadow,
-      ),
-      alignment: Alignment.center,
-      child: Icon(icon, color: Ax.ink, size: NxIconSize.sm),
-    );
-  }
-
-  Widget _buildStatItem(String val, String lbl, {Color? valColor}) {
-    return Expanded(
-      child: Padding(
-        padding: EdgeInsets.symmetric(
-          vertical: NxSpace.xs,
-          horizontal: NxSpace.xxs,
-        ),
-        child: Column(
-          children: [
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                val,
-                textDirection: TextDirection.ltr,
-                style: Ax.title.copyWith(color: valColor ?? Ax.ink),
-              ),
-            ),
-            SizedBox(height: NxSpace.xxs * 0.5),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              // Not upper-cased: Arabic has no case, and in English the
-              // shouting made four labels louder than their numbers.
-              child: Text(lbl, style: Ax.caption),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDivider() {
-    return Container(width: 1, height: 8.w, color: Ax.line);
   }
 
   Widget _buildSegmentTabs(WidgetRef ref) {
@@ -605,9 +586,6 @@ class ProfileScreen extends ConsumerWidget {
         ),
         // «رفيق الالتزام» and «إنجازاتي» (share cards).
         BuddyCard(margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md)),
-        AchievementsSection(
-          margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
-        ),
         _buildProgressLinks(context),
         // «مساندات موثّقة» — shows once the player has a completed help.
         if (FirebaseAuth.instance.currentUser != null)
@@ -1735,37 +1713,102 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
   }
 }
 
-/// Pins the navy header over the scrolling page: the header takes the height
-/// it needs, the scroll area starts [overlap] above its bottom edge so content
-/// passes under the rounded corners, and the header is painted last so its
-/// shadow falls on the cards.
-class _PinnedHeaderLayout extends MultiChildLayoutDelegate {
-  _PinnedHeaderLayout({required this.overlap});
+/// Three big numbers, like the reference: workouts, streak, this week. The
+/// arrows slide the window by one to reach the fourth (weight progress).
+class _HeroStats extends StatefulWidget {
+  const _HeroStats({required this.user});
 
-  static const header = 'header';
-  static const body = 'body';
-
-  final double overlap;
+  final Map<String, dynamic> user;
 
   @override
-  void performLayout(Size size) {
-    final headerHeight = layoutChild(
-      header,
-      // Unbounded height on purpose: a header whose Column is MainAxisSize.max
-      // would otherwise stretch to the whole screen. Unbounded, it takes
-      // exactly the height of what it holds.
-      BoxConstraints(minWidth: size.width, maxWidth: size.width),
-    ).height;
-    final top = (headerHeight - overlap).clamp(0.0, size.height).toDouble();
-    layoutChild(
-      body,
-      BoxConstraints.tight(Size(size.width, size.height - top)),
+  State<_HeroStats> createState() => _HeroStatsState();
+}
+
+class _HeroStatsState extends State<_HeroStats> {
+  int _offset = 0;
+
+  // The provider decorates two of these with an emoji; here the flame goes
+  // in front of the streak, as in the reference, and the trophy is dropped.
+  static String _bare(Object? v) =>
+      (v as String? ?? '').replaceAll('🔥', '').replaceAll('🏆', '').trim();
+
+  @override
+  Widget build(BuildContext context) {
+    final u = widget.user;
+    final progress = _bare(u['progress']);
+    final stats = <(String, String, bool, Color?)>[
+      (_bare(u['workouts']), L.t('Workouts', 'تمرين'), false, null),
+      (_bare(u['streak']), L.t('Streak', 'تتابع'), true, null),
+      (_bare(u['thisWeek']), L.t('This week', 'هذا الأسبوع'), false, null),
+      (
+        progress,
+        L.t('Progress', 'تقدّم'),
+        false,
+        progress.startsWith('-') ? Ax.goodText : null,
+      ),
+    ];
+    final shown = stats.skip(_offset).take(3).toList();
+
+    Widget arrow(IconData icon, bool enabled, int delta) => Semantics(
+          button: true,
+          enabled: enabled,
+          child: Pressable(
+            onTap: enabled ? () => setState(() => _offset += delta) : () {},
+            child: SizedBox(
+              width: 8.w,
+              height: 12.w,
+              child: Icon(
+                icon,
+                size: NxIconSize.md,
+                color: enabled ? Ax.muted : Ax.line,
+              ),
+            ),
+          ),
+        );
+
+    return Row(
+      children: [
+        // chevron_left/right do not flip, so pick by direction.
+        arrow(
+          L.isAr ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+          _offset > 0,
+          -1,
+        ),
+        for (final (i, s) in shown.indexed) ...[
+          if (i > 0) Container(width: 1, height: 9.w, color: Ax.line),
+          Expanded(
+            child: Column(
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (s.$3)
+                        Text('🔥', style: TextStyle(fontSize: 24.sp)),
+                      Text(
+                        s.$1,
+                        textDirection: TextDirection.ltr,
+                        style: Ax.numeral.copyWith(color: s.$4 ?? Ax.ink),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(height: NxSpace.xxs),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(s.$2, style: Ax.body.copyWith(color: Ax.muted)),
+                ),
+              ],
+            ),
+          ),
+        ],
+        arrow(
+          L.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+          _offset + 3 < stats.length,
+          1,
+        ),
+      ],
     );
-    positionChild(body, Offset(0, top));
-    positionChild(header, Offset.zero);
   }
-
-  @override
-  bool shouldRelayout(_PinnedHeaderLayout oldDelegate) =>
-      oldDelegate.overlap != overlap;
 }
