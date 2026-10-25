@@ -66,6 +66,7 @@ import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart';
 import '../../providers/dashboard_providers.dart';
+import '../../providers/weather_provider.dart';
 import 'fitness_score_screen.dart';
 import 'steps_detail_screen.dart';
 import '../../../journey/journey_widgets.dart';
@@ -2373,6 +2374,7 @@ class _StatusPills extends ConsumerWidget {
     final routine = ref.watch(todaysRoutineProvider);
     final weight = ref.watch(bodyMetricsProvider).value?.weight ?? 0;
     final locale = Localizations.localeOf(context).languageCode;
+    final weather = ref.watch(todayWeatherProvider).value;
 
     final (IconData icon, Color tint, String title, String sub) =
         switch (state) {
@@ -2416,24 +2418,7 @@ class _StatusPills extends ConsumerWidget {
           flex: 3,
           child: _pill(
             onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-            disc: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [tint.withValues(alpha: 0.75), tint],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: tint.withValues(alpha: 0.35),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              child: Icon(icon, size: NxIconSize.sm, color: Colors.white),
-            ),
+            disc: _disc(tint, icon),
             title: title,
             sub: sub,
             trailing: Icon(
@@ -2446,45 +2431,86 @@ class _StatusPills extends ConsumerWidget {
         SizedBox(width: NxSpace.xs),
         Expanded(
           flex: 2,
-          child: _pill(
-            onTap: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ProfileScreen()),
-            ),
-            // Drawn as the plan pill's disc, in blue, so the two match.
-            disc: Container(
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [_kBlue.withValues(alpha: 0.75), _kBlue],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: _kBlue.withValues(alpha: 0.30),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+          // Today's weather, as Bevel's second pill. The weight already has
+          // its own card below; it stays here only when there is no weather
+          // (no location allowed and no gym location).
+          child: weather != null
+              ? _pill(
+                  onTap: () => ref.invalidate(todayWeatherProvider),
+                  disc: _disc(
+                    _weatherLook(weather.code).$2,
+                    _weatherLook(weather.code).$1,
                   ),
-                ],
-              ),
-              child: Icon(
-                CupertinoIcons.gauge,
-                size: NxIconSize.sm,
-                color: Colors.white,
-              ),
-            ),
-            title: weight > 0
-                ? '${weight.toStringAsFixed(1)} ${'kg_upper'.tr(context).toLowerCase()}'
-                : '—',
-            sub: weight > 0
-                ? L.t('Last weigh-in', 'آخر وزن')
-                : L.t('Add your weight', 'سجّل وزنك'),
-          ),
+                  // Embedded left-to-right, so Arabic keeps the ° after
+                  // the number.
+                  title: '\u202A${weather.celsius}°\u202C',
+                  sub: _weatherLook(weather.code).$3,
+                )
+              : _pill(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                  ),
+                  disc: _disc(_kBlue, CupertinoIcons.gauge),
+                  title: weight > 0
+                      ? '${weight.toStringAsFixed(1)} ${'kg_upper'.tr(context).toLowerCase()}'
+                      : '—',
+                  sub: weight > 0
+                      ? L.t('Last weigh-in', 'آخر وزن')
+                      : L.t('Add your weight', 'سجّل وزنك'),
+                ),
         ),
       ],
     );
   }
+
+  /// A pill's round badge: a white glyph on a soft gradient of [tint].
+  Widget _disc(Color tint, IconData icon) => Container(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [tint.withValues(alpha: 0.75), tint],
+      ),
+      boxShadow: [
+        BoxShadow(
+          color: tint.withValues(alpha: 0.30),
+          blurRadius: 10,
+          offset: const Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Icon(icon, size: NxIconSize.sm, color: Colors.white),
+  );
+
+  /// Glyph, tint and name for a WMO weather code.
+  static (IconData, Color, String) _weatherLook(int code) => switch (code) {
+    0 => (CupertinoIcons.sun_max_fill, kBrandOrange, L.t('Clear', 'صافي')),
+    1 || 2 => (
+      CupertinoIcons.cloud_sun_fill,
+      kBrandOrange,
+      L.t('Partly cloudy', 'غيم خفيف'),
+    ),
+    3 => (CupertinoIcons.cloud_fill, _kMuted, L.t('Cloudy', 'غايم')),
+    45 || 48 => (CupertinoIcons.cloud_fog_fill, _kMuted, L.t('Fog', 'ضباب')),
+    >= 51 && <= 67 || >= 80 && <= 82 => (
+      CupertinoIcons.cloud_rain_fill,
+      _kBlue,
+      L.t('Rain', 'مطر'),
+    ),
+    >= 71 && <= 77 || 85 || 86 => (
+      CupertinoIcons.cloud_snow_fill,
+      _kBlue,
+      L.t('Snow', 'ثلج'),
+    ),
+    >= 95 => (
+      CupertinoIcons.cloud_bolt_rain_fill,
+      _kBlue,
+      L.t('Storm', 'عاصفة'),
+    ),
+    _ => (CupertinoIcons.cloud_sun_fill, kBrandOrange, L.t('Today', 'اليوم')),
+  };
 
   Widget _pill({
     required VoidCallback onTap,
