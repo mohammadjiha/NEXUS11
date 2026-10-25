@@ -136,6 +136,14 @@ class BottomNavIndexNotifier extends Notifier<int> {
   @override
   int build() => 0;
 
+  /// One selection tick per real tab change — not on a re-tap of the tab
+  /// already showing, and not from code that moves the tab for the player.
+  void select(int index) {
+    if (index == state) return;
+    HapticFeedback.selectionClick();
+    state = index;
+  }
+
   void setIndex(int index) => state = index;
 }
 
@@ -218,6 +226,9 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
 /// simply wrong: they have a plan, today is deliberately off, and the app was
 /// telling them to go build the thing they already built.
 enum TodayWorkoutState {
+  /// The plan is still arriving — say nothing about today yet.
+  loading,
+
   /// A routine exists for today.
   scheduled,
 
@@ -235,10 +246,25 @@ final todayWorkoutStateProvider = Provider<TodayWorkoutState>((ref) {
   if (ref.watch(todaysRoutineProvider) != null) {
     return TodayWorkoutState.scheduled;
   }
-  final planPrefs = ref.watch(planSourceProvider).asData?.value;
-  if (planPrefs?.isCoach ?? false) return TodayWorkoutState.coachEmpty;
+  // todaysRoutineProvider is also null while its sources load, and a player
+  // with a plan used to see «ما عندك خطة» flash on every cold start before
+  // their workout replaced it. Loading is its own answer.
+  final planSource = ref.watch(planSourceProvider);
+  if (planSource.isLoading && !planSource.hasValue) {
+    return TodayWorkoutState.loading;
+  }
+  final planPrefs = planSource.asData?.value;
+  if (planPrefs?.isCoach ?? false) {
+    final coachPlan = ref.watch(coachPlanProvider);
+    if (coachPlan.isLoading && !coachPlan.hasValue) {
+      return TodayWorkoutState.loading;
+    }
+    return TodayWorkoutState.coachEmpty;
+  }
 
-  final hasPlan = ref.watch(splitSetupStatusProvider).value ?? false;
+  final status = ref.watch(splitSetupStatusProvider);
+  if (status.isLoading && !status.hasValue) return TodayWorkoutState.loading;
+  final hasPlan = status.value ?? false;
   return hasPlan ? TodayWorkoutState.restDay : TodayWorkoutState.noPlan;
 });
 
@@ -552,9 +578,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                                 icon: daysLeft < 0
                                     ? Icons.error_outline_rounded
                                     : Icons.schedule_rounded,
+                                // One sentence per case, with the Arabic
+                                // count agreeing with its noun — «1 أيام» and
+                                // «0 أيام» were what the splice produced.
                                 text: daysLeft < 0
-                                    ? 'dash_sub_expired'.tr(context)
-                                    : '${'dash_sub_expires_in'.tr(context)}$daysLeft ${'days'.tr(context)}',
+                                    ? L.t(
+                                        'Your subscription has ended — renew it at reception.',
+                                        'اشتراكك خلص، جدّده عند الاستقبال.',
+                                      )
+                                    : _subExpiresText(daysLeft),
                                 fg: daysLeft < 0 ? _kDanger : _kWarn,
                                 bg: daysLeft < 0 ? _kDangerBg : _kWarnBg,
                               ),
@@ -565,8 +597,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                                 // from subtraction/addition elsewhere, so
                                 // interpolating it raw could show floating-point
                                 // noise like "25.5000000001" instead of "25.50".
-                                text:
-                                    '${'dash_outstanding_balance'.tr(context)}${owes.toStringAsFixed(2)}${'dash_pay_reception'.tr(context)}',
+                                text: L.t(
+                                  'You have ${owes.toStringAsFixed(2)} JOD outstanding — pay it at reception.',
+                                  'عليك رصيد ${owes.toStringAsFixed(2)} دينار، ادفعه عند الاستقبال.',
+                                ),
                                 fg: _kWarn,
                                 bg: _kWarnBg,
                               ),
@@ -883,11 +917,11 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       ),
       child: Container(
         width: double.infinity,
-        padding: EdgeInsets.fromLTRB(
-          NxSpace.gutter,
-          MediaQuery.paddingOf(context).top + NxSpace.sm,
-          NxSpace.gutter,
-          NxSpace.lg,
+        padding: EdgeInsetsDirectional.only(
+          start: NxSpace.gutter,
+          end: NxSpace.gutter,
+          top: MediaQuery.paddingOf(context).top + NxSpace.sm,
+          bottom: NxSpace.lg,
         ),
         decoration: BoxDecoration(
           color: Colors.white,
@@ -1257,11 +1291,19 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   accent: kBrandOrange,
                   label: 'dash_calories_today'.tr(context),
                   icon: Icons.local_fire_department_rounded,
-                  chart: _MetricBars(
-                    values: week.points,
-                    color: kBrandOrange,
-                    dimColor: _kLine,
-                  ),
+                  // Nothing logged all week: the empty bars and a bold 0 read
+                  // as a result. Say what fills the card instead.
+                  chart: weekKcal <= 0 && cKcal <= 0
+                      ? _emptyHint(
+                          Icons.add_rounded,
+                          L.t('Log a meal', 'سجّل وجبة'),
+                          _kAccentInk,
+                        )
+                      : _MetricBars(
+                          values: week.points,
+                          color: kBrandOrange,
+                          dimColor: _kLine,
+                        ),
                   value: '$cKcal',
                   unit: tKcal > 0 ? '/ $tKcal' : kcalUnit,
                   footer: tKcal <= 0
@@ -1292,6 +1334,12 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                           size: Size.infinite,
                         )
                       // One reading is not a line — show nothing until two.
+                      : metrics.weight <= 0
+                      ? _emptyHint(
+                          Icons.add_rounded,
+                          L.t('Add your weight', 'سجّل وزنك'),
+                          _kBlueText,
+                        )
                       : const SizedBox.shrink(),
                   value: weightStr,
                   unit: kgUnit,
@@ -1318,6 +1366,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
         SizedBox(height: NxSpace.sm),
 
         // ── Week total — one wide card ─────────────────────────────────────
+        // Only once there is a week to total: a second «0 سعرة» under the
+        // first one repeated the empty state instead of adding anything.
+        if (weekKcal > 0) ...[
         Pressable(
           scale: 0.98,
           onTap: openNutrition,
@@ -1374,6 +1425,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           ),
         ),
         SizedBox(height: NxSpace.sm),
+        ],
 
         // ── Wearables — one row, not two empty cards ──────────────────────
         // Sleep and heart rate used to be two cards showing "— —", which
@@ -1425,6 +1477,54 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           ),
         ),
       ],
+    );
+  }
+
+  /// What fills an empty metric card: the action that would put a number in
+  /// it, in the metric's own colour. The card itself is the tap target.
+  Widget _emptyHint(IconData icon, String text, Color color) => Align(
+    alignment: AlignmentDirectional.centerStart,
+    child: Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: NxSpace.xs,
+        vertical: NxSpace.xxs,
+      ),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: NxIconSize.xs, color: color),
+          SizedBox(width: NxSpace.xxs),
+          Text(
+            text,
+            style: NxType.caption.copyWith(
+              fontWeight: NxType.emphasis,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// «ينتهي اشتراكك …» with the count in the form Arabic gives it: يوم واحد،
+  /// يومين، 3–10 أيام، 11+ يوم. English is one/other.
+  String _subExpiresText(int days) {
+    if (days == 0) {
+      return L.t('Your subscription ends today', 'اشتراكك بخلص اليوم');
+    }
+    final ar = switch (days) {
+      1 => 'يوم واحد',
+      2 => 'يومين',
+      <= 10 => '$days أيام',
+      _ => '$days يوم',
+    };
+    return L.t(
+      'Your subscription ends in $days ${days == 1 ? 'day' : 'days'}',
+      'اشتراكك بخلص بعد $ar',
     );
   }
 
@@ -1511,7 +1611,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   child: Icon(icon, size: NxIconSize.xs, color: accent),
                 ),
                 const Spacer(),
-                if (delta != null && delta.hasBase)
+                // A flat badge («– 0.0») says nothing a reader can use.
+                if (delta != null && delta.hasBase && !delta.isFlat)
                   _deltaBadge(
                     delta,
                     asPercent: deltaAsPercent,
@@ -1616,6 +1717,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     // "recovery is part of the plan" all along; the dashboard contradicted it.
     if (todaysRoutine == null) {
       final state = ref.watch(todayWorkoutStateProvider);
+      if (state == TodayWorkoutState.loading) return const _HeroSkeleton();
 
       final (IconData icon, Color tint, String title, String body,
               String cta, VoidCallback onTap) =
@@ -2486,7 +2588,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       // round button in the middle of the bar was the one tab nobody could
       // name.
       return Pressable(
-        onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
+        onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
         child: SizedBox(
           key: tourTabKeys[index],
           width: 18.w,
@@ -2520,7 +2622,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
 
     final color = isSelected ? _kInk : _kMuted;
     return Pressable(
-      onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(index),
+      onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
       child: SizedBox(
         // The tour lights each tab (TourWorkoutCoach).
         key: tourTabKeys[index],
@@ -3455,4 +3557,94 @@ class _PinnedHeaderLayout extends MultiChildLayoutDelegate {
   @override
   bool shouldRelayout(_PinnedHeaderLayout oldDelegate) =>
       oldDelegate.overlap != overlap;
+}
+
+/// Today's card while the plan is still loading: the hero's own shape and
+/// colour, so nothing jumps when the workout lands.
+///
+/// For the first 250 ms it is a plain navy block — a fast load never shows
+/// the placeholder bars at all — then two soft bars pulse until the data
+/// arrives. Under reduced motion the bars hold still.
+class _HeroSkeleton extends StatefulWidget {
+  const _HeroSkeleton();
+
+  @override
+  State<_HeroSkeleton> createState() => _HeroSkeletonState();
+}
+
+class _HeroSkeletonState extends State<_HeroSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: NxMotion.breathe,
+    lowerBound: 0.35,
+  );
+  Timer? _delay;
+  bool _showBars = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _delay = Timer(const Duration(milliseconds: 250), () {
+      if (!mounted) return;
+      setState(() => _showBars = true);
+      // Stops on its own: the widget leaves the tree the moment the plan
+      // arrives, and dispose() stops the controller with it.
+      if (!MediaQuery.of(context).disableAnimations) {
+        _pulse.repeat(reverse: true);
+      } else {
+        _pulse.value = 0.6;
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  Widget _bar(double widthFactor, double height) => FractionallySizedBox(
+    widthFactor: widthFactor,
+    alignment: AlignmentDirectional.centerStart,
+    child: Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: _kHeroRaised,
+        borderRadius: BorderRadius.circular(99),
+      ),
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: L.t("Loading today's workout", 'عم نجيب تمرين اليوم'),
+      child: Container(
+        height: 26.h,
+        width: double.infinity,
+        padding: EdgeInsets.all(NxSpace.md),
+        decoration: BoxDecoration(
+          color: _kDark,
+          borderRadius: NxRadius.lgAll,
+          boxShadow: _kHeroShadow,
+        ),
+        child: !_showBars
+            ? null
+            : FadeTransition(
+                opacity: _pulse,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    _bar(0.55, NxSpace.lg),
+                    SizedBox(height: NxSpace.xs),
+                    _bar(0.35, NxSpace.sm),
+                  ],
+                ),
+              ),
+      ),
+    );
+  }
 }

@@ -37,7 +37,12 @@ class _FadeIndexedStackState extends State<FadeIndexedStack>
   void didUpdateWidget(covariant FadeIndexedStack oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.index != oldWidget.index) {
-      _controller.forward(from: 0);
+      // Reduced motion: the new tab is simply there, no fade or rise.
+      if (MediaQuery.of(context).disableAnimations) {
+        _controller.value = 1;
+      } else {
+        _controller.forward(from: 0);
+      }
     }
   }
 

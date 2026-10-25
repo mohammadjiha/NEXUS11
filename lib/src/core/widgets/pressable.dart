@@ -93,6 +93,8 @@ class _PressableState extends State<Pressable>
 
   void _down(_) {
     if (widget.onTap == null && widget.onLongPress == null) return;
+    // Reduced motion: no press transform — the tap still lands and acts.
+    if (MediaQuery.of(context).disableAnimations) return;
     _controller.forward();
   }
 
