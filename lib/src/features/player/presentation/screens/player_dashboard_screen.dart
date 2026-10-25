@@ -50,6 +50,7 @@ import '../../../../features/wearables/services/health_sync_service.dart';
 import '../../../../features/wearables/steps/step_tracker.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
+import '../../../user/models/user_model.dart';
 import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/metric_history_provider.dart';
@@ -509,29 +510,36 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     // Today's workout used to sit third, under two alert banners and a
     // carousel, and was below the fold on a normal phone.
     //
-    // The header is pinned: it stays put and the page scrolls beneath it. It
-    // is laid out first so the scroll area can start where it ends — minus
-    // the depth of its rounded corners, so cards slide under the curve
-    // instead of being cut off on a straight line below it — and it is
-    // painted last, so its shadow falls on the cards rather than under them.
+    // The header scrolls with the page (Bevel's large date title). It used
+    // to be a pinned white panel; the page ground now runs to the top.
     return ColoredBox(
       color: _kGround,
-      child: CustomMultiChildLayout(
-        delegate: _PinnedHeaderLayout(overlap: NxRadius.sheet),
-        children: [
-          LayoutId(
-            id: _PinnedHeaderLayout.body,
-            child: SingleChildScrollView(
+      child: SingleChildScrollView(
               child: Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: NxSpace.gutter,
                   end: NxSpace.gutter,
                   bottom: 13.3.h,
-                  top: NxRadius.sheet + NxSpace.md,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // Name, initials and body metrics — the header's
+                    // business alone.
+                    KeyedSubtree(
+                      key: tourSectionKeys[TourPractice.homeHeader],
+                      child: Consumer(
+                        builder: (context, ref, _) => _buildTopBar(
+                          context: context,
+                          ref: ref,
+                          metrics:
+                              ref.watch(bodyMetricsProvider).value ??
+                              const BodyMetrics(),
+                          firstName: ref.watch(currentUserFirstNameProvider),
+                          initials: ref.watch(currentUserInitialsProvider),
+                        ),
+                      ),
+                    ),
                     // Notifications switched off on this phone: say so where
                     // the player will see it, with the button that fixes it.
                     // Nothing (zero height) when they are on.
@@ -605,7 +613,12 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       },
                     ),
 
-                    SizedBox(height: NxSpace.xs),
+                    // ── Today at a glance — Bevel's ring card ─────────────
+                    // Calories, steps and today's workout as three rings,
+                    // with one line under them. Reads the same providers as
+                    // the cards further down; it only adds a summary.
+                    const _TodayRingsCard(),
+                    SizedBox(height: NxSpace.md),
 
                     // One-time invitation to automatic attendance (location).
                     const AutoAttendanceCard(),
@@ -733,18 +746,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         final userModel =
                             ref.watch(currentUserModelProvider).asData?.value;
 
-                        // Derive live name: prefer streaming coach doc, fall
-                        // back to cached field.
-                        final coachFirstName = coach?.firstName?.trim() ?? '';
-                        final coachLastName = coach?.lastName?.trim() ?? '';
-                        final liveName =
-                            (coachFirstName.isNotEmpty ||
-                                coachLastName.isNotEmpty)
-                            ? '$coachFirstName $coachLastName'.trim()
-                            : (userModel?.assignedCoachName?.trim().isNotEmpty ??
-                                      false
-                                  ? userModel!.assignedCoachName!
-                                  : null);
+                        final liveName = _coachLiveName(coach, userModel);
 
                         // Online: lastLogin within last 2 hours.
                         final isCoachOnline =
@@ -772,34 +774,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                               ? L.t('Online now', 'متصل الآن')
                               : 'dash_human_coach_preview'.tr(context),
                           isCoachOnline: coach != null && isCoachOnline,
-                          onHumanTap: () {
-                            final coachUid = userModel?.assignedCoachUid?.trim();
-                            final playerUid = userModel?.uid.trim();
-                            if (coachUid != null &&
-                                playerUid != null &&
-                                coachUid.isNotEmpty &&
-                                playerUid.isNotEmpty) {
-                              final chatId = '${playerUid}_$coachUid';
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => HumanCoachChatScreen(
-                                    chatId: chatId,
-                                    participantName:
-                                        liveName ?? 'coach_label'.tr(context),
-                                  ),
-                                ),
-                              );
-                            } else {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(
-                                    'no_coach_assigned_yet'.tr(context),
-                                  ),
-                                ),
-                              );
-                            }
-                          },
+                          onHumanTap: () =>
+                              _openCoachChat(context, userModel, liveName),
                         );
                       },
                     ),
@@ -814,30 +790,52 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                 ),
               ),
             ),
-          ),
-          // Name, initials and body metrics — the header's business alone.
-          LayoutId(
-            id: _PinnedHeaderLayout.header,
-            child: KeyedSubtree(
-              key: tourSectionKeys[TourPractice.homeHeader],
-              child: Consumer(
-                builder: (context, ref, _) => _buildTopBar(
-                  context: context,
-                  ref: ref,
-                  metrics:
-                      ref.watch(bodyMetricsProvider).value ?? const BodyMetrics(),
-                  firstName: ref.watch(currentUserFirstNameProvider),
-                  initials: ref.watch(currentUserInitialsProvider),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
-  /// One account notice: a slim tinted row, not a bordered banner.
+  /// The coach's name as shown: the streaming coach doc first, then the
+  /// name cached on the player's own document.
+  String? _coachLiveName(UserModel? coach, UserModel? userModel) {
+    final coachFirstName = coach?.firstName?.trim() ?? '';
+    final coachLastName = coach?.lastName?.trim() ?? '';
+    return (coachFirstName.isNotEmpty || coachLastName.isNotEmpty)
+        ? '$coachFirstName $coachLastName'.trim()
+        : (userModel?.assignedCoachName?.trim().isNotEmpty ?? false
+              ? userModel!.assignedCoachName!
+              : null);
+  }
+
+  /// Opens the chat with the assigned coach, or says there is none yet.
+  /// Shared by the coach card and the «+» sheet.
+  void _openCoachChat(
+    BuildContext context,
+    UserModel? userModel,
+    String? liveName,
+  ) {
+    final coachUid = userModel?.assignedCoachUid?.trim();
+    final playerUid = userModel?.uid.trim();
+    if (coachUid != null &&
+        playerUid != null &&
+        coachUid.isNotEmpty &&
+        playerUid.isNotEmpty) {
+      final chatId = '${playerUid}_$coachUid';
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => HumanCoachChatScreen(
+            chatId: chatId,
+            participantName: liveName ?? 'coach_label'.tr(context),
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('no_coach_assigned_yet'.tr(context))),
+      );
+    }
+  }
+
+  /// One account notice: a tinted status pill, not a bordered banner.
   Widget _notice({
     required IconData icon,
     required String text,
@@ -846,11 +844,31 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   }) => Container(
     width: double.infinity,
     margin: EdgeInsets.only(bottom: NxSpace.xs),
-    padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs + 2),
-    decoration: BoxDecoration(color: bg, borderRadius: NxRadius.mdAll),
+    // A status pill, as in the reference: the icon in a white disc at the
+    // start, the sentence beside it.
+    padding: EdgeInsetsDirectional.only(
+      start: NxSpace.xxs * 1.5,
+      end: NxSpace.md,
+      top: NxSpace.xxs * 1.5,
+      bottom: NxSpace.xxs * 1.5,
+    ),
+    decoration: BoxDecoration(
+      color: bg,
+      borderRadius: BorderRadius.circular(99),
+      border: Border.all(color: fg.withValues(alpha: 0.12)),
+    ),
     child: Row(
       children: [
-        Icon(icon, size: NxIconSize.sm, color: fg),
+        Container(
+          width: 9.w,
+          height: 9.w,
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: Icon(icon, size: NxIconSize.sm, color: fg),
+        ),
         SizedBox(width: NxSpace.xs),
         Expanded(
           child: Text(
@@ -866,12 +884,12 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     ),
   );
 
-  /// Header: a white panel running behind the status bar, holding the date,
-  /// the bell, the avatar, the greeting and the chips.
+  /// Header, Bevel-style: no panel. The greeting sits small on the page
+  /// ground with the bell and avatar in one white capsule beside it, and the
+  /// date underneath is the page's title.
   ///
-  /// White, not the old near-black: the "clean athletic" direction keeps the
-  /// one dark surface for today's workout, so it is the first solid thing
-  /// the eye lands on under the greeting.
+  /// It scrolls with the page now: a large title that stays pinned would eat
+  /// a fifth of the screen on every scroll position.
   ///
   /// Every tap target is the same one it was — Profile, /admin, and the
   /// notifications sheet — and the admin button is still gated on
@@ -885,13 +903,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     String initials = '?',
   }) {
     final me = ref.watch(currentUserModelProvider).asData?.value;
-    final photoRef = avatarRef(
-      photoUrl: me?.photoUrl,
-      avatarId: me?.avatarId,
-    );
+    final photoRef = avatarRef(photoUrl: me?.photoUrl, avatarId: me?.avatarId);
 
-    // L.t (inline strings) instead of new .tr keys — immune to the
-    // static-translation-map cache that only refreshes on full restart.
     final greeting = firstName != null
         ? '${L.t('Hello, ', 'مرحباً، ')}$firstName'
         : L.t('Hello', 'مرحباً');
@@ -904,190 +917,193 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // A white panel under the status bar: dark clock and battery.
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.dark,
         statusBarBrightness: Brightness.light,
       ),
-      child: Container(
-        width: double.infinity,
-        padding: EdgeInsetsDirectional.only(
-          start: NxSpace.gutter,
-          end: NxSpace.gutter,
-          top: MediaQuery.paddingOf(context).top + NxSpace.sm,
-          bottom: NxSpace.lg,
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: MediaQuery.paddingOf(context).top + NxSpace.xs,
+          bottom: NxSpace.md,
         ),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadiusDirectional.only(
-            bottomStart: Radius.circular(NxRadius.sheet),
-            bottomEnd: Radius.circular(NxRadius.sheet),
-          ),
-          boxShadow: _kCardShadow,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // ── Avatar + greeting → profile ─────────────────────────────
-            // The chevron that sat after the name is gone: in Arabic it
-            // pointed left and read as a back button. The avatar's ring and
-            // the whole row being tappable say "this is you" instead.
-            Expanded(
-              child: Pressable(
-                onTap: openProfile,
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(2.5),
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: SweepGradient(
-                          colors: [kBrandOrange, _kBlue, kBrandOrange],
-                        ),
-                      ),
-                      child: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: ClipOval(
-                          child: SizedBox(
-                            width: 13.w,
-                            height: 13.w,
-                            child: UserAvatar(
-                              size: 13.w,
-                              shape: BoxShape.rectangle,
-                              imageRef: photoRef,
-                              initials: initials,
-                            ),
+            Row(
+              children: [
+                Expanded(
+                  child: Pressable(
+                    onTap: openProfile,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          greeting,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: NxType.body.copyWith(
+                            color: _kMuted,
+                            fontWeight: NxType.emphasis,
                           ),
                         ),
-                      ),
-                    ),
-                    SizedBox(width: NxSpace.sm),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            dashboardDateLabel(DateTime.now(), isAr),
-                            style: NxType.caption.copyWith(
-                              color: _kMuted,
-                              fontWeight: NxType.emphasis,
-                            ),
+                        if (hasMissingProfileData) ...[
+                          SizedBox(height: NxSpace.xxs),
+                          _headerChip(
+                            Icons.error_outline_rounded,
+                            L.t('Complete profile', 'أكمل ملفك'),
+                            _kBlueText,
+                            _kBlueBg,
                           ),
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              greeting,
-                              style: NxType.display.copyWith(color: _kInk),
-                            ),
-                          ),
-                          // Only the profile nudge. The weight chip that sat
-                          // here repeated the weight card a scroll below.
-                          if (hasMissingProfileData) ...[
-                            SizedBox(height: NxSpace.xxs),
-                            Wrap(
-                              spacing: NxSpace.xxs * 1.5,
-                              runSpacing: NxSpace.xxs,
-                              children: [
-                                _headerChip(
-                                    Icons.error_outline_rounded,
-                                    L.t('Complete profile', 'أكمل ملفك'),
-                                    _kBlueText,
-                                    _kBlueBg,
-                                  ),
-                              ],
-                            ),
-                          ],
                         ],
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            ),
-            SizedBox(width: NxSpace.xs),
-
-            // ── Admin shortcut ─────────────────────────────────────────────
-            Builder(
-              builder: (context) {
-                final role =
-                    ref.watch(currentUserModelProvider).asData?.value?.role ??
-                    '';
-                // isPrivileged also includes 'coach' — but /admin only allows
-                // admin/owner/gym_admin. isAdminLevel keeps a coach from
-                // seeing a shortcut that immediately bounces them.
-                if (!AppRole.isAdminLevel(role)) {
-                  return const SizedBox.shrink();
-                }
-                return Padding(
-                  padding: EdgeInsetsDirectional.only(end: NxSpace.xs),
-                  child: _circleAction(
-                    icon: Icons.admin_panel_settings_outlined,
-                    onTap: () => context.push('/admin'),
                   ),
-                );
-              },
+                ),
+                SizedBox(width: NxSpace.xs),
+                // The capsule: admin (when allowed), the bell, the avatar.
+                Container(
+                  padding: EdgeInsets.all(NxSpace.xxs),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(99),
+                    boxShadow: _kCardShadow,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Builder(
+                        builder: (context) {
+                          final role =
+                              ref
+                                  .watch(currentUserModelProvider)
+                                  .asData
+                                  ?.value
+                                  ?.role ??
+                              '';
+                          if (!AppRole.isAdminLevel(role)) {
+                            return const SizedBox.shrink();
+                          }
+                          return Padding(
+                            padding: EdgeInsetsDirectional.only(
+                              end: NxSpace.xxs,
+                            ),
+                            child: _circleAction(
+                              icon: Icons.admin_panel_settings_outlined,
+                              onTap: () => context.push('/admin'),
+                            ),
+                          );
+                        },
+                      ),
+                      _circleAction(
+                        icon: Icons.notifications_none_rounded,
+                        onTap: () => _showNotificationsModal(context, ref),
+                        badge: Consumer(
+                          builder: (context, ref, child) {
+                            final unreadCount = ref.watch(
+                              unreadNotificationsCountProvider,
+                            );
+                            if (unreadCount == 0 && !hasMissingProfileData) {
+                              return const SizedBox.shrink();
+                            }
+                            return PositionedDirectional(
+                              top: -NxSpace.xxs,
+                              end: -NxSpace.xxs,
+                              child: Container(
+                                constraints: BoxConstraints(minWidth: 6.2.w),
+                                height: 6.2.w,
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 1.2.w,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: kBrandOrange,
+                                  borderRadius: BorderRadius.circular(99),
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                                alignment: Alignment.center,
+                                child: Text(
+                                  // A profile that still needs filling in has no count
+                                  // behind it — it is a nudge, not a message — so it
+                                  // shows as a bare dot.
+                                  unreadCount == 0
+                                      ? ''
+                                      : unreadCount > 9
+                                      ? '9+'
+                                      : '$unreadCount',
+                                  // Forced strut: the digit comes from a fallback face
+                                  // and otherwise sits low and small in the badge.
+                                  strutStyle: StrutStyle(
+                                    fontSize: 13.sp,
+                                    height: 1,
+                                    forceStrutHeight: true,
+                                    leadingDistribution:
+                                        TextLeadingDistribution.even,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 13.sp,
+                                    fontWeight: FontWeight.w900,
+                                    color: _kInk,
+                                    height: 1,
+                                    leadingDistribution:
+                                        TextLeadingDistribution.even,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      SizedBox(width: NxSpace.xxs),
+                      Pressable(
+                        onTap: openProfile,
+                        child: Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: SweepGradient(
+                              colors: [kBrandOrange, _kBlue, kBrandOrange],
+                            ),
+                          ),
+                          child: Container(
+                            padding: const EdgeInsets.all(1.5),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: ClipOval(
+                              child: SizedBox(
+                                width: 10.w,
+                                height: 10.w,
+                                child: UserAvatar(
+                                  size: 10.w,
+                                  shape: BoxShape.rectangle,
+                                  imageRef: photoRef,
+                                  initials: initials,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-
-            // ── Notifications ──────────────────────────────────────────────
-            _circleAction(
-              icon: Icons.notifications_none_rounded,
-              onTap: () => _showNotificationsModal(context, ref),
-              badge: Consumer(
-                builder: (context, ref, child) {
-                  final unreadCount = ref.watch(
-                    unreadNotificationsCountProvider,
-                  );
-                  if (unreadCount == 0 && !hasMissingProfileData) {
-                    return const SizedBox.shrink();
-                  }
-                  return PositionedDirectional(
-                    top: -NxSpace.xxs,
-                    end: -NxSpace.xxs,
-                    child: Container(
-                      constraints: BoxConstraints(minWidth: 6.2.w),
-                      height: 6.2.w,
-                      padding: EdgeInsets.symmetric(horizontal: 1.2.w),
-                      decoration: BoxDecoration(
-                        color: kBrandOrange,
-                        borderRadius: BorderRadius.circular(99),
-                        border: Border.all(color: Colors.white, width: 2),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        // A profile that still needs filling in has no count
-                        // behind it — it is a nudge, not a message — so it
-                        // shows as a bare dot.
-                        unreadCount == 0
-                            ? ''
-                            : unreadCount > 9
-                            ? '9+'
-                            : '$unreadCount',
-                        // Forced strut: the digit comes from a fallback face
-                        // and otherwise sits low and small in the badge.
-                        strutStyle: StrutStyle(
-                          fontSize: 13.sp,
-                          height: 1,
-                          forceStrutHeight: true,
-                          leadingDistribution: TextLeadingDistribution.even,
-                        ),
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w900,
-                          color: _kInk,
-                          height: 1,
-                          leadingDistribution: TextLeadingDistribution.even,
-                        ),
-                      ),
-                    ),
-                  );
-                },
+            SizedBox(height: NxSpace.md),
+            // The date is the title, as in the reference: what the page is
+            // about is today.
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                '${L.t('Today, ', 'اليوم، ')}${dashboardDateLabel(DateTime.now(), isAr)}',
+                maxLines: 1,
+                style: NxType.display.copyWith(color: _kInk),
               ),
             ),
           ],
@@ -2282,12 +2298,12 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   ) {
     // Structure is untouched: still a blurred bar pinned to the bottom of the
     // Stack, still five destinations wired to the same indices. What changed is
-    // that it now floats as a rounded pill instead of spanning edge to edge,
-    // and index 2 (Hub) is drawn as the reference's raised centre button.
+    // that it floats as a rounded pill instead of spanning edge to edge, with
+    // a round «+» beside it for quick actions (Bevel).
     return Padding(
       padding: EdgeInsets.only(
-        left: 4.w,
-        right: 4.w,
+        left: 3.w,
+        right: 3.w,
         // Use the FULL Android system-nav-bar inset (was * 0.5), so the nav
         // icons sit fully ABOVE the back/home/recents buttons instead of being
         // clipped behind them.
@@ -2297,78 +2313,257 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                 ? MediaQuery.of(context).padding.bottom * 0.7
                 : 1.2.h),
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(99),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
-          child: Container(
-            // Sized for thumbs (bar, icons, labels, disc):
-            // the tab bar is touched more than anything else in the app.
-            // More room above than below: the row sits a little low in the
-            // pill, which reads as centred once the underline is counted.
-            padding: EdgeInsets.only(top: 1.4.h, bottom: 0.6.h),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.94),
+      // The tab pill, and beside it the reference's round «+» for quick
+      // actions.
+      child: Row(
+        children: [
+          Expanded(
+            child: ClipRRect(
               borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: _kLine),
-              boxShadow: [
-                BoxShadow(
-                  color: _kInk.withValues(alpha: 0.10),
-                  blurRadius: 28,
-                  offset: const Offset(0, 10),
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                child: Container(
+                  // Sized for thumbs (bar, icons, labels, disc):
+                  // the tab bar is touched more than anything else in the app.
+                  // More room above than below: the row sits a little low in the
+                  // pill, which reads as centred once the underline is counted.
+                  padding: EdgeInsets.only(top: 1.4.h, bottom: 0.6.h),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.94),
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: _kLine),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _kInk.withValues(alpha: 0.10),
+                        blurRadius: 28,
+                        offset: const Offset(0, 10),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      _buildNavItem(
+                        Icons.home_outlined,
+                        Icons.home_rounded,
+                        L.t('Home', 'الرئيسية'),
+                        0,
+                        currentIndex,
+                        ref,
+                      ),
+                      _buildNavItem(
+                        Icons.fitness_center_outlined,
+                        Icons.fitness_center_rounded,
+                        L.t('Workout', 'التمرين'),
+                        1,
+                        currentIndex,
+                        ref,
+                      ),
+                      // A plain tab now: the round button beside the pill is the
+                      // «+» sheet, and two round buttons would compete.
+                      _buildNavItem(
+                        Icons.grid_view_outlined,
+                        Icons.grid_view_rounded,
+                        L.t('Hub', 'المركز'),
+                        2,
+                        currentIndex,
+                        ref,
+                      ),
+                      _buildNavItem(
+                        Icons.eco_outlined,
+                        Icons.eco_rounded,
+                        L.t('Nutrition', 'التغذية'),
+                        3,
+                        currentIndex,
+                        ref,
+                      ),
+                      _buildNavItem(
+                        Icons.people_alt_outlined,
+                        Icons.people_alt_rounded,
+                        L.t('Community', 'المجتمع'),
+                        4,
+                        currentIndex,
+                        ref,
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                _buildNavItem(
-                  Icons.home_outlined,
-                  Icons.home_rounded,
-                  L.t('Home', 'الرئيسية'),
-                  0,
-                  currentIndex,
-                  ref,
-                ),
-                _buildNavItem(
-                  Icons.fitness_center_outlined,
-                  Icons.fitness_center_rounded,
-                  L.t('Workout', 'التمرين'),
-                  1,
-                  currentIndex,
-                  ref,
-                ),
-                // Same icon, same index, same provider write — only the shape
-                // is different.
-                _buildNavItem(
-                  Icons.grid_view_outlined,
-                  Icons.grid_view_rounded,
-                  L.t('Hub', 'المركز'),
-                  2,
-                  currentIndex,
-                  ref,
-                  isCentre: true,
-                ),
-                _buildNavItem(
-                  Icons.eco_outlined,
-                  Icons.eco_rounded,
-                  L.t('Nutrition', 'التغذية'),
-                  3,
-                  currentIndex,
-                  ref,
-                ),
-                _buildNavItem(
-                  Icons.people_alt_outlined,
-                  Icons.people_alt_rounded,
-                  L.t('Community', 'المجتمع'),
-                  4,
-                  currentIndex,
-                  ref,
-                ),
-              ],
+              ),
             ),
           ),
+          SizedBox(width: NxSpace.xs),
+          Semantics(
+            button: true,
+            label: L.t('Quick actions', 'إجراءات سريعة'),
+            child: Pressable(
+              onTap: () => _showQuickActions(context, ref),
+              child: Container(
+                width: 15.w,
+                height: 15.w,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _kLine),
+                  boxShadow: [
+                    BoxShadow(
+                      color: _kInk.withValues(alpha: 0.10),
+                      blurRadius: 28,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
+                ),
+                child: Icon(Icons.add_rounded, size: 26.sp, color: _kInk),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The «+» sheet: shortcuts to places that already exist, a tap from any
+  /// tab. Each tile does exactly what the matching card or tab does.
+  void _showQuickActions(BuildContext context, WidgetRef ref) {
+    void toTab(int i) => ref.read(bottomNavIndexProvider.notifier).setIndex(i);
+    void push(Widget page) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+
+    final actions = <(IconData, Color, String, VoidCallback)>[
+      (
+        Icons.restaurant_rounded,
+        _kAccentInk,
+        L.t('Log a meal', 'سجّل وجبة'),
+        () => toTab(3),
+      ),
+      (
+        Icons.monitor_weight_outlined,
+        _kBlueText,
+        L.t('Add your weight', 'سجّل وزنك'),
+        () => push(const ProfileScreen()),
+      ),
+      (
+        Icons.fitness_center_rounded,
+        _kAccentInk,
+        L.t("Today's workout", 'تمرين اليوم'),
+        () => toTab(1),
+      ),
+      (
+        Icons.auto_awesome_rounded,
+        _kInk,
+        L.t('Smart Coach', 'المدرب الذكي'),
+        () => push(const AiCoachChatScreen()),
+      ),
+      (
+        Icons.chat_bubble_outline_rounded,
+        _kInk,
+        L.t('Message coach', 'راسل مدرّبك'),
+        () {
+          final userModel = ref.read(currentUserModelProvider).asData?.value;
+          final coach = ref.read(assignedCoachProvider).asData?.value;
+          _openCoachChat(context, userModel, _coachLiveName(coach, userModel));
+        },
+      ),
+      (
+        Icons.directions_walk_rounded,
+        _kBlueText,
+        L.t('Steps', 'الخطوات'),
+        () => push(const StepsDetailScreen()),
+      ),
+      (
+        Icons.insights_rounded,
+        _kBlueText,
+        L.t('All metrics', 'كل المؤشرات'),
+        () => push(const FitnessScoreScreen()),
+      ),
+      (
+        Icons.watch_outlined,
+        _kInk,
+        L.t('Connect your watch', 'اربط ساعتك'),
+        () => push(const ConnectDeviceScreen()),
+      ),
+      (
+        Icons.notifications_none_rounded,
+        _kInk,
+        L.t('Notifications', 'الإشعارات'),
+        () => _showNotificationsModal(context, ref),
+      ),
+    ];
+
+    showModalBottomSheet(
+      context: context,
+      useSafeArea: true,
+      backgroundColor: _kGround,
+      barrierColor: _kInk.withValues(alpha: 0.25),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(NxRadius.sheet),
+        ),
+      ),
+      builder: (sheetContext) => Padding(
+        padding: EdgeInsets.only(
+          left: NxSpace.md,
+          right: NxSpace.md,
+          top: NxSpace.sm,
+          bottom: NxSpace.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 10.w,
+              height: 4,
+              decoration: BoxDecoration(
+                color: _kLine,
+                borderRadius: BorderRadius.circular(99),
+              ),
+            ),
+            SizedBox(height: NxSpace.lg),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: NxSpace.md,
+              childAspectRatio: 1.05,
+              children: [
+                for (final (icon, color, label, onTap) in actions)
+                  Pressable(
+                    onTap: () {
+                      // Close the sheet first, so the page or tab opens on
+                      // top of the app rather than under the sheet.
+                      Navigator.pop(sheetContext);
+                      onTap();
+                    },
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 16.w,
+                          height: 16.w,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: _kCardShadow,
+                          ),
+                          child: Icon(icon, size: NxIconSize.md, color: color),
+                        ),
+                        SizedBox(height: NxSpace.xs),
+                        Text(
+                          label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: NxType.caption.copyWith(
+                            color: _kInk,
+                            fontWeight: NxType.emphasis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -2380,9 +2575,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     String label,
     int index,
     int currentIndex,
-    WidgetRef ref, {
-    bool isCentre = false,
-  }) {
+    WidgetRef ref,
+  ) {
     final isSelected = index == currentIndex;
 
     Widget labelText(Color color) => FittedBox(
@@ -2398,52 +2592,15 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       ),
     );
 
-    if (isCentre) {
-      // Same icon, same index, same provider write. Navy, not orange — the
-      // orange is kept for "start" actions — and now LABELLED: an unlabelled
-      // round button in the middle of the bar was the one tab nobody could
-      // name.
-      return Pressable(
-        onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
-        child: SizedBox(
-          key: tourTabKeys[index],
-          width: 18.w,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 11.5.w,
-                height: 11.5.w,
-                decoration: BoxDecoration(
-                  color: _kDark,
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: isSelected ? kBrandOrange : _kDark,
-                    width: 2,
-                  ),
-                ),
-                child: Icon(
-                  isSelected ? activeIcon : inactiveIcon,
-                  size: 19.sp,
-                  color: Colors.white,
-                ),
-              ),
-              SizedBox(height: 0.3.h),
-              labelText(isSelected ? _kInk : _kMuted),
-            ],
-          ),
-        ),
-      );
-    }
-
     final color = isSelected ? _kInk : _kMuted;
     return Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
       child: SizedBox(
         // The tour lights each tab (TourWorkoutCoach).
         key: tourTabKeys[index],
-        // 18.w: 'الرئيسية' is the longest label and must not lose its tail.
-        width: 18.w,
+        // 14.w leaves room for the «+» beside the pill; FittedBox scales
+        // 'الرئيسية', the longest label, rather than cutting its tail.
+        width: 14.w,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2491,6 +2648,303 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
 /// Values arrive oldest-first. The Y scale is the window's own min..max, not
 /// zero-based: body weight varies by a couple of kilos against a value near
 /// 80, so a zero-based axis would render every history as a flat line.
+/// Today at a glance, after Bevel's Strain / Recovery / Sleep card: three
+/// rings in one card with a single summary line beneath.
+///
+/// Nothing new is computed. Calories come from nutritionTodayProvider, steps
+/// from stepsProvider / stepGoalProvider, and the workout ring from the same
+/// today-state the hero card uses. Each ring opens the place its number
+/// lives.
+class _TodayRingsCard extends ConsumerWidget {
+  const _TodayRingsCard();
+
+  /// «تمرين واحد، تمرينين، 3–10 تمارين، 11+ تمرين».
+  static String _exerciseCount(int n) =>
+      L.t(n == 1 ? '1 exercise' : '$n exercises', switch (n) {
+        1 => 'تمرين واحد',
+        2 => 'تمرينين',
+        <= 10 => '$n تمارين',
+        _ => '$n تمرين',
+      });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final nutrition = ref.watch(nutritionTodayProvider);
+    final cKcal = nutrition['cKcal'] ?? 0;
+    final tKcal = nutrition['tKcal'] ?? 0;
+    final kcalFraction = tKcal > 0 ? (cKcal / tKcal).clamp(0.0, 1.0) : 0.0;
+
+    final steps = ref.watch(stepsProvider).asData?.value ?? 0;
+    final goal = ref.watch(stepGoalProvider);
+    final stepFraction = goal > 0 ? (steps / goal).clamp(0.0, 1.0) : 0.0;
+
+    final routine = ref.watch(todaysRoutineProvider);
+    final state = ref.watch(todayWorkoutStateProvider);
+    const grouped = _StepsTodayCard._grouped;
+
+    // The workout ring has no percentage to show — a routine carries no
+    // "done" flag — so it shows today's answer instead. A rest day is the
+    // plan kept, so its ring is full.
+    final (
+      IconData wIcon,
+      Color wColor,
+      double wValue,
+      String wSub,
+    ) = switch (state) {
+      TodayWorkoutState.scheduled => (
+        Icons.fitness_center_rounded,
+        kBrandOrange,
+        0.0,
+        _exerciseCount(routine?.exercises.length ?? 0),
+      ),
+      TodayWorkoutState.restDay => (
+        Icons.nightlight_round,
+        _kOnline,
+        1.0,
+        L.t('Rest day', 'يوم راحة'),
+      ),
+      TodayWorkoutState.coachEmpty => (
+        Icons.person_outline_rounded,
+        _kMuted,
+        0.0,
+        L.t('Nothing today', 'ما في تمرين'),
+      ),
+      TodayWorkoutState.noPlan => (
+        Icons.auto_awesome_rounded,
+        kBrandOrange,
+        0.0,
+        L.t('No plan yet', 'ما في خطة'),
+      ),
+      TodayWorkoutState.loading => (
+        Icons.fitness_center_rounded,
+        _kLine,
+        0.0,
+        '—',
+      ),
+    };
+
+    // One summary line: food first, then steps.
+    final String headline;
+    if (tKcal > 0 && cKcal < tKcal) {
+      headline = L.t(
+        '${grouped(tKcal - cKcal)} kcal left today',
+        'باقيلك ${grouped(tKcal - cKcal)} سعرة اليوم',
+      );
+    } else if (tKcal > 0) {
+      headline = L.t("You've hit today's calories", 'وصلت هدف سعراتك اليوم');
+    } else if (cKcal > 0) {
+      headline = L.t(
+        '${grouped(cKcal)} kcal so far today',
+        'أكلت ${grouped(cKcal)} سعرة لحد هلأ',
+      );
+    } else {
+      headline = L.t('Log your first meal today', 'سجّل أول وجبة اليوم');
+    }
+    final detail = steps >= goal
+        ? L.t('Step goal reached — nice work.', 'وصلت هدف الخطوات، شغل نظيف.')
+        : L.t(
+            '${grouped(steps)} of ${grouped(goal)} steps so far.',
+            'مشيت ${grouped(steps)} من ${grouped(goal)} خطوة.',
+          );
+
+    void toTab(int i) => ref.read(bottomNavIndexProvider.notifier).setIndex(i);
+
+    return Container(
+      // A hairline that warms from orange to blue, the reference's
+      // gradient edge in the NEXUS colours.
+      padding: const EdgeInsets.all(1.2),
+      decoration: BoxDecoration(
+        borderRadius: NxRadius.lgAll,
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [
+            kBrandOrange.withValues(alpha: 0.35),
+            Colors.white,
+            Colors.white,
+            _kBlue.withValues(alpha: 0.30),
+          ],
+        ),
+        boxShadow: _kCardShadow,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: NxRadius.lgAll,
+        ),
+        child: Column(
+          children: [
+            Padding(
+              padding: EdgeInsets.only(top: NxSpace.md, bottom: NxSpace.sm),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: _ring(
+                        value: kcalFraction.toDouble(),
+                        color: kBrandOrange,
+                        center: tKcal > 0
+                            ? Text(
+                                '${(kcalFraction * 100).round()}%',
+                                style: _ringNumber,
+                              )
+                            : Icon(
+                                Icons.local_fire_department_rounded,
+                                size: NxIconSize.md,
+                                color: kBrandOrange,
+                              ),
+                        label: L.t('Calories', 'السعرات'),
+                        sub: tKcal > 0
+                            ? '${grouped(cKcal)} / ${grouped(tKcal)}'
+                            : grouped(cKcal),
+                        onTap: () => toTab(3),
+                      ),
+                    ),
+                    const VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: _kLine,
+                    ),
+                    Expanded(
+                      child: _ring(
+                        value: stepFraction.toDouble(),
+                        color: _kBlue,
+                        center: Text(
+                          '${(stepFraction * 100).round()}%',
+                          style: _ringNumber,
+                        ),
+                        label: L.t('Steps', 'الخطوات'),
+                        sub: '${grouped(steps)} / ${grouped(goal)}',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const StepsDetailScreen(),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: _kLine,
+                    ),
+                    Expanded(
+                      child: _ring(
+                        value: wValue,
+                        color: wColor,
+                        center: Icon(wIcon, size: NxIconSize.md, color: wColor),
+                        label: L.t('Workout', 'التمرين'),
+                        sub: wSub,
+                        onTap: () => toTab(1),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const Divider(height: 1, thickness: 1, color: _kLine),
+            Padding(
+              padding: EdgeInsets.all(NxSpace.md),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.local_fire_department_rounded,
+                    size: NxIconSize.sm,
+                    color: kBrandOrange,
+                  ),
+                  SizedBox(width: NxSpace.xs),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(
+                        text: '$headline\n',
+                        style: NxType.body.copyWith(
+                          color: _kInk,
+                          fontWeight: NxType.strong,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: detail,
+                            style: NxType.caption.copyWith(
+                              color: _kMuted,
+                              height: 1.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  TextStyle get _ringNumber => NxType.body.copyWith(
+    color: _kInk,
+    fontWeight: NxType.strong,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  Widget _ring({
+    required double value,
+    required Color color,
+    required Widget center,
+    required String label,
+    required String sub,
+    required VoidCallback onTap,
+  }) {
+    return Pressable(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 20.w,
+            height: 20.w,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: value,
+                    strokeWidth: 2.2.w,
+                    backgroundColor: _kFill,
+                    valueColor: AlwaysStoppedAnimation<Color>(color),
+                    strokeCap: StrokeCap.round,
+                  ),
+                ),
+                center,
+              ],
+            ),
+          ),
+          SizedBox(height: NxSpace.xs),
+          Text(
+            label,
+            style: NxType.caption.copyWith(
+              color: _kInk,
+              fontWeight: NxType.emphasis,
+            ),
+          ),
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            // Numbers read left to right even in Arabic: «1,100 / 2,400».
+            textDirection: TextDirection.ltr,
+            style: _label.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Today's steps on the home page, updating as the player walks.
 class _StepsTodayCard extends ConsumerWidget {
   const _StepsTodayCard();
@@ -3336,43 +3790,6 @@ class _MealVisual extends StatelessWidget {
       child: child,
     );
   }
-}
-
-/// Pins the home header over the scrolling page.
-///
-/// The header takes the height it needs (it grows with the status bar and the
-/// text scale, so a fixed-extent sliver header would clip it on some phones).
-/// The scroll area then starts [overlap] above the header's bottom edge, so
-/// content passes under the rounded corners, and fills the rest.
-class _PinnedHeaderLayout extends MultiChildLayoutDelegate {
-  _PinnedHeaderLayout({required this.overlap});
-
-  static const header = 'header';
-  static const body = 'body';
-
-  final double overlap;
-
-  @override
-  void performLayout(Size size) {
-    final headerHeight = layoutChild(
-      header,
-      // Unbounded height on purpose: a header whose Column is MainAxisSize.max
-      // would otherwise stretch to the whole screen. Unbounded, it takes
-      // exactly the height of what it holds.
-      BoxConstraints(minWidth: size.width, maxWidth: size.width),
-    ).height;
-    final top = (headerHeight - overlap).clamp(0.0, size.height).toDouble();
-    layoutChild(
-      body,
-      BoxConstraints.tight(Size(size.width, size.height - top)),
-    );
-    positionChild(body, Offset(0, top));
-    positionChild(header, Offset.zero);
-  }
-
-  @override
-  bool shouldRelayout(_PinnedHeaderLayout oldDelegate) =>
-      oldDelegate.overlap != overlap;
 }
 
 /// Today's card while the plan is still loading: the hero's own shape and
