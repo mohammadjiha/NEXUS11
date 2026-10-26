@@ -5,7 +5,8 @@
 // functions/.env:
 //   NEXUS_LLM_URL         the Cloud Run URL. Unset = off, everything on Gemini.
 //   NEXUS_LLM_TASKS       comma list of tasks to send to it. Default
-//                         "workout_plan,chat". Also: "nutrition_plan".
+//                         "workout_plan" (chat makes up exercise names at
+//                         0.8B). Also: "chat", "nutrition_plan".
 //   NEXUS_LLM_TIMEOUT_MS  per-call timeout, default 25000.
 //   NEXUS_LLM_AUTH        "none" when the service is public (not advised);
 //                         otherwise the call carries a Google ID token and the
@@ -29,7 +30,7 @@ function taskOfChat(systemInstruction) {
 
 function enabledTasks(env = process.env) {
   if (!String(env.NEXUS_LLM_URL || "").trim()) return [];
-  const raw = String(env.NEXUS_LLM_TASKS || "workout_plan,chat");
+  const raw = String(env.NEXUS_LLM_TASKS || "workout_plan");
   return raw.split(",").map((t) => t.trim()).filter((t) => KNOWN_TASKS.includes(t));
 }
 

@@ -13,9 +13,9 @@ test("only the app's own text prompts are routed", () => {
   assert.equal(n.taskOfChat("Summarize this"), null);
 });
 
-test("off without a URL, workout and chat by default, list honoured", () => {
+test("off without a URL, workout plans by default, list honoured", () => {
   assert.deepEqual(n.enabledTasks({}), []);
-  assert.deepEqual(n.enabledTasks(ON), ["workout_plan", "chat"]);
+  assert.deepEqual(n.enabledTasks(ON), ["workout_plan"]);
   assert.deepEqual(n.enabledTasks({ ...ON, NEXUS_LLM_TASKS: "nutrition_plan, bogus" }), ["nutrition_plan"]);
   assert.equal(n.isEnabledFor(null, ON), false);
 });
@@ -41,7 +41,7 @@ const reply = (content, status = 200) => async () => ({
 });
 
 test("a good reply is returned", () => withFetch(async () => {
-  assert.equal(await n.tryComplete("chat", [{ role: "user", content: "q" }], {}, ON), "أهلا");
+  assert.equal(await n.tryComplete("chat", [{ role: "user", content: "q" }], {}, { ...ON, NEXUS_LLM_TASKS: "chat" }), "أهلا");
 }, reply("أهلا")));
 
 test("broken JSON, errors and disabled tasks fall back (null)", async () => {
@@ -49,7 +49,7 @@ test("broken JSON, errors and disabled tasks fall back (null)", async () => {
     assert.equal(await n.tryComplete("workout_plan", [], { jsonOnly: true }, ON), null);
   }, reply("{\"days\":["));
   await withFetch(async () => {
-    assert.equal(await n.tryComplete("chat", [], {}, ON), null);
+    assert.equal(await n.tryComplete("workout_plan", [], {}, ON), null);
   }, reply("x", 503));
   assert.equal(await n.tryComplete("nutrition_plan", [], {}, ON), null);
 });
