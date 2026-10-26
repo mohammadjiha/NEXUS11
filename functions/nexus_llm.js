@@ -67,7 +67,12 @@ async function complete(messages, { jsonOnly = false, maxTokens = 2048 } = {}, e
   if (String(env.NEXUS_LLM_AUTH || "").trim().toLowerCase() !== "none") {
     headers.Authorization = "Bearer " + (await _idToken(base));
   }
-  const body = { model: "nexus", messages, temperature: 0.3, max_tokens: maxTokens };
+  // enable_thinking off here too, in case the server was started without
+  // --reasoning-budget 0: a thinking reply has an empty `content`.
+  const body = {
+    model: "nexus", messages, temperature: 0.3, max_tokens: maxTokens,
+    chat_template_kwargs: { enable_thinking: false },
+  };
   if (jsonOnly) body.response_format = { type: "json_object" };
 
   const ctrl = new AbortController();
