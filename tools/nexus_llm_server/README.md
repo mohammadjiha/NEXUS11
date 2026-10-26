@@ -25,8 +25,8 @@ gcloud run services add-iam-policy-binding nexus-llm --region us-central1 \
 
 # 4. functions/.env
 #    NEXUS_LLM_URL=https://nexus-llm-xxxxx-uc.a.run.app
-#    NEXUS_LLM_TASKS=workout_plan   (add ",chat" once the model stops
-#                                    inventing exercise names)
+#    NEXUS_LLM_TASKS=workout_plan,chat   (chat: general coaching only;
+#                                         exercise and food questions stay on Gemini)
 # then: cd functions && npm run deploy
 ```
 

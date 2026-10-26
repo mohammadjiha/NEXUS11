@@ -2567,7 +2567,7 @@ exports.geminiChat = functions
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
 
     const own = await nexusLlm.tryComplete(
-      nexusLlm.taskOfChat(sys),
+      nexusLlm.taskOfChat(sys, message),
       nexusLlm.toMessages({ system: sys, history, message }),
       { maxTokens: 800 }
     );
