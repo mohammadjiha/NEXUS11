@@ -83,11 +83,12 @@ class GeminiWorkoutService {
             : 0,
         focusMuscles: focusMuscles,
       );
-      // Short timeout: if Gemini is slow, fall back to the instant rule engine
-      // rather than making the player wait. (GeminiProxy's own timeout is 120s,
-      // far too long for this in-flow generation.)
+      // Bounded wait, then the instant rule engine. 45 s covers NEXUS's own
+      // CPU-served model (17-30 s for a 2-5 day plan) plus a Gemini retry if
+      // it fails. (GeminiProxy's own timeout is 120s, far too long for this
+      // in-flow generation.)
       final raw = await GeminiProxy.generate(prompt: prompt, jsonOnly: true)
-          .timeout(const Duration(seconds: 22));
+          .timeout(const Duration(seconds: 45));
 
       final result = _buildFromResponse(
         raw: raw,
