@@ -8,10 +8,14 @@ the fallback and still handles every photo/video task.
 # 1. Put the export from Unsloth here
 cp ~/path/to/unsloth-export/*Q4_K_M.gguf nexus.gguf
 
-# 2. Deploy (private service, scales to zero)
+# 2. Deploy (private service, scales to zero). The startup probe keeps
+#    traffic away until /health says the model is loaded; without it Cloud Run
+#    routes requests as soon as the port opens, throttles the CPU between
+#    them, and every call answers 503 "Loading model".
 gcloud run deploy nexus-llm --source . --region us-central1 \
   --cpu 4 --memory 4Gi --concurrency 2 --min-instances 0 --max-instances 3 \
-  --timeout 120 --no-allow-unauthenticated
+  --timeout 120 --no-allow-unauthenticated --cpu-boost \
+  --startup-probe=httpGet.path=/health,httpGet.port=8080,periodSeconds=5,failureThreshold=40,timeoutSeconds=3
 
 # 3. Let the Cloud Functions call it (1st-gen functions run as the App Engine
 #    default service account)
