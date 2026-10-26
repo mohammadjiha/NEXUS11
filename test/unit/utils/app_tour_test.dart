@@ -50,6 +50,13 @@ void main() {
       expect(tourSectionKeys.containsKey(s), !tourStepIsTap(s), reason: s.name);
     }
     expect(nextTourStep(TourPractice.wHistory), TourPractice.tapHome);
+    // Home as it is now: the date header, the pills, the rings — and it ends
+    // on the bar scrolled down and the «+» that holds the Hub's tools.
+    expect(nextTourStep(TourPractice.homeHeader), TourPractice.homePills);
+    expect(nextTourStep(TourPractice.homePills), TourPractice.homeRings);
+    expect(nextTourStep(TourPractice.homeCoaches), TourPractice.homeAsk);
+    expect(nextTourStep(TourPractice.homeAsk), TourPractice.homePlus);
+    expect(nextTourStep(TourPractice.homePlus), TourPractice.tapNutrition);
     expect(nextTourStep(TourPractice.cAdd), isNull);
   });
 }

@@ -66,4 +66,36 @@ void main() {
     await t.tap(find.text('كمّل'));
     expect((lit, go), (0, 1));
   });
+
+  testWidgets('a target that is not on screen still gets its card', (t) async {
+    L.code = 'ar';
+    var skipped = 0, opened = 0;
+    await t.pumpWidget(Sizer(
+      builder: (_, _, _) => MaterialApp(
+        home: Scaffold(
+          body: Stack(fit: StackFit.expand, children: [
+            Positioned.fill(
+              child: TourSpotlight(
+                // Never laid out: a tab the bar doesn't draw right now.
+                target: GlobalKey(),
+                title: 'اضغط',
+                body: 'هون',
+                onSkip: () => skipped++,
+                lostAction: TextButton(
+                    onPressed: () => opened++, child: const Text('افتحها')),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    ));
+    await t.pump();
+    // Not at once: a tab that is opening is given its moment.
+    expect(find.text('اضغط'), findsNothing);
+    await t.pump(kTourTargetGrace);
+    await t.pump();
+    await t.tap(find.text('افتحها'));
+    await t.tap(find.text('تخطّي الجولة'));
+    expect((opened, skipped), (1, 1));
+  });
 }

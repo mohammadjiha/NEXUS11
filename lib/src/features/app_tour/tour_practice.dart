@@ -24,7 +24,9 @@ import 'tour_spotlight.dart';
 ///     settings, the week, NEXUS Scan, the plan's cards, today's workout,
 ///     what's next and the history. The most of the tour.
 ///  3. Then each other tab: the player taps it on the real bottom bar, and
-///     its sections are lit the same way — Home, Hub, Nutrition, Community.
+///     its sections are lit the same way — Home, Nutrition, Community. Home
+///     ends on its bar as it is once scrolled («اسأل المدرب الذكي») and on
+///     the «+», where the Hub's tools live now.
 /// Each section is scrolled into view before it is lit; one the player's
 /// screen doesn't have (no plan yet, a coach's plan, nothing to warn about)
 /// is passed over. The last «يلا نبلّش» marks the tour seen and opens the
@@ -50,9 +52,12 @@ enum TourPractice {
   // Home.
   tapHome,
   homeHeader,
-  homeToday,
+  homePills,
+  homeRings,
   homeMetrics,
   homeCoaches,
+  homeAsk,
+  homePlus,
   // Hub.
   tapHub,
   hubAi,
@@ -307,22 +312,28 @@ class TourWorkoutCoach extends ConsumerWidget {
             body: L.t('Now your home screen.', 'هلأ صفحتك الرئيسية.'),
           ),
         TourPractice.homeHeader => (
-            title: L.t('You', 'إنت'),
+            title: L.t('Today', 'اليوم'),
             body: L.t(
-              'Your picture opens your profile, the bell your notifications, and your weight is always up here.',
-              'صورتك بتفتح ملفك، والجرس إشعاراتك، ووزنك دايماً هون فوق.'),
+              'Your home is about today. Your picture opens your profile, and the bell your notifications.',
+              'صفحتك الرئيسية عن يومك. صورتك بتفتح ملفك، والجرس إشعاراتك.'),
           ),
-        TourPractice.homeToday => (
-            title: L.t('Today\'s workout', 'تمرين اليوم'),
+        TourPractice.homePills => (
+            title: L.t('Your day at a glance', 'يومك بلمحة'),
             body: L.t(
-              'What to train today — tap it to start. On a rest day it says so; «Full plan» shows the whole week.',
-              'شو بدك تلعب اليوم — اضغط عليه لتبلّش. بيوم الراحة بيقلك، و«الخطة كاملة» بتفرجيك الأسبوع كله.'),
+              'What today is in your plan — a training day or a rest day; tap it for your workout. Beside it, the weather.',
+              'شو اليوم بخطتك — يوم تمرين ولا راحة؛ اضغط عليه لتروح على تمرينك. وجنبه الطقس.'),
+          ),
+        TourPractice.homeRings => (
+            title: L.t('Today\'s rings', 'حلقات اليوم'),
+            body: L.t(
+              'Calories, steps and today\'s workout. Under them your week: a tick on each day you trained.',
+              'السعرات والخطوات وتمرين اليوم. وتحتها أسبوعك: علامة على كل يوم تمرّنت فيه.'),
           ),
         TourPractice.homeMetrics => (
             title: L.t('Your numbers', 'مؤشراتك'),
             body: L.t(
-              'Calories, steps and your body for today. «All metrics» opens your fitness score.',
-              'سعراتك وخطواتك وجسمك لليوم. و«كل المؤشرات» بتفتح تقييم لياقتك.'),
+              'Your weight, steps, heart rate and sleep. «All metrics» opens your fitness score.',
+              'وزنك وخطواتك ونبضك ونومك. و«كل المؤشرات» بتفتح تقييم لياقتك.'),
           ),
         TourPractice.homeCoaches => (
             title: L.t('Your coaches', 'مدرّبينك'),
@@ -333,6 +344,18 @@ class TourWorkoutCoach extends ConsumerWidget {
                 : L.t(
                     'The smart coach answers your questions any time.',
                     'المدرب الذكي بيرد على أسئلتك بأي وقت.'),
+          ),
+        TourPractice.homeAsk => (
+            title: L.t('Scrolled down', 'لما تنزل لتحت'),
+            body: L.t(
+              'The bar gets smaller: the house takes you back to the top, and «Ask the smart coach» opens the chat.',
+              'الشريط بيصغر: البيت بيرجعك لفوق، و«اسأل المدرب الذكي» بتفتحلك الشات.'),
+          ),
+        TourPractice.homePlus => (
+            title: L.t('The «+»', 'زر «+»'),
+            body: L.t(
+              'All your tools: the food scanner, the form coach, AI tracking, the exercise library and the NEXUS shop.',
+              'أدواتك كلها هون: ماسح الطعام، مدرب الأداء، التتبع الذكي، التمارين، ومتجر نكسوس.'),
           ),
         TourPractice.tapHub => (
             title: L.t('Tap «Hub»', 'اضغط على «المركز»'),
@@ -437,6 +460,8 @@ class TourWorkoutCoach extends ConsumerWidget {
             'A quick tour on the app itself. Your plan and your workouts live here — tap it, and log your first set.',
             'جولة سريعة على التطبيق نفسه. هون بتلاقي خطتك وتمارينك — اضغط عليه وسجّل أول جولة.'),
           onSkip: tour.skip,
+          lostAction: _button(L.t('Open it', 'افتحها'),
+              () => ref.read(bottomNavIndexProvider.notifier).setIndex(1)),
         ),
       );
     }
@@ -453,6 +478,13 @@ class TourWorkoutCoach extends ConsumerWidget {
           title: txt.title,
           body: txt.body,
           onSkip: tour.skip,
+          // The tab isn't on screen: open it from the card.
+          lostAction: _button(
+            L.t('Open it', 'افتحها'),
+            () => ref
+                .read(bottomNavIndexProvider.notifier)
+                .setIndex(tourStepTab(s)),
+          ),
         ),
       );
     }
@@ -466,17 +498,20 @@ class TourWorkoutCoach extends ConsumerWidget {
         title: txt.title,
         body: txt.body,
         onSkip: tour.skip,
-        action: FilledButton(
-          onPressed: tour.next,
-          style: FilledButton.styleFrom(backgroundColor: Ax.orange),
-          child: Text(
-              last ? L.t("Let's start", 'يلا نبلّش') : L.t('Next', 'التالي'),
-              style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w900,
-                  color: Ax.onOrange)),
-        ),
+        action: _button(
+            last ? L.t("Let's start", 'يلا نبلّش') : L.t('Next', 'التالي'),
+            tour.next),
       ),
     );
   }
+
+  Widget _button(String label, VoidCallback onPressed) => FilledButton(
+        onPressed: onPressed,
+        style: FilledButton.styleFrom(backgroundColor: Ax.orange),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 14.sp,
+                fontWeight: FontWeight.w900,
+                color: Ax.onOrange)),
+      );
 }

@@ -1846,8 +1846,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         target: _practiceRow,
         title: L.t('Log your first set', 'سجّل أول جولة'),
         body: L.t(
-          'Type the reps and the weight you lifted, then tap ✓. It is a practice — nothing is saved.',
-          'اكتب العدّات والوزن اللي رفعته، وبعدين اضغط ✓. هاي تجربة — ما رح ينحفظ شي.'),
+          'Set the weight and the reps you did, then tap «Log the set». It is a practice — nothing is saved.',
+          'حدّد الوزن والعدّات اللي عملتها، وبعدين اضغط «سجّل الجولة». هاي تجربة — ما رح ينحفظ شي.'),
         onSkip: () => context.pop(false),
       );
     }
