@@ -574,7 +574,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ),
                     // Bevel's status pills: what today is in the plan, and
                     // the last weighed-in figure.
-                    const _StatusPills(),
+                    KeyedSubtree(
+                      key: tourSectionKeys[TourPractice.homePills],
+                      child: const _StatusPills(),
+                    ),
                     SizedBox(height: NxSpace.sm),
 
                     // Notifications switched off on this phone: say so where
@@ -654,7 +657,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     // Calories, steps and today's workout as three rings,
                     // with one line under them. Reads the same providers as
                     // the cards further down; it only adds a summary.
-                    const _TodayRingsCard(),
+                    KeyedSubtree(
+                      key: tourSectionKeys[TourPractice.homeRings],
+                      child: const _TodayRingsCard(),
+                    ),
                     SizedBox(height: NxSpace.md),
 
                     // One-time invitation to automatic attendance (location).
@@ -1835,6 +1841,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     // moved into the «+». What changed is
     // that it floats as a rounded pill instead of spanning edge to edge, with
     // a round «+» beside it for quick actions (Bevel).
+    final tour = ref.watch(tourPracticeProvider);
+    final touring = tour != TourPractice.off;
+    // While the tour asks for a tap on a tab, the tabs stay: the collapsed
+    // bar has none to tap.
+    final compact = currentIndex == 0 &&
+        ref.watch(_homeScrolledProvider) &&
+        !tourStepIsTap(tour);
     return Padding(
       padding: EdgeInsets.only(
         left: 3.w,
@@ -1851,15 +1864,22 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       // The tab pill, and beside it the reference's round «+» for quick
       // actions. Scrolled down the home tab, the bar collapses as Bevel's
       // does: a home button, «ask the smart coach», and the «+».
-      child: AnimatedSwitcher(
-        duration: NxMotion.fast,
-        child: currentIndex == 0 && ref.watch(_homeScrolledProvider)
-            ? _buildCompactNav(context, ref)
-            : Row(
-        key: const ValueKey('tabs'),
+      //
+      // The «+» sits outside the switch, so it is one widget in both bars.
+      child: Row(
         children: [
           Expanded(
-            child: ClipRRect(
+            child: KeyedSubtree(
+              // «جولة NEXUS» lights the collapsed bar (TourWorkoutCoach).
+              key: compact && touring
+                  ? tourSectionKeys[TourPractice.homeAsk]
+                  : null,
+              child: AnimatedSwitcher(
+                duration: NxMotion.fast,
+                child: compact
+                    ? _buildCompactNav(context, ref)
+                    : ClipRRect(
+              key: const ValueKey('tabs'),
               borderRadius: BorderRadius.circular(99),
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
@@ -1892,6 +1912,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         0,
                         currentIndex,
                         ref,
+                        touring: touring,
                       ),
                       _buildNavItem(
                         Icons.fitness_center_outlined,
@@ -1900,6 +1921,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         1,
                         currentIndex,
                         ref,
+                        touring: touring,
                       ),
                       // No Hub tab: its tools live in the «+» sheet. Index 2
                       // still opens HubScreen for a notification link.
@@ -1910,6 +1932,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         3,
                         currentIndex,
                         ref,
+                        touring: touring,
                       ),
                       _buildNavItem(
                         Icons.people_alt_outlined,
@@ -1918,17 +1941,22 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         4,
                         currentIndex,
                         ref,
+                        touring: touring,
                       ),
                     ],
                   ),
                 ),
               ),
             ),
+              ),
+            ),
           ),
           SizedBox(width: NxSpace.xs),
-          _plusButton(context, ref),
+          KeyedSubtree(
+            key: tourSectionKeys[TourPractice.homePlus],
+            child: _plusButton(context, ref),
+          ),
         ],
-      ),
       ),
     );
   }
@@ -1969,8 +1997,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     child: Icon(Icons.add_rounded, size: 26.sp, color: _kInk),
   );
 
-  /// The collapsed bar: home (back to the top), «ask the smart coach» —
-  /// the same chat the coach card opens — and the «+».
+  /// The collapsed bar: home (back to the top) and «ask the smart coach» —
+  /// the same chat the coach card opens. The «+» stays beside it.
   Widget _buildCompactNav(BuildContext context, WidgetRef ref) {
     return Row(
       key: const ValueKey('compact'),
@@ -2042,8 +2070,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             ),
           ),
         ),
-        SizedBox(width: NxSpace.xs),
-        _plusButton(context, ref),
       ],
     );
   }
@@ -2303,8 +2329,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     String label,
     int index,
     int currentIndex,
-    WidgetRef ref,
-  ) {
+    WidgetRef ref, {
+    required bool touring,
+  }) {
     final isSelected = index == currentIndex;
 
     Widget labelText(Color color) => FittedBox(
@@ -2324,8 +2351,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     return Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
       child: SizedBox(
-        // The tour lights each tab (TourWorkoutCoach).
-        key: tourTabKeys[index],
+        // The tour lights each tab (TourWorkoutCoach). Only while it runs:
+        // the bar cross-fades as home scrolls, and for that moment two bars
+        // are drawn.
+        key: touring ? tourTabKeys[index] : null,
         // Four tabs share the pill beside the «+»; FittedBox scales
         // 'الرئيسية', the longest label, rather than cutting its tail.
         width: 17.w,

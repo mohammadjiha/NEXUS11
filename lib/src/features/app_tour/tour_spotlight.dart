@@ -12,7 +12,13 @@ import '../../core/design/nexus_athletic.dart';
 /// stray touch.
 ///
 /// The target is measured every frame while this shows, so it follows the
-/// screen as it scrolls or the keyboard opens.
+/// screen as it scrolls or the keyboard opens. A target that isn't on the
+/// screen for [kTourTargetGrace] (a bar that changed under it, a section
+/// that never came) gets the card anyway, at the bottom, so the player is
+/// never left under a dimmed screen with nothing to press.
+/// How long a missing target is waited for before the card shows without it.
+const kTourTargetGrace = Duration(milliseconds: 900);
+
 class TourSpotlight extends StatefulWidget {
   const TourSpotlight({
     super.key,
@@ -21,6 +27,7 @@ class TourSpotlight extends StatefulWidget {
     required this.body,
     this.targetTappable = true,
     this.action,
+    this.lostAction,
     this.onSkip,
   });
 
@@ -33,6 +40,10 @@ class TourSpotlight extends StatefulWidget {
   /// the target.
   final Widget? action;
 
+  /// The card's button instead of [action] while the target is lost — for a
+  /// step that waits on a tap there is nothing else to press.
+  final Widget? lostAction;
+
   /// «تخطّي الجولة» on the card.
   final VoidCallback? onSkip;
 
@@ -43,9 +54,19 @@ class TourSpotlight extends StatefulWidget {
 class _TourSpotlightState extends State<TourSpotlight>
     with SingleTickerProviderStateMixin {
   Rect? _hole;
-  late final Ticker _ticker = createTicker((_) {
+  /// The target has been missing past [kTourTargetGrace].
+  bool _lost = false;
+  Duration _seenAt = Duration.zero;
+  late final Ticker _ticker = createTicker((elapsed) {
     final r = _measure();
-    if (r != _hole && mounted) setState(() => _hole = r);
+    if (r != null) _seenAt = elapsed;
+    final lost = r == null && elapsed - _seenAt >= kTourTargetGrace;
+    if ((r != _hole || lost != _lost) && mounted) {
+      setState(() {
+        _hole = r;
+        _lost = lost;
+      });
+    }
   });
 
   @override
@@ -114,6 +135,18 @@ class _TourSpotlightState extends State<TourSpotlight>
             hold(left: 0, top: hole.top, width: hole.left.clamp(0, size.width), height: hole.height),
             hold(left: hole.right, top: hole.top, right: 0, height: hole.height),
           ],
+          if (hole == null && _lost)
+            Positioned(
+              left: 4.w,
+              right: 4.w,
+              bottom: size.height - visibleBottom + 2.h,
+              child: _Card(
+                title: widget.title,
+                body: widget.body,
+                action: widget.lostAction ?? widget.action,
+                onSkip: widget.onSkip,
+              ),
+            ),
           if (hole != null)
             Positioned(
               left: 4.w,
