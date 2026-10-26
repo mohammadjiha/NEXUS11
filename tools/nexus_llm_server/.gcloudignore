@@ -1,0 +1,2 @@
+# Upload the Dockerfile and nexus.gguf (the repo's .gitignore leaves *.gguf out).
+README.md

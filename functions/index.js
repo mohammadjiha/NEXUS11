@@ -2047,6 +2047,7 @@ exports.onCommunityLike = functions.firestore
 // ════════════════════════════════════════════════════════════════════════════
 
 const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
+const nexusLlm = require("./nexus_llm");
 
 function _geminiProvider() {
   const p = String(process.env.GEMINI_PROVIDER || "auto").trim().toLowerCase();
@@ -2342,6 +2343,16 @@ exports.geminiGenerate = functions
       throw new functions.https.HttpsError("invalid-argument", "Nothing to generate.");
     }
 
+    // NEXUS's own model first for the text tasks it was trained on.
+    if (!fileBase64) {
+      const own = await nexusLlm.tryComplete(
+        nexusLlm.taskOfPrompt(prompt),
+        nexusLlm.toMessages({ message: prompt }),
+        { jsonOnly: !!(data && data.jsonOnly) }
+      );
+      if (own) return { text: own };
+    }
+
     const body = { contents: [{ role: "user", parts }] };
     if (data && data.jsonOnly) {
       body.generationConfig = { responseMimeType: "application/json" };
@@ -2554,6 +2565,13 @@ exports.geminiChat = functions
     const body = { contents };
     const sys = data && data.systemInstruction ? String(data.systemInstruction) : "";
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
+
+    const own = await nexusLlm.tryComplete(
+      nexusLlm.taskOfChat(sys),
+      nexusLlm.toMessages({ system: sys, history, message }),
+      { maxTokens: 800 }
+    );
+    if (own) return { text: own };
 
     const text = await _callGemini(model, body);
     return { text };
