@@ -7,7 +7,8 @@
 //   NEXUS_LLM_TASKS       comma list of tasks to send to it. Default
 //                         "workout_plan" (chat makes up exercise names at
 //                         0.8B). Also: "chat", "nutrition_plan".
-//   NEXUS_LLM_TIMEOUT_MS  per-call timeout, default 25000.
+//   NEXUS_LLM_TIMEOUT_MS  per-call timeout, default 35000: leaves Gemini ~10 s
+//                         of the app's 45 s wait for a workout plan.
 //   NEXUS_LLM_AUTH        "none" when the service is public (not advised);
 //                         otherwise the call carries a Google ID token and the
 //                         functions' service account needs roles/run.invoker.
@@ -77,7 +78,7 @@ async function complete(messages, { jsonOnly = false, maxTokens = 2048 } = {}, e
   if (jsonOnly) body.response_format = { type: "json_object" };
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), Number(env.NEXUS_LLM_TIMEOUT_MS) || 25000);
+  const timer = setTimeout(() => ctrl.abort(), Number(env.NEXUS_LLM_TIMEOUT_MS) || 35000);
   try {
     const resp = await fetch(base + "/v1/chat/completions", {
       method: "POST", headers, body: JSON.stringify(body), signal: ctrl.signal,
