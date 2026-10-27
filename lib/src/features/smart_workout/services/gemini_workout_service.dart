@@ -132,11 +132,15 @@ class GeminiWorkoutService {
       case 'ppl_ul':
         return 'Push, Pull and Legs days, then one Upper-body and one '
             'Lower-body day (every muscle twice a week)';
+      case 'ul_ppl':
+        return 'Upper and Lower days, then Push, Pull and Legs (every muscle '
+            'twice a week)';
       case 'advanced':
         return 'Push / Pull / Legs twice, plus one Arms day';
       case 'bro_split':
         return 'a Bro split (one muscle group per day)';
       case 'full_body':
+      case 'fb':
         return 'Full-Body sessions';
       case 'ai_decide':
         return 'the day order given below';

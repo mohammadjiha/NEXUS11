@@ -111,7 +111,7 @@ void main() {
       final p = GeminiWorkoutService.buildPrompt(
         level: 'beginner',
         days: 2,
-        splitType: 'full_body',
+        splitType: 'fb',
         candidates: candidates,
         profile: TrainingProfile.none,
       );
@@ -119,6 +119,8 @@ void main() {
       expect(p, isNot(contains('Usual sleep')));
       expect(p, isNot(contains('Injury')));
       expect(p, isNot(contains('★ exercises')));
+      // The setup's own split ids are named, not left to "best fits".
+      expect(p, contains('- Use Full-Body sessions.'));
     });
   });
 }
