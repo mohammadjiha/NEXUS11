@@ -5,8 +5,8 @@
 // functions/.env:
 //   NEXUS_LLM_URL         the Cloud Run URL. Unset = off, everything on Gemini.
 //   NEXUS_LLM_TASKS       comma list of tasks to send to it. Default
-//                         "workout_plan" (chat makes up exercise names at
-//                         0.8B). Also: "chat", "nutrition_plan".
+//                         "workout_plan". Also: "chat" (general coaching only,
+//                         see GEMINI_ONLY_CHAT), "nutrition_plan".
 //   NEXUS_LLM_TIMEOUT_MS  per-call timeout, default 35000: leaves Gemini ~10 s
 //                         of the app's 45 s wait for a workout plan.
 //   NEXUS_LLM_AUTH        "none" when the service is public (not advised);
@@ -25,8 +25,21 @@ function taskOfPrompt(prompt) {
   return null;
 }
 
-function taskOfChat(systemInstruction) {
-  return String(systemInstruction || "").trimStart().startsWith("You are NEXUS AI") ? "chat" : null;
+// Coach-chat questions the 0.8B model can't answer from memory: which exercise
+// to swap in, what a named exercise works, what a given amount of a food holds.
+// It was trained on the app's database for these and still invents names and
+// numbers, so they stay on Gemini. Protein targets, general coaching and
+// off-topic refusals go to the model.
+const GEMINI_ONLY_CHAT = [
+  /بديل|بدائل|بدل |\b(alternative|substitute|replace|swap)/i,
+  /تمرين|تمارين|عضل|\b(exercise|muscles?)\b/i,
+  /\d+\s*(غرام|جرام|غ(?![\u0600-\u06FF])|g\b|grams?)|سعر|كالوري|ماكروز|\b(calories|kcal|macros?)\b/i,
+];
+
+function taskOfChat(systemInstruction, message = "") {
+  if (!String(systemInstruction || "").trimStart().startsWith("You are NEXUS AI")) return null;
+  const m = String(message || "");
+  return GEMINI_ONLY_CHAT.some((re) => re.test(m)) ? null : "chat";
 }
 
 function enabledTasks(env = process.env) {
@@ -40,15 +53,18 @@ function isEnabledFor(task, env = process.env) {
 }
 
 // Gemini-style history ({role: "user"|"model", text}) → OpenAI messages.
+// CRLF becomes \n: ai_coach_service.dart is saved with CRLF, so its prompt
+// strings carry \r\n, and the model was trained on \n.
 function toMessages({ system, history, message }) {
+  const lf = (s) => String(s).replace(/\r\n?/g, "\n");
   const out = [];
-  if (system) out.push({ role: "system", content: String(system) });
+  if (system) out.push({ role: "system", content: lf(system) });
   for (const h of Array.isArray(history) ? history : []) {
     const text = h && h.text ? String(h.text) : "";
     if (!text) continue;
-    out.push({ role: h.role === "model" ? "assistant" : "user", content: text });
+    out.push({ role: h.role === "model" ? "assistant" : "user", content: lf(text) });
   }
-  if (message) out.push({ role: "user", content: String(message) });
+  if (message) out.push({ role: "user", content: lf(message) });
   return out;
 }
 

@@ -13,6 +13,19 @@ test("only the app's own text prompts are routed", () => {
   assert.equal(n.taskOfChat("Summarize this"), null);
 });
 
+test("chat about exercises or food amounts stays on Gemini", () => {
+  const sys = "You are NEXUS AI, a friendly…";
+  for (const q of ["قديش لازم آكل بروتين باليوم؟", "كم يوم أتمرن بالأسبوع؟", "مين ربح كاس العالم؟",
+    "كم مي لازم أشرب؟", "How much protein do I need?"]) {
+    assert.equal(n.taskOfChat(sys, q), "chat", q);
+  }
+  for (const q of ["شو بديل للبنش برس إذا ما في بار؟", "تمرين Barbell Squat لأي عضلة؟",
+    "قديش سعرات 150 غرام رز؟", "كم بروتين في 100غ تونة؟", "What muscles does the deadlift work?",
+    "How many calories in 200g of chicken?", "شو أفضل تمرين للصدر؟"]) {
+    assert.equal(n.taskOfChat(sys, q), null, q);
+  }
+});
+
 test("off without a URL, workout plans by default, list honoured", () => {
   assert.deepEqual(n.enabledTasks({}), []);
   assert.deepEqual(n.enabledTasks(ON), ["workout_plan"]);
@@ -26,6 +39,8 @@ test("Gemini history becomes OpenAI messages", () => {
     [{ role: "system", content: "S" }, { role: "user", content: "hi" },
       { role: "assistant", content: "yo" }, { role: "user", content: "q" }]
   );
+  assert.deepEqual(n.toMessages({ system: "a\r\nb", message: "c\rd" }),
+    [{ role: "system", content: "a\nb" }, { role: "user", content: "c\nd" }]);
 });
 
 function withFetch(fn, impl) {
