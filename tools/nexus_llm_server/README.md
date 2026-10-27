@@ -37,7 +37,9 @@ Speed (Qwen3.5-2B v4 q4_k_m, 10 held-out plans with the full setup prompt):
 32-44 s on 6 vCPU, too close to the function's 35 s before it asks Gemini
 (the app waits 45 s for a plan), hence 8 vCPU and `-t 8`. 8 vCPU x 2
 instances = 16 is under the default 20-vCPU-per-region Cloud Run quota; a
-third instance needs more quota (lower a service-level max of 3 too, if set).
+third instance needs more quota. A service set up with 3 needs
+`gcloud run services update nexus-llm --region us-central1 --max 2` first, or
+the deploy fails on the quota (`--max-instances` only sets the revision's).
 
 `--min-instances 0` costs nothing while idle, but the first request after a
 quiet spell also waits for the model to load. `--min-instances 1` keeps it
