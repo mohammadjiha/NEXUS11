@@ -16,6 +16,7 @@ import '../../../player/providers/dashboard_providers.dart'
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
 import '../../services/ai_coach_service.dart';
+import '../../services/player_file.dart';
 import '../widgets/chat_attachments.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
@@ -33,6 +34,11 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   final ScrollController _scrollController = ScrollController();
 
   String? _userContext;
+
+  /// The full player file (player_file.dart), loading in the background from
+  /// the moment the chat opens; a message sent before it is ready waits a
+  /// moment for it, then goes with the short context alone.
+  Future<String>? _playerFile;
   bool _isInitializing = true;
   bool _isTyping = false;
   String _error = '';
@@ -103,6 +109,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       }
 
       _userContext = contextStr;
+      _playerFile = buildPlayerFile(ref).catchError((Object _) => '');
 
       setState(() {
         _isInitializing = false;
@@ -381,8 +388,10 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 
     try {
       final aiService = ref.read(aiCoachServiceProvider);
+      final playerFile = await (_playerFile ?? Future.value(''))
+          .timeout(const Duration(seconds: 3), onTimeout: () => '');
       final reply = await aiService.sendChatMessage(
-        userContext: _userContext! + _toneDirective(),
+        userContext: _userContext! + playerFile + _toneDirective(),
         history: history,
         message: userMsg,
         languageCode: ref.read(localeProvider).languageCode,
