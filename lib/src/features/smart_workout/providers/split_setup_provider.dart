@@ -11,6 +11,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../gym/models/exercise_model.dart';
 import '../../nutrition/services/alarm_service.dart';
 import '../../profile/providers/body_metrics_provider.dart';
+import '../models/injury_catalog.dart' show injuryLabel;
 import '../models/routine_model.dart';
 import '../services/gemini_workout_service.dart';
 import '../services/training_conditions.dart';
@@ -1431,6 +1432,14 @@ Future<bool> generateAiWorkoutPlan(WidgetRef ref) async {
       profile: profile,
       sessionMinutes: setup.sessionMinutesOn(DateTime.now()),
       focusMuscles: setup.focusMuscles,
+      yearsTraining: setup.yearsTraining,
+      sleepBucket: setup.sleepBucket,
+      injuries: [
+        for (final id in ref.read(healthScreenProvider).asData?.value
+                .knownInjuryAreas ??
+            const <String>[])
+          injuryLabel(id, ar: false),
+      ],
     );
     if (!result.ai) return false;
     ref.read(aiWorkoutPlanProvider.notifier).state =

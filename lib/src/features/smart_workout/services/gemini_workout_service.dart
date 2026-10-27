@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 import '../../../core/services/gemini_proxy_service.dart';
 import '../../gym/models/exercise_model.dart';
 import '../models/routine_model.dart';
@@ -31,6 +33,9 @@ class GeminiWorkoutService {
     TrainingProfile profile = TrainingProfile.none,
     int sessionMinutes = 0,
     List<String> focusMuscles = const [],
+    int yearsTraining = -1,
+    int sleepBucket = -1,
+    List<String> injuries = const [],
   }) async {
     ({WorkoutPlanResult plan, bool ai}) ruleEngine() => (
           plan: WorkoutPlanEngine.generate(
@@ -61,17 +66,22 @@ class GeminiWorkoutService {
       // 1. The candidates, numbered: the rule engine's own safe pools (level,
       //    beginner blocks, body / age gate, never-for-anyone list), so the
       //    AI can only pick what the rule engine itself would allow.
-      final safe = WorkoutPlanEngine.safeCandidates(
-        exerciseCatalog,
-        level,
+      final safe = shortlist(
+        WorkoutPlanEngine.safeCandidates(
+          exerciseCatalog,
+          level,
+          profile: profile,
+          perMuscle: 1000,
+        ),
         profile: profile,
+        focusMuscles: focusMuscles,
       );
       final candidates = [for (final c in safe) c.exercise];
       final muscleOf = {for (final c in safe) c.exercise.name: c.muscle};
       if (candidates.length < 4) return ruleEngine();
 
       // 2. Ask Gemini for a structured plan (picking exercises by number).
-      final prompt = _buildPrompt(
+      final prompt = buildPrompt(
         level: level,
         days: trainingDays.length,
         splitType: splitType,
@@ -82,6 +92,10 @@ class GeminiWorkoutService {
                 sessionMinutes, level, profile.normalizedGoal)
             : 0,
         focusMuscles: focusMuscles,
+        sessionMinutes: sessionMinutes,
+        yearsTraining: yearsTraining,
+        sleepBucket: sleepBucket,
+        injuries: injuries,
       );
       // Bounded wait, then the instant rule engine. 45 s covers NEXUS's own
       // CPU-served model (17-30 s for a 2-5 day plan) plus a Gemini retry if
@@ -131,7 +145,77 @@ class GeminiWorkoutService {
     }
   }
 
-  static String _buildPrompt({
+  /// How many of each target muscle the model is offered, best-ranked first.
+  /// Every gate has already run, so the whole safe pool (140-180 exercises)
+  /// would be fair game — but it does not fit NEXUS's own model's 4k context
+  /// next to the answer, and a 2B picks better from a short, varied list:
+  /// each target muscle gets its own few (quads and hamstrings apart, not 20
+  /// quad moves under "Legs"), about 70 in all.
+  static const Map<String, int> _perTarget = {
+    'Chest': 8, 'Lats': 5, 'Upper Back': 5, 'Lower Back': 2, 'Shoulders': 8,
+    'Quads': 7, 'Hamstrings': 5, 'Glutes': 4, 'Calves': 3, 'Traps': 3,
+    'Triceps': 6, 'Biceps': 6, 'Abs': 4, 'Obliques': 2, 'Forearms': 3,
+  };
+
+  /// The candidates the model sees: per target muscle the best-ranked
+  /// [_perTarget] (two more for a focus muscle), at least two compound and
+  /// two isolation moves where the pool has them, and every exercise the
+  /// player likes.
+  @visibleForTesting
+  static List<({ExerciseModel exercise, String muscle})> shortlist(
+    List<({ExerciseModel exercise, String muscle})> safe, {
+    TrainingProfile profile = TrainingProfile.none,
+    List<String> focusMuscles = const [],
+  }) {
+    final byTarget = <String, List<({ExerciseModel exercise, String muscle})>>{};
+    for (final c in safe) {
+      final t = c.exercise.targetMuscleGroup.trim();
+      byTarget.putIfAbsent(t.isEmpty ? c.muscle : t, () => []).add(c);
+    }
+    final focus = {for (final f in focusMuscles) f.toLowerCase()};
+    final keep = <String>{};
+    for (final e in byTarget.entries) {
+      final pool = e.value;
+      final grows = focus.contains(e.key.toLowerCase()) ||
+          focus.contains(pool.first.muscle.toLowerCase());
+      final n = (_perTarget[e.key] ?? 3) + (grows ? 2 : 0);
+      final picked = pool.take(n).toList();
+      // A day needs a big move and a finisher: at least two of each kind
+      // where the pool has them, in place of the lowest-ranked of the other.
+      bool compound(({ExerciseModel exercise, String muscle}) c) =>
+          c.exercise.mechanics.trim().toLowerCase() == 'compound';
+      for (final want in [true, false]) {
+        if (n < 4) break;
+        final missing = 2 - picked.where((c) => compound(c) == want).length;
+        if (missing <= 0) continue;
+        final extra = pool
+            .skip(n)
+            .where((c) => compound(c) == want)
+            .take(missing)
+            .toList();
+        for (final x in extra) {
+          // Never below two of the other kind either.
+          if (picked.where((c) => compound(c) != want).length <= 2) break;
+          picked[picked.lastIndexWhere((c) => compound(c) != want)] = x;
+        }
+      }
+      keep.addAll(picked.map((c) => c.exercise.name));
+    }
+    return [
+      for (final c in safe)
+        if (keep.contains(c.exercise.name) ||
+            profile.preferred.contains(c.exercise.name.toLowerCase()))
+          c,
+    ];
+  }
+
+  static const _years = [
+    'under 6 months', '6-12 months', '1-3 years', 'over 3 years',
+  ];
+  static const _sleep = ['under 6 h', '6-7 h', '7-8 h', 'over 8 h'];
+
+  @visibleForTesting
+  static String buildPrompt({
     required String level,
     required int days,
     required String splitType,
@@ -139,6 +223,10 @@ class GeminiWorkoutService {
     required TrainingProfile profile,
     int maxPerDay = 0,
     List<String> focusMuscles = const [],
+    int sessionMinutes = 0,
+    int yearsTraining = -1,
+    int sleepBucket = -1,
+    List<String> injuries = const [],
   }) {
     final b = StringBuffer();
     b.writeln(
@@ -146,7 +234,15 @@ class GeminiWorkoutService {
         'workout plan.');
     b.writeln();
     b.writeln('ATHLETE:');
+    final sex = profile.gender.toLowerCase();
+    if (sex.startsWith('m') || sex.startsWith('f')) {
+      b.writeln('- Sex: ${sex.startsWith('f') ? 'female' : 'male'}');
+    }
+    if (profile.age > 0) b.writeln('- Age: ${profile.age}');
     b.writeln('- Experience level: $level');
+    if (yearsTraining >= 0 && yearsTraining < _years.length) {
+      b.writeln('- Training regularly for: ${_years[yearsTraining]}');
+    }
     if (profile.weight > 0) b.writeln('- Weight: ${profile.weight} kg');
     if (profile.bmi > 0) b.writeln('- BMI: ${profile.bmi}');
     if (profile.bodyFat > 0) {
@@ -157,6 +253,33 @@ class GeminiWorkoutService {
     }
     if (profile.normalizedGoal.isNotEmpty) {
       b.writeln('- Goal: ${profile.normalizedGoal}');
+    }
+    if (sleepBucket >= 0 && sleepBucket < _sleep.length) {
+      b.writeln('- Usual sleep: ${_sleep[sleepBucket]}');
+    }
+    if (profile.lowRecovery) {
+      b.writeln('- Recovery is limited right now (short sleep, a hard week '
+          'or fasting).');
+    }
+    if (profile.place == 'home') {
+      final kit = profile.homeEquipment.toList()..sort();
+      b.writeln('- Trains at home with: '
+          '${[...kit, 'bodyweight'].join(', ')}');
+    } else {
+      b.writeln('- Trains at the gym');
+    }
+    if (sessionMinutes > 0) {
+      b.writeln('- Session length: $sessionMinutes min');
+    }
+    if (injuries.isNotEmpty) {
+      b.writeln('- Injury: ${injuries.join(', ')}');
+    }
+    if (profile.cautionMuscles.isNotEmpty) {
+      b.writeln('- Go easy on (near the injury): '
+          '${(profile.cautionMuscles.toList()..sort()).join(', ')}');
+    }
+    if (focusMuscles.isNotEmpty) {
+      b.writeln('- Wants to bring up: ${focusMuscles.join(', ')}');
     }
     b.writeln();
     b.writeln('PLAN:');
@@ -174,14 +297,19 @@ class GeminiWorkoutService {
         '(e.g. more compound/conditioning for higher body fat, more hypertrophy '
         'volume for muscle-building goals).');
     b.writeln();
-    b.writeln('CANDIDATE EXERCISES (choose ONLY from these, by their number):');
+    b.writeln('CANDIDATE EXERCISES (choose ONLY from these, by their number; '
+        '★ = the athlete likes it):');
+    var liked = 0;
     for (var i = 0; i < candidates.length; i++) {
       final e = candidates[i];
       final mech = e.mechanics.trim();
       final eq = e.equipmentRequired.trim();
-      b.writeln('$i. ${e.name} — ${e.targetMuscleGroup}'
+      final likes = profile.preferred.contains(e.name.toLowerCase());
+      if (likes) liked++;
+      b.writeln('$i. ${cleanExerciseName(e.name)} — ${e.targetMuscleGroup}'
           '${mech.isNotEmpty ? ', $mech' : ''}'
-          '${eq.isNotEmpty ? ', $eq' : ''}');
+          '${eq.isNotEmpty ? ', $eq' : ''}'
+          '${likes ? ' ★' : ''}');
     }
     b.writeln();
     b.writeln('RULES:');
@@ -192,9 +320,21 @@ class GeminiWorkoutService {
     } else {
       b.writeln('- 4 to 7 exercises per day.');
     }
+    b.writeln('- Every muscle a day is named for gets at least one exercise '
+        'that day.');
     if (focusMuscles.isNotEmpty) {
       b.writeln('- The athlete wants to bring up: ${focusMuscles.join(', ')}. '
           'Give those muscles one extra exercise on the days that train them.');
+    }
+    if (liked > 0) {
+      b.writeln('- Use the ★ exercises on a day that trains their muscle.');
+    }
+    if (profile.cautionMuscles.isNotEmpty) {
+      b.writeln('- For the muscles near the injury pick machine or cable '
+          'exercises, at most 3 sets.');
+    }
+    if (profile.lowRecovery) {
+      b.writeln('- Limited recovery: at most 3 sets per exercise.');
     }
     b.writeln('- Order each day compound-first, then isolation.');
     b.writeln('- NEVER repeat the same exercise number anywhere in the week.');
