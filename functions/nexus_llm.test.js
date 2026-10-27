@@ -28,6 +28,19 @@ test("chat about exercises or food amounts stays on Gemini", () => {
   }
 });
 
+test("with the player file, greetings, chips and questions about the player go to the model", () => {
+  const sys = "You are NEXUS AI, a friendly…\n\nHere is the user's current data:\nUser Name: ريم\n\nFULL PLAYER FILE (from the app; …):\n[BODY]";
+  for (const q of ["مرحبا", "📋 تمرين اليوم", "🍗 التغذية", "📊 التقدّم", "Hi coach", "قديش باقي على اشتراكي؟",
+    "شو ضايل علي تمارين هالأسبوع؟", "كم سعرة ضايلي اليوم؟", "شو أفضل تمرين للصدر؟", "How many calories have I eaten today?"]) {
+    assert.equal(n.taskOfChat(sys, q), "chat", q);
+  }
+  for (const q of ["شو بديل للبنش برس إذا ما في بار؟", "تمرين Barbell Squat لأي عضلة؟", "قديش سعرات 150 غرام رز؟",
+    "What muscles does the deadlift work?", "How many calories in a banana?", "عندي ألم بالركبة شو أعمل؟",
+    "My knee hurts after running", "إصابة أو ألم"]) {
+    assert.equal(n.taskOfChat(sys, q), null, q);
+  }
+});
+
 test("off without a URL, workout plans by default, list honoured", () => {
   assert.deepEqual(n.enabledTasks({}), []);
   assert.deepEqual(n.enabledTasks(ON), ["workout_plan"]);
