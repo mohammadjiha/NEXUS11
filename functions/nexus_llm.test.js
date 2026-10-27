@@ -9,7 +9,7 @@ test("only the app's own text prompts are routed", () => {
   assert.equal(n.taskOfPrompt("You are an elite strength & conditioning coach. Design…"), "workout_plan");
   assert.equal(n.taskOfPrompt("  You are an elite, highly critical AI personal trainer and…"), "nutrition_plan");
   assert.equal(n.taskOfPrompt("Analyze this food image"), null);
-  assert.equal(n.taskOfChat("You are NEXUS AI, a friendly…"), "chat");
+  assert.equal(n.taskOfChat("You are NEXUS AI, a friendly…", "كيف أنام أحسن بالليل؟"), "chat");
   assert.equal(n.taskOfChat("Summarize this"), null);
 });
 
@@ -21,7 +21,9 @@ test("chat about exercises or food amounts stays on Gemini", () => {
   }
   for (const q of ["شو بديل للبنش برس إذا ما في بار؟", "تمرين Barbell Squat لأي عضلة؟",
     "قديش سعرات 150 غرام رز؟", "كم بروتين في 100غ تونة؟", "What muscles does the deadlift work?",
-    "How many calories in 200g of chicken?", "شو أفضل تمرين للصدر؟"]) {
+    "How many calories in 200g of chicken?", "شو أفضل تمرين للصدر؟",
+    "عضلات رجلي بتوجعني بعد التمرين", "عندي ألم بالركبة شو أعمل؟", "My knee hurts after running",
+    "مرحبا", "التغذية", "تقدّمي", "إصابة أو ألم", "Hi coach"]) {
     assert.equal(n.taskOfChat(sys, q), null, q);
   }
 });
@@ -39,6 +41,10 @@ test("Gemini history becomes OpenAI messages", () => {
     [{ role: "system", content: "S" }, { role: "user", content: "hi" },
       { role: "assistant", content: "yo" }, { role: "user", content: "q" }]
   );
+  const busy = { role: "model", text: "الخادم مشغول حالياً. انتظر ثواني وحاول مرة أخرى." };
+  const long = [1, 2, 3, 4, 5, 6].map((i) => ({ role: i % 2 ? "user" : "model", text: "m" + i }));
+  assert.deepEqual(n.toMessages({ history: [...long, busy], message: "q" }).map((m) => m.content),
+    ["m3", "m4", "m5", "m6", "q"]);
   assert.deepEqual(n.toMessages({ system: "a\r\nb", message: "c\rd" }),
     [{ role: "system", content: "a\nb" }, { role: "user", content: "c\nd" }]);
 });

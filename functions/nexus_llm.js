@@ -25,20 +25,25 @@ function taskOfPrompt(prompt) {
   return null;
 }
 
-// Coach-chat questions the 0.8B model can't answer from memory: which exercise
+// Coach-chat questions the model can't answer from memory: which exercise
 // to swap in, what a named exercise works, what a given amount of a food holds.
 // It was trained on the app's database for these and still invents names and
-// numbers, so they stay on Gemini. Protein targets, general coaching and
+// numbers, so they stay on Gemini. So do pain and injuries (the 2B told a
+// sore player to stop training) and one- or two-word messages: a greeting or
+// a quick-action chip ("التغذية", "تقدّمي") gets a refusal, since its training
+// questions were all full sentences. Protein targets, general coaching and
 // off-topic refusals go to the model.
 const GEMINI_ONLY_CHAT = [
   /بديل|بدائل|بدل |\b(alternative|substitute|replace|swap)/i,
   /تمرين|تمارين|عضل|\b(exercise|muscles?)\b/i,
   /\d+\s*(غرام|جرام|غ(?![\u0600-\u06FF])|g\b|grams?)|سعر|كالوري|ماكروز|\b(calories|kcal|macros?)\b/i,
+  /إصاب|اصاب|ألم|الم |وجع|بوجع|بتوجع|\b(injur\w*|pain\w*|hurts?|sore)\b/i,
 ];
 
 function taskOfChat(systemInstruction, message = "") {
   if (!String(systemInstruction || "").trimStart().startsWith("You are NEXUS AI")) return null;
   const m = String(message || "");
+  if (m.trim().split(/\s+/).filter(Boolean).length < 3) return null;
   return GEMINI_ONLY_CHAT.some((re) => re.test(m)) ? null : "chat";
 }
 
@@ -55,15 +60,24 @@ function isEnabledFor(task, env = process.env) {
 // Gemini-style history ({role: "user"|"model", text}) → OpenAI messages.
 // CRLF becomes \n: ai_coach_service.dart is saved with CRLF, so its prompt
 // strings carry \r\n, and the model was trained on \n.
+// The app's error bubbles ("الخادم مشغول…") come back as model turns; the
+// model copied them ("انتظر ثانية") into its own replies, so they are dropped.
+// It was trained on single questions, so only the last HISTORY_TURNS messages
+// of the conversation go with the new one.
+const ERROR_BUBBLE = /الخادم مشغول|لم أتمكن من معالجة|server is currently busy|could not process that/i;
+const HISTORY_TURNS = 4;
+
 function toMessages({ system, history, message }) {
   const lf = (s) => String(s).replace(/\r\n?/g, "\n");
   const out = [];
   if (system) out.push({ role: "system", content: lf(system) });
+  const turns = [];
   for (const h of Array.isArray(history) ? history : []) {
     const text = h && h.text ? String(h.text) : "";
-    if (!text) continue;
-    out.push({ role: h.role === "model" ? "assistant" : "user", content: lf(text) });
+    if (!text || (h.role === "model" && ERROR_BUBBLE.test(text))) continue;
+    turns.push({ role: h.role === "model" ? "assistant" : "user", content: lf(text) });
   }
+  out.push(...turns.slice(-HISTORY_TURNS));
   if (message) out.push({ role: "user", content: lf(message) });
   return out;
 }

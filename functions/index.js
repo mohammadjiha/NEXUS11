@@ -2043,10 +2043,14 @@ exports.onCommunityLike = functions.firestore
 //
 // GEMINI_PROVIDER (functions/.env, optional): "auto" (default: Vertex, then
 // the key), "vertex" (Vertex only) or "studio" (the key only).
-// VERTEX_LOCATION (optional): the Vertex region, default "us-central1".
+// VERTEX_LOCATION (optional): the Vertex location, default "global". Newer
+// Gemini models are served on "global" and the us/eu multi-regions, not on
+// single regions like us-central1.
+// GEMINI_MODEL (optional): the model, default "gemini-3.8-flash". Gemini 2.5
+// was shut down on Vertex on 2026-10-20 and answered 404 from then on.
 // ════════════════════════════════════════════════════════════════════════════
 
-const GEMINI_DEFAULT_MODEL = "gemini-2.5-flash";
+const GEMINI_DEFAULT_MODEL = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
 const nexusLlm = require("./nexus_llm");
 
 function _geminiProvider() {
@@ -2164,7 +2168,7 @@ async function _callVertex(model, body) {
   if (!project) {
     throw new functions.https.HttpsError("failed-precondition", "AI_NOT_CONFIGURED");
   }
-  const location = String(process.env.VERTEX_LOCATION || "us-central1").trim();
+  const location = String(process.env.VERTEX_LOCATION || "global").trim();
   const host = location === "global"
     ? "aiplatform.googleapis.com"
     : location + "-aiplatform.googleapis.com";
