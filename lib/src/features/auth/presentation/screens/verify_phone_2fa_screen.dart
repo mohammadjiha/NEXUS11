@@ -402,7 +402,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       case 'missing-client-identifier':
       case 'missing-recaptcha-token':
       case 'captcha-check-failed':
-        return 'otp_app_verification_failed'.tr(context);
+        // Five different setup faults share this message, so show which one.
+        return '${'otp_app_verification_failed'.tr(context)} (${e.code})';
       default:
         return '${'generic_error_prefix'.tr(context)}${e.code}. ${'generic_error_retry'.tr(context)}';
     }
