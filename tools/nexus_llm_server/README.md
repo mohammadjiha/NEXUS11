@@ -40,6 +40,8 @@ instances = 16 is under the default 20-vCPU-per-region Cloud Run quota; a
 third instance needs more quota. A service set up with 3 needs
 `gcloud run services update nexus-llm --region us-central1 --max 2` first, or
 the deploy fails on the quota (`--max-instances` only sets the revision's).
+A deploy right after a test can still trip it while the old revision's two
+instances idle down (about 15 minutes): deploy again later.
 
 `--min-instances 0` costs nothing while idle, but the first request after a
 quiet spell also waits for the model to load. `--min-instances 1` keeps it
