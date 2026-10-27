@@ -28,23 +28,32 @@ function taskOfPrompt(prompt) {
 // Coach-chat questions the model can't answer from memory: which exercise
 // to swap in, what a named exercise works, what a given amount of a food holds.
 // It was trained on the app's database for these and still invents names and
-// numbers, so they stay on Gemini. So do pain and injuries (the 2B told a
-// sore player to stop training) and one- or two-word messages: a greeting or
-// a quick-action chip ("التغذية", "تقدّمي") gets a refusal, since its training
-// questions were all full sentences. Protein targets, general coaching and
-// off-topic refusals go to the model.
+// numbers, so they stay on Gemini. So does pain and injury: the 2B told a sore
+// player to stop training.
 const GEMINI_ONLY_CHAT = [
   /بديل|بدائل|بدل |\b(alternative|substitute|replace|swap)/i,
-  /تمرين|تمارين|عضل|\b(exercise|muscles?)\b/i,
-  /\d+\s*(غرام|جرام|غ(?![\u0600-\u06FF])|g\b|grams?)|سعر|كالوري|ماكروز|\b(calories|kcal|macros?)\b/i,
+  /لأي عضل|لاي عضل|شو بتشغل|شو بيشغل|\bwhat muscles?\b|\bmuscles? does\b/i,
+  /\d+\s*(غرام|جرام|غ(?![\u0600-\u06FF])|g\b|grams?)|\b(calories|kcal|protein|macros?) in\b/i,
   /إصاب|اصاب|ألم|الم |وجع|بوجع|بتوجع|\b(injur\w*|pain\w*|hurts?|sore)\b/i,
 ];
 
+// Without the player file (app builds before it), the model only had the five
+// head lines to go on and was trained on full sentences only: questions about
+// exercises or calories, and greetings or quick-action chips ("التغذية"), got
+// made-up numbers or a refusal, so those stay on Gemini too.
+const GEMINI_ONLY_CHAT_NO_FILE = [
+  /تمرين|تمارين|عضل|\b(exercise|muscles?)\b/i,
+  /سعر|كالوري|ماكروز|\b(calories|kcal|macros?)\b/i,
+];
+
 function taskOfChat(systemInstruction, message = "") {
-  if (!String(systemInstruction || "").trimStart().startsWith("You are NEXUS AI")) return null;
+  const sys = String(systemInstruction || "");
+  if (!sys.trimStart().startsWith("You are NEXUS AI")) return null;
   const m = String(message || "");
+  if (GEMINI_ONLY_CHAT.some((re) => re.test(m))) return null;
+  if (sys.includes("FULL PLAYER FILE")) return "chat";
   if (m.trim().split(/\s+/).filter(Boolean).length < 3) return null;
-  return GEMINI_ONLY_CHAT.some((re) => re.test(m)) ? null : "chat";
+  return GEMINI_ONLY_CHAT_NO_FILE.some((re) => re.test(m)) ? null : "chat";
 }
 
 function enabledTasks(env = process.env) {
