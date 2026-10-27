@@ -8,6 +8,9 @@ import '../models/routine_model.dart';
 import '../providers/split_setup_provider.dart' show WorkoutDay;
 import 'workout_plan_engine.dart';
 
+/// One exercise of an AI day: its number in the candidate list, sets, reps.
+typedef AiPick = ({int n, int sets, String reps});
+
 /// AI (Gemini) workout-plan generator.
 ///
 /// Gemini analyses the athlete's body composition + level + chosen split, and
@@ -81,16 +84,17 @@ class GeminiWorkoutService {
       if (candidates.length < 4) return ruleEngine();
 
       // 2. Ask Gemini for a structured plan (picking exercises by number).
+      final maxPerDay = sessionMinutes > 0
+          ? WorkoutPlanEngine.exercisesForMinutes(
+              sessionMinutes, level, profile.normalizedGoal)
+          : 0;
       final prompt = buildPrompt(
         level: level,
         days: trainingDays.length,
         splitType: splitType,
         candidates: candidates,
         profile: profile,
-        maxPerDay: sessionMinutes > 0
-            ? WorkoutPlanEngine.exercisesForMinutes(
-                sessionMinutes, level, profile.normalizedGoal)
-            : 0,
+        maxPerDay: maxPerDay,
         focusMuscles: focusMuscles,
         sessionMinutes: sessionMinutes,
         yearsTraining: yearsTraining,
@@ -111,6 +115,9 @@ class GeminiWorkoutService {
         trainingDays: trainingDays,
         startDate: startDate,
         level: level,
+        profile: profile,
+        maxPerDay: maxPerDay,
+        focusMuscles: focusMuscles,
       );
 
       // Sanity: at least one real training day with exercises, else fall back.
@@ -358,6 +365,9 @@ class GeminiWorkoutService {
     required List<String> trainingDays,
     required DateTime startDate,
     required String level,
+    TrainingProfile profile = TrainingProfile.none,
+    int maxPerDay = 0,
+    List<String> focusMuscles = const [],
   }) {
     final jsonStr = _extractJson(raw);
     if (jsonStr == null) return null;
@@ -370,8 +380,44 @@ class GeminiWorkoutService {
     final daysJson = (decoded is Map ? decoded['days'] : null);
     if (daysJson is! List || daysJson.isEmpty) return null;
 
+    // The AI days, capped to trainingDays: each pick a number from the list,
+    // once in the week (enforced defensively).
+    final titles = <String>[];
+    final days = <List<AiPick>>[];
+    final usedNames = <String>{};
+    for (final d in daysJson) {
+      if (days.length >= trainingDays.length) break;
+      if (d is! Map) continue;
+      final exs = d['exercises'];
+      if (exs is! List) continue;
+      final day = <AiPick>[];
+      for (final ex in exs) {
+        if (ex is! Map) continue;
+        final n = (ex['n'] as num?)?.toInt();
+        if (n == null || n < 0 || n >= candidates.length) continue;
+        if (!usedNames.add(candidates[n].name.toLowerCase())) continue;
+        day.add((
+          n: n,
+          sets: _clampSets((ex['sets'] as num?)?.toInt()),
+          reps: _cleanReps(ex['reps']?.toString(), level),
+        ));
+      }
+      if (day.isEmpty) continue;
+      final title = (d['title'] as String?)?.trim();
+      titles.add((title == null || title.isEmpty) ? 'Workout' : title);
+      days.add(day);
+    }
+    repairDays(
+      days,
+      titles: titles,
+      candidates: candidates,
+      muscleOf: muscleOf,
+      profile: profile,
+      maxPerDay: maxPerDay,
+      focusMuscles: focusMuscles,
+    );
+
     final routines = <String, RoutineModel>{};
-    final usedNames = <String>{}; // enforce weekly no-repeat defensively
     // Exercise name → compound? The prompt ASKS for compound-first, but the
     // model does not always do it (a fly opened a chest day), so every AI
     // day is put in the rule engine's training order below.
@@ -379,41 +425,30 @@ class GeminiWorkoutService {
       for (final c in candidates)
         c.name: c.mechanics.trim().toLowerCase() == 'compound',
     };
-    // Ordered list of (title, exercises) parsed from AI, capped to trainingDays.
-    final parsedDays = <({String title, List<RoutineExercise> exercises})>[];
-
-    for (final d in daysJson) {
-      if (parsedDays.length >= trainingDays.length) break;
-      if (d is! Map) continue;
-      final title = (d['title'] as String?)?.trim();
-      final exs = d['exercises'];
-      if (exs is! List) continue;
-      final exercises = <RoutineExercise>[];
-      for (final ex in exs) {
-        if (ex is! Map) continue;
-        final n = (ex['n'] as num?)?.toInt();
-        if (n == null || n < 0 || n >= candidates.length) continue;
-        final model = candidates[n];
-        if (usedNames.contains(model.name.toLowerCase())) continue; // no repeat
-        usedNames.add(model.name.toLowerCase());
-        exercises.add(RoutineExercise(
-          name: model.name,
-          sets: _clampSets((ex['sets'] as num?)?.toInt()),
-          reps: _cleanReps(ex['reps'] as String?, level),
-          restTime: _restForLevel(level),
-          // No made-up load: the model's default (60 kg) is not a suggestion.
-          weight: 0,
-          // The catalog muscle it was offered under (what swapping and the
-          // coach's views look exercises up by), not the free-text target.
-          muscleGroup: muscleOf[model.name] ?? model.targetMuscleGroup,
-        ));
-      }
-      if (exercises.isEmpty) continue;
-      parsedDays.add((
-        title: (title == null || title.isEmpty) ? 'Workout' : title,
-        exercises: WorkoutPlanEngine.orderDay(exercises, compound),
-      ));
-    }
+    final parsedDays = <({String title, List<RoutineExercise> exercises})>[
+      for (var i = 0; i < days.length; i++)
+        if (days[i].isNotEmpty)
+          (
+            title: titles[i],
+            exercises: WorkoutPlanEngine.orderDay([
+              for (final p in days[i])
+                RoutineExercise(
+                  name: candidates[p.n].name,
+                  sets: p.sets,
+                  reps: p.reps,
+                  restTime: _restForLevel(level),
+                  // No made-up load: the model's default (60 kg) is not a
+                  // suggestion.
+                  weight: 0,
+                  // The catalog muscle it was offered under (what swapping
+                  // and the coach's views look exercises up by), not the
+                  // free-text target.
+                  muscleGroup: muscleOf[candidates[p.n].name] ??
+                      candidates[p.n].targetMuscleGroup,
+                ),
+            ], compound),
+          ),
+    ];
 
     if (parsedDays.isEmpty) return null;
 
@@ -458,6 +493,126 @@ class GeminiWorkoutService {
     }
 
     return WorkoutPlanResult(days: plan, routines: routines);
+  }
+
+  static const _smallMuscles = {'Traps', 'Forearms', 'Abs', 'Biceps', 'Triceps'};
+
+  /// Mends, in place, what a model most often gets wrong, so a near miss
+  /// still keeps the rules the prompt gave it:
+  ///  - near the injury a free-weight move becomes an unused machine or
+  ///    cable one for the same muscle (or goes, when none is left), where
+  ///    the list has such moves at all;
+  ///  - a focus muscle gets its extra exercise on a day that trains it;
+  ///  - no more than [maxPerDay] exercises (a repeated muscle goes first);
+  ///  - at most 3 sets near the injury or with limited recovery.
+  /// On 402 ChatGPT plans it turned 36 of the failures into passes and broke
+  /// none.
+  @visibleForTesting
+  static void repairDays(
+    List<List<AiPick>> days, {
+    required List<String> titles,
+    required List<ExerciseModel> candidates,
+    required Map<String, String> muscleOf,
+    TrainingProfile profile = TrainingProfile.none,
+    int maxPerDay = 0,
+    List<String> focusMuscles = const [],
+  }) {
+    String muscle(int n) =>
+        muscleOf[candidates[n].name] ?? candidates[n].targetMuscleGroup;
+    bool steady(int n) {
+      final eq = candidates[n].equipmentRequired.trim().toLowerCase();
+      return eq == 'machine' ||
+          eq == 'cable' ||
+          candidates[n].name.toLowerCase().contains('smith');
+    }
+
+    final caution = profile.cautionMuscles;
+    final steadyMuscles = {
+      for (var n = 0; n < candidates.length; n++)
+        if (caution.contains(muscle(n)) && steady(n)) muscle(n),
+    };
+    bool usable(int n) => !steadyMuscles.contains(muscle(n)) || steady(n);
+    final used = {for (final d in days) for (final p in d) p.n};
+    // The best-ranked unused move for [m] (the list is ranked), the same
+    // target first: a hamstring curl stands in for a stiff-leg deadlift.
+    int? spare(String m, {String target = ''}) {
+      int? any;
+      for (var n = 0; n < candidates.length; n++) {
+        if (used.contains(n) || muscle(n) != m || !usable(n)) continue;
+        if (candidates[n].targetMuscleGroup.trim() == target) return n;
+        any ??= n;
+      }
+      return any;
+    }
+
+    // The last exercise whose muscle the day already trains twice.
+    int lastRepeat(List<AiPick> day, {Set<String> keep = const {}}) {
+      final count = <String, int>{};
+      for (final p in day) {
+        count.update(muscle(p.n), (c) => c + 1, ifAbsent: () => 1);
+      }
+      return day.lastIndexWhere(
+          (p) => count[muscle(p.n)]! > 1 && !keep.contains(muscle(p.n)));
+    }
+
+    final cap = maxPerDay > 0 ? maxPerDay : 7;
+    // The focus muscles as the list names them.
+    final focus = {
+      for (final f in focusMuscles)
+        muscleOf.values.firstWhere((m) => m.toLowerCase() == f.toLowerCase(),
+            orElse: () => f),
+    };
+    for (var i = 0; i < days.length; i++) {
+      final day = days[i];
+      final kept = <AiPick>[];
+      for (final p in day) {
+        // Core work is bodyweight by nature; it stays.
+        if (usable(p.n) || muscle(p.n) == 'Abs') {
+          kept.add(p);
+          continue;
+        }
+        final alt = spare(muscle(p.n),
+            target: candidates[p.n].targetMuscleGroup.trim());
+        if (alt == null) continue;
+        used.add(alt);
+        kept.add((n: alt, sets: p.sets, reps: p.reps));
+      }
+      day
+        ..clear()
+        ..addAll(kept);
+      while (day.length > cap) {
+        final k = lastRepeat(day);
+        day.removeAt(k >= 0 ? k : day.length - 1);
+      }
+      for (final f in focus) {
+        final have = day.where((p) => muscle(p.n) == f).length;
+        final trains = have > 0 || titles[i].toLowerCase().contains('full');
+        // A short day has no slot to spare.
+        if (!trains ||
+            day.length < 5 ||
+            have >= (_smallMuscles.contains(f) ? 1 : 2)) {
+          continue;
+        }
+        final alt = spare(f);
+        if (alt == null) continue;
+        final add = (n: alt, sets: day.last.sets, reps: day.last.reps);
+        if (day.length < cap) {
+          day.add(add);
+        } else {
+          final k = lastRepeat(day, keep: focus);
+          if (k < 0) continue;
+          day[k] = add;
+        }
+        used.add(alt);
+      }
+      for (var j = 0; j < day.length; j++) {
+        final p = day[j];
+        if (p.sets > 3 &&
+            (profile.lowRecovery || caution.contains(muscle(p.n)))) {
+          day[j] = (n: p.n, sets: 3, reps: p.reps);
+        }
+      }
+    }
   }
 
   // ── Small helpers ─────────────────────────────────────────────────────────

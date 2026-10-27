@@ -3,12 +3,13 @@ import 'package:nexus/src/features/gym/models/exercise_model.dart';
 import 'package:nexus/src/features/smart_workout/services/gemini_workout_service.dart';
 import 'package:nexus/src/features/smart_workout/services/workout_plan_engine.dart';
 
-ExerciseModel ex(String name, String muscle, {bool compound = true}) =>
+ExerciseModel ex(String name, String muscle,
+        {bool compound = true, String equipment = 'Machine'}) =>
     ExerciseModel(
       name: '$name Video Exercise Guide',
       targetMuscleGroup: muscle,
       exerciseType: 'Strength',
-      equipmentRequired: 'Machine',
+      equipmentRequired: equipment,
       mechanics: compound ? 'Compound' : 'Isolation',
       forceType: 'Push',
       experienceLevel: 'Beginner',
@@ -121,6 +122,104 @@ void main() {
       expect(p, isNot(contains('★ exercises')));
       // The setup's own split ids are named, not left to "best fits".
       expect(p, contains('- Use Full-Body sessions.'));
+    });
+  });
+
+  group('AI plan repair', () {
+    // 0-2 chest, 3-5 back, 6 dumbbell hamstrings, 7 leg curl machine,
+    // 8 leg press, 9-10 abs.
+    final candidates = [
+      ex('Press 0', 'Chest'),
+      ex('Press 1', 'Chest'),
+      ex('Press 2', 'Chest'),
+      ex('Row 0', 'Upper Back', equipment: 'Cable'),
+      ex('Row 1', 'Upper Back', equipment: 'Cable'),
+      ex('Row 2', 'Upper Back', equipment: 'Dumbbell'),
+      ex('Stiff Leg Deadlift', 'Hamstrings', equipment: 'Dumbbell'),
+      ex('Leg Curl', 'Hamstrings', compound: false),
+      ex('Leg Press', 'Quads'),
+      ex('Crunch 0', 'Abs', compound: false, equipment: 'Body Only'),
+      ex('Crunch 1', 'Abs', compound: false, equipment: 'Body Only'),
+    ];
+    final muscleOf = {
+      for (final c in candidates)
+        c.name: switch (c.targetMuscleGroup) {
+          'Upper Back' => 'Back',
+          'Hamstrings' || 'Quads' => 'Legs',
+          final m => m,
+        },
+    };
+    final knee = TrainingProfile.none.withInjury(
+      cautionMuscles: {'Legs'},
+      rehabNames: const [],
+      returnPatterns: const {},
+      returnTokens: const {},
+    );
+    List<List<AiPick>> week(List<List<int>> numbers, {int sets = 4}) => [
+          for (final d in numbers)
+            [for (final n in d) (n: n, sets: sets, reps: '8-12')],
+        ];
+
+    test('near the injury a free weight becomes a machine, at most 3 sets', () {
+      final days = week([
+        [8, 6],
+      ]);
+      GeminiWorkoutService.repairDays(
+        days,
+        titles: ['Lower Body'],
+        candidates: candidates,
+        muscleOf: muscleOf,
+        profile: knee,
+      );
+      // The stiff-leg deadlift's place goes to the hamstring machine.
+      expect([for (final p in days.single) p.n], [8, 7]);
+      expect(days.single.every((p) => p.sets == 3), isTrue);
+    });
+
+    test('a day over the cap loses a repeated muscle first', () {
+      final days = week([
+        [0, 3, 8, 1, 4],
+      ]);
+      GeminiWorkoutService.repairDays(
+        days,
+        titles: ['Full Body'],
+        candidates: candidates,
+        muscleOf: muscleOf,
+        maxPerDay: 4,
+      );
+      expect([for (final p in days.single) p.n], [0, 3, 8, 1]);
+    });
+
+    test('a focus muscle missing from a full-body day is added', () {
+      final days = week([
+        [0, 3, 8, 1, 4],
+      ]);
+      GeminiWorkoutService.repairDays(
+        days,
+        titles: ['Full Body'],
+        candidates: candidates,
+        muscleOf: muscleOf,
+        maxPerDay: 6,
+        focusMuscles: ['Abs'],
+      );
+      expect([for (final p in days.single) p.n], [0, 3, 8, 1, 4, 9]);
+    });
+
+    test('a plan that keeps the rules is left alone', () {
+      final days = week([
+        [0, 3, 8, 7],
+      ], sets: 3);
+      final before = [for (final p in days.single) p];
+      GeminiWorkoutService.repairDays(
+        days,
+        titles: ['Full Body'],
+        candidates: candidates,
+        muscleOf: muscleOf,
+        profile: knee,
+        maxPerDay: 5,
+        focusMuscles: ['Chest'],
+      );
+      expect(days.single, before);
     });
   });
 }

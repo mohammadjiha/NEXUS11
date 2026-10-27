@@ -13,7 +13,7 @@ cp ~/path/to/unsloth-export/*Q4_K_M.gguf nexus.gguf
 #    routes requests as soon as the port opens, throttles the CPU between
 #    them, and every call answers 503 "Loading model".
 gcloud run deploy nexus-llm --source . --region us-central1 \
-  --cpu 6 --memory 6Gi --concurrency 1 --min-instances 0 --max-instances 3 \
+  --cpu 8 --memory 6Gi --concurrency 1 --min-instances 0 --max-instances 2 \
   --timeout 120 --no-allow-unauthenticated --cpu-boost \
   --startup-probe=httpGet.path=/health,httpGet.port=8080,periodSeconds=5,failureThreshold=40,timeoutSeconds=3
 
@@ -33,11 +33,11 @@ gcloud run services add-iam-policy-binding nexus-llm --region us-central1 \
 Turning it off: remove `NEXUS_LLM_URL` and redeploy the functions. Everything
 goes back to Gemini.
 
-Speed (Qwen3.5-0.8B q4_k_m, 6 vCPU, measured on 6 held-out plans, all valid):
-17-30 s per weekly plan, longer the more exercises. The app waits 45 s for a
-plan, and the function gives the model 35 s before asking Gemini. 6 vCPU x 3
-instances = 18 is under the default 20-vCPU-per-region Cloud Run quota; 8 vCPU
-needs `--max-instances 2` *and* the service-level max lowered, or more quota.
+Speed (Qwen3.5-2B v4 q4_k_m, 10 held-out plans with the full setup prompt):
+32-44 s on 6 vCPU, too close to the function's 35 s before it asks Gemini
+(the app waits 45 s for a plan), hence 8 vCPU and `-t 8`. 8 vCPU x 2
+instances = 16 is under the default 20-vCPU-per-region Cloud Run quota; a
+third instance needs more quota (lower a service-level max of 3 too, if set).
 
 `--min-instances 0` costs nothing while idle, but the first request after a
 quiet spell also waits for the model to load. `--min-instances 1` keeps it
