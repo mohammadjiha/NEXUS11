@@ -53,15 +53,18 @@ function isEnabledFor(task, env = process.env) {
 }
 
 // Gemini-style history ({role: "user"|"model", text}) → OpenAI messages.
+// CRLF becomes \n: ai_coach_service.dart is saved with CRLF, so its prompt
+// strings carry \r\n, and the model was trained on \n.
 function toMessages({ system, history, message }) {
+  const lf = (s) => String(s).replace(/\r\n?/g, "\n");
   const out = [];
-  if (system) out.push({ role: "system", content: String(system) });
+  if (system) out.push({ role: "system", content: lf(system) });
   for (const h of Array.isArray(history) ? history : []) {
     const text = h && h.text ? String(h.text) : "";
     if (!text) continue;
-    out.push({ role: h.role === "model" ? "assistant" : "user", content: text });
+    out.push({ role: h.role === "model" ? "assistant" : "user", content: lf(text) });
   }
-  if (message) out.push({ role: "user", content: String(message) });
+  if (message) out.push({ role: "user", content: lf(message) });
   return out;
 }
 

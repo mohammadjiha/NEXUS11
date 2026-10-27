@@ -39,6 +39,8 @@ test("Gemini history becomes OpenAI messages", () => {
     [{ role: "system", content: "S" }, { role: "user", content: "hi" },
       { role: "assistant", content: "yo" }, { role: "user", content: "q" }]
   );
+  assert.deepEqual(n.toMessages({ system: "a\r\nb", message: "c\rd" }),
+    [{ role: "system", content: "a\nb" }, { role: "user", content: "c\nd" }]);
 });
 
 function withFetch(fn, impl) {
