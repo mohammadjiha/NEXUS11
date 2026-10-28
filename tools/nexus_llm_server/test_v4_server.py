@@ -1,6 +1,6 @@
 """Tries NEXUS v4 on the server with 10 players it never saw, checks each
 plan with the same rules as the notebook, and times each call (the app gives
-the model 35 s before it asks Gemini).
+the model 55 s before it asks Gemini).
 
     python3 test_v4_server.py
 """
@@ -11,7 +11,7 @@ import time
 import urllib.request
 
 URL = "https://nexus-llm-266704213953.us-central1.run.app/v1/chat/completions"
-LIMIT_S = 35
+LIMIT_S = 55
 
 import re
 

@@ -34,9 +34,9 @@ Turning it off: remove `NEXUS_LLM_URL` and redeploy the functions. Everything
 goes back to Gemini.
 
 Speed (Qwen3.5-2B v4 q4_k_m, 10 held-out plans with the full setup prompt):
-32-44 s on 6 vCPU, too close to the function's 35 s before it asks Gemini
-(the app waits 45 s for a plan), hence 8 vCPU and `-t 8`. 8 vCPU x 2
-instances = 16 is under the default 20-vCPU-per-region Cloud Run quota; a
+32-44 s on 6 vCPU and still 31-52 s on 8 (`-t 8`), so the function gives
+the model 55 s before it asks Gemini and the app waits 70 s for a plan.
+8 vCPU x 2 instances = 16 is under the default 20-vCPU-per-region Cloud Run quota; a
 third instance needs more quota. A service set up with 3 needs
 `gcloud run services update nexus-llm --region us-central1 --max 2` first, or
 the deploy fails on the quota (`--max-instances` only sets the revision's).

@@ -101,12 +101,12 @@ class GeminiWorkoutService {
         sleepBucket: sleepBucket,
         injuries: injuries,
       );
-      // Bounded wait, then the instant rule engine. 45 s covers NEXUS's own
-      // CPU-served model (17-30 s for a 2-5 day plan) plus a Gemini retry if
-      // it fails. (GeminiProxy's own timeout is 120s, far too long for this
-      // in-flow generation.)
+      // Bounded wait, then the instant rule engine. 70 s covers NEXUS's own
+      // CPU-served model (31-52 s for a plan, the function gives it 55 s)
+      // plus a Gemini retry if it fails. (GeminiProxy's own timeout is 120s,
+      // far too long for this in-flow generation.)
       final raw = await GeminiProxy.generate(prompt: prompt, jsonOnly: true)
-          .timeout(const Duration(seconds: 45));
+          .timeout(const Duration(seconds: 70));
 
       final result = _buildFromResponse(
         raw: raw,
