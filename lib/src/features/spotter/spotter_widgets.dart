@@ -203,9 +203,19 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
             Row(
               children: [
                 iconChip,
-                const Spacer(),
-                chats,
-                toggle,
+                // Half a 384-dp phone is 13 dp short of the chip, chats and
+                // switch side by side: the controls shrink there instead of
+                // pushing the chip off the card.
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [chats, toggle],
+                    ),
+                  ),
+                ),
               ],
             ),
             const Spacer(),
