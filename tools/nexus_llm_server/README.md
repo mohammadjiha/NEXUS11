@@ -33,7 +33,9 @@ gcloud run services add-iam-policy-binding nexus-llm --region us-central1 \
 Turning it off: remove `NEXUS_LLM_URL` and redeploy the functions. Everything
 goes back to Gemini.
 
-Speed (Qwen3.5-2B v4 q4_k_m, 10 held-out plans with the full setup prompt):
+Speed (Qwen3.5-2B v4 q4_k_m, 10 held-out plans with the full setup prompt;
+v5, the same model trained on 117 more "hard" players, took 20-39 s on 8
+and passed 8/10 in `test_v5_server.py`):
 32-44 s on 6 vCPU and still 31-52 s on 8 (`-t 8`), so the function gives
 the model 55 s before it asks Gemini and the app waits 70 s for a plan.
 8 vCPU x 2 instances = 16 is under the default 20-vCPU-per-region Cloud Run quota; a
