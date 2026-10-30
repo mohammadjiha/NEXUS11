@@ -144,15 +144,18 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
   /// Sends one chat turn. [history] entries are
   /// `{'role': 'user' | 'model', 'text': '...'}`. Stateless — the full context
   /// and history are sent each turn (the server holds the API key).
+  /// [actions] is the chat_actions.dart block: what the reply may ask the app
+  /// to do.
   Future<String> sendChatMessage({
     required String userContext,
     required List<Map<String, String>> history,
     required String message,
     String languageCode = 'en',
+    String actions = '',
   }) async {
     final system =
         '$_chatSystemBase\n\nHere is the user\'s current data:\n$userContext'
-        '${_languageDirective(languageCode)}';
+        '${_languageDirective(languageCode)}$actions';
     return GeminiProxy.chat(
       systemInstruction: system,
       history: history,

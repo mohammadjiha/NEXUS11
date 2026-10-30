@@ -36,6 +36,12 @@ const GEMINI_ONLY_CHAT = [
   /لأي عضل|لاي عضل|شو بتشغل|شو بيشغل|\bwhat muscles?\b|\bmuscles? does\b/i,
   /\d+\s*(غرام|جرام|غ(?![\u0600-\u06FF])|g\b|grams?)|\b(calories|kcal|protein|macros?) in\b/i,
   /إصاب|اصاب|ألم|الم |وجع|بوجع|بتوجع|\b(injur\w*|pain\w*|hurts?|sore)\b/i,
+  // Asking for an exercise, a change to the plan or a new plan: the reply
+  // then ends with an action line for the app (chat_actions.dart), which the
+  // model was never trained to write.
+  /(أفضل|افضل|أحسن|احسن) تمرين|تمرين (مفيد|منيح|كويس|حلو)|\b(best|good) exercises?\b|\bexercises? for\b/i,
+  /(غيّر|غير|عدّل|عدل|بدّل|شيل|ضيف|زيد) .{0,15}(تمرين|جدول|خط[ةت])|(جدول|خطة|برنامج) (جديد|جديدة|ل[اله]?أسبوع|لهالأسبوع)|(اعطيني|عطيني|اعملي|ابنيلي|بدي) (جدول|خطة|برنامج)/,
+  /\b(new|change|edit|modify|update)\s+(my\s+|the\s+|this\s+)?(plan|program|routine|schedule|workout|exercise)\b/i,
 ];
 
 // Without the player file (app builds before it), the model only had the five
@@ -77,10 +83,14 @@ function isEnabledFor(task, env = process.env) {
 const ERROR_BUBBLE = /الخادم مشغول|لم أتمكن من معالجة|server is currently busy|could not process that/i;
 const HISTORY_TURNS = 4;
 
+// What the reply may ask the app to do (chat_actions.dart). Only Gemini gets
+// it: the model was trained on the system prompt without it.
+const APP_ACTIONS = /\s*\[APP ACTIONS\][\s\S]*?\[\/APP ACTIONS\]/g;
+
 function toMessages({ system, history, message }) {
   const lf = (s) => String(s).replace(/\r\n?/g, "\n");
   const out = [];
-  if (system) out.push({ role: "system", content: lf(system) });
+  if (system) out.push({ role: "system", content: lf(system).replace(APP_ACTIONS, "") });
   const turns = [];
   for (const h of Array.isArray(history) ? history : []) {
     const text = h && h.text ? String(h.text) : "";

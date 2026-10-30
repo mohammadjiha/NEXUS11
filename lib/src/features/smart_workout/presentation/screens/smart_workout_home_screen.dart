@@ -450,74 +450,27 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             // Edit Plan
                             Pressable(
                               onTap: () {
-                                final setupData = ref
-                                    .read(splitSetupDataProvider)
-                                    .value;
-                                if (setupData != null &&
-                                    setupData.planStartDate != null) {
-                                  final startDate = setupData.planStartDate!;
-                                  final startOfPlan = DateTime(
-                                    startDate.year,
-                                    startDate.month,
-                                    startDate.day,
-                                  );
-                                  final endOfPlan = startOfPlan.add(
-                                    const Duration(days: 7),
-                                  );
-                                  final now = DateTime.now();
-
-                                  if (now.isAfter(
-                                        startOfPlan.subtract(
-                                          const Duration(days: 1),
+                                if (trainedThisPlanWeek(ref)) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'already_started_week'.tr(context),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
                                         ),
-                                      ) &&
-                                      now.isBefore(endOfPlan)) {
-                                    final history = ref.read(
-                                      workoutHistoryProvider,
-                                    );
-                                    final hasCompletedSession = history.any((
-                                      session,
-                                    ) {
-                                      if (session.timestampIso == null) {
-                                        return false;
-                                      }
-                                      try {
-                                        final sessionDate = DateTime.parse(
-                                          session.timestampIso!,
-                                        );
-                                        return sessionDate.isAfter(
-                                          startOfPlan.subtract(
-                                            const Duration(seconds: 1),
-                                          ),
-                                        );
-                                      } catch (_) {
-                                        return false;
-                                      }
-                                    });
-
-                                    if (hasCompletedSession) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'already_started_week'.tr(context),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          backgroundColor: Ax.ink,
-                                          behavior: SnackBarBehavior.floating,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          margin: EdgeInsets.all(4.w),
+                                      ),
+                                      backgroundColor: Ax.ink,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          10,
                                         ),
-                                      );
-                                      return;
-                                    }
-                                  }
+                                      ),
+                                      margin: EdgeInsets.all(4.w),
+                                    ),
+                                  );
+                                  return;
                                 }
                                 ref
                                     .read(splitSetupStatusProvider.notifier)
@@ -3244,6 +3197,25 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Whether the player already trained in the first week of their current
+/// plan. "Edit plan" refuses to rebuild the plan then ('already_started_week'),
+/// and so does the AI chat's "new plan" card.
+bool trainedThisPlanWeek(WidgetRef ref) {
+  final start = ref.read(splitSetupDataProvider).value?.planStartDate;
+  if (start == null) return false;
+  final startOfPlan = DateTime(start.year, start.month, start.day);
+  final now = DateTime.now();
+  if (!now.isAfter(startOfPlan.subtract(const Duration(days: 1))) ||
+      !now.isBefore(startOfPlan.add(const Duration(days: 7)))) {
+    return false;
+  }
+  return ref.read(workoutHistoryProvider).any((session) {
+    final at = DateTime.tryParse(session.timestampIso ?? '');
+    return at != null &&
+        at.isAfter(startOfPlan.subtract(const Duration(seconds: 1)));
+  });
 }
 
 /// The dotted connector running down the schedule timeline's gutter.

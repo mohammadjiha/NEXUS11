@@ -7,15 +7,21 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../player/presentation/screens/player_dashboard_screen.dart'
-    show todaysRoutineProvider;
+    show bottomNavIndexProvider, todaysRoutineProvider;
 import '../../../player/providers/dashboard_providers.dart'
     show nutritionTodayProvider;
 import '../../../profile/providers/body_metrics_provider.dart';
+import '../../../smart_workout/presentation/screens/smart_workout_home_screen.dart'
+    show trainedThisPlanWeek;
+import '../../../smart_workout/providers/coach_plan_provider.dart';
+import '../../../smart_workout/providers/split_setup_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
 import '../../services/ai_coach_service.dart';
+import '../../services/chat_actions.dart';
 import '../../services/player_file.dart';
 import '../widgets/chat_attachments.dart';
 import '../../../../core/design/nexus_athletic.dart';
@@ -386,6 +392,17 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     _controller.clear();
     _scrollToBottom();
 
+    // What the reply may ask the app to do (chat_actions.dart): open an
+    // exercise always; swap one or start a new plan only on the player's own
+    // plan, whose exercise names go with it.
+    final prefs = ref.read(planSourceProvider).asData?.value;
+    final canEdit = canEditPlanFromChat(
+      prefs,
+      ref.read(splitSetupStatusProvider).value ?? false,
+    );
+    final coachPlan =
+        (prefs?.isCoach ?? false) || (prefs?.lockedByCoach ?? false);
+
     try {
       final aiService = ref.read(aiCoachServiceProvider);
       final playerFile = await (_playerFile ?? Future.value(''))
@@ -395,10 +412,16 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         history: history,
         message: userMsg,
         languageCode: ref.read(localeProvider).languageCode,
+        actions: chatActionsBlock(
+          plan: canEdit ? ownPlanRoutines(ref) : const [],
+          canEdit: canEdit,
+          coachPlan: coachPlan,
+        ),
       );
       if (mounted) {
+        final (shown, action) = splitChatAction(reply);
         final body =
-            reply.isNotEmpty ? reply : 'sorry_could_not_process'.tr(context);
+            shown.isNotEmpty ? shown : 'sorry_could_not_process'.tr(context);
 
         // Attachments are extra KEYS on the same map the renderer already
         // reads — nothing about the message list, the history sent to Gemini,
@@ -409,7 +432,17 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         // is asking the model for structured output, which means editing the
         // prompt and the Cloud Function, and a model that occasionally
         // forgets the format leaves a card silently missing.
-        final exercise = exerciseNamedIn(ref, body);
+        //
+        // The action line is the exception: an exercise to open, a swap or a
+        // new plan can't be told from the wording reliably. Without one, the
+        // reply text decides as before.
+        final exercise = switch (action) {
+          OpenExercise(:final name) => libraryExerciseName(ref, name),
+          _ => null,
+        } ?? exerciseNamedIn(ref, body);
+        final swap = action is SwapExercise && canEdit
+            ? planSwapFor(ref, action)
+            : null;
 
         setState(() {
           _isTyping = false;
@@ -418,6 +451,20 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             'text': body,
             'time': DateFormat('h:mm a').format(DateTime.now()),
             'exercise': ?exercise,
+            'swap': ?swap,
+            if (action is SwapExercise && swap == null)
+              'note': canEdit
+                  ? L.t(
+                      'I couldn\'t find that exercise in your plan, or a fair swap for it.',
+                      'ما لقيت هالتمرين بخطتك، أو بديل مناسب إله.')
+                  : L.t('Your coach sets your plan: ask them to change it.',
+                      'خطتك من الكوتش، اطلب منه يغيّرها.'),
+            if (action is NewPlan)
+              if (coachPlan)
+                'note': L.t('Your coach sets your plan: ask them for a new one.',
+                    'خطتك من الكوتش، اطلب منه خطة جديدة.')
+              else
+                'newPlan': true,
             // Only when no exercise was found: a reply that names a movement
             // gets its video, not a score chart it never mentioned.
             if (exercise == null && mentionsProgress(body)) 'score': true,
@@ -439,6 +486,27 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         _scrollToBottom();
       }
     }
+  }
+
+  /// Saves the swap the player confirmed on [msg]'s card.
+  void _confirmSwap(Map<String, dynamic> msg) {
+    final saved = applyPlanSwap(ref, msg['swap'] as PlanSwap);
+    setState(() => msg['swapState'] = saved ? 'done' : 'stale');
+    if (saved) {
+      AppSnackbar.success(context, L.t('Plan updated ✅', 'تم تعديل الخطة ✅'));
+    }
+  }
+
+  /// Opens the plan setup from a new-plan card: the workout tab's "Edit plan",
+  /// with the same refusal once the plan's first week has a session in it.
+  void _startNewPlan() {
+    if (trainedThisPlanWeek(ref)) {
+      AppSnackbar.error(context, 'already_started_week'.tr(context));
+      return;
+    }
+    ref.read(splitSetupStatusProvider.notifier).resetSetup();
+    ref.read(bottomNavIndexProvider.notifier).setIndex(1);
+    Navigator.of(context).pop();
   }
 
   void _scrollToBottom() {
@@ -658,6 +726,17 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 if (msg['exercise'] != null)
                   ChatVideoCard(exerciseName: msg['exercise'] as String),
                 if (msg['score'] == true) const ChatScoreCard(),
+                if (msg['swap'] != null)
+                  ChatSwapCard(
+                    swap: msg['swap'] as PlanSwap,
+                    state: msg['swapState'] as String?,
+                    onConfirm: () => _confirmSwap(msg),
+                    onCancel: () => setState(() => msg['swapState'] = 'no'),
+                  ),
+                if (msg['newPlan'] == true)
+                  ChatNewPlanCard(onTap: _startNewPlan),
+                if (msg['note'] != null)
+                  ChatActionNote(text: msg['note'] as String),
 
                 SizedBox(height: 0.6.h),
                 Padding(

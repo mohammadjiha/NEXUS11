@@ -2978,6 +2978,9 @@ class WorkoutPlanEngine {
   /// score-ranked, and never a duplicate of anything in the routine or in
   /// [usedNames] (pass the rest of the week's exercises to keep the whole
   /// plan duplicate-free). Returns null when no suitable alternative exists.
+  ///
+  /// [prefer] is the exercise the player asked for (the AI chat): taken when
+  /// it would be eligible anyway, otherwise the usual pick stands.
   static RoutineModel? replaceExercise({
     required RoutineModel routine,
     required String exerciseName,
@@ -2985,6 +2988,7 @@ class WorkoutPlanEngine {
     required String experienceLevel,
     TrainingProfile profile = TrainingProfile.none,
     Set<String> usedNames = const {},
+    String? prefer,
   }) {
     final idx = routine.exercises.indexWhere((e) => e.name == exerciseName);
     if (idx == -1) return null;
@@ -3053,9 +3057,16 @@ class WorkoutPlanEngine {
     // best-scored eligible exercise of the muscle.
     final targetPattern = movementPatternOf(exerciseName);
     ExerciseModel? pick;
-    // A coach's own list of substitutes comes first.
+    for (final e in pool) {
+      if (e.name == prefer && eligible(e)) {
+        pick = e;
+        break;
+      }
+    }
+    // Then a coach's own list of substitutes.
     for (final alt in profile.meta[exerciseName]?.alternatives ??
         const <String>[]) {
+      if (pick != null) break;
       for (final e in pool) {
         if (e.name == alt && eligible(e)) {
           pick = e;
