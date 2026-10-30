@@ -463,6 +463,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     // ONE watch. See _getTab: everything the home tab reads is watched inside
     // the home tab now, so nothing but a tab change can reach this build.
     final tabIndex = ref.watch(bottomNavIndexProvider);
+    // Keeps an AI-built plan in step with the player's answers (it rebuilds
+    // when they change). A listen, so it never rebuilds this screen.
+    ref.listen(aiPlanKeeperProvider, (_, _) {});
     // Mark the current tab as visited so it starts being built (and stays
     // built). Safe to mutate during build: this build is already happening for
     // this index, and adding to the set never changes what THIS pass renders.

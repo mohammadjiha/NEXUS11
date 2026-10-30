@@ -146,7 +146,7 @@ class _SplitSetupWizardScreenState
   String _splitTitle(String id, String fallback) {
     if (!_isAr) return fallback;
     const map = {
-      'ai_decide': 'التطبيق يختار لك',
+      'ai_decide': 'الذكاء يختار لك',
       'fb': 'كامل الجسم',
       'ul': 'علوي / سفلي',
       'ppl': 'دفع / سحب / أرجل',
@@ -162,7 +162,7 @@ class _SplitSetupWizardScreenState
     if (!_isAr) return fallback;
     const map = {
       'ai_decide':
-          'غير متأكد من التقسيم المناسب؟ التطبيق بيختاره حسب عدد أيامك.',
+          'غير متأكد من التقسيم المناسب؟ الذكاء بيختاره حسب كل إجاباتك.',
       'fb': 'درّب كل العضلات في كل حصة. مناسب للمبتدئين والجداول المزدحمة.',
       'ul':
           'يومان للجزء العلوي ويومان للجزء السفلي. تكرار ممتاز لبناء العضلات.',
@@ -217,6 +217,8 @@ class _SplitSetupWizardScreenState
                 physics: const NeverScrollableScrollPhysics(),
                 onPageChanged: (index) {
                   setState(() => _currentPage = index);
+                  // The page with the plan: the AI builds it right away.
+                  if (index == 4) _autoBuildAi();
                 },
                 children: [
                   _buildStepLevel(context),
@@ -673,14 +675,16 @@ class _SplitSetupWizardScreenState
         : 'every muscle $lo–$hi times a week';
   }
 
-  /// What «التطبيق يختار لك» will build for [days] days, said before it is
-  /// picked: «لـ4 أيام: علوي · أرجل · علوي · أرجل — كل عضلة مرتين بالأسبوع».
+  /// What «الذكاء يختار لك» does, said before it is picked: the AI picks
+  /// the split from all the answers (GeminiWorkoutService.pickSplit); if it
+  /// can't answer, the app's pick for the number of days — named here:
+  /// «لـ4 أيام: علوي · أرجل · علوي · أرجل — كل عضلة مرتين بالأسبوع».
   String _autoPickDesc(int days) {
     final week = WorkoutPlanEngine.weekForSplit(days, 'ai_decide');
     if (week.isEmpty) {
       return _isAr
-          ? 'التطبيق بيختار التقسيم حسب عدد أيامك.'
-          : 'The app picks the split for your number of days.';
+          ? 'الذكاء بيختار التقسيم حسب كل إجاباتك.'
+          : 'The AI picks the split from all your answers.';
     }
     final words = [for (final d in week) _dayWord(d)];
     final allSame = words.toSet().length == 1;
@@ -690,8 +694,8 @@ class _SplitSetupWizardScreenState
     final freq = _frequencyText(
         WorkoutPlanEngine.weeklyHitsForSplit(days, 'ai_decide'));
     return _isAr
-        ? 'مش متأكد؟ لـ$days أيام بيبني لك: $daysText${freq.isEmpty ? '' : ' — $freq'}.'
-        : 'Not sure? For $days days it builds: $daysText${freq.isEmpty ? '' : ' — $freq'}.';
+        ? 'مش متأكد؟ الذكاء بيختار التقسيم حسب كل إجاباتك: هدفك، مستواك، نومك، إصابتك ووقتك. وإذا ما رد، لـ$days أيام: $daysText${freq.isEmpty ? '' : ' — $freq'}.'
+        : 'Not sure? The AI picks the split from all your answers: goal, level, sleep, injury and time. If it can\'t, for $days days: $daysText${freq.isEmpty ? '' : ' — $freq'}.';
   }
 
   /// Why «الأنسب إلك» is on [split]: how often it trains each muscle (from
@@ -731,13 +735,13 @@ class _SplitSetupWizardScreenState
 
   List<Map<String, dynamic>> _getSplitsForDays(int days) {
     List<Map<String, dynamic>> options = [];
-    // Not AI: the app picks by the number of days (WorkoutPlanEngine). It
-    // was called «دع الذكاء يقرّر» and promised "the perfect routine" without
-    // saying which — now it says what it will build before it is chosen.
+    // The AI picks the split from every answer (GeminiWorkoutService.
+    // pickSplit), with the app's pick for the number of days as the fallback
+    // — the description names that fallback before it is chosen.
     options.add({
       'id': 'ai_decide',
       'icon': Icons.tips_and_updates_rounded,
-      'title': _isAr ? 'التطبيق يختار لك' : 'Let the app pick',
+      'title': _isAr ? 'الذكاء يختار لك' : 'Let the AI pick',
       'desc': _autoPickDesc(days),
       'bg': Ax.blueBg,
       'ai': true,
@@ -1966,34 +1970,47 @@ class _SplitSetupWizardScreenState
 
   // ─── STEP 4 ─────────────────────────────────────────────────────────────────
 
-  /// "Let AI build my workouts" — runs Gemini for the current split and caches
-  /// the result (the plan preview below updates automatically). Hidden for the
-  /// fully-manual "Build My Own" split. Any failure/slow AI silently falls back
-  /// to the instant rule engine, so the button can never leave the user stuck.
+  /// The AI builds the plan as soon as the player reaches this page, from
+  /// every answer; the rule engine's plan shows meanwhile, and stays if the
+  /// AI can't answer. Not for «ابنِ بنفسك», which the player builds.
+  void _autoBuildAi() {
+    final setup = ref.read(splitSetupDataProvider).value;
+    if (setup == null || setup.splitType == 'custom') return;
+    final saved = ref.read(aiWorkoutPlanProvider).asData?.value;
+    if (saved?.signature == ref.read(aiPlanSignatureProvider)) return;
+    _runAi();
+  }
+
+  Future<void> _runAi() async {
+    if (ref.read(aiPlanGeneratingProvider)) return;
+    final built = await generateAiWorkoutPlan(ref);
+    if (!built && mounted) {
+      // The plan below is the regular one; say so rather than letting the
+      // button pretend the AI built it.
+      AppSnackbar.warning(
+        context,
+        _isAr
+            ? 'الذكاء مش متاح هلأ — خطتك مبنية بالطريقة العادية.'
+            : 'AI is unavailable right now — your plan uses the standard builder.',
+      );
+    }
+  }
+
+  /// "Let AI build my workouts" — builds it again (the plan preview below
+  /// updates by itself). Hidden for the fully-manual "Build My Own" split.
+  /// Any failure/slow AI falls back to the instant rule engine, so the button
+  /// can never leave the user stuck.
   Widget _buildAiGenerateButton(BuildContext context, SplitSetupData setupData) {
     if (setupData.splitType == 'custom') return const SizedBox.shrink();
     final generating = ref.watch(aiPlanGeneratingProvider);
-    final built = ref.watch(aiWorkoutPlanProvider) != null;
+    final built = ref.watch(aiWorkoutPlanProvider).asData?.value?.signature ==
+        ref.watch(aiPlanSignatureProvider);
     return Padding(
       padding: EdgeInsets.fromLTRB(4.8.w, 0.5.h, 4.8.w, 0.5.h),
       child: SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
-          onPressed: generating
-              ? null
-              : () async {
-                  final built = await generateAiWorkoutPlan(ref);
-                  if (!built && context.mounted) {
-                    // The plan below is the regular one; say so rather than
-                    // letting the button pretend the AI built it.
-                    AppSnackbar.warning(
-                      context,
-                      _isAr
-                          ? 'الذكاء مش متاح هلأ — خطتك مبنية بالطريقة العادية.'
-                          : 'AI is unavailable right now — your plan uses the standard builder.',
-                    );
-                  }
-                },
+          onPressed: generating ? null : _runAi,
           style: ElevatedButton.styleFrom(
             backgroundColor: Ax.orange,
             foregroundColor: Colors.white,

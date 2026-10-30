@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -23,9 +24,12 @@ typedef AiPick = ({int n, int sets, String reps});
 ///  * Any failure / empty / invalid AI response falls back to the rule engine,
 ///    so plan generation can never break because of the network or the model.
 class GeminiWorkoutService {
-  /// The plan, and whether the AI actually built it ([ai] false = it fell
-  /// back to the rule engine: AI unavailable, too slow, or a bad answer).
-  static Future<({WorkoutPlanResult plan, bool ai})> generate({
+  /// The plan, whether the AI actually built it ([ai] false = it fell back
+  /// to the rule engine: AI unavailable, too slow, or a bad answer), and the
+  /// split it is built on: for «الذكاء يختار لك» ('ai_decide') the one the AI
+  /// picked from everything the player told the setup ([pickSplit]), or still
+  /// 'ai_decide' — the app's pick by the number of days — when it didn't.
+  static Future<({WorkoutPlanResult plan, bool ai, String split})> generate({
     required String experienceLevel,
     required int daysPerWeek,
     required String splitType,
@@ -40,11 +44,12 @@ class GeminiWorkoutService {
     int sleepBucket = -1,
     List<String> injuries = const [],
   }) async {
-    ({WorkoutPlanResult plan, bool ai}) ruleEngine() => (
+    var split = splitType;
+    ({WorkoutPlanResult plan, bool ai, String split}) ruleEngine() => (
           plan: WorkoutPlanEngine.generate(
             experienceLevel: experienceLevel,
             daysPerWeek: daysPerWeek,
-            splitType: splitType,
+            splitType: split,
             trainingDays: trainingDays,
             exerciseCatalog: exerciseCatalog,
             startDate: startDate,
@@ -54,6 +59,7 @@ class GeminiWorkoutService {
             focusMuscles: focusMuscles,
           ),
           ai: false,
+          split: split,
         );
 
     // Build-My-Own is fully manual; and guard against empty inputs.
@@ -65,6 +71,19 @@ class GeminiWorkoutService {
 
     try {
       final level = WorkoutPlanEngine.normalizeLevel(experienceLevel);
+      if (split == 'ai_decide') {
+        split = await pickSplit(
+              level: level,
+              days: trainingDays.length,
+              profile: profile,
+              focusMuscles: focusMuscles,
+              sessionMinutes: sessionMinutes,
+              yearsTraining: yearsTraining,
+              sleepBucket: sleepBucket,
+              injuries: injuries,
+            ) ??
+            split;
+      }
 
       // 1. The candidates, numbered: the rule engine's own safe pools (level,
       //    beginner blocks, body / age gate, never-for-anyone list), so the
@@ -91,7 +110,7 @@ class GeminiWorkoutService {
       final prompt = buildPrompt(
         level: level,
         days: trainingDays.length,
-        splitType: splitType,
+        splitType: split,
         candidates: candidates,
         profile: profile,
         maxPerDay: maxPerDay,
@@ -124,7 +143,7 @@ class GeminiWorkoutService {
       final ok = result != null &&
           result.days.any((d) => !d.isRest) &&
           result.routines.values.any((r) => r.exercises.isNotEmpty);
-      return ok ? (plan: result, ai: true) : ruleEngine();
+      return ok ? (plan: result, ai: true, split: split) : ruleEngine();
     } catch (_) {
       return ruleEngine();
     }
@@ -225,25 +244,19 @@ class GeminiWorkoutService {
   ];
   static const _sleep = ['under 6 h', '6-7 h', '7-8 h', 'over 8 h'];
 
-  @visibleForTesting
-  static String buildPrompt({
+  /// The ATHLETE block: everything the player told «جهّز خطتك», shared by the
+  /// plan prompt (NEXUS's own model was trained on it, keep it word for word)
+  /// and the split prompt.
+  static void _writeAthlete(
+    StringBuffer b, {
     required String level,
-    required int days,
-    required String splitType,
-    required List<ExerciseModel> candidates,
     required TrainingProfile profile,
-    int maxPerDay = 0,
-    List<String> focusMuscles = const [],
-    int sessionMinutes = 0,
-    int yearsTraining = -1,
-    int sleepBucket = -1,
-    List<String> injuries = const [],
+    required List<String> focusMuscles,
+    required int sessionMinutes,
+    required int yearsTraining,
+    required int sleepBucket,
+    required List<String> injuries,
   }) {
-    final b = StringBuffer();
-    b.writeln(
-        'You are an elite strength & conditioning coach. Design a weekly gym '
-        'workout plan.');
-    b.writeln();
     b.writeln('ATHLETE:');
     final sex = profile.gender.toLowerCase();
     if (sex.startsWith('m') || sex.startsWith('f')) {
@@ -292,6 +305,139 @@ class GeminiWorkoutService {
     if (focusMuscles.isNotEmpty) {
       b.writeln('- Wants to bring up: ${focusMuscles.join(', ')}');
     }
+  }
+
+  /// The prompt for «الذكاء يختار لك»: which of the splits the setup offers
+  /// for [days] days suits this athlete. Starts unlike the plan prompt, so the
+  /// function sends it to Gemini, not to NEXUS's own model (never trained on
+  /// it).
+  @visibleForTesting
+  static String buildSplitPrompt({
+    required String level,
+    required int days,
+    required List<String> options,
+    required TrainingProfile profile,
+    List<String> focusMuscles = const [],
+    int sessionMinutes = 0,
+    int yearsTraining = -1,
+    int sleepBucket = -1,
+    List<String> injuries = const [],
+  }) {
+    final b = StringBuffer()
+      ..writeln('You are choosing the weekly training split for a gym '
+          'athlete. Pick the ONE option below that suits this athlete best, '
+          'using everything about them: level, years of training, goal, body '
+          'composition, sleep and recovery, session length, where they train, '
+          'injuries and the muscles they want to bring up.')
+      ..writeln();
+    _writeAthlete(
+      b,
+      level: level,
+      profile: profile,
+      focusMuscles: focusMuscles,
+      sessionMinutes: sessionMinutes,
+      yearsTraining: yearsTraining,
+      sleepBucket: sleepBucket,
+      injuries: injuries,
+    );
+    b
+      ..writeln()
+      ..writeln('OPTIONS for $days training days a week:');
+    for (final id in options) {
+      final hits = WorkoutPlanEngine.weeklyHitsForSplit(days, id).values;
+      final week = WorkoutPlanEngine.weekForSplit(days, id);
+      b.writeln('- $id: ${_splitLabel(id)}. Days: '
+          '${week.map((d) => d.join(' + ')).join(', ')}. Each main muscle '
+          '${hits.reduce(min)}-${hits.reduce(max)}x a week.');
+    }
+    b
+      ..writeln()
+      ..writeln('Return ONLY valid JSON: {"split":"<one option id>"}');
+    return b.toString();
+  }
+
+  /// The split the AI picks for «الذكاء يختار لك», or null (no answer in
+  /// time, or not one of [options]): the caller then keeps the app's own
+  /// pick for the number of days. One option needs no question.
+  static Future<String?> pickSplit({
+    required String level,
+    required int days,
+    required TrainingProfile profile,
+    List<String> focusMuscles = const [],
+    int sessionMinutes = 0,
+    int yearsTraining = -1,
+    int sleepBucket = -1,
+    List<String> injuries = const [],
+  }) async {
+    final options = [
+      for (final id in WorkoutPlanEngine.splitOptions(days))
+        if (WorkoutPlanEngine.splitLock(id, level: level, place: profile.place) ==
+            null)
+          id,
+    ];
+    if (options.length < 2) return options.isEmpty ? null : options.first;
+    try {
+      final raw = await GeminiProxy.generate(
+        prompt: buildSplitPrompt(
+          level: level,
+          days: days,
+          options: options,
+          profile: profile,
+          focusMuscles: focusMuscles,
+          sessionMinutes: sessionMinutes,
+          yearsTraining: yearsTraining,
+          sleepBucket: sleepBucket,
+          injuries: injuries,
+        ),
+        jsonOnly: true,
+      ).timeout(const Duration(seconds: 20));
+      return parseSplit(raw, options);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// The option id in the model's answer, or null.
+  @visibleForTesting
+  static String? parseSplit(String raw, List<String> options) {
+    try {
+      final text = raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
+      final split = (jsonDecode(text) as Map)['split'];
+      return options.contains(split) ? split as String : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @visibleForTesting
+  static String buildPrompt({
+    required String level,
+    required int days,
+    required String splitType,
+    required List<ExerciseModel> candidates,
+    required TrainingProfile profile,
+    int maxPerDay = 0,
+    List<String> focusMuscles = const [],
+    int sessionMinutes = 0,
+    int yearsTraining = -1,
+    int sleepBucket = -1,
+    List<String> injuries = const [],
+  }) {
+    final b = StringBuffer();
+    b.writeln(
+        'You are an elite strength & conditioning coach. Design a weekly gym '
+        'workout plan.');
+    b.writeln();
+    _writeAthlete(
+      b,
+      level: level,
+      profile: profile,
+      focusMuscles: focusMuscles,
+      sessionMinutes: sessionMinutes,
+      yearsTraining: yearsTraining,
+      sleepBucket: sleepBucket,
+      injuries: injuries,
+    );
     b.writeln();
     b.writeln('PLAN:');
     b.writeln('- Training days per week: $days');

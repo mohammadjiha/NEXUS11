@@ -16,6 +16,7 @@ import '../models/routine_model.dart';
 import '../services/gemini_workout_service.dart';
 import '../services/training_conditions.dart';
 import '../services/workout_plan_engine.dart';
+import 'coach_plan_provider.dart';
 import 'exercise_history_provider.dart';
 import 'exercise_prefs_provider.dart';
 import 'gym_training_provider.dart';
@@ -1381,74 +1382,250 @@ Set<String> cycleSwapsNow(SplitSetupData? setup) {
   return {for (final n in setup.cycleSwapOut) n.toLowerCase()};
 }
 
-/// A cached AI-generated plan tied to the exact setup that produced it. When
-/// the setup (level/days/split/days-of-week) changes, the signature no longer
-/// matches and the plan silently reverts to the rule engine — so the AI plan
-/// can never go stale.
+/// The AI-built plan, tied to the exact answers that produced it, and the
+/// split it is on (for «الذكاء يختار لك», the one the AI picked).
+///
+/// Saved in appData/ai_workout_plan, so it is still the player's plan after
+/// the app is closed: it used to live in memory only, and the next launch
+/// quietly showed the rule engine's plan instead. When the answers change the
+/// signature no longer matches; the plan then shows the rule engine's
+/// (which already follows the new answers) until [aiPlanKeeperProvider] has
+/// the AI rebuild it.
 class AiWorkoutPlan {
   final String signature;
   final WorkoutPlanResult result;
-  const AiWorkoutPlan(this.signature, this.result);
+  final String split;
+  const AiWorkoutPlan(this.signature, this.result, {this.split = ''});
+
+  Map<String, dynamic> toFirestore() => {
+        'signature': signature,
+        'split': split,
+        'days': [
+          for (final d in result.days)
+            {
+              'dayName': d.dayName,
+              'date': d.date,
+              'fullDate': d.fullDate,
+              'title': d.title,
+              'categories': d.categories,
+              'assignedRoutineId': d.assignedRoutineId,
+              'assignedRoutineName': d.assignedRoutineName,
+              'isRest': d.isRest,
+            },
+        ],
+        'routines': {
+          for (final e in result.routines.entries) e.key: e.value.toJson(),
+        },
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+  /// Null for a missing or unreadable document: the rule engine's plan
+  /// shows, as it would without an AI plan.
+  static AiWorkoutPlan? fromFirestore(Map<String, dynamic>? d) {
+    if (d == null || d['signature'] is! String) return null;
+    try {
+      return AiWorkoutPlan(
+        d['signature'] as String,
+        WorkoutPlanResult(
+          days: [
+            for (final x in d['days'] as List)
+              _dayOf(Map<String, dynamic>.from(x as Map)),
+          ],
+          routines: {
+            for (final e in (d['routines'] as Map).entries)
+              '${e.key}': RoutineModel.fromJson(
+                  Map<String, dynamic>.from(e.value as Map)),
+          },
+        ),
+        split: d['split'] as String? ?? '',
+      );
+    } catch (e) {
+      debugPrint('Unreadable AI workout plan: $e');
+      return null;
+    }
+  }
+
+  static WorkoutDay _dayOf(Map<String, dynamic> x) => WorkoutDay(
+        dayName: x['dayName'] as String,
+        date: x['date'] as String,
+        fullDate: x['fullDate'] as String?,
+        title: x['title'] as String,
+        categories: [for (final c in x['categories'] as List) '$c'],
+        assignedRoutineId: x['assignedRoutineId'] as String?,
+        assignedRoutineName: x['assignedRoutineName'] as String?,
+        isRest: x['isRest'] as bool? ?? false,
+      );
 }
 
-/// [goal] is the plan's effective goal (TrainingProfile.normalizedGoal) —
-/// the one goal on the body data now, so changing it from any screen (the
-/// player's, the coach's) retires a cached AI plan built for the old one.
-String _planSignature(SplitSetupData d, String goal) =>
-    '${d.experienceLevel}|${d.daysPerWeek}|${d.splitType}|'
-    '${(d.trainingDays.toList()..sort()).join(',')}|${d.planVariant}|'
-    '${d.sessionMinutesOn(DateTime.now())}|${d.focusMuscles.join(',')}|$goal|'
-    '${d.placeOn(DateTime.now())}';
+/// Everything the AI plan was built from that the player chose: the setup
+/// answers, the goal, where they train and with what, the exercises they
+/// like, their injury, and the 5-week block (the rule engine rotates
+/// exercises every block; the AI rebuilds instead). Not their weight or
+/// their logged sets — those change every week and the plan's loads already
+/// follow them.
+String _planSignature(
+  SplitSetupData d,
+  TrainingProfile profile,
+  List<String> injuries,
+) {
+  final now = DateTime.now();
+  List<String> sorted(Iterable<String> x) => x.toList()..sort();
+  return [
+    d.experienceLevel,
+    d.daysPerWeek,
+    d.splitType,
+    sorted(d.trainingDays).join(','),
+    d.planVariant,
+    d.sessionMinutesOn(now),
+    d.focusMuscles.join(','),
+    profile.normalizedGoal,
+    d.placeOn(now),
+    sorted(d.kitOn(now)).join(','),
+    sorted(d.preferredExercises.map((n) => n.toLowerCase())).join(','),
+    sorted(injuries).join(','),
+    d.sleepBucket,
+    d.yearsTraining,
+    WorkoutPlanEngine.blockOf(d.blockAnchor, now).block,
+    sorted(cycleSwapsNow(d)).join(','),
+  ].join('|');
+}
 
-/// Holds the current AI plan (null = use the rule engine).
-final aiWorkoutPlanProvider = StateProvider<AiWorkoutPlan?>((ref) => null);
+/// The player's injury, as the plan prompt names it.
+List<String> _injuries(AsyncValue<HealthScreen> health) => [
+      for (final id in health.asData?.value.knownInjuryAreas ?? const <String>[])
+        injuryLabel(id, ar: false),
+    ];
 
-/// True while Gemini is generating a plan (drives the button's loader).
+/// The signature of the player's answers right now ([_planSignature]).
+final aiPlanSignatureProvider = Provider<String>((ref) {
+  final setup = ref.watch(splitSetupDataProvider).value ??
+      SplitSetupData(planStartDate: DateTime.now());
+  return _planSignature(setup, ref.watch(trainingProfileProvider),
+      _injuries(ref.watch(healthScreenProvider)));
+});
+
+/// The saved AI plan (null = none: the rule engine's plan).
+final aiWorkoutPlanProvider = StreamProvider<AiWorkoutPlan?>((ref) {
+  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  if (uid == null) return Stream.value(null);
+  return FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .collection('appData')
+      .doc('ai_workout_plan')
+      .snapshots()
+      .map((doc) => AiWorkoutPlan.fromFirestore(doc.data()));
+});
+
+/// True while the AI is building a plan (drives the button's loader).
 final aiPlanGeneratingProvider = StateProvider<bool>((ref) => false);
 
-/// Kicks off Gemini generation for the CURRENT setup and caches the result.
-/// Safe: never throws. Returns whether the AI actually built the plan; when
-/// it fell back to the rule engine nothing is cached — the screen already
-/// shows the rule-engine plan — so the button doesn't claim "AI-built" for a
-/// plan the AI never touched (the caller tells the player it was
-/// unavailable).
-Future<bool> generateAiWorkoutPlan(WidgetRef ref) async {
-  final setup = ref.read(splitSetupDataProvider).value ??
-      SplitSetupData(planStartDate: DateTime.now());
-  final catalog = ref.read(firebaseExerciseCatalogProvider).value ?? {};
-  if (catalog.isEmpty) return false;
-  final profile = ref.read(trainingProfileProvider);
+/// Builds the plan with the AI for the CURRENT answers and saves it.
+///
+/// A provider rather than a function on the screen's ref: a build takes up to
+/// a minute, and the setup screen is gone as soon as the player taps finish —
+/// the build must still land.
+final aiPlanBuilderProvider = Provider<AiPlanBuilder>(AiPlanBuilder.new);
 
-  ref.read(aiPlanGeneratingProvider.notifier).state = true;
-  try {
-    final result = await GeminiWorkoutService.generate(
-      experienceLevel: setup.experienceLevel,
-      daysPerWeek: setup.daysPerWeek,
-      splitType: setup.splitType,
-      trainingDays: setup.trainingDays,
-      exerciseCatalog: catalog,
-      startDate: setup.planStartDate ?? DateTime.now(),
-      customDayMuscles: setup.customDayMuscles,
-      profile: profile,
-      sessionMinutes: setup.sessionMinutesOn(DateTime.now()),
-      focusMuscles: setup.focusMuscles,
-      yearsTraining: setup.yearsTraining,
-      sleepBucket: setup.sleepBucket,
-      injuries: [
-        for (final id in ref.read(healthScreenProvider).asData?.value
-                .knownInjuryAreas ??
-            const <String>[])
-          injuryLabel(id, ar: false),
-      ],
-    );
-    if (!result.ai) return false;
-    ref.read(aiWorkoutPlanProvider.notifier).state =
-        AiWorkoutPlan(_planSignature(setup, profile.normalizedGoal), result.plan);
-    return true;
-  } finally {
-    ref.read(aiPlanGeneratingProvider.notifier).state = false;
+class AiPlanBuilder {
+  AiPlanBuilder(this._ref);
+  final Ref _ref;
+
+  /// Signatures the AI already failed on this session: not retried on their
+  /// own (the player can still press rebuild).
+  final Set<String> failed = {};
+
+  /// Safe: never throws. Returns whether the AI actually built the plan; when
+  /// it fell back to the rule engine nothing is saved — the screen already
+  /// shows the rule engine's plan — so nothing claims "AI-built" for a plan
+  /// the AI never touched.
+  Future<bool> build() async {
+    final ref = _ref;
+    if (ref.read(aiPlanGeneratingProvider)) return false;
+    final setup = ref.read(splitSetupDataProvider).value ??
+        SplitSetupData(planStartDate: DateTime.now());
+    final catalog = ref.read(firebaseExerciseCatalogProvider).value ?? {};
+    final uid = ref.read(authStateProvider).asData?.value?.uid;
+    if (catalog.isEmpty || uid == null) return false;
+    final profile = ref.read(trainingProfileProvider);
+    final injuries = _injuries(ref.read(healthScreenProvider));
+    final signature = _planSignature(setup, profile, injuries);
+
+    ref.read(aiPlanGeneratingProvider.notifier).state = true;
+    try {
+      final result = await GeminiWorkoutService.generate(
+        experienceLevel: setup.experienceLevel,
+        daysPerWeek: setup.daysPerWeek,
+        splitType: setup.splitType,
+        trainingDays: setup.trainingDays,
+        exerciseCatalog: catalog,
+        startDate: setup.planStartDate ?? DateTime.now(),
+        customDayMuscles: setup.customDayMuscles,
+        profile: profile,
+        sessionMinutes: setup.sessionMinutesOn(DateTime.now()),
+        focusMuscles: setup.focusMuscles,
+        yearsTraining: setup.yearsTraining,
+        sleepBucket: setup.sleepBucket,
+        injuries: injuries,
+      );
+      if (!result.ai) {
+        failed.add(signature);
+        return false;
+      }
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(uid)
+          .collection('appData')
+          .doc('ai_workout_plan')
+          .set(AiWorkoutPlan(signature, result.plan, split: result.split)
+              .toFirestore());
+      return true;
+    } catch (e) {
+      debugPrint('AI plan build failed: $e');
+      failed.add(signature);
+      return false;
+    } finally {
+      ref.read(aiPlanGeneratingProvider.notifier).state = false;
+    }
   }
 }
+
+/// [AiPlanBuilder.build] from a screen.
+Future<bool> generateAiWorkoutPlan(WidgetRef ref) =>
+    ref.read(aiPlanBuilderProvider).build();
+
+/// Keeps an AI-built plan in step with the player's answers: when they
+/// change anything the plan was built from (goal, days, liked exercises, an
+/// injury…), the AI builds it again. Only for a player whose plan the AI
+/// built and who is on their own plan, set up; a player on the rule engine's
+/// plan keeps it until they redo «جهّز خطتك». Kept alive by the player's
+/// dashboard.
+final aiPlanKeeperProvider = Provider<void>((ref) {
+  void check() {
+    final saved = ref.read(aiWorkoutPlanProvider).asData?.value;
+    final signature = ref.read(aiPlanSignatureProvider);
+    final builder = ref.read(aiPlanBuilderProvider);
+    final setup = ref.read(splitSetupDataProvider).value;
+    final ownPlan = (ref.read(splitSetupStatusProvider).value ?? false) &&
+        !(ref.read(planSourceProvider).asData?.value.isCoach ?? false);
+    if (saved == null ||
+        saved.signature == signature ||
+        !ownPlan ||
+        setup == null ||
+        setup.splitType == 'custom' ||
+        builder.failed.contains(signature)) {
+      return;
+    }
+    // After this frame: a build changes providers, which mustn't happen
+    // while they are being read.
+    unawaited(Future.microtask(builder.build));
+  }
+
+  ref.listen(aiPlanSignatureProvider, (_, _) => check());
+  ref.listen(aiWorkoutPlanProvider, (_, _) => check());
+  ref.listen(splitSetupStatusProvider, (_, _) => check());
+  check();
+});
 
 /// Full generated plan: the 7-day schedule plus the level-aware routines it
 /// references, built from the real Firebase exercise database.
@@ -1470,9 +1647,8 @@ final workoutPlanResultProvider = Provider<WorkoutPlanResult>((ref) {
   // card was being served from a cache the swap never reached.
   //
   final profile = ref.watch(trainingProfileProvider);
-  final ai = ref.watch(aiWorkoutPlanProvider);
-  if (ai != null &&
-      ai.signature == _planSignature(setupData, profile.normalizedGoal)) {
+  final ai = ref.watch(aiWorkoutPlanProvider).asData?.value;
+  if (ai != null && ai.signature == ref.watch(aiPlanSignatureProvider)) {
     return ai.result;
   }
 

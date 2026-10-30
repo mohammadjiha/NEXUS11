@@ -1205,6 +1205,18 @@ class WorkoutPlanEngine {
     return normalizeLevel(level) == 'advanced' ? 'advanced' : 'ai_decide';
   }
 
+  /// The named splits the setup offers for [days] training days (besides
+  /// «الذكاء يختار لك» and «ابنِ بنفسك»): what the AI chooses from for
+  /// «الذكاء يختار لك». [splitLock] still applies.
+  static List<String> splitOptions(int days) => switch (days) {
+        <= 2 => const ['fb', 'ul'],
+        3 => const ['ppl', 'fb'],
+        4 => const ['ul', 'bro_split'],
+        5 => const ['bro_split', 'ppl_ul'],
+        6 => const ['ppl'],
+        _ => const ['advanced'],
+      };
+
   /// Why [split] is not offered to this player, or null when it is:
   ///   'level_intermediate'  one muscle a day (bro split) — not for a
   ///                         beginner: each lift comes round once a week, and
