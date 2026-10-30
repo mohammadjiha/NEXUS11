@@ -1,4 +1,4 @@
-"""Tries NEXUS v5 (the revision tagged v5, no traffic yet) and then v4 (the
+"""Tries NEXUS v5 (the revision tagged test5, no traffic yet) and then v4 (the
 live one) with the same 10 players neither saw, checks each plan with the
 same rules as the notebook, and times each call (the app gives the model 55 s
 before it asks Gemini).
@@ -11,7 +11,7 @@ import subprocess
 import time
 import urllib.request
 
-SERVERS = [("v5", "https://v5---nexus-llm-266704213953.us-central1.run.app/v1/chat/completions"),
+SERVERS = [("v5", "https://test5---nexus-llm-266704213953.us-central1.run.app/v1/chat/completions"),
            ("v4", "https://nexus-llm-266704213953.us-central1.run.app/v1/chat/completions")]
 LIMIT_S = 55
 
