@@ -91,8 +91,8 @@ const Color _kAccentInk = Color(0xFF8A6400); // marigold as text on white
 const Color _kAccent = Color(0xFFEAAA00); // marigold — actions, food
 const Color _kOnHeroMuted = Color(0xFFCDB3C8); // quiet text on the aubergine hero
 const Color _kOnline = Color(0xFF12A150);
-const Color _kWarn = Color(0xFFB54708);
-const Color _kWarnBg = Color(0xFFFFF4E5);
+const Color _kWarn = Color(0xFF8A6400);
+const Color _kWarnBg = Color(0xFFFFF4D1);
 const Color _kDanger = Color(0xFFB42318);
 const Color _kDangerBg = Color(0xFFFEECEB);
 
@@ -1193,7 +1193,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: SweepGradient(
-                  colors: [_kAccent, _kBlue, _kAccent],
+                  colors: [_kAccent, _kInk, _kAccent],
                 ),
               ),
               child: Container(
