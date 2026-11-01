@@ -1836,11 +1836,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                 child: Container(
-                  // Sized for thumbs (bar, icons, labels, disc):
-                  // the tab bar is touched more than anything else in the app.
-                  // More room above than below: the row sits a little low in the
-                  // pill, which reads as centred once the underline is counted.
-                  padding: EdgeInsets.only(top: 1.4.h, bottom: 0.6.h),
+                  // Icons only, no labels: the pill is as tall as the «+»
+                  // disc beside it, and the icons sit centred in it.
+                  height: 15.w,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.94),
                     borderRadius: BorderRadius.circular(99),
@@ -2286,45 +2285,34 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   }) {
     final isSelected = index == currentIndex;
 
-    Widget labelText(Color color) => FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        label,
-        maxLines: 1,
-        style: TextStyle(
-          fontSize: 12.sp,
-          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-          color: color,
-        ),
-      ),
-    );
-
     final color = isSelected ? _kInk : _kMuted;
-    return Pressable(
+    // No visible label: the icon alone. The label is still read out by
+    // screen readers.
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
       child: SizedBox(
         // The tour lights each tab (TourWorkoutCoach). Only while it runs:
         // the bar cross-fades as home scrolls, and for that moment two bars
         // are drawn.
         key: touring ? tourTabKeys[index] : null,
-        // Four tabs share the pill beside the «+»; FittedBox scales
-        // 'الرئيسية', the longest label, rather than cutting its tail.
         width: 17.w,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Matches the underline's height + gap below, so the icon and
-            // label are centred in the bar instead of riding high above the
+            // Matches the underline's height + gap below, so the icon is
+            // centred in the bar instead of riding high above the
             // "you are here" mark.
-            SizedBox(height: 3 + 0.3.h),
+            SizedBox(height: 3 + 0.6.h),
             Icon(
               isSelected ? activeIcon : inactiveIcon,
-              size: 21.sp,
+              size: 24.sp,
               color: color,
             ),
-            SizedBox(height: 0.3.h),
-            labelText(color),
-            SizedBox(height: 0.3.h),
+            SizedBox(height: 0.6.h),
             // The "you are here" mark: a short orange bar under the open tab.
             AnimatedContainer(
               duration: NxMotion.fast,
@@ -2337,6 +2325,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             ),
           ],
         ),
+      ),
       ),
     );
   }
