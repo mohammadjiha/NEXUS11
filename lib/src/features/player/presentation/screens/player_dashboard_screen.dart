@@ -62,7 +62,6 @@ import '../../../../features/wearables/providers/wearables_provider.dart'
         stepsProvider;
 import '../../../../features/wearables/services/health_sync_service.dart';
 import '../../../../features/wearables/steps/step_tracker.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart';
@@ -79,16 +78,18 @@ import '../../../spotter/auto_attendance.dart';
 // page (today's workout), and the NEXUS orange kept for actions and for
 // food. Blue means body (weight). Measured on white: ink 16:1, muted 5.4:1,
 // link blue 5.7:1, orange-ink 5.2:1; navy on the orange button 6.0:1.
-const Color _kInk = Color(0xFF0B1B3F); // navy — text, icons, the hero
-const Color _kMuted = Color(0xFF5B6B8C); // secondary text
-const Color _kLine = Color(0xFFE3E9F3); // hairlines, empty bars
-const Color _kFill = Color(0xFFEEF2F8); // insets, chips, quiet buttons
-const Color _kGround = Color(0xFFF3F6FB); // the page
+const Color _kInk = Color(0xFF3A0F34); // deep aubergine — text, icons, the hero
+const Color _kMuted = Color(0xFF6E5A6B); // secondary text
+const Color _kLine = Color(0xFFCCD4DA); // hairlines, empty bars
+const Color _kFill = Color(0xFFE9EDF0); // insets, chips, quiet buttons
+const Color _kGround = Color(0xFFDDE3E8); // the page — ice silver
 const Color _kDark = _kInk; // the hero card
 const Color _kBlue = Color(0xFF2F6BFF); // body metrics — fills and lines
 const Color _kBlueText = Color(0xFF1F5AE6); // blue as text on white
 const Color _kBlueBg = Color(0xFFE8EFFF);
-const Color _kAccentInk = Color(0xFFC2410C); // orange as text on white
+const Color _kAccentInk = Color(0xFF8A6400); // marigold as text on white
+const Color _kAccent = Color(0xFFEAAA00); // marigold — actions, food
+const Color _kOnHeroMuted = Color(0xFFCDB3C8); // quiet text on the aubergine hero
 const Color _kOnline = Color(0xFF12A150);
 const Color _kWarn = Color(0xFFB54708);
 const Color _kWarnBg = Color(0xFFFFF4E5);
@@ -1012,7 +1013,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           bottom: NxSpace.lg,
         ),
         decoration: BoxDecoration(
-          color: Ax.hero,
+          color: _kInk,
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(6.w)),
           boxShadow: Ax.heroShadow,
         ),
@@ -1033,7 +1034,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: NxType.body.copyWith(
-                            color: Ax.onHeroMuted,
+                            color: _kOnHeroMuted,
                             fontWeight: NxType.emphasis,
                           ),
                         ),
@@ -1144,7 +1145,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       horizontal: 1.2.w,
                     ),
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: _kAccent,
                       borderRadius: BorderRadius.circular(99),
                       border: Border.all(
                         color: Colors.white,
@@ -1192,7 +1193,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: SweepGradient(
-                  colors: [kBrandOrange, _kBlue, kBrandOrange],
+                  colors: [_kAccent, _kBlue, _kAccent],
                 ),
               ),
               child: Container(
@@ -1387,7 +1388,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ? _kWarn
                     : _kOnline,
                 fill: tKcal > 0 ? kcalFraction.toDouble() : null,
-                color: kBrandOrange,
+                color: _kAccent,
                 onTap: openNutrition,
               ),
             ),
@@ -1571,7 +1572,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: kBrandOrange),
+                                border: Border.all(color: _kAccent),
                               ),
                               child: Text(
                                 '${meal.kcal}',
@@ -1999,7 +2000,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFFFB27A), kBrandOrange],
+                        colors: [Color(0xFFFFD45C), _kAccent],
                       ),
                     ),
                     child: const AppIcon(AppIcons.aiChat, color: Colors.white),
@@ -2245,7 +2246,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   child: Container(
                     padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: _kAccent,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2),
                     ),
@@ -2319,7 +2320,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               width: isSelected ? 4.w : 0,
               height: 3,
               decoration: BoxDecoration(
-                color: kBrandOrange,
+                color: _kAccent,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -2350,7 +2351,7 @@ class _StatusPills extends ConsumerWidget {
         switch (state) {
       TodayWorkoutState.scheduled => (
           CupertinoIcons.bolt_fill,
-          kBrandOrange,
+          _kAccent,
           routine == null
               ? 'todays_workout'.tr(context)
               : localizeWorkoutLabel(routine.routineName, locale),
@@ -2370,7 +2371,7 @@ class _StatusPills extends ConsumerWidget {
         ),
       TodayWorkoutState.noPlan => (
           CupertinoIcons.sparkles,
-          kBrandOrange,
+          _kAccent,
           L.t('No plan yet', 'لسّا ما في خطة'),
           L.t('Build one in a minute', 'ابنِها بدقيقة'),
         ),
@@ -2456,10 +2457,10 @@ class _StatusPills extends ConsumerWidget {
 
   /// Glyph, tint and name for a WMO weather code.
   static (IconData, Color, String) _weatherLook(int code) => switch (code) {
-    0 => (CupertinoIcons.sun_max_fill, kBrandOrange, L.t('Clear', 'صافي')),
+    0 => (CupertinoIcons.sun_max_fill, _kAccent, L.t('Clear', 'صافي')),
     1 || 2 => (
       CupertinoIcons.cloud_sun_fill,
-      kBrandOrange,
+      _kAccent,
       L.t('Partly cloudy', 'غيم خفيف'),
     ),
     3 => (CupertinoIcons.cloud_fill, _kMuted, L.t('Cloudy', 'غايم')),
@@ -2479,7 +2480,7 @@ class _StatusPills extends ConsumerWidget {
       _kBlue,
       L.t('Storm', 'عاصفة'),
     ),
-    _ => (CupertinoIcons.cloud_sun_fill, kBrandOrange, L.t('Today', 'اليوم')),
+    _ => (CupertinoIcons.cloud_sun_fill, _kAccent, L.t('Today', 'اليوم')),
   };
 
   Widget _pill({
@@ -2618,7 +2619,7 @@ class _WeekStrip extends ConsumerWidget {
     final (Color fill, IconData? mark) = switch (outcome) {
       DayOutcome.done => (_kOnline, Icons.check_rounded),
       DayOutcome.rest => (_kDanger, Icons.close_rounded),
-      DayOutcome.today => (kBrandOrange, null),
+      DayOutcome.today => (_kAccent, null),
       DayOutcome.upcoming => (_kFill, null),
     };
     return Column(
@@ -3096,7 +3097,7 @@ class _TodayFoodsCard extends ConsumerWidget {
                   child: CustomPaint(
                     painter: _TickDialPainter(
                       fraction: fraction.toDouble(),
-                      color: kBrandOrange,
+                      color: _kAccent,
                     ),
                     child: Center(
                       child: Column(
@@ -3302,7 +3303,7 @@ class _TodayRingsCard extends ConsumerWidget {
     ) = switch (state) {
       TodayWorkoutState.scheduled => (
         CupertinoIcons.bolt_fill,
-        kBrandOrange,
+        _kAccent,
         0.0,
         _exerciseCount(routine?.exercises.length ?? 0),
       ),
@@ -3320,7 +3321,7 @@ class _TodayRingsCard extends ConsumerWidget {
       ),
       TodayWorkoutState.noPlan => (
         CupertinoIcons.sparkles,
-        kBrandOrange,
+        _kAccent,
         0.0,
         L.t('No plan yet', 'ما في خطة'),
       ),
@@ -3344,7 +3345,7 @@ class _TodayRingsCard extends ConsumerWidget {
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
           colors: [
-            kBrandOrange.withValues(alpha: 0.35),
+            _kAccent.withValues(alpha: 0.35),
             Colors.white,
             Colors.white,
             _kBlue.withValues(alpha: 0.30),
@@ -3367,7 +3368,7 @@ class _TodayRingsCard extends ConsumerWidget {
                     Expanded(
                       child: _ring(
                         value: kcalFraction.toDouble(),
-                        color: kBrandOrange,
+                        color: _kAccent,
                         center: tKcal > 0
                             ? Text(
                                 '${(kcalFraction * 100).round()}%',
@@ -3376,7 +3377,7 @@ class _TodayRingsCard extends ConsumerWidget {
                             : Icon(
                                 CupertinoIcons.flame_fill,
                                 size: NxIconSize.md,
-                                color: kBrandOrange,
+                                color: _kAccent,
                               ),
                         label: L.t('Calories', 'السعرات'),
                         sub: tKcal > 0
@@ -3539,7 +3540,7 @@ class _MealVisual extends StatelessWidget {
         child: Icon(
           Icons.restaurant_rounded,
           size: 26.sp,
-          color: kBrandOrange.withValues(alpha: 0.55),
+          color: _kAccent.withValues(alpha: 0.55),
         ),
       ),
     );
@@ -3547,7 +3548,7 @@ class _MealVisual extends StatelessWidget {
 
   Widget _panel({required Widget child}) {
     return Container(
-      color: kBrandOrange.withValues(alpha: 0.10),
+      color: _kAccent.withValues(alpha: 0.10),
       alignment: Alignment.center,
       child: child,
     );
