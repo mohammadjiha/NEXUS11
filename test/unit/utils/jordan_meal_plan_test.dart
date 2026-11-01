@@ -186,4 +186,38 @@ void main() {
       expect((foods[1] as Map)['grams'], lessThanOrEqualTo(240));
     });
   });
+
+  group('the ids a small model writes', () {
+    test('typos, cut-off ids and common names find the list\'s food', () {
+      expect(basketFood('gound_beef')?.id, 'ground_beef');
+      expect(basketFood('humm')?.id, 'hummus');
+      expect(basketFood('Eggs')?.id, 'egg');
+      expect(basketFood('olive oil')?.id, 'olive_oil');
+      expect(basketFood('yogurt')?.id, 'laban');
+    });
+
+    test('anything else is not a food on the list', () {
+      for (final id in ['water', 'butter', 'bowl', 'honey', 'bun', 'gordon瘦肉丸']) {
+        expect(basketFood(id), isNull, reason: id);
+      }
+    });
+
+    test('a stray one is left out without failing the plan', () {
+      final t = mealTargetsFor(user);
+      final read = readBasketAnswer({
+        'meals': [
+          {
+            'foods': [
+              {'id': 'egg', 'grams': 100},
+              {'id': 'bread', 'grams': 80},
+              {'id': 'water', 'grams': 250},
+              {'id': 'salad', 'grams': 150},
+            ],
+          },
+        ],
+      }, t)!;
+      expect(read.plan.meals.single.foods.length, 3);
+      expect(read.problems.any((p) => p.contains('water')), isFalse);
+    });
+  });
 }

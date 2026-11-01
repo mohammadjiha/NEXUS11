@@ -669,7 +669,7 @@ Map<String, dynamic> fitPortions(Map<String, dynamic> answer, MealTargets t) {
         if (x is Map) Map<String, dynamic>.from(x),
     ];
     m['foods'] = foods;
-    ids.add([for (final x in foods) _byId['${x['id']}']]);
+    ids.add([for (final x in foods) basketFood(x['id'])]);
     grams.add([for (final x in foods) _num(x['grams'])]);
   }
 
@@ -723,6 +723,77 @@ Map<String, dynamic> fitPortions(Map<String, dynamic> answer, MealTargets t) {
   return {...answer, 'meals': meals};
 }
 
+// What a model may write for a food on the list.
+const _aliases = {
+  'eggs': 'egg',
+  'boiled_egg': 'egg',
+  'chicken': 'chicken_thigh',
+  'beef': 'ground_beef',
+  'minced_meat': 'ground_beef',
+  'fish': 'tilapia',
+  'lentil': 'lentils',
+  'fava_beans': 'foul',
+  'ful': 'foul',
+  'yogurt': 'laban',
+  'yoghurt': 'laban',
+  'cheese': 'white_cheese',
+  'arabic_bread': 'bread',
+  'pita': 'bread',
+  'khubz': 'bread',
+  'potatoes': 'potato',
+  'vegetables': 'cooked_veg',
+  'veg': 'cooked_veg',
+  'oil': 'olive_oil',
+  'peanut': 'peanuts',
+  'date': 'dates',
+  'almond': 'almonds',
+};
+
+int _distance(String a, String b) {
+  var prev = List<int>.generate(b.length + 1, (i) => i);
+  for (var i = 1; i <= a.length; i++) {
+    final cur = [i, ...List.filled(b.length, 0)];
+    for (var j = 1; j <= b.length; j++) {
+      cur[j] = min(
+        min(cur[j - 1] + 1, prev[j] + 1),
+        prev[j - 1] + (a[i - 1] == b[j - 1] ? 0 : 1),
+      );
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/// The list's food for the id a model wrote, forgiving what a small model
+/// gets wrong: case and spaces, plurals and common names ("eggs",
+/// "yogurt"), a cut-off id ("humm") and a typo ("gound_beef"). Null for
+/// anything else ("water", "butter"): it is left out of the plan.
+BasketFood? basketFood(Object? raw) {
+  final id = '${raw ?? ''}'.trim().toLowerCase().replaceAll(
+    RegExp(r'[\s-]+'),
+    '_',
+  );
+  if (id.isEmpty) return null;
+  final hit = _byId[id] ?? _byId[_aliases[id]];
+  if (hit != null) return hit;
+  if (id.length >= 4) {
+    final starts = [
+      for (final f in jordanBasket)
+        if (f.id.startsWith(id)) f,
+    ];
+    if (starts.length == 1) return starts.single;
+  }
+  // One wrong letter, two in a long id: "water" is not "dates".
+  if (id.length >= 6) {
+    final near = [
+      for (final f in jordanBasket)
+        if (_distance(id, f.id) <= (id.length >= 8 ? 2 : 1)) f,
+    ];
+    if (near.length == 1) return near.single;
+  }
+  return null;
+}
+
 /// Reads the AI's answer to [buildNutritionPrompt]. Every number comes from
 /// the list, not from the AI. Null when the answer names none of the list's
 /// foods (an answer in the old shape): the caller then reads it as before.
@@ -733,6 +804,7 @@ BasketPlan? readBasketAnswer(
 }) {
   final ar = languageCode == 'ar';
   final unknown = <String>{};
+  var named = 0;
   final meals = <AIPlanMeal>[];
   var cost = 0.0;
   var any = false;
@@ -741,7 +813,8 @@ BasketPlan? readBasketAnswer(
     final foods = <AIPlanFood>[];
     for (final x in m['foods'] as List? ?? const []) {
       if (x is! Map) continue;
-      final f = _byId['${x['id']}'];
+      named++;
+      final f = basketFood(x['id']);
       if (f == null) {
         if (x['id'] != null) unknown.add('${x['id']}');
         continue;
@@ -787,7 +860,9 @@ BasketPlan? readBasketAnswer(
   final kcal = day((m) => m.totalCalories);
   final protein = day((m) => m.protein);
   final problems = [
-    if (unknown.isNotEmpty)
+    // A stray one ("water", "butter") is just left out of the plan; a
+    // third or more off the list means the answer ignored the list.
+    if (unknown.length * 3 >= named)
       'used foods not on the list (${unknown.join(', ')}).',
     if (meals.length < 4) 'only ${meals.length} meals; give 4 to 6.',
     if ((kcal - t.kcal).abs() > t.kcal * 0.1)

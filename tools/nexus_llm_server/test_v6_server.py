@@ -25,10 +25,11 @@ def meal_problems(prompt, plan):
     prot_t = int(re.search(r'Protein: (\d+) g', prompt)[1])
     budget = float(re.search(r'at most ([\d.]+) JOD', prompt)[1])
     kcal = prot = cost = 0
-    meals, unknown = 0, set()
+    meals, unknown, named = 0, set(), 0
     for m in plan.get('meals', []):
         n = 0
         for x in m.get('foods', []):
+            named += 1
             f = foods.get(str(x.get('id')))
             if not f:
                 unknown.add(str(x.get('id')))
@@ -37,7 +38,7 @@ def meal_problems(prompt, plan):
             kcal += g * f['kcal']; prot += g * f['p']; cost += g * f['jod']; n += 1
         meals += n > 0
     out = []
-    if unknown: out.append(f'foods off the list: {unknown}')
+    if unknown and len(unknown) * 3 >= named: out.append(f'foods off the list: {unknown}')  # a stray one is left out, as the app does
     if not 4 <= meals <= 6: out.append(f'{meals} meals')
     if abs(kcal - kcal_t) > kcal_t * 0.1: out.append(f'{kcal:.0f} kcal, target {kcal_t}')
     if prot < prot_t * 0.9: out.append(f'protein {prot:.0f} g, target {prot_t}')
@@ -52,6 +53,44 @@ FAT = {'olive_oil', 'tahini', 'peanuts', 'peanut_butter', 'almonds'}
 VEG = {'salad', 'cooked_veg'}
 
 
+ALIASES = {'eggs': 'egg', 'boiled_egg': 'egg', 'chicken': 'chicken_thigh', 'beef': 'ground_beef',
+           'minced_meat': 'ground_beef', 'fish': 'tilapia', 'lentil': 'lentils', 'fava_beans': 'foul',
+           'ful': 'foul', 'yogurt': 'laban', 'yoghurt': 'laban', 'cheese': 'white_cheese',
+           'arabic_bread': 'bread', 'pita': 'bread', 'khubz': 'bread', 'potatoes': 'potato',
+           'vegetables': 'cooked_veg', 'veg': 'cooked_veg', 'oil': 'olive_oil', 'peanut': 'peanuts',
+           'date': 'dates', 'almond': 'almonds'}
+
+
+def distance(a, b):
+    prev = list(range(len(b) + 1))
+    for i in range(1, len(a) + 1):
+        cur = [i] + [0] * len(b)
+        for j in range(1, len(b) + 1):
+            cur[j] = min(cur[j - 1] + 1, prev[j] + 1, prev[j - 1] + (a[i - 1] != b[j - 1]))
+        prev = cur
+    return prev[-1]
+
+
+def basket_food(raw, ids):
+    """jordan_meal_plan.dart basketFood: the list's id for what the model wrote."""
+    i = re.sub(r'[\s-]+', '_', str(raw if raw is not None else '').strip().lower())
+    if not i:
+        return None
+    if i in ids:
+        return i
+    if ALIASES.get(i) in ids:
+        return ALIASES[i]
+    if len(i) >= 4:
+        starts = [f for f in ids if f.startswith(i)]
+        if len(starts) == 1:
+            return starts[0]
+    if len(i) >= 6:
+        near = [f for f in ids if distance(i, f) <= (2 if len(i) >= 8 else 1)]
+        if len(near) == 1:
+            return near[0]
+    return None
+
+
 def as_app_shows(prompt, plan):
     """The plan after the app sets the grams (jordan_meal_plan.dart
     fitPortions): protein foods to the protein, fat foods to the fat, the rest
@@ -61,6 +100,9 @@ def as_app_shows(prompt, plan):
     kcal_t = int(re.search(r'Calories: (\d+) kcal', prompt)[1])
     prot_t = int(re.search(r'Protein: (\d+) g', prompt)[1])
     fat_t = int(re.search(r'Fat: (\d+) g', prompt)[1])
+    for m in plan.get('meals', []):
+        for x in m.get('foods', []):
+            x['id'] = basket_food(x.get('id'), foods) or x.get('id')
     items = [x for m in plan.get('meals', []) for x in m.get('foods', []) if str(x.get('id')) in foods]
 
     def fit(x, g):
