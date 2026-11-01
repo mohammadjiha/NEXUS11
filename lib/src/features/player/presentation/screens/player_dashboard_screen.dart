@@ -78,21 +78,21 @@ import '../../../spotter/auto_attendance.dart';
 // page (today's workout), and the NEXUS orange kept for actions and for
 // food. Blue means body (weight). Measured on white: ink 16:1, muted 5.4:1,
 // link blue 5.7:1, orange-ink 5.2:1; navy on the orange button 6.0:1.
-const Color _kInk = Color(0xFF3A0F34); // deep aubergine — text, icons, the hero
-const Color _kMuted = Color(0xFF6E5A6B); // secondary text
-const Color _kLine = Color(0xFFCCD4DA); // hairlines, empty bars
-const Color _kFill = Color(0xFFE9EDF0); // insets, chips, quiet buttons
-const Color _kGround = Color(0xFFDDE3E8); // the page — ice silver
+const Color _kInk = Color(0xFF0A0A0A); // jet black — text, icons, the hero
+const Color _kMuted = Color(0xFF5E5E66); // secondary text
+const Color _kLine = Color(0xFFE2E2E6); // hairlines, empty bars
+const Color _kFill = Color(0xFFEEEEF1); // insets, chips, quiet buttons
+const Color _kGround = Color(0xFFF4F4F6); // the page — soft grey
 const Color _kDark = _kInk; // the hero card
-const Color _kBlue = Color(0xFF2F6BFF); // body metrics — fills and lines
-const Color _kBlueText = Color(0xFF1F5AE6); // blue as text on white
-const Color _kBlueBg = Color(0xFFE8EFFF);
-const Color _kAccentInk = Color(0xFF8A6400); // marigold as text on white
-const Color _kAccent = Color(0xFFEAAA00); // marigold — actions, food
-const Color _kOnHeroMuted = Color(0xFFCDB3C8); // quiet text on the aubergine hero
+const Color _kBlue = Color(0xFF007BA7); // body metrics — fills and lines
+const Color _kBlueText = Color(0xFF006A90); // blue as text on white
+const Color _kBlueBg = Color(0xFFE0F1F7);
+const Color _kAccentInk = Color(0xFFC2006B); // neon rose as text on white
+const Color _kAccent = Color(0xFFFF2D95); // neon rose — actions, food
+const Color _kOnHeroMuted = Color(0xFFA6A6AE); // quiet text on the black hero
 const Color _kOnline = Color(0xFF12A150);
-const Color _kWarn = Color(0xFF8A6400);
-const Color _kWarnBg = Color(0xFFFFF4D1);
+const Color _kWarn = Color(0xFFC2006B);
+const Color _kWarnBg = Color(0xFFFFE6F2);
 const Color _kDanger = Color(0xFFB42318);
 const Color _kDangerBg = Color(0xFFFEECEB);
 
@@ -1193,7 +1193,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: SweepGradient(
-                  colors: [_kAccent, _kInk, _kAccent],
+                  colors: [_kAccent, _kBlue, _kAccent],
                 ),
               ),
               child: Container(
@@ -2000,7 +2000,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFFFD45C), _kAccent],
+                        colors: [Color(0xFFFF8CC6), _kAccent],
                       ),
                     ),
                     child: const AppIcon(AppIcons.aiChat, color: Colors.white),
