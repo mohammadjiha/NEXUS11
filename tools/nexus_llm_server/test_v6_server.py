@@ -4,16 +4,20 @@ list, calories within 10%, protein, budget, 4-6 meals), then the 10 workout
 plans of test_v5_server.py, so v6 is not worse at those. Times every call
 (the function gives the model 55 s before it asks Gemini).
 
-    python3 test_v6_server.py
+    python3 test_v6_server.py          # test6
+    python3 test_v6_server.py test7    # v7
 """
 import json
 import subprocess
+import sys
 import time
 
 from test_v5_server import LIMIT_S, PLAYERS, ask, problems
 from test_v5_server import as_app_shows as plan_as_app_shows
 
-URL = "https://test6---nexus-llm-266704213953.us-central1.run.app/v1/chat/completions"
+# The tag to try: test6 by default, `python3 test_v6_server.py test7` for v7.
+TAG = sys.argv[1] if len(sys.argv) > 1 else "test6"
+URL = f"https://{TAG}---nexus-llm-266704213953.us-central1.run.app/v1/chat/completions"
 
 import re
 

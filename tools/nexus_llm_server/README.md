@@ -49,6 +49,10 @@ python3 test_v6_server.py        # meals and workout plans on test6
 gcloud run services update-traffic nexus-llm --region us-central1 --to-tags test6=100
 ```
 and add `nutrition_plan` to `NEXUS_LLM_TASKS` so the meal plans go to it.
+v6 scored 5/10 meals and 4/10 workout plans (v5: 8/10), so it never got
+traffic. v7 keeps training v5's own LoRA on 1,500 meal plans plus v5's
+workout plans and chats; deploy it with `--tag test7` and test it with
+`python3 test_v6_server.py test7`.
 
 8 vCPU x 2 instances = 16 is under the default 20-vCPU-per-region Cloud Run quota; a
 third instance needs more quota. A service set up with 3 needs
