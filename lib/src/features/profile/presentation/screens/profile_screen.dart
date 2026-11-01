@@ -39,52 +39,25 @@ class ProfileScreen extends ConsumerWidget {
       ),
       child: Scaffold(
         backgroundColor: Ax.ground,
-        // The navy top bar is pinned; the page scrolls under it.
-        body: Column(
-          children: [
-            _buildPinnedBar(context, ref),
-            Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildHeroSection(context, ref),
-                    SizedBox(height: NxSpace.lg),
-                    _buildSegmentTabs(ref),
-                    SizedBox(height: NxSpace.md),
-                    _buildTabContent(context, ref),
-                    SizedBox(height: 12.h), // padding for bottom nav
-                  ],
-                ),
-              ),
-            ),
-          ],
+        body: SingleChildScrollView(
+          child: Column(
+            children: [
+              _buildHeroSection(context, ref),
+              SizedBox(height: NxSpace.lg),
+              _buildSegmentTabs(ref),
+              SizedBox(height: NxSpace.md),
+              _buildTabContent(context, ref),
+              SizedBox(height: 12.h), // padding for bottom nav
+            ],
+          ),
         ),
       ),
     );
   }
 
-  /// The pinned navy strip: status-bar inset, then back and settings. The arc
-  /// below continues it and scrolls away under it.
-  Widget _buildPinnedBar(BuildContext context, WidgetRef ref) {
-    final user = ref.watch(profileUserProvider).asData?.value;
-    return Container(
-      color: Ax.hero,
-      padding: EdgeInsets.fromLTRB(
-        NxSpace.xs,
-        MediaQuery.paddingOf(context).top + NxSpace.xs,
-        NxSpace.xs,
-        0,
-      ),
-      child: SizedBox(
-        height: kMinInteractiveDimension,
-        child: _buildTopBar(context, user),
-      ),
-    );
-  }
-
-  /// Back on one side, a settings icon on the other. The icon opens the
-  /// settings page in one tap. Staff reach member management from their
-  /// own coach/admin screens.
+  /// Back on one side, a settings icon on the other, over the arc. The
+  /// icon opens the settings page in one tap. Staff reach member management
+  /// from their own coach/admin screens.
   Widget _buildTopBar(BuildContext context, Map<String, dynamic>? user) {
     return Row(
       children: [
@@ -117,25 +90,30 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   /// The top of the page, laid out after the reference the player picked:
-  /// a navy arc with a large centred photo, the name, handle and badge, a
+  /// a pale arc with a large centred photo, the name, handle and badge, a
   /// line about them, three big numbers, and the achievements card.
   Widget _buildHeroSection(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(profileUserProvider);
+    final topInset = MediaQuery.paddingOf(context).top;
     final avatar = 28.w;
-    // The pinned bar above holds the status-bar inset and back/⋯; the arc
-    // continues it down to 62% of the photo. Derived from the photo rather than
+    // The top bar's height (its ⋯ button is a 48px IconButton), then the
+    // arc runs down to 62% of the photo. Derived from the photo rather than
     // from screen height: a fixed 6.h left the spacer below negative on
     // ordinary phones, which throws.
-    final arcHeight = NxSpace.xs + avatar * 0.62;
+    const barHeight = kMinInteractiveDimension;
+    final arcHeight = topInset + NxSpace.xs + barHeight + avatar * 0.62;
 
     return userAsync.when(
       // This sits inside Column > SingleChildScrollView (build(), above), so
       // height here is unbounded. SkeletonListPage measures that itself and
       // shrink-wraps — see the note on its build(). It used to throw and take
       // the whole Scaffold's layout down with it.
-      loading: () => const SkeletonListPage(count: 5),
+      loading: () => Padding(
+        padding: EdgeInsets.only(top: topInset),
+        child: const SkeletonListPage(count: 5),
+      ),
       error: (e, st) => Padding(
-        padding: EdgeInsets.only(top: NxSpace.xl),
+        padding: EdgeInsets.only(top: topInset + NxSpace.xl),
         child: Center(
           child: Text('${'error_loading_profile'.tr(context)}: $e'),
         ),
@@ -172,7 +150,18 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 Column(
                   children: [
-                    SizedBox(height: NxSpace.xs),
+                    Padding(
+                      padding: EdgeInsets.fromLTRB(
+                        NxSpace.xs,
+                        topInset + NxSpace.xs,
+                        NxSpace.xs,
+                        0,
+                      ),
+                      child: SizedBox(
+                        height: barHeight,
+                        child: _buildTopBar(context, user),
+                      ),
+                    ),
                     _avatarFrame(context, ref, user, size: avatar),
                   ],
                 ),
