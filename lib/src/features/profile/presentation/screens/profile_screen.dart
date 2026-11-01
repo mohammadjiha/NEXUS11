@@ -30,12 +30,12 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      // The top of the page is light now (a pale arc, not a navy panel), so
-      // the status bar icons are dark.
+      // The top of the page is the navy arc (same navy as the home header),
+      // so the status bar icons are light.
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: Ax.ground,
@@ -81,7 +81,7 @@ class ProfileScreen extends ConsumerWidget {
               height: 11.w,
               // Carries matchTextDirection and flips in Arabic.
               child: Icon(Icons.arrow_back_rounded,
-                  size: NxIconSize.md, color: Ax.ink),
+                  size: NxIconSize.md, color: Colors.white),
             ),
           ),
         ),
@@ -89,7 +89,7 @@ class ProfileScreen extends ConsumerWidget {
         PopupMenuButton<String>(
           tooltip: L.t('More', 'المزيد'),
           icon: Icon(Icons.more_horiz_rounded,
-              size: NxIconSize.md, color: Ax.ink),
+              size: NxIconSize.md, color: Colors.white),
           color: Ax.surface,
           shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
           onSelected: (v) => context.push(v),
@@ -160,7 +160,8 @@ class ProfileScreen extends ConsumerWidget {
                   height: arcHeight,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: Ax.line,
+                      // Navy, as the home header.
+                      color: Ax.hero,
                       borderRadius: BorderRadius.vertical(
                         bottom: Radius.elliptical(65.w, 9.h),
                       ),
