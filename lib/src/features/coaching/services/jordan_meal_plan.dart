@@ -642,6 +642,87 @@ class BasketPlan {
   final List<String> problems;
 }
 
+// What each food is there for, when the app sets the amounts.
+const _proteinFoods = {
+  'egg', 'chicken_breast', 'chicken_thigh', 'ground_beef', 'tuna',
+  'sardines', 'tilapia', 'lentils', 'foul', 'hummus', 'chickpeas', 'laban',
+  'milk', 'labneh', 'white_cheese',
+};
+const _fatFoods = {'olive_oil', 'tahini', 'peanuts', 'peanut_butter', 'almonds'};
+const _vegFoods = {'salad', 'cooked_veg'};
+
+/// [answer] with its grams set by the app: protein foods scaled to the
+/// protein target, fat foods to the fat, the rest (bread, rice, fruit...) to
+/// the calories; vegetables kept. Each food stays within its max a meal and
+/// in round grams or whole pieces. The AI picks the foods and the meals;
+/// a small model can't add up grams, so the app does the sums.
+Map<String, dynamic> fitPortions(Map<String, dynamic> answer, MealTargets t) {
+  final grams = <List<double>>[];
+  final ids = <List<BasketFood?>>[];
+  final meals = [
+    for (final m in answer['meals'] as List? ?? const [])
+      if (m is Map) Map<String, dynamic>.from(m),
+  ];
+  for (final m in meals) {
+    final foods = [
+      for (final x in m['foods'] as List? ?? const [])
+        if (x is Map) Map<String, dynamic>.from(x),
+    ];
+    m['foods'] = foods;
+    ids.add([for (final x in foods) _byId['${x['id']}']]);
+    grams.add([for (final x in foods) _num(x['grams'])]);
+  }
+
+  int fit(BasketFood f, double g) {
+    final step = f.pieceGrams ?? 10;
+    final most = f.maxPerMeal ~/ step * step;
+    return min(most, max(1, (g / step).round()) * step);
+  }
+
+  double sum(double Function(BasketFood) v, bool Function(String) which) {
+    var s = 0.0;
+    for (var i = 0; i < ids.length; i++) {
+      for (var j = 0; j < ids[i].length; j++) {
+        final f = ids[i][j];
+        if (f != null && which(f.id)) s += grams[i][j] / 100 * v(f);
+      }
+    }
+    return s;
+  }
+
+  void scale(bool Function(String) which, double want, double Function(BasketFood) v) {
+    final have = sum(v, which);
+    if (have <= 0) return;
+    final factor = ((want - sum(v, (id) => !which(id))) / have).clamp(0.3, 3.0);
+    for (var i = 0; i < ids.length; i++) {
+      for (var j = 0; j < ids[i].length; j++) {
+        final f = ids[i][j];
+        if (f != null && which(f.id)) {
+          grams[i][j] = fit(f, grams[i][j] * factor).toDouble();
+        }
+      }
+    }
+  }
+
+  bool isProtein(String id) => _proteinFoods.contains(id);
+  bool isFat(String id) => _fatFoods.contains(id);
+  bool isFill(String id) =>
+      !isProtein(id) && !isFat(id) && !_vegFoods.contains(id);
+  for (var k = 0; k < 10; k++) {
+    scale(isProtein, t.protein * 1.03, (f) => f.p);
+    scale(isFat, t.fat.toDouble(), (f) => f.f);
+    scale(isFill, t.kcal.toDouble(), (f) => f.kcal);
+  }
+  for (var i = 0; i < meals.length; i++) {
+    final foods = meals[i]['foods'] as List<Map<String, dynamic>>;
+    for (var j = 0; j < foods.length; j++) {
+      final f = ids[i][j];
+      if (f != null) foods[j]['grams'] = fit(f, grams[i][j]);
+    }
+  }
+  return {...answer, 'meals': meals};
+}
+
 /// Reads the AI's answer to [buildNutritionPrompt]. Every number comes from
 /// the list, not from the AI. Null when the answer names none of the list's
 /// foods (an answer in the old shape): the caller then reads it as before.

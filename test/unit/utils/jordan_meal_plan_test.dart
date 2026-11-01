@@ -145,4 +145,45 @@ void main() {
       );
     });
   });
+
+  group('the app sets the grams', () {
+    final t = mealTargetsFor(user);
+    Map<String, dynamic> meal(List<(String, num)> foods) => {
+          'name': 'M',
+          'foods': [
+            for (final (id, g) in foods) {'id': id, 'grams': g},
+          ],
+        };
+
+    test('a day with the right foods but wrong grams comes out on target', () {
+      final guessed = {
+        'meals': [
+          meal([('foul', 100), ('bread', 40), ('salad', 150), ('olive_oil', 5)]),
+          meal([('laban', 100), ('dates', 16)]),
+          meal([('chicken_thigh', 300), ('rice', 400), ('salad', 150)]),
+          meal([('tuna', 60), ('egg', 50), ('bread', 240)]),
+        ],
+      };
+      expect(readBasketAnswer(guessed, t)!.problems, isNotEmpty);
+      final fitted = fitPortions(guessed, t);
+      expect(readBasketAnswer(fitted, t)!.problems, isEmpty);
+      final grams = [
+        for (final m in fitted['meals'] as List)
+          for (final f in (m as Map)['foods'] as List) (f as Map)['grams'] as int,
+      ];
+      expect(grams.every((g) => g % 10 == 0 || g % 8 == 0), isTrue);
+    });
+
+    test('never over a food\'s max, and whole eggs', () {
+      final fitted = fitPortions({
+        'meals': [
+          meal([('egg', 30), ('bread', 80)]),
+        ],
+      }, t);
+      final foods = ((fitted['meals'] as List).single as Map)['foods'] as List;
+      expect((foods[0] as Map)['grams'], lessThanOrEqualTo(250));
+      expect(((foods[0] as Map)['grams'] as int) % 50, 0);
+      expect((foods[1] as Map)['grams'], lessThanOrEqualTo(240));
+    });
+  });
 }

@@ -170,8 +170,9 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
       String languageCode = 'en',
       }) async {
     // The app works out the targets and reads every number from the Jordan
-    // food list (jordan_meal_plan.dart); the AI picks foods and grams. One
-    // retry when the day misses its calories, protein or budget.
+    // food list (jordan_meal_plan.dart); the AI picks the meals and foods and
+    // the app sets the grams. One retry when the day still misses its
+    // calories, protein or budget (the foods can't reach them).
     final targets = mealTargetsFor(userData);
     BasketPlan? best;
     var feedback = '';
@@ -184,8 +185,11 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
         final cleanedText =
             text.replaceAll('```json', '').replaceAll('```', '').trim();
         final decoded = jsonDecode(cleanedText) as Map<String, dynamic>;
-        final read =
-            readBasketAnswer(decoded, targets, languageCode: languageCode);
+        final read = readBasketAnswer(
+          fitPortions(decoded, targets),
+          targets,
+          languageCode: languageCode,
+        );
         // An answer in the old shape (no food ids): shown as the AI wrote it.
         if (read == null) return AICoachPlan.fromJson(decoded);
         if (best == null || read.problems.length <= best.problems.length) {
