@@ -1174,7 +1174,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w900,
-                        color: _kInk,
+                        color: Colors.white,
                         height: 1,
                         leadingDistribution:
                             TextLeadingDistribution.even,
