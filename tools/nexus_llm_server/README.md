@@ -38,6 +38,18 @@ Speed (Qwen3.5-2B v4 q4_k_m, 10 held-out plans with the full setup prompt):
 the model 55 s before it asks Gemini and the app waits 70 s for a plan.
 v5 (the same model trained on 117 more "hard" players) took 20-39 s on 8
 and passed 8/10 in `test_v5_server.py`.
+v6 is v5 with the meal plans redone: the app's new prompt (Jordan food list
+with prices, targets worked out by the app, a middle-income budget) and the
+model answers food ids and grams only. Deploy it next to the live revision,
+test it, then move the traffic:
+
+```bash
+gcloud run deploy nexus-llm --source . ...the flags above... --no-traffic --tag test6
+python3 test_v6_server.py        # meals and workout plans on test6
+gcloud run services update-traffic nexus-llm --region us-central1 --to-tags test6=100
+```
+and add `nutrition_plan` to `NEXUS_LLM_TASKS` so the meal plans go to it.
+
 8 vCPU x 2 instances = 16 is under the default 20-vCPU-per-region Cloud Run quota; a
 third instance needs more quota. A service set up with 3 needs
 `gcloud run services update nexus-llm --region us-central1 --max 2` first, or

@@ -19,8 +19,9 @@ final aiCoachServiceProvider = Provider<AICoachService>((ref) {
 class AICoachService {
   /// Appended to every prompt so Gemini answers in the player's chosen
   /// in-app language instead of always defaulting to English. [languageCode]
-  /// is the app's current `Locale.languageCode` (e.g. 'ar' or 'en').
-  static String _languageDirective(String languageCode) {
+  /// is the app's current `Locale.languageCode` (e.g. 'ar' or 'en'). Public
+  /// so the training-data generator builds the very prompt the app sends.
+  static String languageDirective(String languageCode) {
     if (languageCode == 'ar') {
       return '\n\nLANGUAGE INSTRUCTION: The user\'s app is set to Arabic. '
           'You MUST write ALL human-readable text values (feedback, descriptions, '
@@ -99,7 +100,7 @@ class AICoachService {
           '\n\nYou MUST set "recommendedAlternative" to null. DO NOT invent or suggest ANY alternative exercise.';
     }
 
-    prompt += _languageDirective(languageCode);
+    prompt += languageDirective(languageCode);
 
     try {
       final text = await GeminiProxy.generate(
@@ -156,7 +157,7 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
   }) async {
     final system =
         '$_chatSystemBase\n\nHere is the user\'s current data:\n$userContext'
-        '${_languageDirective(languageCode)}$actions';
+        '${languageDirective(languageCode)}$actions';
     return GeminiProxy.chat(
       systemInstruction: system,
       history: history,
@@ -176,7 +177,7 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
     var feedback = '';
     for (var attempt = 0; attempt < 2; attempt++) {
       final prompt = buildNutritionPrompt(userData, targets, feedback: feedback) +
-          _languageDirective(languageCode);
+          languageDirective(languageCode);
       try {
         final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);
         if (text.isEmpty) continue;
