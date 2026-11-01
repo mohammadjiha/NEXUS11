@@ -39,17 +39,25 @@ class ProfileScreen extends ConsumerWidget {
       ),
       child: Scaffold(
         backgroundColor: Ax.ground,
-        body: SingleChildScrollView(
-          child: Column(
-            children: [
-              _buildHeroSection(context, ref),
-              SizedBox(height: NxSpace.lg),
-              _buildSegmentTabs(ref),
-              SizedBox(height: NxSpace.md),
-              _buildTabContent(context, ref),
-              SizedBox(height: 12.h), // padding for bottom nav
-            ],
-          ),
+        // The navy top bar is pinned; the page scrolls under it.
+        body: Column(
+          children: [
+            _buildPinnedBar(context, ref),
+            Expanded(
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    _buildHeroSection(context, ref),
+                    SizedBox(height: NxSpace.lg),
+                    _buildSegmentTabs(ref),
+                    SizedBox(height: NxSpace.md),
+                    _buildTabContent(context, ref),
+                    SizedBox(height: 12.h), // padding for bottom nav
+                  ],
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -60,6 +68,25 @@ class ProfileScreen extends ConsumerWidget {
       user['role'] == 'admin' ||
       user['role'] == 'owner' ||
       user['role'] == 'gym_admin';
+
+  /// The pinned navy strip: status-bar inset, then back and «⋯». The arc
+  /// below continues it and scrolls away under it.
+  Widget _buildPinnedBar(BuildContext context, WidgetRef ref) {
+    final user = ref.watch(profileUserProvider).asData?.value;
+    return Container(
+      color: Ax.hero,
+      padding: EdgeInsets.fromLTRB(
+        NxSpace.xs,
+        MediaQuery.paddingOf(context).top + NxSpace.xs,
+        NxSpace.xs,
+        0,
+      ),
+      child: SizedBox(
+        height: kMinInteractiveDimension,
+        child: _buildTopBar(context, user),
+      ),
+    );
+  }
 
   /// Back on one side, «⋯» on the other, over the arc.
   ///
@@ -110,30 +137,25 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   /// The top of the page, laid out after the reference the player picked:
-  /// a pale arc with a large centred photo, the name, handle and badge, a
+  /// a navy arc with a large centred photo, the name, handle and badge, a
   /// line about them, three big numbers, and the achievements card.
   Widget _buildHeroSection(BuildContext context, WidgetRef ref) {
     final userAsync = ref.watch(profileUserProvider);
-    final topInset = MediaQuery.paddingOf(context).top;
     final avatar = 28.w;
-    // The top bar's height (its ⋯ button is a 48px IconButton), then the
-    // arc runs down to 62% of the photo. Derived from the photo rather than
+    // The pinned bar above holds the status-bar inset and back/⋯; the arc
+    // continues it down to 62% of the photo. Derived from the photo rather than
     // from screen height: a fixed 6.h left the spacer below negative on
     // ordinary phones, which throws.
-    const barHeight = kMinInteractiveDimension;
-    final arcHeight = topInset + NxSpace.xs + barHeight + avatar * 0.62;
+    final arcHeight = NxSpace.xs + avatar * 0.62;
 
     return userAsync.when(
       // This sits inside Column > SingleChildScrollView (build(), above), so
       // height here is unbounded. SkeletonListPage measures that itself and
       // shrink-wraps — see the note on its build(). It used to throw and take
       // the whole Scaffold's layout down with it.
-      loading: () => Padding(
-        padding: EdgeInsets.only(top: topInset),
-        child: const SkeletonListPage(count: 5),
-      ),
+      loading: () => const SkeletonListPage(count: 5),
       error: (e, st) => Padding(
-        padding: EdgeInsets.only(top: topInset + NxSpace.xl),
+        padding: EdgeInsets.only(top: NxSpace.xl),
         child: Center(
           child: Text('${'error_loading_profile'.tr(context)}: $e'),
         ),
@@ -170,18 +192,7 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 Column(
                   children: [
-                    Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        NxSpace.xs,
-                        topInset + NxSpace.xs,
-                        NxSpace.xs,
-                        0,
-                      ),
-                      child: SizedBox(
-                        height: barHeight,
-                        child: _buildTopBar(context, user),
-                      ),
-                    ),
+                    SizedBox(height: NxSpace.xs),
                     _avatarFrame(context, ref, user, size: avatar),
                   ],
                 ),
