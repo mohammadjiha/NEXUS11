@@ -8,6 +8,7 @@ import '../../../core/services/gemini_proxy_service.dart';
 import '../../smart_workout/services/exercise_substitution_service.dart';
 import '../domain/models/ai_coach_plan.dart';
 import '../domain/models/ai_coach_report.dart';
+import 'jordan_meal_plan.dart';
 
 final aiCoachServiceProvider = Provider<AICoachService>((ref) {
   return AICoachService();
@@ -167,73 +168,37 @@ Be encouraging, empathetic, and use emojis naturally like a human texting.''';
       Map<String, dynamic> userData, {
       String languageCode = 'en',
       }) async {
-    final String prompt = '''  You are an elite, highly critical AI personal trainer and nutritionist. Create a personalized daily nutrition and workout plan based on the following detailed user data:
-  User Data:
-  Age: ${userData['age']} years
-  Gender: ${userData['gender']}
-  Weight: ${userData['weight']} kg
-  Height: ${userData['height']} cm
-  Body Fat: ${userData['bodyFat']}%
-  Muscle Mass: ${userData['muscleMass']} kg
-  Fat Free Mass: ${userData['fatFreeMass']} kg
-  Body Water: ${userData['bodyWater']} L
-  BMR: ${userData['bmr']} kcal
-  Metabolic Age: ${userData['metabolicAge']} years
-  Goal: ${userData['goal']}
-  Fitness Level: ${userData['fitnessLevel']}
-  Training Mode: ${userData['trainingMode']}
-
-  CRITICAL INSTRUCTION: You MUST generate a FULL DAY of eating. This means you must provide at least 4 to 6 meals (e.g., Breakfast, Snack, Lunch, Pre-Workout, Post-Workout, Dinner). DO NOT just provide one meal. Each meal must have a specific time (e.g., "08:00 AM", "01:30 PM", "08:00 PM"). Vary the exact combinations and amounts each time so the plan doesn't feel repetitive, while staying strictly within the FOOD SELECTION rule below.
-  FOOD SELECTION (STRICT — DO NOT BREAK THIS RULE): Every single food item MUST be something an ordinary family can already find in ANY regular Arab household kitchen or the nearest neighborhood grocery store/supermarket, at low everyday cost. Build meals almost entirely from this pool of staples:
-  - Proteins: eggs, chicken breast/thigh, ground beef, lentils, foul (fava beans), hummus/chickpeas, white cheese (jibneh), labneh, tuna (canned), plain yogurt, milk.
-  - Carbs: white/brown rice, bread (khubz/pita), potatoes, oats, pasta, bulgur, freekeh.
-  - Vegetables & fruits: cucumber, tomato, onion, lettuce, zucchini, green beans, spinach, banana, apple, orange, dates — whatever is standard and cheap in a local market, NOT imported or specialty produce.
-  - Fats: olive oil, butter, tahini, nuts you'd find in any local shop (almonds, peanuts) in small amounts.
-  ABSOLUTELY DO NOT suggest imported, specialty, "superfood", or expensive items — this includes (but is not limited to) salmon, quinoa, avocado, berries (blueberries/raspberries/goji), chia seeds, protein powder/supplements, exotic nuts (macadamia, pistachio in bulk), asparagus, kale, or any ingredient that isn't a basic staple a household would already have or buy cheaply. If in doubt about an ingredient, leave it out and use a plain staple instead. You may still be creative in HOW you combine and season these staple foods (spices, cooking method, portions) — the creativity is in the preparation, not in introducing unusual ingredients.
-
-  Provide a JSON report following EXACTLY this structure:
-  {
-    "summary": "Today is Push Day — I increased carbs to 320g for energy and kept protein at 150g to protect muscle. Deficit: −250 kcal for lean bulk. 💪",
-    "totalCalories": 2700,
-    "caloriesBurned": 480,
-    "calorieDeficit": -250,
-    "waterLiters": 3.5,
-    "workoutFocus": "Push",
-    "macros": {
-      "protein": {"target": 150, "current": 0},
-      "carbs": {"target": 320, "current": 0},
-      "fat": {"target": 70, "current": 0}
-    },
-    "meals": [
-      {
-        "name": "Breakfast",
-        "icon": "🌅",
-        "time": "08:00 AM",
-        "totalCalories": 450,
-        "protein": 35,
-        "carbs": 60,
-        "fat": 10,
-        "foods": [
-          {"emoji": "🥣", "name": "Oats with Milk and Banana", "amount": "80g", "protein": 12, "carbs": 54, "fat": 6, "calories": 302}
-        ]
-      },
-      // ADD AT LEAST 3 TO 5 MORE MEALS HERE (Lunch, Dinner, Snacks, etc.)
-    ]
-  }
-
-  IMPORTANT: ALWAYS return a valid JSON in the exact format above. Ensure the meals add up to the total target calories. Set reasonable meal times spaced throughout the day based on standard eating habits. Use fun, relevant emojis for each food — but remember: the food choices themselves must stay simple, cheap, and available in any ordinary Arab household, never exotic or expensive.
-  ${_languageDirective(languageCode)}''';
-
-    try {
-      final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);
-      if (text.isEmpty) return null;
-
-      final cleanedText =
-          text.replaceAll('```json', '').replaceAll('```', '').trim();
-      final decoded = jsonDecode(cleanedText) as Map<String, dynamic>;
-      return AICoachPlan.fromJson(decoded);
-    } catch (e) {
-      throw Exception('Error generating plan: $e');
+    // The app works out the targets and reads every number from the Jordan
+    // food list (jordan_meal_plan.dart); the AI picks foods and grams. One
+    // retry when the day misses its calories, protein or budget.
+    final targets = mealTargetsFor(userData);
+    BasketPlan? best;
+    var feedback = '';
+    for (var attempt = 0; attempt < 2; attempt++) {
+      final prompt = buildNutritionPrompt(userData, targets, feedback: feedback) +
+          _languageDirective(languageCode);
+      try {
+        final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);
+        if (text.isEmpty) continue;
+        final cleanedText =
+            text.replaceAll('```json', '').replaceAll('```', '').trim();
+        final decoded = jsonDecode(cleanedText) as Map<String, dynamic>;
+        final read =
+            readBasketAnswer(decoded, targets, languageCode: languageCode);
+        // An answer in the old shape (no food ids): shown as the AI wrote it.
+        if (read == null) return AICoachPlan.fromJson(decoded);
+        if (best == null || read.problems.length <= best.problems.length) {
+          best = read;
+        }
+        if (read.problems.isEmpty) break;
+        feedback = read.problems.join(' ');
+      } catch (e) {
+        if (attempt == 1 && best == null) {
+          throw Exception('Error generating plan: $e');
+        }
+      }
     }
+    if (best == null) throw Exception('Error generating plan: no answer');
+    return best.plan;
   }
 }
