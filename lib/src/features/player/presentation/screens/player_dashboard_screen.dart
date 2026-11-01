@@ -543,17 +543,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     // The today's-workout hero is gone from home: the rings card's workout
     // ring and the workout tab already carry it.
     //
-    // The header scrolls with the page (Bevel's large date title). It used
-    // to be a pinned white panel; the page ground now runs to the top.
+    // The header is a pinned navy panel, like the other screens' headers;
+    // only the page under it scrolls.
     return ColoredBox(
       color: _kGround,
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SingleChildScrollView(
-            controller: _homeScroll,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
                 // Name, initials and body metrics — the header's business
                 // alone. Full width, on the same navy panel as the other
                 // screens' headers, so it sits outside the page gutter.
@@ -571,7 +567,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ),
                   ),
                 ),
-              Padding(
+          Expanded(
+            child: SingleChildScrollView(
+              controller: _homeScroll,
+              child: Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: NxSpace.gutter,
                   end: NxSpace.gutter,
@@ -847,76 +846,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   ],
                 ),
               ),
-              ],
-            ),
-          ),
-          // Bevel's compact header: once the large date has scrolled away,
-          // «اليوم» and the capsule stay at the top on a frosted strip.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Consumer(
-              builder: (context, ref, _) => _buildCompactHeader(context, ref),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCompactHeader(BuildContext context, WidgetRef ref) {
-    final shown = ref.watch(_homeScrolledProvider);
-    final me = ref.watch(currentUserModelProvider).asData?.value;
-    final metrics =
-        ref.watch(bodyMetricsProvider).value ?? const BodyMetrics();
-    void openProfile() => Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ProfileScreen()),
-    );
-
-    return IgnorePointer(
-      ignoring: !shown,
-      child: AnimatedOpacity(
-        duration: NxMotion.fast,
-        opacity: shown ? 1 : 0,
-        child: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: Container(
-              padding: EdgeInsetsDirectional.only(
-                start: NxSpace.gutter,
-                end: NxSpace.gutter,
-                top: MediaQuery.paddingOf(context).top + NxSpace.xxs,
-                bottom: NxSpace.xs,
-              ),
-              color: Ax.hero.withValues(alpha: 0.94),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Text(
-                    L.t('Today', 'اليوم'),
-                    style: NxType.heading.copyWith(color: Colors.white),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: _headerCapsule(
-                      context: context,
-                      ref: ref,
-                      photoRef: avatarRef(
-                        photoUrl: me?.photoUrl,
-                        avatarId: me?.avatarId,
-                      ),
-                      initials: ref.watch(currentUserInitialsProvider),
-                      hasMissingProfileData: !metrics.hasRequiredProfileData,
-                      openProfile: openProfile,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1036,8 +968,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   /// ground with the bell and avatar in one white capsule beside it, and the
   /// date underneath is the page's title.
   ///
-  /// It scrolls with the page now: a large title that stays pinned would eat
-  /// a fifth of the screen on every scroll position.
+  /// It is pinned on a navy panel, like the other screens' headers; only
+  /// the page under it scrolls.
   ///
   /// Every tap target is the same one it was — Profile, /admin, and the
   /// notifications sheet — and the admin button is still gated on
@@ -1148,8 +1080,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
   }
 
-  /// The white capsule: admin (when allowed), the bell, the avatar. Shared
-  /// by the big header and the compact one that appears on scroll.
+  /// The white capsule: admin (when allowed), the bell, the avatar.
+  /// Used by the pinned navy header.
   Widget _headerCapsule({
     required BuildContext context,
     required WidgetRef ref,
