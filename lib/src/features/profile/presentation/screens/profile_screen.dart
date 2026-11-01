@@ -63,13 +63,7 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  static bool _isStaff(Map<String, dynamic> user) =>
-      user['role'] == 'coach' ||
-      user['role'] == 'admin' ||
-      user['role'] == 'owner' ||
-      user['role'] == 'gym_admin';
-
-  /// The pinned navy strip: status-bar inset, then back and «⋯». The arc
+  /// The pinned navy strip: status-bar inset, then back and settings. The arc
   /// below continues it and scrolls away under it.
   Widget _buildPinnedBar(BuildContext context, WidgetRef ref) {
     final user = ref.watch(profileUserProvider).asData?.value;
@@ -88,12 +82,10 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  /// Back on one side, «⋯» on the other, over the arc.
-  ///
-  /// «⋯» holds settings (and member management for staff). The edit button
-  /// below opens the same settings page; the menu is where the rest lives.
+  /// Back on one side, a settings icon on the other. The icon opens the
+  /// settings page in one tap. Staff reach member management from their
+  /// own coach/admin screens.
   Widget _buildTopBar(BuildContext context, Map<String, dynamic>? user) {
-    final staff = user != null && _isStaff(user);
     return Row(
       children: [
         Semantics(
@@ -113,24 +105,12 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
         const Spacer(),
-        PopupMenuButton<String>(
-          tooltip: L.t('More', 'المزيد'),
-          icon: Icon(Icons.more_horiz_rounded,
+        // One tap straight to settings — no menu in between.
+        IconButton(
+          tooltip: L.t('Settings', 'الإعدادات'),
+          icon: Icon(Icons.settings_outlined,
               size: NxIconSize.md, color: Colors.white),
-          color: Ax.surface,
-          shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
-          onSelected: (v) => context.push(v),
-          itemBuilder: (_) => [
-            PopupMenuItem(
-              value: '/profile_settings',
-              child: Text(L.t('Settings', 'الإعدادات'), style: Ax.body),
-            ),
-            if (staff)
-              PopupMenuItem(
-                value: '/members_management',
-                child: Text(L.t('Members', 'إدارة الأعضاء'), style: Ax.body),
-              ),
-          ],
+          onPressed: () => context.push('/profile_settings'),
         ),
       ],
     );
