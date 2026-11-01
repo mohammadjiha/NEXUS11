@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
@@ -549,32 +550,37 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       child: Stack(
         children: [
           SingleChildScrollView(
-              controller: _homeScroll,
-              child: Padding(
+            controller: _homeScroll,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Name, initials and body metrics — the header's business
+                // alone. Full width, on the same navy panel as the other
+                // screens' headers, so it sits outside the page gutter.
+                KeyedSubtree(
+                  key: tourSectionKeys[TourPractice.homeHeader],
+                  child: Consumer(
+                    builder: (context, ref, _) => _buildTopBar(
+                      context: context,
+                      ref: ref,
+                      metrics:
+                          ref.watch(bodyMetricsProvider).value ??
+                          const BodyMetrics(),
+                      firstName: ref.watch(currentUserFirstNameProvider),
+                      initials: ref.watch(currentUserInitialsProvider),
+                    ),
+                  ),
+                ),
+              Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: NxSpace.gutter,
                   end: NxSpace.gutter,
+                  top: NxSpace.md,
                   bottom: 13.3.h,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Name, initials and body metrics — the header's
-                    // business alone.
-                    KeyedSubtree(
-                      key: tourSectionKeys[TourPractice.homeHeader],
-                      child: Consumer(
-                        builder: (context, ref, _) => _buildTopBar(
-                          context: context,
-                          ref: ref,
-                          metrics:
-                              ref.watch(bodyMetricsProvider).value ??
-                              const BodyMetrics(),
-                          firstName: ref.watch(currentUserFirstNameProvider),
-                          initials: ref.watch(currentUserInitialsProvider),
-                        ),
-                      ),
-                    ),
                     // Bevel's status pills: what today is in the plan, and
                     // the last weighed-in figure.
                     KeyedSubtree(
@@ -841,7 +847,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   ],
                 ),
               ),
+              ],
             ),
+          ),
           // Bevel's compact header: once the large date has scrolled away,
           // «اليوم» and the capsule stay at the top on a frosted strip.
           Positioned(
@@ -882,13 +890,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                 top: MediaQuery.paddingOf(context).top + NxSpace.xxs,
                 bottom: NxSpace.xs,
               ),
-              color: _kGround.withValues(alpha: 0.82),
+              color: Ax.hero.withValues(alpha: 0.94),
               child: Stack(
                 alignment: Alignment.center,
                 children: [
                   Text(
                     L.t('Today', 'اليوم'),
-                    style: NxType.heading.copyWith(color: _kInk),
+                    style: NxType.heading.copyWith(color: Colors.white),
                   ),
                   Align(
                     alignment: AlignmentDirectional.centerEnd,
@@ -1057,15 +1065,24 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Light status-bar icons: they sit on the navy panel now.
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
-      child: Padding(
-        padding: EdgeInsets.only(
+      child: Container(
+        // The same navy panel as «جهّز خطتك» and the other screens' headers.
+        padding: EdgeInsetsDirectional.only(
+          start: NxSpace.gutter,
+          end: NxSpace.gutter,
           top: MediaQuery.paddingOf(context).top + NxSpace.xs,
-          bottom: NxSpace.md,
+          bottom: NxSpace.lg,
+        ),
+        decoration: BoxDecoration(
+          color: Ax.hero,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(6.w)),
+          boxShadow: Ax.heroShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1084,7 +1101,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: NxType.body.copyWith(
-                            color: _kMuted,
+                            color: Ax.onHeroMuted,
                             fontWeight: NxType.emphasis,
                           ),
                         ),
@@ -1122,7 +1139,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               child: Text(
                 '${L.t('Today, ', 'اليوم، ')}${dashboardDateLabel(DateTime.now(), isAr)}',
                 maxLines: 1,
-                style: NxType.display.copyWith(color: _kInk),
+                style: NxType.display.copyWith(color: Colors.white),
               ),
             ),
           ],
