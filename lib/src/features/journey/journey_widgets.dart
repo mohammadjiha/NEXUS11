@@ -247,7 +247,7 @@ class PlayerJourneyCard extends ConsumerWidget {
             height: 12.w,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: Color(0xFFE9EAF5), // cobalt tint (palette trial)
+              color: Color(0xFFEEF0FF), // indigo tint (palette trial)
               shape: BoxShape.circle,
             ),
             child: Text(emoji, style: TextStyle(fontSize: 19.sp)),
@@ -262,7 +262,7 @@ class PlayerJourneyCard extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF000000),
+                    color: const Color(0xFF252B5C),
                   ),
                 ),
                 SizedBox(height: 0.3.h),
@@ -270,7 +270,7 @@ class PlayerJourneyCard extends ConsumerWidget {
                   body,
                   style: TextStyle(
                     fontSize: 12.5.sp,
-                    color: const Color(0xFF5C5C66),
+                    color: const Color(0xFF6B7280),
                     height: 1.4,
                   ),
                 ),
@@ -284,7 +284,7 @@ class PlayerJourneyCard extends ConsumerWidget {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2C3480),
+                  color: const Color(0xFF4F46E5),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(

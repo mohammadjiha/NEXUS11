@@ -78,21 +78,27 @@ import '../../../spotter/auto_attendance.dart';
 // page (today's workout), and the NEXUS orange kept for actions and for
 // food. Blue means body (weight). Measured on white: ink 16:1, muted 5.4:1,
 // link blue 5.7:1, orange-ink 5.2:1; navy on the orange button 6.0:1.
-const Color _kInk = Color(0xFF000000); // black — text, icons, the hero
-const Color _kMuted = Color(0xFF5C5C66); // secondary text
-const Color _kLine = Color(0xFFE6E6EA); // hairlines, empty bars
-const Color _kFill = Color(0xFFF2F2F5); // insets, chips, quiet buttons
-const Color _kGround = Color(0xFFFFFFFF); // the page — white
+const Color _kInk = Color(0xFF252B5C); // deep navy — text, icons, the header
+const Color _kMuted = Color(0xFF6B7280); // secondary text
+const Color _kLine = Color(0xFFE5E7EB); // hairlines, empty bars
+const Color _kFill = Color(0xFFF1F3F8); // insets, chips, quiet buttons
+const Color _kGround = Color(0xFFF8F9FC); // the page
 const Color _kDark = _kInk; // the hero card
-const Color _kBlue = Color(0xFF2C3480); // body metrics — fills and lines
-const Color _kBlueText = Color(0xFF2C3480); // blue as text on white
-const Color _kBlueBg = Color(0xFFE9EAF5);
-const Color _kAccentInk = Color(0xFF2C3480); // cobalt as text on white
-const Color _kAccent = Color(0xFF2C3480); // cobalt blue deep — actions, food
-const Color _kOnHeroMuted = Color(0xFFA3A3AD); // quiet text on the black hero
-const Color _kOnline = Color(0xFF12A150);
-const Color _kWarn = Color(0xFF2C3480);
-const Color _kWarnBg = Color(0xFFE9EAF5);
+const Color _kBlue = Color(0xFF4F46E5); // body metrics — fills and lines
+const Color _kBlueText = Color(0xFF4F46E5); // indigo as text on white
+const Color _kBlueBg = Color(0xFFEEF0FF);
+const Color _kAccentInk = Color(0xFF4F46E5); // indigo as text on white
+const Color _kAccent = Color(0xFF4F46E5); // indigo — buttons, today, active tab
+const Color _kOnHeroMuted = Color(0xFFB4B9DA); // quiet text on the navy header
+const Color _kNavInactive = Color(0xFF9CA3AF); // bottom bar, tabs not open
+// One colour per stat: calories orange, steps indigo, workout green.
+const Color _kCalories = Color(0xFFF59E0B);
+const Color _kSteps = Color(0xFF4F46E5);
+const Color _kWorkout = Color(0xFF10B981);
+const Color _kMissed = Color(0xFFF87171); // a soft red for missed days
+const Color _kOnline = Color(0xFF10B981);
+const Color _kWarn = Color(0xFFB45309);
+const Color _kWarnBg = Color(0xFFFFF7E6);
 const Color _kDanger = Color(0xFFB42318);
 const Color _kDangerBg = Color(0xFFFEECEB);
 
@@ -1388,7 +1394,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ? _kWarn
                     : _kOnline,
                 fill: tKcal > 0 ? kcalFraction.toDouble() : null,
-                color: _kAccent,
+                color: _kCalories,
                 onTap: openNutrition,
               ),
             ),
@@ -2000,7 +2006,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFF5A63B8), _kAccent],
+                        colors: [Color(0xFF8B85F0), _kAccent],
                       ),
                     ),
                     child: const AppIcon(AppIcons.aiChat, color: Colors.white),
@@ -2286,7 +2292,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   }) {
     final isSelected = index == currentIndex;
 
-    final color = isSelected ? _kInk : _kMuted;
+    final color = isSelected ? _kAccent : _kNavInactive;
     // No visible label: the icon alone. The label is still read out by
     // screen readers.
     return Semantics(
@@ -2617,8 +2623,8 @@ class _WeekStrip extends ConsumerWidget {
     final today = outcome == DayOutcome.today;
     // Solid discs: trained green, missed red, today orange, later grey.
     final (Color fill, IconData? mark) = switch (outcome) {
-      DayOutcome.done => (_kOnline, Icons.check_rounded),
-      DayOutcome.rest => (_kDanger, Icons.close_rounded),
+      DayOutcome.done => (_kWorkout, Icons.check_rounded),
+      DayOutcome.rest => (_kMissed, Icons.close_rounded),
       DayOutcome.today => (_kAccent, null),
       DayOutcome.upcoming => (_kFill, null),
     };
@@ -3097,7 +3103,7 @@ class _TodayFoodsCard extends ConsumerWidget {
                   child: CustomPaint(
                     painter: _TickDialPainter(
                       fraction: fraction.toDouble(),
-                      color: _kAccent,
+                      color: _kCalories,
                     ),
                     child: Center(
                       child: Column(
@@ -3303,13 +3309,13 @@ class _TodayRingsCard extends ConsumerWidget {
     ) = switch (state) {
       TodayWorkoutState.scheduled => (
         CupertinoIcons.bolt_fill,
-        _kAccent,
+        _kWorkout,
         0.0,
         _exerciseCount(routine?.exercises.length ?? 0),
       ),
       TodayWorkoutState.restDay => (
         CupertinoIcons.moon_stars_fill,
-        _kOnline,
+        _kWorkout,
         1.0,
         L.t('Rest day', 'يوم راحة'),
       ),
@@ -3321,7 +3327,7 @@ class _TodayRingsCard extends ConsumerWidget {
       ),
       TodayWorkoutState.noPlan => (
         CupertinoIcons.sparkles,
-        _kAccent,
+        _kWorkout,
         0.0,
         L.t('No plan yet', 'ما في خطة'),
       ),
@@ -3368,7 +3374,7 @@ class _TodayRingsCard extends ConsumerWidget {
                     Expanded(
                       child: _ring(
                         value: kcalFraction.toDouble(),
-                        color: _kAccent,
+                        color: _kCalories,
                         center: tKcal > 0
                             ? Text(
                                 '${(kcalFraction * 100).round()}%',
@@ -3377,7 +3383,7 @@ class _TodayRingsCard extends ConsumerWidget {
                             : Icon(
                                 CupertinoIcons.flame_fill,
                                 size: NxIconSize.md,
-                                color: _kAccent,
+                                color: _kCalories,
                               ),
                         label: L.t('Calories', 'السعرات'),
                         sub: tKcal > 0
@@ -3394,7 +3400,7 @@ class _TodayRingsCard extends ConsumerWidget {
                     Expanded(
                       child: _ring(
                         value: stepFraction.toDouble(),
-                        color: _kBlue,
+                        color: _kSteps,
                         center: Text(
                           '${(stepFraction * 100).round()}%',
                           style: _ringNumber,
