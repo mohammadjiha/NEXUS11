@@ -7,7 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../machines/data/machines_repository.dart';
@@ -79,7 +79,7 @@ class _MachineInfoDialog extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16.sp, color: Ax.orange),
+          Icon(icon, size: 16.sp, color: Hp.orange),
           SizedBox(width: 2.5.w),
           Expanded(
             child: Column(
@@ -87,14 +87,14 @@ class _MachineInfoDialog extends ConsumerWidget {
               children: [
                 Text(
                   label,
-                  style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 11.5.sp, color: Hp.muted),
                 ),
                 Text(
                   value,
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: Hp.ink,
                     height: 1.35,
                   ),
                 ),
@@ -124,17 +124,17 @@ class _MachineInfoDialog extends ConsumerWidget {
                   fit: BoxFit.cover,
                   placeholder: (_, _) => Container(
                     height: 28.h,
-                    color: Ax.fill,
+                    color: Hp.fill,
                     alignment: Alignment.center,
-                    child: const CircularProgressIndicator(color: Ax.orange),
+                    child: const CircularProgressIndicator(color: Hp.orange),
                   ),
                   errorWidget: (_, _, _) => Container(
                     height: 12.h,
-                    color: Ax.fill,
+                    color: Hp.fill,
                     alignment: Alignment.center,
                     child: Icon(
                       Icons.image_not_supported_outlined,
-                      color: Ax.muted,
+                      color: Hp.muted,
                       size: 22.sp,
                     ),
                   ),
@@ -150,11 +150,11 @@ class _MachineInfoDialog extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.orangeText,
+                      color: Hp.orangeText,
                     ),
                   ),
                   SizedBox(height: 0.3.h),
-                  Text(exerciseName, style: Ax.title),
+                  Text(exerciseName, style: Hp.title),
                   SizedBox(height: 1.8.h),
                   if (info.number.isNotEmpty)
                     line(
@@ -182,7 +182,7 @@ class _MachineInfoDialog extends ConsumerWidget {
               child: ElevatedButton(
                 onPressed: () => Navigator.pop(context),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.orange,
+                  backgroundColor: Hp.orange,
                   padding: EdgeInsets.symmetric(vertical: 1.4.h),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(3.w),
@@ -193,7 +193,7 @@ class _MachineInfoDialog extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.onOrange,
+                    color: Hp.onOrange,
                   ),
                 ),
               ),
@@ -240,14 +240,14 @@ class MachineInfoChip extends StatelessWidget {
     final label = info.number.isNotEmpty
         ? L.t('Machine ${info.number}', 'جهاز ${info.number}')
         : L.t('Machine info', 'معلومات الجهاز');
-    final fg = onHero ? Colors.white : Ax.blueText;
+    final fg = onHero ? Colors.white : Hp.blueText;
     return GestureDetector(
       onTap: () =>
           showMachineInfoDialog(context, info, exerciseName: exerciseName),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.85.h),
         decoration: BoxDecoration(
-          color: onHero ? Colors.white.withValues(alpha: 0.16) : Ax.blueBg,
+          color: onHero ? Colors.white.withValues(alpha: 0.16) : Hp.blueBg,
           borderRadius: BorderRadius.circular(99),
           border: onHero
               ? Border.all(color: Colors.white.withValues(alpha: 0.28))
@@ -368,7 +368,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
           controller: scroll,
           padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 3.h),
           children: [
-            Text(L.t('Club machines', 'أجهزة النادي'), style: Ax.title),
+            Text(L.t('Club machines', 'أجهزة النادي'), style: Hp.title),
             SizedBox(height: 1.h),
             for (final m in sorted)
               ListTile(
@@ -379,10 +379,10 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                       ? Container(
                           width: 12.w,
                           height: 12.w,
-                          color: Ax.fill,
+                          color: Hp.fill,
                           child: const Icon(
                             Icons.fitness_center_rounded,
-                            color: Ax.muted,
+                            color: Hp.muted,
                           ),
                         )
                       : CachedNetworkImage(
@@ -391,7 +391,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                           height: 12.w,
                           fit: BoxFit.cover,
                           errorWidget: (_, _, _) =>
-                              Container(width: 12.w, color: Ax.fill),
+                              Container(width: 12.w, color: Hp.fill),
                         ),
                 ),
                 title: Text(
@@ -403,10 +403,10 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                 ),
                 subtitle: Text(
                   [m.code, if (m.location.isNotEmpty) m.location].join(' · '),
-                  style: TextStyle(fontSize: 12.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.sp, color: Hp.muted),
                 ),
                 trailing: m.has(widget.exercise.name)
-                    ? const Icon(Icons.check_circle_rounded, color: Ax.good)
+                    ? const Icon(Icons.check_circle_rounded, color: Hp.good)
                     : null,
                 onTap: () => Navigator.pop(c, m),
               ),
@@ -475,7 +475,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
     labelText: label,
     hintText: hint,
     filled: true,
-    fillColor: Ax.fill,
+    fillColor: Hp.fill,
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(3.w),
       borderSide: BorderSide.none,
@@ -494,14 +494,14 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(L.t('Machine info', 'معلومات الجهاز'), style: Ax.title),
+            Text(L.t('Machine info', 'معلومات الجهاز'), style: Hp.title),
             SizedBox(height: 0.4.h),
             Text(
               L.t(
                 '${widget.exercise.shownName} · optional. The player sees it during the workout, in this club only.',
                 '${widget.exercise.shownName} · اختياري. اللاعب بيشوفها وقت التمرين، وبس بهالنادي.',
               ),
-              style: Ax.caption,
+              style: Hp.caption,
             ),
             SizedBox(height: 1.6.h),
             OutlinedButton.icon(
@@ -551,7 +551,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                 Expanded(
                   child: Text(
                     L.t('Machine photo', 'صورة الجهاز'),
-                    style: Ax.heading,
+                    style: Hp.heading,
                   ),
                 ),
                 if (_photo.isNotEmpty && !_uploading)
@@ -560,7 +560,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                     onPressed: () => setState(() => _photo = ''),
                     icon: const Icon(
                       Icons.delete_outline_rounded,
-                      color: Ax.danger,
+                      color: Hp.danger,
                     ),
                   ),
               ],
@@ -570,11 +570,11 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
               Container(
                 height: 18.h,
                 decoration: BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
                 alignment: Alignment.center,
-                child: const CircularProgressIndicator(color: Ax.orange),
+                child: const CircularProgressIndicator(color: Hp.orange),
               )
             else if (_photo.isNotEmpty)
               ClipRRect(
@@ -584,9 +584,9 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                   height: 18.h,
                   fit: BoxFit.cover,
                   placeholder: (_, _) =>
-                      Container(height: 18.h, color: Ax.fill),
+                      Container(height: 18.h, color: Hp.fill),
                   errorWidget: (_, _, _) =>
-                      Container(height: 18.h, color: Ax.fill),
+                      Container(height: 18.h, color: Hp.fill),
                 ),
               ),
             SizedBox(height: 1.h),
@@ -617,7 +617,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
             ElevatedButton(
               onPressed: _uploading ? null : _save,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Ax.orange,
+                backgroundColor: Hp.orange,
                 padding: EdgeInsets.symmetric(vertical: 1.4.h),
               ),
               child: Text(
@@ -625,7 +625,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.onOrange,
+                  color: Hp.onOrange,
                 ),
               ),
             ),
@@ -635,7 +635,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                     Navigator.pop<MachineInfoEdit>(context, (info: null)),
                 child: Text(
                   L.t('Remove machine info', 'احذف معلومات الجهاز'),
-                  style: TextStyle(fontSize: 13.sp, color: Ax.danger),
+                  style: TextStyle(fontSize: 13.sp, color: Hp.danger),
                 ),
               ),
           ],

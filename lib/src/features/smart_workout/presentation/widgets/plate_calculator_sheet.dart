@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
 
 /// Works in the lifter's unit: kilograms with 20/15/10 kg bars and 2.5 kg
@@ -58,7 +58,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Ax.ground,
+        color: Hp.ground,
         borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
       ),
       padding: EdgeInsetsDirectional.only(
@@ -76,7 +76,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
             width: 11.w,
             height: 5,
             decoration: BoxDecoration(
-              color: Ax.line,
+              color: Hp.line,
               borderRadius: BorderRadius.circular(5),
             ),
           ),
@@ -89,12 +89,12 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                 width: 11.w,
                 height: 11.w,
                 decoration: BoxDecoration(
-                  color: Ax.orangeBg,
+                  color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(3.5.w),
                 ),
                 child: Icon(
                   Icons.fitness_center_rounded,
-                  color: Ax.orangeText,
+                  color: Hp.orangeText,
                   size: 17.sp,
                 ),
               ),
@@ -111,7 +111,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                             style: TextStyle(
                               fontSize: 18.sp,
                               fontWeight: FontWeight.w900,
-                              color: Ax.ink,
+                              color: Hp.ink,
                             ),
                           ),
                         ),
@@ -123,7 +123,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w500,
-                        color: Ax.muted,
+                        color: Hp.muted,
                       ),
                     ),
                   ],
@@ -140,9 +140,9 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
             width: double.infinity,
             padding: EdgeInsets.symmetric(vertical: 2.4.h, horizontal: 4.w),
             decoration: BoxDecoration(
-              color: Ax.hero,
+              color: Hp.hero,
               borderRadius: BorderRadius.circular(6.w),
-              boxShadow: Ax.heroShadow,
+              boxShadow: Hp.heroShadow,
             ),
             child: Column(
               children: [
@@ -151,7 +151,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.onHeroMuted,
+                    color: Hp.onHeroMuted,
                   ),
                 ),
                 SizedBox(height: 0.8.h),
@@ -176,7 +176,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.orange,
+                        color: Hp.orange,
                       ),
                     ),
                   ],
@@ -189,7 +189,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.onHeroMuted,
+                    color: Hp.onHeroMuted,
                   ),
                 ),
               ],
@@ -200,7 +200,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
           // ── Target weight ───────────────────────────────────────────────
           Container(
             padding: EdgeInsets.all(4.w),
-            decoration: Ax.card,
+            decoration: Hp.card,
             child: Row(
               children: [
                 Expanded(
@@ -209,7 +209,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                     style: TextStyle(
                       fontSize: 14.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                 ),
@@ -225,7 +225,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                     style: TextStyle(
                       fontSize: 20.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                 ),
@@ -244,7 +244,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
           // than a dropdown that hides two of them.
           Container(
             padding: EdgeInsets.all(4.w),
-            decoration: Ax.card,
+            decoration: Hp.card,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -253,14 +253,14 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                   style: TextStyle(
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 1.2.h),
                 Container(
                   padding: EdgeInsets.all(1.w),
                   decoration: BoxDecoration(
-                    color: Ax.fill,
+                    color: Hp.fill,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Row(
@@ -280,7 +280,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                                     : Colors.transparent,
                                 borderRadius: BorderRadius.circular(99),
                                 boxShadow: barWeight == w
-                                    ? Ax.cardShadow
+                                    ? Hp.cardShadow
                                     : const [],
                               ),
                               child: Text(
@@ -288,7 +288,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w900,
-                                  color: barWeight == w ? Ax.ink : Ax.muted,
+                                  color: barWeight == w ? Hp.ink : Hp.muted,
                                 ),
                               ),
                             ),
@@ -309,9 +309,9 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
               padding: EdgeInsets.symmetric(vertical: 2.h),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Ax.orange,
+                color: Hp.orange,
                 borderRadius: BorderRadius.circular(99),
-                boxShadow: Ax.orangeShadow,
+                boxShadow: Hp.orangeShadow,
               ),
               child: Text(
                 'done'.tr(context),
@@ -319,7 +319,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w900,
                   // Navy: white on this orange is 2.8:1.
-                  color: Ax.onOrange,
+                  color: Hp.onOrange,
                 ),
               ),
             ),
@@ -336,13 +336,13 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
         width: 11.w,
         height: 11.w,
         decoration: BoxDecoration(
-          color: primary ? Ax.orange : Ax.fill,
+          color: primary ? Hp.orange : Hp.fill,
           shape: BoxShape.circle,
         ),
         child: Icon(
           icon,
           size: 18.sp,
-          color: primary ? Ax.onOrange : Ax.ink,
+          color: primary ? Hp.onOrange : Hp.ink,
         ),
       ),
     );

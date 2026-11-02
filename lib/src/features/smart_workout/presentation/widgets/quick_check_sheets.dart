@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../services/readiness.dart';
@@ -57,7 +57,7 @@ class _Step extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                 ),
@@ -67,7 +67,7 @@ class _Step extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
               ],
@@ -77,7 +77,7 @@ class _Step extends StatelessWidget {
               Text(
                 subtitle!,
                 style:
-                    TextStyle(fontSize: 13.5.sp, color: Ax.muted, height: 1.45),
+                    TextStyle(fontSize: 13.5.sp, color: Hp.muted, height: 1.45),
               ),
             ],
             SizedBox(height: 2.h),
@@ -103,12 +103,12 @@ Widget _option(
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
           decoration: BoxDecoration(
-            color: primary ? Ax.orangeBg : Ax.fill,
+            color: primary ? Hp.orangeBg : Hp.fill,
             borderRadius: BorderRadius.circular(3.5.w),
           ),
           child: Row(
             children: [
-              Icon(icon, size: 19.sp, color: Ax.orangeText),
+              Icon(icon, size: 19.sp, color: Hp.orangeText),
               SizedBox(width: 3.w),
               Expanded(
                 child: Column(
@@ -119,13 +119,13 @@ Widget _option(
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                     if (hint != null)
                       Text(
                         hint,
-                        style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                        style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                       ),
                   ],
                 ),
@@ -254,7 +254,7 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
         onPressed: () => Navigator.pop(context),
         child: Text(
           L.t('Skip — start as planned', 'تخطّي — بلّش متل ما هو'),
-          style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
+          style: TextStyle(fontSize: 13.5.sp, color: Hp.muted),
         ),
       );
 
