@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../domain/food_categories.dart';
 import '../../domain/models/food_model.dart';
 
@@ -111,7 +111,7 @@ class FoodFilterBar extends StatelessWidget {
     IconData? icon,
     bool small = false,
   }) {
-    final fg = selected ? Ax.orangeText : Ax.inkSoft;
+    final fg = selected ? Hp.orangeText : Hp.inkSoft;
     return Padding(
       padding: EdgeInsetsDirectional.only(end: 2.w),
       child: GestureDetector(
@@ -122,10 +122,10 @@ class FoodFilterBar extends StatelessWidget {
           padding: EdgeInsets.symmetric(horizontal: small ? 3.5.w : 4.w),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected ? Ax.orangeBg : Ax.fill,
+            color: selected ? Hp.orangeBg : Hp.fill,
             borderRadius: BorderRadius.circular(99),
             border: Border.all(
-              color: selected ? Ax.orange : Colors.transparent,
+              color: selected ? Hp.orange : Colors.transparent,
               width: 1.2,
             ),
           ),
@@ -203,7 +203,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
               ),
@@ -215,7 +215,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.orangeText,
+                      color: Hp.orangeText,
                     ),
                   ),
                 ),
@@ -233,7 +233,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                     if (g.exclude) ...[
@@ -243,7 +243,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                           'Estimated from the recipe — always check the label.',
                           'تقديري حسب الوصفة، تأكد دايمًا من الملصق.',
                         ),
-                        style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                        style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                       ),
                     ],
                     SizedBox(height: 1.h),
@@ -266,7 +266,7 @@ class _FilterSheetState extends State<_FilterSheet> {
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 1.8.h),
               decoration: BoxDecoration(
-                color: Ax.orange,
+                color: Hp.orange,
                 borderRadius: BorderRadius.circular(3.5.w),
               ),
               alignment: Alignment.center,
@@ -275,7 +275,7 @@ class _FilterSheetState extends State<_FilterSheet> {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.onOrange,
+                  color: Hp.onOrange,
                 ),
               ),
             ),
@@ -288,17 +288,17 @@ class _FilterSheetState extends State<_FilterSheet> {
   Widget _option(FoodFilterOption o, bool exclude) {
     final on = _tags.contains(o.tag);
     // An exclusion reads as "no milk", so it is red when on, not orange.
-    final fg = on ? (exclude ? Ax.danger : Ax.orangeText) : Ax.inkSoft;
+    final fg = on ? (exclude ? Hp.danger : Hp.orangeText) : Hp.inkSoft;
     return GestureDetector(
       onTap: () => setState(() => on ? _tags.remove(o.tag) : _tags.add(o.tag)),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
         padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: on ? (exclude ? Ax.dangerBg : Ax.orangeBg) : Ax.fill,
+          color: on ? (exclude ? Hp.dangerBg : Hp.orangeBg) : Hp.fill,
           borderRadius: BorderRadius.circular(99),
           border: Border.all(
-            color: on ? (exclude ? Ax.danger : Ax.orange) : Colors.transparent,
+            color: on ? (exclude ? Hp.danger : Hp.orange) : Colors.transparent,
             width: 1.2,
           ),
         ),

@@ -7,7 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
-import '../../core/design/nexus_athletic.dart';
+import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import 'spotter_service.dart';
 
@@ -82,18 +82,18 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
           padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, MediaQuery.viewInsetsOf(ctx).bottom + 3.h),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             Text(L.t('Where are you in the gym?', 'وين إنت بالنادي؟'),
-                style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
             SizedBox(height: 0.6.h),
             Text(L.t('Shared once, by you — your location is never tracked.',
                     'بتنشارك مرة وحدة منك — موقعك ما بيتتبّع.'),
-                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+                style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
             SizedBox(height: 1.6.h),
             Wrap(spacing: 2.w, runSpacing: 1.h, children: [
               for (final z in spotZones)
                 ChoiceChip(
                   label: Text(spotZoneLabel(z)),
                   selected: zone == z,
-                  selectedColor: Ax.orangeBg,
+                  selectedColor: Hp.orangeBg,
                   onSelected: (_) => setS(() => zone = z),
                 ),
             ]),
@@ -105,14 +105,14 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                 hintText: L.t('e.g. by the bench press', 'مثلاً عند جهاز البنش'),
                 counterText: '',
                 filled: true,
-                fillColor: Ax.fill,
+                fillColor: Hp.fill,
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
               ),
             ),
             SizedBox(height: 1.6.h),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Ax.orange,
+                backgroundColor: Hp.orange,
                 padding: EdgeInsets.symmetric(vertical: 1.5.h),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
@@ -155,8 +155,8 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     final msgs = ref.watch(_messagesProvider(widget.requestId)).asData?.value ?? const [];
     if (r == null) {
       return const Scaffold(
-        backgroundColor: Ax.ground,
-        body: Center(child: CircularProgressIndicator(color: Ax.orange)),
+        backgroundColor: Hp.ground,
+        body: Center(child: CircularProgressIndicator(color: Hp.orange)),
       );
     }
     final me = _me;
@@ -167,12 +167,12 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     final myRating = iAmRequester ? r.ratingForHelper : r.ratingForRequester;
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: Column(children: [
         // ── Header: who, what, where ─────────────────────────────────────────
         Container(
           width: double.infinity,
-          color: Ax.hero,
+          color: Hp.hero,
           child: SafeArea(
             bottom: false,
             child: Padding(
@@ -188,9 +188,9 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                     Text(otherName,
                         style: TextStyle(color: Colors.white, fontSize: 19.sp, fontWeight: FontWeight.w900)),
                     Text(r.summary,
-                        style: TextStyle(color: Ax.onHeroMuted, fontSize: 14.sp, fontWeight: FontWeight.w700)),
+                        style: TextStyle(color: Hp.onHeroMuted, fontSize: 14.sp, fontWeight: FontWeight.w700)),
                     if (r.whereText.isNotEmpty)
-                      Text('📍 ${r.whereText}', style: TextStyle(color: Ax.onHeroMuted, fontSize: 12.5.sp)),
+                      Text('📍 ${r.whereText}', style: TextStyle(color: Hp.onHeroMuted, fontSize: 12.5.sp)),
                   ]),
                 ),
                 if (live && r.doneRequestedBy.isEmpty)
@@ -198,7 +198,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                     padding: EdgeInsets.only(top: 0.8.h),
                     child: FilledButton(
                       style: FilledButton.styleFrom(
-                        backgroundColor: Ax.good,
+                        backgroundColor: Hp.good,
                         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
@@ -223,7 +223,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
           ),
         if (done)
           _banner(L.t('Help completed ✅ — this chat is archived.', 'تمت المساعدة ✅ — المحادثة مؤرشفة.'),
-              color: Ax.goodText, bg: Ax.goodBg),
+              color: Hp.goodText, bg: Hp.goodBg),
         if (r.status == 'open')
           _banner(L.t('Waiting for someone to accept…', 'بانتظار حدا يقبل الطلب…')),
         if (r.status == 'cancelled' || r.status == 'no_helpers' || r.expired)
@@ -251,7 +251,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
         // ── Composer ─────────────────────────────────────────────────────────
         if (live)
           Container(
-            decoration: BoxDecoration(color: Colors.white, boxShadow: Ax.cardShadow),
+            decoration: BoxDecoration(color: Colors.white, boxShadow: Hp.cardShadow),
             child: SafeArea(
               top: false,
               child: Padding(
@@ -278,20 +278,20 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                         maxLength: 500,
                         minLines: 1,
                         maxLines: 4,
-                        style: TextStyle(fontSize: 14.sp, color: Ax.ink),
+                        style: TextStyle(fontSize: 14.sp, color: Hp.ink),
                         decoration: InputDecoration(
                           hintText: L.t('Message…', 'اكتب رسالة…'),
                           counterText: '',
                           isDense: true,
                           filled: true,
-                          fillColor: Ax.fill,
+                          fillColor: Hp.fill,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(22), borderSide: BorderSide.none),
                         ),
                       ),
                     ),
                     SizedBox(width: 2.w),
                     IconButton.filled(
-                      style: IconButton.styleFrom(backgroundColor: Ax.orange),
+                      style: IconButton.styleFrom(backgroundColor: Hp.orange),
                       onPressed: () {
                         final t = _text.text;
                         _text.clear();
@@ -311,8 +311,8 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
   Widget _quick(String label, VoidCallback onTap) => Padding(
         padding: EdgeInsetsDirectional.only(end: 2.w),
         child: ActionChip(
-          label: Text(label, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
-          backgroundColor: Ax.fill,
+          label: Text(label, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Hp.inkSoft)),
+          backgroundColor: Hp.fill,
           side: BorderSide.none,
           onPressed: onTap,
         ),
@@ -320,7 +320,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
 
   Widget _systemLine(String t) => Padding(
         padding: EdgeInsets.symmetric(vertical: 1.h),
-        child: Center(child: Text(t, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted))),
+        child: Center(child: Text(t, style: TextStyle(fontSize: 12.5.sp, color: Hp.muted))),
       );
 
   Widget _bubble(Map<String, dynamic> m, String me) {
@@ -334,19 +334,19 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
         margin: EdgeInsets.symmetric(vertical: 0.4.h),
         padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: loc ? Ax.orangeBg : (mine ? Ax.hero : Colors.white),
+          color: loc ? Hp.orangeBg : (mine ? Hp.hero : Colors.white),
           borderRadius: BorderRadius.circular(16),
-          border: mine || loc ? null : Border.all(color: Ax.line),
+          border: mine || loc ? null : Border.all(color: Hp.line),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('${m['text'] ?? ''}',
               style: TextStyle(
                 fontSize: 14.sp,
-                color: loc ? Ax.orangeText : (mine ? Colors.white : Ax.ink),
+                color: loc ? Hp.orangeText : (mine ? Colors.white : Hp.ink),
                 fontWeight: loc ? FontWeight.w800 : FontWeight.w600,
               )),
           Text(_hm(at),
-              style: TextStyle(fontSize: 12.5.sp, color: mine && !loc ? Ax.onHeroMuted : Ax.muted)),
+              style: TextStyle(fontSize: 12.5.sp, color: mine && !loc ? Hp.onHeroMuted : Hp.muted)),
         ]),
       ),
     );
@@ -355,16 +355,16 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
   Widget _banner(String text, {(String, VoidCallback?)? action, Color? color, Color? bg}) => Container(
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
-        color: bg ?? Ax.orangeBg,
+        color: bg ?? Hp.orangeBg,
         child: Row(children: [
           Expanded(
             child: Text(text,
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: color ?? Ax.orangeText)),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: color ?? Hp.orangeText)),
           ),
           if (action != null)
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Ax.good,
+                backgroundColor: Hp.good,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: action.$2,
@@ -402,15 +402,15 @@ class _RatingCardState extends State<_RatingCard> {
     return Container(
       margin: EdgeInsets.only(bottom: 1.4.h),
       padding: EdgeInsets.all(4.w),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(
           widget.forHelper
               ? L.t('How was ${widget.otherName}\'s help?', 'كيف كانت مساعدة ${widget.otherName}؟')
               : L.t('How was it helping ${widget.otherName}?', 'كيف كانت تجربتك مع ${widget.otherName}؟'),
-          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Hp.ink),
         ),
-        Text(L.t('Optional', 'اختياري'), style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+        Text(L.t('Optional', 'اختياري'), style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
         SizedBox(height: 1.h),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           for (var i = 1; i <= 5; i++)
@@ -425,7 +425,7 @@ class _RatingCardState extends State<_RatingCard> {
             FilterChip(
               label: Text(spotTagLabel(t)),
               selected: _tags.contains(t),
-              selectedColor: Ax.orangeBg,
+              selectedColor: Hp.orangeBg,
               onSelected: (v) => setState(() => v ? _tags.add(t) : _tags.remove(t)),
             ),
         ]),
@@ -434,14 +434,14 @@ class _RatingCardState extends State<_RatingCard> {
           Expanded(
             child: TextButton(
               onPressed: widget.onSkip,
-              child: Text(L.t('Skip', 'تخطّي'), style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
+              child: Text(L.t('Skip', 'تخطّي'), style: TextStyle(fontSize: 14.sp, color: Hp.muted)),
             ),
           ),
           Expanded(
             flex: 2,
             child: FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Ax.orange,
+                backgroundColor: Hp.orange,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               onPressed: _stars == 0 || _sending
@@ -491,11 +491,11 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
     final record = ref.watch(spotRecordProvider(me)).asData?.value;
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: Column(children: [
         Container(
           width: double.infinity,
-          color: Ax.hero,
+          color: Hp.hero,
           child: SafeArea(
             bottom: false,
             child: Padding(
@@ -511,7 +511,7 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
                   Text(
                     L.t('You helped ${record.completed} times${record.ratings > 0 ? ' · ★ ${record.avg.toStringAsFixed(1)}' : ''}',
                         'ساعدت ${record.completed} مرة${record.ratings > 0 ? ' · ★ ${record.avg.toStringAsFixed(1)}' : ''}'),
-                    style: TextStyle(color: Ax.onHeroMuted, fontSize: 14.sp, fontWeight: FontWeight.w700),
+                    style: TextStyle(color: Hp.onHeroMuted, fontSize: 14.sp, fontWeight: FontWeight.w700),
                   ),
                 SizedBox(height: 1.4.h),
                 Row(children: [
@@ -538,7 +538,7 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
                       _ => L.t('Nobody has helped you yet', 'لسا ما حدا ساعدك'),
                     },
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14.sp, color: loadError ? Ax.danger : Ax.muted),
+                    style: TextStyle(fontSize: 14.sp, color: loadError ? Hp.danger : Hp.muted),
                   ),
                 )
               : ListView(
@@ -557,7 +557,7 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
             padding: EdgeInsets.symmetric(vertical: 1.h),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: _tab == i ? Ax.orange : Ax.heroRaised,
+              color: _tab == i ? Hp.orange : Hp.heroRaised,
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(label,
@@ -577,28 +577,28 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
       child: Container(
         margin: EdgeInsets.only(bottom: 1.2.h),
         padding: EdgeInsets.all(4.w),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Row(children: [
           CircleAvatar(
             radius: 5.5.w,
-            backgroundColor: r.status == 'done' ? Ax.goodBg : Ax.orangeBg,
+            backgroundColor: r.status == 'done' ? Hp.goodBg : Hp.orangeBg,
             child: Icon(
               r.status == 'done' ? Icons.check_rounded : Icons.back_hand_rounded,
-              color: r.status == 'done' ? Ax.goodText : Ax.orangeText,
+              color: r.status == 'done' ? Hp.goodText : Hp.orangeText,
               size: 17.sp,
             ),
           ),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(name, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
-              Text(r.summary, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+              Text(name, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
+              Text(r.summary, style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
               if (when != null)
                 Text('${when.day}/${when.month} · ${_hm(when)}${rated != null ? ' · ★ ${rated['stars']}' : ''}',
-                    style: TextStyle(fontSize: 12.5.sp, color: Ax.faint)),
+                    style: TextStyle(fontSize: 12.5.sp, color: Hp.faint)),
             ]),
           ),
-          Icon(Icons.chevron_left_rounded, color: Ax.muted, size: 20.sp),
+          Icon(Icons.chevron_left_rounded, color: Hp.muted, size: 20.sp),
         ]),
       ),
     );
@@ -621,29 +621,29 @@ class SpotRecordCard extends ConsumerWidget {
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(4.w),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Row(children: [
           Container(
             padding: EdgeInsets.all(2.6.w),
-            decoration: BoxDecoration(color: Ax.goodBg, borderRadius: BorderRadius.circular(12)),
-            child: Icon(Icons.verified_rounded, color: Ax.goodText, size: 19.sp),
+            decoration: BoxDecoration(color: Hp.goodBg, borderRadius: BorderRadius.circular(12)),
+            child: Icon(Icons.verified_rounded, color: Hp.goodText, size: 19.sp),
           ),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(L.t('Verified spots', 'مساندات موثّقة'),
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, fontWeight: FontWeight.w700)),
+                  style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, fontWeight: FontWeight.w700)),
               Text(
                 L.t('Helped ${r.completed} times${r.ratings > 0 ? ' · ★ ${r.avg.toStringAsFixed(1)}' : ''}',
                     'ساعد ${r.completed} مرة${r.ratings > 0 ? ' · ★ ${r.avg.toStringAsFixed(1)}' : ''}'),
-                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Hp.ink),
               ),
               if (top.isNotEmpty)
                 Text(top.map((e) => spotTagLabel(e.key)).join(' · '),
-                    style: TextStyle(fontSize: 12.5.sp, color: Ax.orangeText, fontWeight: FontWeight.w700)),
+                    style: TextStyle(fontSize: 12.5.sp, color: Hp.orangeText, fontWeight: FontWeight.w700)),
             ]),
           ),
-          if (onTap != null) Icon(Icons.chevron_left_rounded, color: Ax.muted, size: 20.sp),
+          if (onTap != null) Icon(Icons.chevron_left_rounded, color: Hp.muted, size: 20.sp),
         ]),
       ),
     );

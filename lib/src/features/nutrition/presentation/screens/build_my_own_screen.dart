@@ -15,7 +15,6 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../auth/data/auth_repository.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../data/food_repository.dart';
 import '../../domain/food_categories.dart';
@@ -30,14 +29,14 @@ import '../widgets/nutrition_settings_sheet.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
 import 'daily_meal_plan_screen.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
 // readable. Change a colour in NexusPalette, not here.
-const _kInk = Ax.ink;
-const _kMuted = Ax.muted;
-const _kFill = Ax.fill;
-const _kGreen = Ax.good;
+const _kInk = Hp.ink;
+const _kMuted = Hp.muted;
+const _kFill = Hp.fill;
+const _kGreen = Hp.good;
 
 class BuildMyOwnScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -239,12 +238,12 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     width: 11.w,
                     height: 11.w,
                     decoration: BoxDecoration(
-                      color: Ax.orangeBg,
+                      color: Hp.orangeBg,
                       borderRadius: BorderRadius.circular(3.5.w),
                     ),
                     child: Icon(
                       Icons.warning_amber_rounded,
-                      color: kBrandOrange,
+                      color: Hp.orange,
                       size: 20.sp,
                     ),
                   ),
@@ -280,7 +279,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                 width: 2.2.w,
                                 height: 2.2.w,
                                 decoration: const BoxDecoration(
-                                  color: kBrandOrange,
+                                  color: Hp.orange,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -293,7 +292,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                   fontSize: 14.sp,
                                   height: 1.6,
                                   fontWeight: FontWeight.w600,
-                                  color: Ax.ink,
+                                  color: Hp.ink,
                                 ),
                               ),
                             ),
@@ -311,7 +310,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(ctx),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: kBrandOrange,
+                    backgroundColor: Hp.orange,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(99),
@@ -320,7 +319,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   child: Text(
                     L.t('Got it', 'فهمت'),
                     style: TextStyle(
-                      color: Ax.onOrange,
+                      color: Hp.onOrange,
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
                     ),
@@ -405,7 +404,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 'fiber_satiety_desc'.tr(context),
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: Ax.muted,
+                  color: Hp.muted,
                 ),
               ),
               SizedBox(height: 1.5.h),
@@ -417,7 +416,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 'fiber_digestion_desc'.tr(context),
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: Ax.muted,
+                  color: Hp.muted,
                 ),
               ),
               SizedBox(height: 1.5.h),
@@ -429,7 +428,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 'fiber_clean_eating_desc'.tr(context),
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: Ax.muted,
+                  color: Hp.muted,
                 ),
               ),
               SizedBox(height: 1.5.h),
@@ -441,7 +440,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 'fiber_stable_energy_desc'.tr(context),
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: Ax.muted,
+                  color: Hp.muted,
                 ),
               ),
             ],
@@ -455,7 +454,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w700,
-                color: Ax.orangeText,
+                color: Hp.orangeText,
               ),
             ),
           ),
@@ -672,7 +671,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       builder: (context, child) {
         return Theme(
           data: ThemeData.light().copyWith(
-            colorScheme: const ColorScheme.light(primary: kBrandOrange),
+            colorScheme: const ColorScheme.light(primary: Hp.orange),
           ),
           child: child!,
         );
@@ -709,7 +708,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'cancel'.tr(context),
-              style: TextStyle(color: Ax.muted, fontSize: 14.sp),
+              style: TextStyle(color: Hp.muted, fontSize: 14.sp),
             ),
           ),
           ElevatedButton(
@@ -725,11 +724,11 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               }
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: kBrandOrange,
+              backgroundColor: Hp.orange,
             ),
             child: Text(
               'add'.tr(context),
-              style: TextStyle(color: Ax.onOrange, fontSize: 14.sp),
+              style: TextStyle(color: Hp.onOrange, fontSize: 14.sp),
             ),
           ),
         ],
@@ -912,8 +911,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   // up. Green stays reserved for "completed" elsewhere in the
                   // app — a step you can still walk back to isn't that.
                   color: isPast
-                      ? kBrandOrange.withValues(alpha: 0.45)
-                      : (isActive ? kBrandOrange : Ax.line),
+                      ? Hp.orange.withValues(alpha: 0.45)
+                      : (isActive ? Hp.orange : Hp.line),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
               );
@@ -966,7 +965,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               fontWeight: FontWeight.w900,
               // Was iOS system blue, the one colour on this screen that
               // belonged to no part of the design.
-              color: Ax.orangeText,
+              color: Hp.orangeText,
               letterSpacing: 0.5,
             ),
           ),
@@ -1016,9 +1015,9 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           // The disabled tint is the SAME orange at low opacity rather than a
           // grey, so a blocked button still reads as the button it will be.
           backgroundColor: isDisabled
-              ? kBrandOrange.withValues(alpha: 0.35)
-              : kBrandOrange,
-          disabledBackgroundColor: kBrandOrange.withValues(alpha: 0.35),
+              ? Hp.orange.withValues(alpha: 0.35)
+              : Hp.orange,
+          disabledBackgroundColor: Hp.orange.withValues(alpha: 0.35),
           padding: EdgeInsets.symmetric(
             vertical: 2.1.h,
           ), // Made the button slightly bigger
@@ -1035,11 +1034,11 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.onOrange,
+                color: Hp.onOrange,
               ),
             ),
             SizedBox(width: 2.w),
-            Icon(Icons.arrow_forward_rounded, color: Ax.onOrange, size: 19.sp),
+            Icon(Icons.arrow_forward_rounded, color: Hp.onOrange, size: 19.sp),
           ],
         ),
       ),
@@ -1074,7 +1073,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           // one, so picking a goal changed a hairline from grey to black and
           // was easy to miss on a bright screen.
           border: isSel
-              ? Border.all(color: kBrandOrange, width: 1.8)
+              ? Border.all(color: Hp.orange, width: 1.8)
               : null,
         ),
         child: Row(
@@ -1135,7 +1134,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     // "done" everywhere else in the app, so a fat-loss target
                     // in red read as an error. The number is now ink, and
                     // turns orange only on the card you picked.
-                    color: isSel ? Ax.orangeText : _kInk,
+                    color: isSel ? Hp.orangeText : _kInk,
                   ),
                   // Tajawal ships no Latin digits; without a forced strut the
                   // fallback face sits high and misaligns with the label.
@@ -1164,14 +1163,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSel ? kBrandOrange : Ax.line,
+                  color: isSel ? Hp.orange : Hp.line,
                   width: 2.0,
                 ),
-                color: isSel ? kBrandOrange : Colors.transparent,
+                color: isSel ? Hp.orange : Colors.transparent,
               ),
               alignment: Alignment.center,
               child: isSel
-                  ? Icon(Icons.check_rounded, size: 4.8.w, color: Ax.onOrange)
+                  ? Icon(Icons.check_rounded, size: 4.8.w, color: Hp.onOrange)
                   : null,
             ),
           ],
@@ -1227,7 +1226,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           // pieces of full-colour artwork. They identify the
                           // goals rather than acting as a brand accent, which
                           // is the same reason the hub keeps its nine.
-                          Ax.orangeBg,
+                          Hp.orangeBg,
                           'lean_bulk'.tr(context),
                           'build_muscle_minimal_fat'.tr(context),
                           tdee + 300,
@@ -1269,7 +1268,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               cacheWidth: decodePx(context, 8.6.w),
                             ),
                           ),
-                          Ax.blueBg,
+                          Hp.blueBg,
                           'custom_goal'.tr(context),
                           'set_own_targets'.tr(context),
                           tdee,
@@ -1330,7 +1329,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w800,
-                          color: Ax.ink,
+                          color: Hp.ink,
                         ),
                       ),
                       if (onInfoTap != null)
@@ -1341,7 +1340,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             child: Icon(
                               Icons.info_outline_rounded,
                               size: 17.sp,
-                              color: Ax.orangeText,
+                              color: Hp.orangeText,
                             ),
                           ),
                         ),
@@ -1351,7 +1350,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     goalTxt,
                     style: TextStyle(
                       fontSize: 12.5.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
                 ],
@@ -1376,7 +1375,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             child: SliderTheme(
               data: SliderThemeData(
                 activeTrackColor: color,
-                inactiveTrackColor: Ax.fill,
+                inactiveTrackColor: Hp.fill,
                 thumbColor: color,
                 overlayColor: color.withValues(alpha: 0.1),
                 trackHeight: 1.h,
@@ -1425,14 +1424,14 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                   Text(
                     goalTxt,
                     style: TextStyle(
                       fontSize: 12.5.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
                 ],
@@ -1457,7 +1456,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             child: SliderTheme(
               data: SliderThemeData(
                 activeTrackColor: color,
-                inactiveTrackColor: Ax.fill,
+                inactiveTrackColor: Hp.fill,
                 thumbColor: color,
                 overlayColor: color.withValues(alpha: 0.1),
                 trackHeight: 1.h,
@@ -1487,11 +1486,11 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
         width: 11.w,
         height: 11.w,
         decoration: const BoxDecoration(
-          color: kBrandOrange,
+          color: Hp.orange,
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: Icon(icon, color: Ax.onOrange, size: 19.sp),
+        child: Icon(icon, color: Hp.onOrange, size: 19.sp),
       ),
     );
   }
@@ -1550,7 +1549,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             style: TextStyle(
                               fontSize: 24.sp,
                               fontWeight: FontWeight.w900,
-                              color: Ax.orangeText,
+                              color: Hp.orangeText,
                               letterSpacing: -1,
                             ),
                             // The fontSize below is REQUIRED, not decorative.
@@ -1646,7 +1645,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.bold,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                       ],
@@ -1694,10 +1693,10 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       margin: EdgeInsets.only(bottom: 1.h),
       padding: EdgeInsets.all(3.w),
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(3.5.w),
         border: Border.all(
-          color: kBrandOrange.withValues(alpha: 0.25),
+          color: Hp.orange.withValues(alpha: 0.25),
         ),
       ),
       child: Row(
@@ -1708,7 +1707,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               text,
               style: TextStyle(
                 fontSize: 12.5.sp,
-                color: Ax.ink,
+                color: Hp.ink,
                 fontWeight: FontWeight.w600,
                 height: 1.3,
               ),
@@ -1763,7 +1762,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             style: TextStyle(
                               fontSize: 30.sp,
                               fontWeight: FontWeight.w900,
-                              color: Ax.orangeText,
+                              color: Hp.orangeText,
                               letterSpacing: -1,
                             ),
                           ),
@@ -1790,7 +1789,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
                 decoration: BoxDecoration(
                   color: rem >= 0
-                      ? Ax.good.withValues(alpha: 0.12)
+                      ? Hp.good.withValues(alpha: 0.12)
                       : NexusPalette.fat.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(99),
                 ),
@@ -1802,7 +1801,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
                     color: rem >= 0
-                        ? Ax.good
+                        ? Hp.good
                         : NexusPalette.fat,
                   ),
                 ),
@@ -1854,7 +1853,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           decoration: BoxDecoration(
             // The track was white-at-10%, which was invisible the moment the
             // card behind it stopped being black.
-            color: Ax.fill,
+            color: Hp.fill,
             borderRadius: BorderRadius.circular(99),
           ),
           alignment: AlignmentDirectional.centerStart,
@@ -1932,7 +1931,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             onPressed: () => Navigator.pop(ctx),
             child: Text(
               'cancel'.tr(context),
-              style: TextStyle(fontSize: 14.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 14.sp, color: Hp.muted),
             ),
           ),
           TextButton(
@@ -1964,7 +1963,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
         width: 8.w,
         height: 8.w,
         decoration: BoxDecoration(
-          color: Ax.fill,
+          color: Hp.fill,
           borderRadius: BorderRadius.circular(2.w),
         ),
         alignment: Alignment.center,
@@ -1980,7 +1979,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           style: TextStyle(
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w600,
-            color: Ax.muted,
+            color: Hp.muted,
           ),
         ),
         const Spacer(),
@@ -1994,7 +1993,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(2.w),
-              border: Border.all(color: Ax.line),
+              border: Border.all(color: Hp.line),
             ),
             alignment: Alignment.center,
             child: Text(
@@ -2026,7 +2025,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     return Container(
       margin: EdgeInsetsDirectional.only(bottom: 1.4.h, start: 5.w, end: 5.w),
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
@@ -2049,7 +2048,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     // Orange once the meal has food in it, grey while empty —
                     // so a filled-in plan is readable at a glance down the
                     // column of icons.
-                    color: hasFood ? kBrandOrange : Ax.line,
+                    color: hasFood ? Hp.orange : Hp.line,
                   ),
                 ),
                 SizedBox(width: 3.5.w),
@@ -2081,7 +2080,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         style: TextStyle(
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w600,
-                          color: Ax.muted,
+                          color: Hp.muted,
                         ),
                       ),
                     ],
@@ -2110,7 +2109,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         Icon(
                           Icons.schedule_rounded,
                           size: 12.sp,
-                          color: Ax.muted,
+                          color: Hp.muted,
                         ),
                         SizedBox(width: 1.2.w),
                         Text(
@@ -2143,7 +2142,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     child: Icon(
                       Icons.close_rounded,
                       size: 15.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
                 ),
@@ -2194,7 +2193,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                                   style: TextStyle(
                                     fontSize: 12.5.sp,
                                     fontWeight: FontWeight.w600,
-                                    color: Ax.muted,
+                                    color: Hp.muted,
                                   ),
                                 ),
                               ],
@@ -2206,7 +2205,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w900,
-                              color: Ax.orangeText,
+                              color: Hp.orangeText,
                             ),
                             strutStyle: StrutStyle(
                               fontSize: 14.sp,
@@ -2229,7 +2228,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                               padding: EdgeInsets.all(2.w),
                               child: Icon(
                                 Icons.close_rounded,
-                                color: Ax.line,
+                                color: Hp.line,
                                 size: 14.sp,
                               ),
                             ),
@@ -2257,20 +2256,20 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(vertical: 1.4.h),
                 decoration: BoxDecoration(
-                  color: kBrandOrange.withValues(alpha: 0.08),
+                  color: Hp.orange.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(3.5.w),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add_rounded, color: kBrandOrange, size: 16.sp),
+                    Icon(Icons.add_rounded, color: Hp.orange, size: 16.sp),
                     SizedBox(width: 1.8.w),
                     Text(
                       'add_food'.tr(context),
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.orangeText,
+                        color: Hp.orangeText,
                       ),
                     ),
                   ],
@@ -2312,7 +2311,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(3.5.w),
                         border: Border.all(
-                          color: Ax.line,
+                          color: Hp.line,
                           style: BorderStyle.none,
                         ),
                       ),
@@ -2321,7 +2320,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         children: [
                           Icon(
                             Icons.add,
-                            color: Ax.orangeText,
+                            color: Hp.orangeText,
                             size: 18.sp,
                           ),
                           SizedBox(width: 2.5.w),
@@ -2330,7 +2329,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
-                              color: Ax.orangeText,
+                              color: Hp.orangeText,
                             ),
                           ),
                         ],
@@ -2381,12 +2380,12 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             height: 26.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Ax.good.withValues(alpha: 0.12),
+              color: Hp.good.withValues(alpha: 0.12),
             ),
             alignment: Alignment.center,
             child: Icon(
               Icons.check_rounded,
-              color: Ax.good,
+              color: Hp.good,
               size: 34.sp,
             ),
           ),
@@ -2409,7 +2408,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w600,
-                color: Ax.muted,
+                color: Hp.muted,
                 height: 1.6,
               ),
             ),
@@ -2422,7 +2421,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             margin: EdgeInsets.symmetric(horizontal: 5.w),
             padding: EdgeInsets.symmetric(vertical: 2.2.h, horizontal: 2.w),
             decoration: BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(5.w),
             ),
             child: Row(
@@ -2431,7 +2430,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 _buildStatBox(
                   'daily_kcal_upper'.tr(context),
                   '$_targetKcal',
-                  kBrandOrange,
+                  Hp.orange,
                 ),
                 _buildStatBox(
                   'protein_upper'.tr(context),
@@ -2457,7 +2456,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             child: ElevatedButton(
               onPressed: () => _finishAndSave(context),
               style: ElevatedButton.styleFrom(
-                backgroundColor: kBrandOrange,
+                backgroundColor: Hp.orange,
                 elevation: 0,
                 minimumSize: Size(double.infinity, 6.5.h),
                 // Pill, matching every other primary action in the redesign.
@@ -2470,7 +2469,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.onOrange,
+                  color: Hp.onOrange,
                 ),
               ),
             ),
@@ -2489,7 +2488,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.muted,
+                color: Hp.muted,
               ),
             ),
           ),
@@ -2528,7 +2527,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           style: TextStyle(
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
-            color: Ax.muted,
+            color: Hp.muted,
             letterSpacing: 0.3,
           ),
         ),
@@ -2541,7 +2540,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
     return PopScope(
       canPop: widget.initialStep != 3,
       child: Scaffold(
-        backgroundColor: Ax.fill,
+        backgroundColor: Hp.fill,
         body: SafeArea(
           child: PageView(
             controller: _pageController,
@@ -2718,7 +2717,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                   L.t('Enter the food name and its values.',
                       'اكتب اسم الطعام وقيمه الغذائية.'),
                   style: TextStyle(
-                      fontSize: 12.5.sp, color: Ax.muted),
+                      fontSize: 12.5.sp, color: Hp.muted),
                 ),
                 SizedBox(height: 2.h),
                 _manualField(
@@ -2776,7 +2775,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                   Text(
                     error,
                     style: TextStyle(
-                        fontSize: 12.5.sp, color: Ax.orangeText),
+                        fontSize: 12.5.sp, color: Hp.orangeText),
                   ),
                 ],
                 SizedBox(height: 2.5.h),
@@ -2826,7 +2825,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: Hp.orange,
                       borderRadius: BorderRadius.circular(3.5.w),
                     ),
                     alignment: Alignment.center,
@@ -2835,7 +2834,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.onOrange,
+                        color: Hp.onOrange,
                       ),
                     ),
                   ),
@@ -2862,7 +2861,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
           style: TextStyle(
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
-            color: Ax.muted,
+            color: Hp.muted,
           ),
         ),
         SizedBox(height: 0.5.h),
@@ -2874,9 +2873,9 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle:
-                TextStyle(fontSize: 12.5.sp, color: Ax.faint),
+                TextStyle(fontSize: 12.5.sp, color: Hp.faint),
             filled: true,
-            fillColor: Ax.fill,
+            fillColor: Hp.fill,
             isDense: true,
             contentPadding:
                 EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.4.h),
@@ -2891,7 +2890,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(3.w),
               borderSide:
-                  const BorderSide(color: kBrandOrange, width: 1.4),
+                  const BorderSide(color: Hp.orange, width: 1.4),
             ),
           ),
         ),
@@ -2941,12 +2940,12 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
         style: TextStyle(
           fontSize: 14.sp,
           fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-          color: selected ? Ax.orangeText : _kInk,
+          color: selected ? Hp.orangeText : _kInk,
         ),
       ),
       trailing: selected
           ? Icon(Icons.check_rounded,
-              color: Ax.orangeText, size: 18.sp)
+              color: Hp.orangeText, size: 18.sp)
           : null,
       onTap: () {
         setState(() => _sortOption = option);
@@ -3001,7 +3000,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Ax.fill,
+      color: Hp.fill,
       child: Column(
         children: [
           Padding(
@@ -3014,7 +3013,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     width: 11.w,
                     height: 11.w,
                     decoration: const BoxDecoration(
-                      color: Ax.fill,
+                      color: Hp.fill,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -3052,8 +3051,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       // visible without an outline. Outlines were the only
                       // thing marking it before, on a page that has none.
                       color: _sortOption == _PickerSort.none
-                          ? Ax.fill
-                          : kBrandOrange,
+                          ? Hp.fill
+                          : Hp.orange,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -3062,7 +3061,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       size: 16.sp,
                       color: _sortOption == _PickerSort.none
                           ? _kInk
-                          : Ax.onOrange,
+                          : Hp.onOrange,
                     ),
                   ),
                 ),
@@ -3098,7 +3097,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     width: 11.w,
                     height: 11.w,
                     decoration: const BoxDecoration(
-                      color: Ax.fill,
+                      color: Hp.fill,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -3144,7 +3143,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     width: 11.w,
                     height: 11.w,
                     decoration: const BoxDecoration(
-                      color: Ax.fill,
+                      color: Hp.fill,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -3165,14 +3164,14 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
             margin: EdgeInsets.fromLTRB(5.w, 0, 5.w, 1.h),
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
             decoration: BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Row(
               children: [
                 Icon(
                   Icons.search_rounded,
-                  color: Ax.muted,
+                  color: Hp.muted,
                   size: 20.sp,
                 ),
                 SizedBox(width: 3.w),
@@ -3188,7 +3187,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     decoration: InputDecoration(
                       hintText: 'search_food'.tr(context),
                       hintStyle: TextStyle(
-                        color: Ax.faint,
+                        color: Hp.faint,
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
                       ),
@@ -3231,14 +3230,14 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                   // Tinted fill, no outline — the same treatment the "Add
                   // food" slot on the meal card uses, since it is the same
                   // kind of action.
-                  color: kBrandOrange.withValues(alpha: 0.08),
+                  color: Hp.orange.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(3.5.w),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(Icons.edit_note_rounded,
-                        size: 17.sp, color: Ax.orangeText),
+                        size: 17.sp, color: Hp.orangeText),
                     SizedBox(width: 2.w),
                     Text(
                       L.t('Add a food manually (calories & macros)',
@@ -3246,7 +3245,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.orangeText,
+                        color: Hp.orangeText,
                       ),
                     ),
                   ],
@@ -3265,14 +3264,14 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                           width: 20.w,
                           height: 20.w,
                           decoration: BoxDecoration(
-                            color: Ax.fill,
+                            color: Hp.fill,
                             borderRadius: BorderRadius.circular(6.w),
                           ),
                           alignment: Alignment.center,
                           child: Icon(
                             Icons.search_off_rounded,
                             size: 28.sp,
-                            color: Ax.faint,
+                            color: Hp.faint,
                           ),
                         ),
                         SizedBox(height: 2.5.h),
@@ -3284,7 +3283,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w700,
-                            color: Ax.muted,
+                            color: Hp.muted,
                             height: 1.5,
                           ),
                         ),
@@ -3301,21 +3300,21 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                               vertical: 1.4.h,
                             ),
                             decoration: BoxDecoration(
-                              color: kBrandOrange,
+                              color: Hp.orange,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Icon(Icons.edit_note_rounded,
-                                    color: Ax.onOrange, size: 17.sp),
+                                    color: Hp.onOrange, size: 17.sp),
                                 SizedBox(width: 2.w),
                                 Text(
                                   L.t('Add it manually', 'أضِفه يدويًا'),
                                   style: TextStyle(
                                     fontSize: 14.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: Ax.onOrange,
+                                    color: Hp.onOrange,
                                   ),
                                 ),
                               ],
@@ -3336,7 +3335,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                           padding: EdgeInsets.symmetric(vertical: 2.h),
                           child: const Center(
                             child: CircularProgressIndicator(
-                              color: kBrandOrange,
+                              color: Hp.orange,
                             ),
                           ),
                         );
@@ -3418,11 +3417,11 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                             // keeps the fill but gains a green edge, so the
                             // row's state is visible without re-reading the
                             // badge on the far side of it.
-                            color: Ax.fill,
+                            color: Hp.fill,
                             borderRadius: BorderRadius.circular(5.w),
                             border: isAdded
                                 ? Border.all(
-                                    color: Ax.good, width: 1.6)
+                                    color: Hp.good, width: 1.6)
                                 : null,
                           ),
                           child: Row(
@@ -3468,7 +3467,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                       style: TextStyle(
                                         fontSize: 12.5.sp,
                                         fontWeight: FontWeight.w600,
-                                        color: Ax.muted,
+                                        color: Hp.muted,
                                         height: 1.4,
                                       ),
                                     ),
@@ -3505,7 +3504,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                             vertical: 0.5.h,
                                           ),
                                           decoration: BoxDecoration(
-                                            color: Ax.good
+                                            color: Hp.good
                                                 .withValues(alpha: 0.12),
                                             borderRadius:
                                                 BorderRadius.circular(99),
@@ -3518,13 +3517,13 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                                 style: TextStyle(
                                                   fontSize: 12.5.sp,
                                                   fontWeight: FontWeight.w900,
-                                                  color: Ax.good,
+                                                  color: Hp.good,
                                                 ),
                                               ),
                                               SizedBox(width: 1.2.w),
                                               Icon(
                                                 Icons.check_rounded,
-                                                color: Ax.good,
+                                                color: Hp.good,
                                                 size: 15.sp,
                                               ),
                                             ],

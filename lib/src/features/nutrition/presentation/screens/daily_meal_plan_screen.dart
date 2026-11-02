@@ -12,7 +12,6 @@ import '../../../../core/services/reminder_defaults.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../player/providers/dashboard_providers.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../providers/food_image_provider.dart';
@@ -20,7 +19,7 @@ import '../../services/alarm_service.dart';
 import '../../utils/meal_labels.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'nutrition_history_screen.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 
 class DailyMealPlanScreen extends ConsumerStatefulWidget {
   final DietTemplateModel template;
@@ -178,7 +177,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             'champion_progress_saved'.tr(context),
             style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
           ),
-          backgroundColor: Ax.good,
+          backgroundColor: Hp.good,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(3.w),
@@ -466,10 +465,10 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         appBar: AppBar(
           automaticallyImplyLeading: false,
-          backgroundColor: Ax.ground,
+          backgroundColor: Hp.ground,
           elevation: 0,
           scrolledUnderElevation: 0,
           // titleSpacing 0: five action icons plus a centred title left the
@@ -481,7 +480,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
               'daily_meal_plan'.tr(context),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: Ax.title.copyWith(fontSize: _tPage.sp),
+              style: Hp.title.copyWith(fontSize: _tPage.sp),
             ),
           ),
           centerTitle: false,
@@ -604,8 +603,8 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: [
-                          Ax.ground.withValues(alpha: 0),
-                          Ax.ground,
+                          Hp.ground.withValues(alpha: 0),
+                          Hp.ground,
                         ],
                         stops: const [0, 0.5],
                       ),
@@ -633,9 +632,9 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(vertical: 2.h),
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: Hp.orange,
                       borderRadius: BorderRadius.circular(99),
-                      boxShadow: Ax.orangeShadow,
+                      boxShadow: Hp.orangeShadow,
                     ),
                     alignment: Alignment.center,
                     child: Text(
@@ -643,7 +642,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.onOrange,
+                        color: Hp.onOrange,
                       ),
                     ),
                   ),
@@ -679,10 +678,10 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         shape: BoxShape.circle,
-        boxShadow: Ax.cardShadow,
+        boxShadow: Hp.cardShadow,
       ),
       alignment: Alignment.center,
-      child: Icon(icon, size: 15.sp, color: Ax.ink),
+      child: Icon(icon, size: 15.sp, color: Hp.ink),
     );
   }
 
@@ -703,7 +702,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
     return Container(
       margin: EdgeInsets.fromLTRB(5.w, 0.5.h, 5.w, 1.5.h),
       padding: EdgeInsets.all(4.5.w),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Row(
         children: [
           // Circular Progress
@@ -718,7 +717,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                 CircularProgressIndicator(
                   value: 1.0,
                   strokeWidth: 2.w,
-                  color: Ax.fill,
+                  color: Hp.fill,
                 ),
                 // Orange, not red. Red is the app's warning colour, and the
                 // ring was painting an on-target day in it.
@@ -726,7 +725,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                   value: progress,
                   strokeWidth: 2.w,
                   backgroundColor: Colors.transparent,
-                  color: kBrandOrange,
+                  color: Hp.orange,
                   strokeCap: StrokeCap.round,
                 ),
                 Center(
@@ -738,7 +737,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                         style: TextStyle(
                           fontSize: _tRing.sp,
                           fontWeight: FontWeight.w900,
-                          color: Ax.ink,
+                          color: Hp.ink,
                           letterSpacing: -0.8,
                         ),
                         strutStyle: StrutStyle(
@@ -755,7 +754,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                         style: TextStyle(
                           fontSize: _sRing.sp,
                           fontWeight: FontWeight.w700,
-                          color: Ax.muted,
+                          color: Hp.muted,
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -853,7 +852,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                   style: TextStyle(
                     fontSize: (_tStat - 4).sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                     letterSpacing: -0.6,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -863,7 +862,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                   style: TextStyle(
                     fontSize: _tStatOf.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.muted,
+                    color: Hp.muted,
                   ),
                 ),
               ],
@@ -875,7 +874,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             child: LinearProgressIndicator(
               value: frac.toDouble(),
               minHeight: 4,
-              backgroundColor: Ax.fill,
+              backgroundColor: Hp.fill,
               valueColor: AlwaysStoppedAnimation(color),
             ),
           ),
@@ -887,7 +886,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
             style: TextStyle(
               fontSize: _sStat.sp,
               fontWeight: FontWeight.w700,
-              color: Ax.muted,
+              color: Hp.muted,
             ),
           ),
         ],
@@ -919,7 +918,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
           style: TextStyle(
             fontSize: _sStat.sp,
             fontWeight: FontWeight.w700,
-            color: Ax.muted,
+            color: Hp.muted,
             letterSpacing: 0.3,
           ),
         ),
@@ -933,7 +932,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(5.w),
-        boxShadow: Ax.cardShadow,
+        boxShadow: Hp.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -949,14 +948,14 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                   width: 11.w,
                   height: 11.w,
                   decoration: BoxDecoration(
-                    color: Ax.orangeBg,
+                    color: Hp.orangeBg,
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     _mealIcon(meal.mealName),
                     size: 18.sp,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
                 SizedBox(width: 3.w),
@@ -975,7 +974,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                               style: TextStyle(
                                 fontSize: _tMeal.sp,
                                 fontWeight: FontWeight.w900,
-                                color: Ax.ink,
+                                color: Hp.ink,
                                 letterSpacing: -0.3,
                               ),
                             ),
@@ -989,7 +988,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                             style: TextStyle(
                               fontSize: _tChip.sp,
                               fontWeight: FontWeight.w800,
-                              color: Ax.orangeText,
+                              color: Hp.orangeText,
                             ),
                           ),
                         ],
@@ -1001,7 +1000,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: _sMeal.sp,
-                          color: Ax.muted,
+                          color: Hp.muted,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -1028,8 +1027,8 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                           Icons.alarm_rounded,
                           size: 13.sp,
                           color: _mealTimes.containsKey(meal.mealName)
-                              ? kBrandOrange
-                              : Ax.muted,
+                              ? Hp.orange
+                              : Hp.muted,
                         ),
                         if (_mealTimes.containsKey(meal.mealName)) ...[
                           SizedBox(width: 1.2.w),
@@ -1037,7 +1036,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                             _mealTimes[meal.mealName]!.format(context),
                             style: TextStyle(
                               fontSize: _tChip.sp,
-                              color: Ax.ink,
+                              color: Hp.ink,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -1072,12 +1071,12 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.4.h),
                 decoration: BoxDecoration(
                   // The card is white now, so items sit on the inset fill.
-                  color: isChecked ? Ax.goodBg : Ax.fill,
+                  color: isChecked ? Hp.goodBg : Hp.fill,
                   borderRadius: BorderRadius.circular(3.5.w),
                   // A ticked item gains a green edge, so a finished meal is
                   // readable down the column without checking every circle.
                   border: isChecked
-                      ? Border.all(color: Ax.good, width: 1.4)
+                      ? Border.all(color: Hp.good, width: 1.4)
                       : null,
                 ),
                 child: Row(
@@ -1099,8 +1098,8 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                               fontSize: _tItem.sp,
                               fontWeight: FontWeight.w800,
                               color: isChecked
-                                  ? Ax.good
-                                  : Ax.ink,
+                                  ? Hp.good
+                                  : Hp.ink,
                               height: 1.25,
                             ),
                           ),
@@ -1111,7 +1110,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: _sItem.sp,
-                              color: Ax.muted,
+                              color: Hp.muted,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -1124,7 +1123,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                       style: TextStyle(
                         fontSize: _tItem.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                       strutStyle: StrutStyle(
                         fontSize: _tItem.sp,
@@ -1145,12 +1144,12 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                       height: 7.w,
                       decoration: BoxDecoration(
                         color: isChecked
-                            ? Ax.good
+                            ? Hp.good
                             : Colors.transparent,
                         border: Border.all(
                           color: isChecked
-                              ? Ax.good
-                              : Ax.line,
+                              ? Hp.good
+                              : Hp.line,
                           width: 2,
                         ),
                         shape: BoxShape.circle,

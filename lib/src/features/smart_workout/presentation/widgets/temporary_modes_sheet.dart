@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/training_conditions.dart';
@@ -46,21 +46,21 @@ class TemporaryModesRow extends ConsumerWidget {
               child: Container(
                 padding: EdgeInsets.symmetric(vertical: 1.h),
                 decoration: BoxDecoration(
-                  color: on ? Ax.blueBg : Ax.fill,
+                  color: on ? Hp.blueBg : Hp.fill,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(icon,
-                        size: 13.sp, color: on ? Ax.blueText : Ax.inkSoft),
+                        size: 13.sp, color: on ? Hp.blueText : Hp.inkSoft),
                     SizedBox(width: 1.2.w),
                     Text(
                       label,
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: on ? Ax.blueText : Ax.inkSoft,
+                        color: on ? Hp.blueText : Hp.inkSoft,
                       ),
                     ),
                   ],
@@ -74,7 +74,7 @@ class TemporaryModesRow extends ConsumerWidget {
       children: [
         Text(
           L.t('Something different this week?', 'في ظرف مؤقت؟'),
-          style: Ax.caption.copyWith(fontWeight: FontWeight.w800),
+          style: Hp.caption.copyWith(fontWeight: FontWeight.w800),
         ),
         SizedBox(height: 0.8.h),
         Row(
@@ -149,8 +149,8 @@ Widget _chips<T>({
             padding: EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 1.1.h),
             decoration: BoxDecoration(
               color: (isOn?.call(e.key) ?? selected == e.key)
-                  ? Ax.orange
-                  : Ax.fill,
+                  ? Hp.orange
+                  : Hp.fill,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
@@ -159,8 +159,8 @@ Widget _chips<T>({
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
                 color: (isOn?.call(e.key) ?? selected == e.key)
-                    ? Ax.onOrange
-                    : Ax.inkSoft,
+                    ? Hp.onOrange
+                    : Hp.inkSoft,
               ),
             ),
           ),
@@ -192,17 +192,17 @@ class _SheetFrame extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: Ax.title),
+          Text(title, style: Hp.title),
           SizedBox(height: 0.6.h),
-          Text(sub, style: Ax.caption.copyWith(height: 1.5)),
+          Text(sub, style: Hp.caption.copyWith(height: 1.5)),
           SizedBox(height: 2.h),
           ...children,
           SizedBox(height: 3.h),
           ElevatedButton(
             onPressed: onSave,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Ax.orange,
-              disabledBackgroundColor: Ax.line,
+              backgroundColor: Hp.orange,
+              disabledBackgroundColor: Hp.line,
               padding: EdgeInsets.symmetric(vertical: 1.8.h),
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -214,7 +214,7 @@ class _SheetFrame extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w900,
-                color: onSave == null ? Ax.muted : Ax.onOrange,
+                color: onSave == null ? Hp.muted : Hp.onOrange,
               ),
             ),
           ),
@@ -250,7 +250,7 @@ class _SickSheetState extends ConsumerState<_SickSheet> {
               Navigator.pop(context);
             },
       children: [
-        Text(L.t('For how long?', 'لكم يوم؟'), style: Ax.heading),
+        Text(L.t('For how long?', 'لكم يوم؟'), style: Hp.heading),
         SizedBox(height: 1.h),
         _chips<int>(
           selected: _days,
@@ -296,7 +296,7 @@ class _TravelSheetState extends ConsumerState<_TravelSheet> {
               Navigator.pop(context);
             },
       children: [
-        Text(L.t('For how long?', 'لكم يوم؟'), style: Ax.heading),
+        Text(L.t('For how long?', 'لكم يوم؟'), style: Hp.heading),
         SizedBox(height: 1.h),
         _chips<int>(
           selected: _days,
@@ -309,7 +309,7 @@ class _TravelSheetState extends ConsumerState<_TravelSheet> {
           onTap: (v) => setState(() => _days = v),
         ),
         SizedBox(height: 2.h),
-        Text(L.t('What do you have there?', 'شو في معك؟'), style: Ax.heading),
+        Text(L.t('What do you have there?', 'شو في معك؟'), style: Hp.heading),
         SizedBox(height: 1.h),
         _chips<String>(
           selected: null,
@@ -365,10 +365,10 @@ class _RamadanSheetState extends ConsumerState<_RamadanSheet> {
           Text(
             L.t('Until the end of Ramadan (around ${end.day}/${end.month}), then back to normal by itself.',
                 'لآخر رمضان (تقريباً ${end.day}/${end.month})، وبعدها بترجع خطتك عادي لحالها.'),
-            style: Ax.body.copyWith(fontWeight: FontWeight.w700),
+            style: Hp.body.copyWith(fontWeight: FontWeight.w700),
           ),
         SizedBox(height: 2.h),
-        Text(L.t('Workout reminder', 'تذكير التمرين'), style: Ax.heading),
+        Text(L.t('Workout reminder', 'تذكير التمرين'), style: Hp.heading),
         SizedBox(height: 1.h),
         _chips<int>(
           selected: r == null ? 0 : 1,
@@ -394,7 +394,7 @@ class _RamadanSheetState extends ConsumerState<_RamadanSheet> {
         Text(
           L.t('When Ramadan mode ends, the reminder goes back to its old time.',
               'لما يخلص وضع رمضان، التذكير بيرجع لوقته القديم.'),
-          style: Ax.caption,
+          style: Hp.caption,
         ),
       ],
     );
