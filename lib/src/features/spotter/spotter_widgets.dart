@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
-import '../../core/design/nexus_athletic.dart';
+import '../../core/design/home_palette.dart';
 import '../../core/units/weight_unit.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
@@ -113,13 +113,13 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
       width: 10.w,
       height: 10.w,
       decoration: BoxDecoration(
-        color: on ? Ax.goodBg : Ax.fill,
+        color: on ? Hp.goodBg : Hp.fill,
         shape: BoxShape.circle,
       ),
       child: Icon(
         Icons.back_hand_rounded,
         size: 16.sp,
-        color: on ? Ax.goodText : Ax.muted,
+        color: on ? Hp.goodText : Hp.muted,
       ),
     );
     final titleRow = Row(
@@ -130,7 +130,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w800,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
         ),
@@ -139,7 +139,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.2.h),
             decoration: BoxDecoration(
-              color: Ax.orangeBg,
+              color: Hp.orangeBg,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
@@ -147,7 +147,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.orangeText,
+                color: Hp.orangeText,
               ),
             ),
           ),
@@ -161,14 +161,14 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
           : sub,
       maxLines: widget.tile ? 2 : null,
       overflow: widget.tile ? TextOverflow.ellipsis : null,
-      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.35),
+      style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.35),
     );
     // «محادثات المساندة»: active requests, people helped, archive.
     final chats = IconButton(
       tooltip: L.t('Spotting chats', 'محادثات المساندة'),
       onPressed: () => context.push('/spot_chats'),
       visualDensity: widget.tile ? VisualDensity.compact : null,
-      icon: Icon(Icons.forum_rounded, color: Ax.inkSoft, size: 19.sp),
+      icon: Icon(Icons.forum_rounded, color: Hp.inkSoft, size: 19.sp),
     );
     final toggle = _busy
         ? SizedBox(
@@ -176,7 +176,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
             height: 18.sp,
             child: const CircularProgressIndicator(
               strokeWidth: 2,
-              color: Ax.orange,
+              color: Hp.orange,
             ),
           )
         : Switch(
@@ -187,7 +187,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
             // The platform default drew a black outline and thumb here.
             thumbColor: const WidgetStatePropertyAll(Colors.white),
             trackColor: WidgetStateProperty.resolveWith(
-              (s) => s.contains(WidgetState.selected) ? Ax.orange : Ax.faint,
+              (s) => s.contains(WidgetState.selected) ? Hp.orange : Hp.faint,
             ),
             trackOutlineColor:
                 const WidgetStatePropertyAll(Colors.transparent),
@@ -196,7 +196,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
     if (widget.tile) {
       return Container(
         padding: EdgeInsets.all(3.6.w),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -242,7 +242,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
               borderRadius: BorderRadius.circular(4.w),
               border: Border.all(color: const Color(0xFFE5E5EA)),
             )
-          : Ax.card,
+          : Hp.card,
       child: Row(
         children: [
           iconChip,
@@ -371,7 +371,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
                 width: 12.w,
                 height: 0.6.h,
                 decoration: BoxDecoration(
-                  color: Ax.line,
+                  color: Hp.line,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -389,13 +389,13 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
 
   Widget _chipsLabel(String t) => Padding(
         padding: EdgeInsets.only(bottom: 0.8.h),
-        child: Text(t, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
+        child: Text(t, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.inkSoft)),
       );
 
   InputDecoration _dec(String label) => InputDecoration(
     labelText: label,
     filled: true,
-    fillColor: Ax.fill,
+    fillColor: Hp.fill,
     border: OutlineInputBorder(
       borderRadius: BorderRadius.circular(3.w),
       borderSide: BorderSide.none,
@@ -411,7 +411,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
           style: TextStyle(
             fontSize: 19.sp,
             fontWeight: FontWeight.w900,
-            color: Ax.ink,
+            color: Hp.ink,
           ),
         ),
         SizedBox(height: 0.6.h),
@@ -422,7 +422,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
             'بيوصل للمدرب المناوب وللاعبين الموجودين بالنادي اللي بيقدروا '
                 'يساعدوا. ما في أرقام هواتف بتنشارك.',
           ),
-          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
+          style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.4),
         ),
         SizedBox(height: 2.h),
         _chipsLabel(L.t('What do you need?', 'شو بدك؟')),
@@ -431,7 +431,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
             ChoiceChip(
               label: Text(spotHelpLabel(t)),
               selected: _helpType == t,
-              selectedColor: Ax.orangeBg,
+              selectedColor: Hp.orangeBg,
               onSelected: (_) => setState(() => _helpType = t),
             ),
         ]),
@@ -442,14 +442,14 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
             ChoiceChip(
               label: Text(spotZoneLabel(z)),
               selected: _zone == z,
-              selectedColor: Ax.orangeBg,
+              selectedColor: Hp.orangeBg,
               onSelected: (_) => setState(() => _zone = z),
             ),
         ]),
         SizedBox(height: 1.6.h),
         TextField(
           controller: _exercise,
-          style: Ax.body,
+          style: Hp.body,
           onChanged: (_) => setState(() {}),
           decoration: _dec(L.t('Exercise (optional)', 'التمرين (اختياري)')),
         ),
@@ -461,7 +461,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
                 controller: _weight,
                 keyboardType:
                     const TextInputType.numberWithOptions(decimal: true),
-                style: Ax.body,
+                style: Hp.body,
                 decoration: _dec(L.t('Weight (${currentWeightUnit.label})', 'الوزن (${currentWeightUnit.word})')),
               ),
             ),
@@ -471,7 +471,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
               child: TextField(
                 controller: _place,
                 maxLength: 80,
-                style: Ax.body,
+                style: Hp.body,
                 decoration: _dec(L.t('Note', 'ملاحظة')).copyWith(
                   hintText: L.t('e.g. by the bench press',
                       'مثلاً عند جهاز البنش'),
@@ -485,7 +485,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
         Container(
           padding: EdgeInsets.all(3.w),
           decoration: BoxDecoration(
-            color: Ax.warnBg,
+            color: Hp.warnBg,
             borderRadius: BorderRadius.circular(3.w),
           ),
           child: Text(
@@ -494,7 +494,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
                   'ask a coach.',
               'المساندة مسؤولية الطرفين. للأوزان الثقيلة جداً، الأفضل تطلب المدرب.',
             ),
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.warn, height: 1.4),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.warn, height: 1.4),
           ),
         ),
         if (_error != null) ...[
@@ -503,7 +503,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
             _error!,
             style: TextStyle(
               fontSize: 12.5.sp,
-              color: Ax.danger,
+              color: Hp.danger,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -512,8 +512,8 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
         ElevatedButton(
           onPressed: _sending || me == null ? null : () => _send(me),
           style: ElevatedButton.styleFrom(
-            backgroundColor: Ax.orange,
-            foregroundColor: Ax.onOrange,
+            backgroundColor: Hp.orange,
+            foregroundColor: Hp.onOrange,
             elevation: 0,
             padding: EdgeInsets.symmetric(vertical: 1.7.h),
             shape: RoundedRectangleBorder(
@@ -536,7 +536,7 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
     if (r == null) {
       return Padding(
         padding: EdgeInsets.symmetric(vertical: 6.h),
-        child: const Center(child: CircularProgressIndicator(color: Ax.orange)),
+        child: const Center(child: CircularProgressIndicator(color: Hp.orange)),
       );
     }
     return SpotRequestBody(request: r, me: me, onClose: () => Navigator.pop(context));
@@ -611,7 +611,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
 
   Widget _title(String t) => Text(
     t,
-    style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+    style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink),
   );
 
   Widget _btn(String label, VoidCallback? onTap,
@@ -624,8 +624,8 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
         style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900),
       ),
       style: ElevatedButton.styleFrom(
-        backgroundColor: primary ? Ax.orange : Ax.fill,
-        foregroundColor: primary ? Ax.onOrange : Ax.ink,
+        backgroundColor: primary ? Hp.orange : Hp.fill,
+        foregroundColor: primary ? Hp.onOrange : Hp.ink,
         elevation: 0,
         padding: EdgeInsets.symmetric(vertical: 1.6.h),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
@@ -646,7 +646,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
     final details = Container(
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(3.5.w),
       ),
       child: Column(
@@ -658,17 +658,17 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
           Text(
             r.summary,
-            style: TextStyle(fontSize: 14.sp, color: Ax.ink),
+            style: TextStyle(fontSize: 14.sp, color: Hp.ink),
           ),
           if (r.whereText.isNotEmpty)
             Text(
               '📍 ${r.whereText}',
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
             ),
         ],
       ),
@@ -686,17 +686,17 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
         SizedBox(height: 1.4.h),
         Row(
           children: [
-            Icon(Icons.timer_outlined, size: 15.sp, color: Ax.muted),
+            Icon(Icons.timer_outlined, size: 15.sp, color: Hp.muted),
             SizedBox(width: 1.5.w),
             Text(
               '⁦${_mmss(left)}⁩ ${L.t('left', 'باقي')}',
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
             ),
             if (mine && r.notified > 0) ...[
               const Spacer(),
               Text(
                 L.t('Sent to ${r.notified}', 'وصل لـ ${r.notified}'),
-                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
               ),
             ],
           ],
@@ -739,7 +739,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
             L.t('Agree where to meet, then press «Done» in the chat — the other side confirms.',
                 'اتفقوا وين تلتقوا، وبعدين اضغطوا «تمت المساعدة» بالمحادثة — والثاني بيأكّد.'),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.4),
           ),
         ]);
       } else {
@@ -748,7 +748,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
           SizedBox(height: 1.h),
           Text(
             L.t('Thanks for being ready to help.', 'شكراً إنك كنت جاهز تساعد.'),
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
           ),
         ]);
       }
@@ -765,7 +765,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
       children.addAll([
         _title(L.t('Request closed', 'الطلب انسكّر')),
         SizedBox(height: 1.h),
-        Text(msg, style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.4)),
+        Text(msg, style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.4)),
       ]);
     }
 
@@ -787,35 +787,35 @@ class SpotRequestScreen extends ConsumerWidget {
     final me = ref.watch(currentUserModelProvider).asData?.value;
     final async = ref.watch(spotRequestProvider(requestId));
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       appBar: AppBar(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Ax.ink),
+        iconTheme: const IconThemeData(color: Hp.ink),
         title: Text(
           L.t('Spot request', 'طلب مساندة'),
           style: TextStyle(
             fontSize: 16.sp,
             fontWeight: FontWeight.w900,
-            color: Ax.ink,
+            color: Hp.ink,
           ),
         ),
       ),
       body: async.when(
         loading: () =>
-            const Center(child: CircularProgressIndicator(color: Ax.orange)),
+            const Center(child: CircularProgressIndicator(color: Hp.orange)),
         error: (e, _) => Center(
           child: Text(
             L.t('Could not open this request.', 'ما قدرنا نفتح الطلب.'),
-            style: Ax.caption,
+            style: Hp.caption,
           ),
         ),
         data: (r) => r == null
             ? Center(
                 child: Text(
                   L.t('This request no longer exists.', 'الطلب مش موجود.'),
-                  style: Ax.caption,
+                  style: Hp.caption,
                 ),
               )
             : ListView(
@@ -823,7 +823,7 @@ class SpotRequestScreen extends ConsumerWidget {
                 children: [
                   Container(
                     padding: EdgeInsets.all(4.5.w),
-                    decoration: Ax.card,
+                    decoration: Hp.card,
                     child: SpotRequestBody(
                       request: r,
                       me: me,
@@ -850,13 +850,13 @@ class GymLocationTile extends StatelessWidget {
       leading: Container(
         width: 10.w,
         height: 10.w,
-        decoration: BoxDecoration(color: Ax.blueBg, borderRadius: BorderRadius.circular(12)),
-        child: const Icon(Icons.location_on_rounded, color: Ax.blueText),
+        decoration: BoxDecoration(color: Hp.blueBg, borderRadius: BorderRadius.circular(12)),
+        child: const Icon(Icons.location_on_rounded, color: Hp.blueText),
       ),
       title: Text(
         L.t('Gym location (spot requests)', 'موقع النادي (طلبات المساندة)'),
         style: TextStyle(
-          color: Ax.ink,
+          color: Hp.ink,
           fontSize: 14.sp,
           fontWeight: FontWeight.w700,
         ),
@@ -864,9 +864,9 @@ class GymLocationTile extends StatelessWidget {
       subtitle: Text(
         L.t('Set it on the map — members must be inside the circle',
             'حدّده على الخريطة — اللاعب لازم يكون جوّا الدائرة'),
-        style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
+        style: TextStyle(color: Hp.muted, fontSize: 12.5.sp),
       ),
-      trailing: const Icon(Icons.chevron_right_rounded, color: Ax.faint),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Hp.faint),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => GymLocationPickerScreen(gymId: gymId),

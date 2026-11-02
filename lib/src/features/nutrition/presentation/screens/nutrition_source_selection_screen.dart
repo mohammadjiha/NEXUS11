@@ -12,7 +12,7 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../meal_vendors/presentation/widgets/meal_market_entry.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 
 class NutritionSourceSelectionScreen extends ConsumerStatefulWidget {
@@ -99,7 +99,7 @@ class _NutritionSourceSelectionScreenState
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         body: Column(
           children: [
             _buildHeader(context),
@@ -160,7 +160,7 @@ class _NutritionSourceSelectionScreenState
                                   icon: const AppIcon(
                                     AppIcons.customPlan,
                                     size: 28,
-                                    color: Ax.orangeText,
+                                    color: Hp.orangeText,
                                   ),
                                   title: 'build_my_own'.tr(context),
                                   subtitle: 'build_my_own_desc'.tr(context),
@@ -182,7 +182,7 @@ class _NutritionSourceSelectionScreenState
                         _sectionHead(L.t('Tools', 'أدوات'), null),
                         Container(
                           key: tourKeyIfTop(context, TourPractice.nTools),
-                          decoration: Ax.card,
+                          decoration: Hp.card,
                           clipBehavior: Clip.antiAlias,
                           child: Column(
                             children: [
@@ -201,7 +201,7 @@ class _NutritionSourceSelectionScreenState
                                 thickness: 1,
                                 indent: NxSpace.md + 11.w + NxSpace.sm,
                                 endIndent: NxSpace.md,
-                                color: Ax.line,
+                                color: Hp.line,
                               ),
                               _buildToolRow(
                                 icon: const AppIcon(
@@ -239,9 +239,9 @@ class _NutritionSourceSelectionScreenState
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: [
-                              Ax.ground.withValues(alpha: 0),
-                              Ax.ground,
-                              Ax.ground,
+                              Hp.ground.withValues(alpha: 0),
+                              Hp.ground,
+                              Hp.ground,
                             ],
                             stops: const [0, 0.35, 1],
                           ),
@@ -261,9 +261,9 @@ class _NutritionSourceSelectionScreenState
                       child: Container(
                         height: 6.5.h,
                         decoration: BoxDecoration(
-                          color: Ax.orange,
+                          color: Hp.orange,
                           borderRadius: BorderRadius.circular(99),
-                          boxShadow: Ax.orangeShadow,
+                          boxShadow: Hp.orangeShadow,
                         ),
                         padding: EdgeInsets.symmetric(horizontal: NxSpace.lg),
                         child: Row(
@@ -280,7 +280,7 @@ class _NutritionSourceSelectionScreenState
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: NxType.heading.copyWith(
-                                  color: Ax.onOrange,
+                                  color: Hp.onOrange,
                                 ),
                               ),
                             ),
@@ -289,7 +289,7 @@ class _NutritionSourceSelectionScreenState
                               // matchTextDirection: points the right way in
                               // Arabic.
                               Icons.arrow_forward_rounded,
-                              color: Ax.onOrange,
+                              color: Hp.onOrange,
                               size: NxIconSize.md,
                             ),
                           ],
@@ -327,12 +327,12 @@ class _NutritionSourceSelectionScreenState
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadiusDirectional.only(
           bottomStart: Radius.circular(7.w),
           bottomEnd: Radius.circular(7.w),
         ),
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       padding: EdgeInsetsDirectional.only(
         start: NxSpace.gutter,
@@ -358,7 +358,7 @@ class _NutritionSourceSelectionScreenState
                   'how_plan_meals'.tr(context),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: NxType.body.copyWith(color: Ax.onHeroMuted),
+                  style: NxType.body.copyWith(color: Hp.onHeroMuted),
                 ),
               ],
             ),
@@ -368,12 +368,12 @@ class _NutritionSourceSelectionScreenState
             width: 12.w,
             height: 12.w,
             decoration: const BoxDecoration(
-              color: Ax.heroRaised,
+              color: Hp.heroRaised,
               shape: BoxShape.circle,
             ),
             child: Icon(
               Icons.restaurant_rounded,
-              color: Ax.orange,
+              color: Hp.orange,
               size: NxIconSize.md,
             ),
           ),
@@ -391,10 +391,10 @@ class _NutritionSourceSelectionScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(text, style: Ax.title),
+          Text(text, style: Hp.title),
           if (sub != null) ...[
             SizedBox(height: NxSpace.xxs * 0.5),
-            Text(sub, style: Ax.caption),
+            Text(sub, style: Hp.caption),
           ],
         ],
       ),
@@ -409,10 +409,10 @@ class _NutritionSourceSelectionScreenState
       color: Colors.white,
       borderRadius: BorderRadius.circular(radius),
       border: Border.all(
-        color: selected ? Ax.orange : Colors.transparent,
+        color: selected ? Hp.orange : Colors.transparent,
         width: 2,
       ),
-      boxShadow: selected ? Ax.orangeShadow : Ax.cardShadow,
+      boxShadow: selected ? Hp.orangeShadow : Hp.cardShadow,
     );
   }
 
@@ -421,7 +421,7 @@ class _NutritionSourceSelectionScreenState
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(size * 0.3),
       ),
       alignment: Alignment.center,
@@ -435,12 +435,12 @@ class _NutritionSourceSelectionScreenState
     width: 6.w,
     height: 6.w,
     decoration: BoxDecoration(
-      color: selected ? Ax.orange : Colors.transparent,
+      color: selected ? Hp.orange : Colors.transparent,
       shape: BoxShape.circle,
-      border: Border.all(color: selected ? Ax.orange : Ax.faint, width: 2),
+      border: Border.all(color: selected ? Hp.orange : Hp.faint, width: 2),
     ),
     child: selected
-        ? Icon(Icons.check_rounded, color: Ax.onOrange, size: 14.sp)
+        ? Icon(Icons.check_rounded, color: Hp.onOrange, size: 14.sp)
         : null,
   );
 
@@ -467,7 +467,7 @@ class _NutritionSourceSelectionScreenState
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _iconTile(
-              const AppIcon(AppIcons.aiPlan, size: 28, color: Ax.orangeText),
+              const AppIcon(AppIcons.aiPlan, size: 28, color: Hp.orangeText),
               size: 13.w,
             ),
             SizedBox(width: NxSpace.sm),
@@ -483,14 +483,14 @@ class _NutritionSourceSelectionScreenState
                         : L.t('PRO · ask to unlock', 'PRO · اطلب تفعيلها'),
                     style: NxType.caption.copyWith(
                       fontWeight: NxType.strong,
-                      color: Ax.orangeText,
+                      color: Hp.orangeText,
                       letterSpacing: 0.4,
                     ),
                   ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
-                    child: Text('ai_coach_plan'.tr(context), style: Ax.title),
+                    child: Text('ai_coach_plan'.tr(context), style: Hp.title),
                   ),
                   SizedBox(height: NxSpace.xxs * 0.5),
                   Text(
@@ -502,7 +502,7 @@ class _NutritionSourceSelectionScreenState
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Ax.caption,
+                    style: Hp.caption,
                   ),
                   SizedBox(height: NxSpace.sm),
                   // What the plan covers, as three quiet dots — the old
@@ -512,9 +512,9 @@ class _NutritionSourceSelectionScreenState
                     spacing: NxSpace.sm,
                     runSpacing: NxSpace.xxs,
                     children: [
-                      _macroDot(L.t('Protein', 'بروتين'), Ax.blue),
-                      _macroDot(L.t('Carbs', 'كربوهيدرات'), Ax.good),
-                      _macroDot(L.t('Fat', 'دهون'), Ax.orange),
+                      _macroDot(L.t('Protein', 'بروتين'), Hp.blue),
+                      _macroDot(L.t('Carbs', 'كربوهيدرات'), Hp.good),
+                      _macroDot(L.t('Fat', 'دهون'), Hp.orange),
                     ],
                   ),
                 ],
@@ -532,13 +532,13 @@ class _NutritionSourceSelectionScreenState
   Widget _proBadge() => Container(
     padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.5.h),
     decoration: BoxDecoration(
-      color: Ax.ink,
+      color: Hp.ink,
       borderRadius: BorderRadius.circular(99),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.lock_rounded, size: 11.sp, color: Ax.orange),
+        Icon(Icons.lock_rounded, size: 11.sp, color: Hp.orange),
         SizedBox(width: 1.w),
         Text(
           'PRO',
@@ -565,7 +565,7 @@ class _NutritionSourceSelectionScreenState
         label,
         style: NxType.caption.copyWith(
           fontWeight: NxType.emphasis,
-          color: Ax.inkSoft,
+          color: Hp.inkSoft,
         ),
       ),
     ],
@@ -608,14 +608,14 @@ class _NutritionSourceSelectionScreenState
               // on one, and a clipped title is the one thing that must read.
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Ax.heading,
+              style: Hp.heading,
             ),
             SizedBox(height: NxSpace.xxs * 0.5),
             Text(
               subtitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: Ax.caption,
+              style: Hp.caption,
             ),
           ],
         ),
@@ -650,13 +650,13 @@ class _NutritionSourceSelectionScreenState
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Ax.heading,
+                    style: Hp.heading,
                   ),
                   Text(
                     subtitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Ax.caption,
+                    style: Hp.caption,
                   ),
                 ],
               ),
@@ -664,7 +664,7 @@ class _NutritionSourceSelectionScreenState
             Icon(
               Icons.arrow_forward_ios_rounded,
               size: NxIconSize.xs * 0.8,
-              color: Ax.muted,
+              color: Hp.muted,
             ),
           ],
         ),

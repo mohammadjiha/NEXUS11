@@ -86,6 +86,7 @@ class Hp {
     boxShadow: cardShadow,
   );
 
+  static TextStyle get display => NxType.display.copyWith(color: ink);
   static TextStyle get title => NxType.title.copyWith(color: ink);
   static TextStyle get heading => NxType.heading.copyWith(color: ink);
   static TextStyle get body => NxType.body.copyWith(color: ink);
