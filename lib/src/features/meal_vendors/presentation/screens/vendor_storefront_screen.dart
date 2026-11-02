@@ -6,7 +6,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/bidi_text.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -40,7 +40,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
     final menu = ref.watch(vendorMenuProvider(vendor.id));
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       bottomNavigationBar: const MealCartBar(),
       body: CustomScrollView(
         slivers: [
@@ -116,7 +116,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               // Sits over a photograph, so it carries its own ground rather
               // than trusting whatever is behind it to be light.
-              color: Ax.ink.withValues(alpha: 0.45),
+              color: Hp.ink.withValues(alpha: 0.45),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white.withValues(alpha: 0.25)),
             ),
@@ -151,9 +151,9 @@ class VendorStorefrontScreen extends ConsumerWidget {
                     end: Alignment.bottomCenter,
                     stops: const [0.0, 0.55, 1.0],
                     colors: [
-                      Ax.ink.withValues(alpha: 0.25),
-                      Ax.ink.withValues(alpha: 0.0),
-                      Ax.ink.withValues(alpha: 0.35),
+                      Hp.ink.withValues(alpha: 0.25),
+                      Hp.ink.withValues(alpha: 0.0),
+                      Hp.ink.withValues(alpha: 0.35),
                     ],
                   ),
                 ),
@@ -187,7 +187,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(7.w)),
-        boxShadow: Ax.cardShadow,
+        boxShadow: Hp.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -199,7 +199,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18.w * 0.3),
-                  boxShadow: Ax.cardShadow,
+                  boxShadow: Hp.cardShadow,
                 ),
                 child: VendorAvatar(
                   name: vendor.name,
@@ -218,7 +218,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 20.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                         letterSpacing: -0.6,
                         height: 1.2,
                       ),
@@ -230,7 +230,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w500,
-                          color: Ax.muted,
+                          color: Hp.muted,
                           height: 1.45,
                         ),
                       ),
@@ -272,7 +272,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                                 'مفتوح · ${vendor.openTime}–${vendor.closeTime}')
                             : L.t('Taking orders', 'بستقبل طلبات'))
                         : L.t(g.en, g.ar),
-                    iconColour: g.ok ? Ax.goodText : Ax.warn,
+                    iconColour: g.ok ? Hp.goodText : Hp.warn,
                   );
                 }(),
               if (vendor.prepMinutes > 0)
@@ -303,7 +303,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                 width: double.infinity,
                 padding: EdgeInsets.symmetric(vertical: 1.4.h),
                 decoration: BoxDecoration(
-                  color: Ax.orangeBg,
+                  color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Row(
@@ -312,7 +312,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                     Icon(
                       Icons.phone_rounded,
                       size: 15.sp,
-                      color: Ax.orangeText,
+                      color: Hp.orangeText,
                     ),
                     SizedBox(width: 2.w),
                     Text(
@@ -320,7 +320,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.orangeText,
+                        color: Hp.orangeText,
                       ),
                     ),
                   ],
@@ -336,13 +336,13 @@ class VendorStorefrontScreen extends ConsumerWidget {
   Widget _fact(IconData icon, String text, {Color? iconColour}) => Container(
     padding: EdgeInsets.symmetric(horizontal: 2.8.w, vertical: 0.7.h),
     decoration: BoxDecoration(
-      color: Ax.fill,
+      color: Hp.fill,
       borderRadius: BorderRadius.circular(99),
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 13.5.sp, color: iconColour ?? Ax.muted),
+        Icon(icon, size: 13.5.sp, color: iconColour ?? Hp.muted),
         SizedBox(width: 1.4.w),
         Flexible(
           child: Text(
@@ -350,7 +350,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w800,
-              color: Ax.inkSoft,
+              color: Hp.inkSoft,
             ),
           ),
         ),
@@ -379,7 +379,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.ink,
+                  color: Hp.ink,
                   letterSpacing: -0.4,
                 ),
               ),
@@ -392,7 +392,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w600,
-                    color: Ax.muted,
+                    color: Hp.muted,
                   ),
                 ),
             ],
@@ -403,14 +403,14 @@ class VendorStorefrontScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(99),
-            boxShadow: Ax.cardShadow,
+            boxShadow: Hp.cardShadow,
           ),
           child: Text(
             L.t('$count items', '$count صنف'),
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
         ),
@@ -479,9 +479,9 @@ class VendorStorefrontScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             shape: BoxShape.circle,
-            boxShadow: Ax.cardShadow,
+            boxShadow: Hp.cardShadow,
           ),
-          child: Icon(icon, size: 22.sp, color: Ax.orangeText),
+          child: Icon(icon, size: 22.sp, color: Hp.orangeText),
         ),
         SizedBox(height: 1.6.h),
         Text(
@@ -490,7 +490,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 14.5.sp,
             fontWeight: FontWeight.w700,
-            color: Ax.inkSoft,
+            color: Hp.inkSoft,
           ),
         ),
       ],
