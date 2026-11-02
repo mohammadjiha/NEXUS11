@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../support/support_chat.dart';
 import '../domain/trial_info.dart';
@@ -52,20 +52,20 @@ class TrialLockedView extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: ColoredBox(
-        color: Ax.ground,
+        color: Hp.ground,
         child: Center(
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 8.w),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              AppGlyph(PhosphorIconsDuotone.lock, color: Ax.muted, size: 34.sp),
+              AppGlyph(PhosphorIconsDuotone.lock, color: Hp.muted, size: 34.sp),
               SizedBox(height: 2.h),
               Text('مش ضمن تجربتك',
                   style: TextStyle(
-                      fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                      fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
               SizedBox(height: 1.h),
               Text(_lockedText(feature),
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft, height: 1.6)),
+                  style: TextStyle(fontSize: 14.sp, color: Hp.inkSoft, height: 1.6)),
               SizedBox(height: 2.5.h),
               OutlinedButton.icon(
                 onPressed: () => Navigator.push(context,
