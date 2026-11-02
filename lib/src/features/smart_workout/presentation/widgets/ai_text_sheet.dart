@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../services/ai_training_text.dart';
 
 /// A short AI explanation in a sheet: the plain-words [fallback] shows at
@@ -86,7 +86,7 @@ class _AiTextBodyState extends State<AiTextBody> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (widget.inSheet) ...[
-            Text(widget.title, style: Ax.title),
+            Text(widget.title, style: Hp.title),
             SizedBox(height: 1.4.h),
           ],
           FutureBuilder<String>(
@@ -99,9 +99,9 @@ class _AiTextBodyState extends State<AiTextBody> {
                 children: [
                   Text(
                     text,
-                    style: Ax.body.copyWith(
+                    style: Hp.body.copyWith(
                       height: 1.6,
-                      color: loading ? Ax.muted : Ax.ink,
+                      color: loading ? Hp.muted : Hp.ink,
                     ),
                   ),
                   SizedBox(height: 1.2.h),
@@ -113,7 +113,7 @@ class _AiTextBodyState extends State<AiTextBody> {
                           height: 3.5.w,
                           child: const CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Ax.orange,
+                            color: Hp.orange,
                           ),
                         ),
                         SizedBox(width: 2.w),
@@ -128,7 +128,7 @@ class _AiTextBodyState extends State<AiTextBody> {
                                       'Written by AI from your own numbers — it explains, it doesn\'t change your plan.',
                                       'مكتوب بالذكاء الاصطناعي من أرقامك — بيشرح بس، وما بيغيّر خطتك.')
                                   : L.t('From your numbers.', 'من أرقامك.'),
-                          style: Ax.caption,
+                          style: Hp.caption,
                         ),
                       ),
                     ],

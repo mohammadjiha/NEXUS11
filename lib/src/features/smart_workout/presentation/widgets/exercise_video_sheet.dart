@@ -8,7 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -112,7 +112,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
     return Container(
       height: 78.h,
       decoration: BoxDecoration(
-        color: Ax.ground,
+        color: Hp.ground,
         borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
       ),
       child: Column(
@@ -124,7 +124,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
               width: 12.w,
               height: 5,
               decoration: BoxDecoration(
-                color: Ax.line,
+                color: Hp.line,
                 borderRadius: BorderRadius.circular(5),
               ),
             ),
@@ -140,14 +140,14 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                   width: 11.w,
                   height: 11.w,
                   decoration: BoxDecoration(
-                    color: Ax.orange,
+                    color: Hp.orange,
                     borderRadius: BorderRadius.circular(3.5.w),
                   ),
                   child: Icon(
                     Icons.play_arrow_rounded,
                     size: 20.sp,
-                    // Navy on the orange: white is 2.8:1.
-                    color: Ax.onOrange,
+                    // White on indigo: 6.3:1.
+                    color: Hp.onOrange,
                   ),
                 ),
                 SizedBox(width: 3.w),
@@ -160,7 +160,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w700,
-                          color: Ax.muted,
+                          color: Hp.muted,
                         ),
                       ),
                       Text(
@@ -171,7 +171,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.w900,
-                          color: Ax.ink,
+                          color: Hp.ink,
                           letterSpacing: -0.3,
                           height: 1.2,
                         ),
@@ -188,12 +188,12 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       shape: BoxShape.circle,
-                      boxShadow: Ax.cardShadow,
+                      boxShadow: Hp.cardShadow,
                     ),
                     child: Icon(
                       Icons.close_rounded,
                       size: 16.sp,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                 ),
@@ -252,14 +252,14 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                       Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(5.w),
-                          boxShadow: Ax.heroShadow,
+                          boxShadow: Hp.heroShadow,
                         ),
                         child: ClipRRect(
                         borderRadius: BorderRadius.circular(5.w),
                         child: Container(
                           width: double.infinity,
                           height: 25.h,
-                          color: Ax.hero,
+                          color: Hp.hero,
                           child: _isYouTube && _ytController != null
                               ? (!_isVideoVisible
                                     ? GestureDetector(
@@ -286,7 +286,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                             // reads on any thumbnail.
                                             DecoratedBox(
                                               decoration: BoxDecoration(
-                                                color: Ax.ink.withValues(
+                                                color: Hp.ink.withValues(
                                                   alpha: 0.25,
                                                 ),
                                               ),
@@ -295,11 +295,11 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                               child: Container(
                                                 padding: EdgeInsets.all(3.4.w),
                                                 decoration: BoxDecoration(
-                                                  color: Ax.orange,
+                                                  color: Hp.orange,
                                                   shape: BoxShape.circle,
                                                   boxShadow: [
                                                     BoxShadow(
-                                                      color: Ax.orange
+                                                      color: Hp.orange
                                                           .withValues(
                                                             alpha: 0.5,
                                                           ),
@@ -309,7 +309,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                                 ),
                                                 child: Icon(
                                                   Icons.play_arrow_rounded,
-                                                  color: Ax.onOrange,
+                                                  color: Hp.onOrange,
                                                   size: 28.sp,
                                                 ),
                                               ),
@@ -332,10 +332,10 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                           }
                                         },
                                         showVideoProgressIndicator: true,
-                                        progressIndicatorColor: Ax.orange,
+                                        progressIndicatorColor: Hp.orange,
                                         progressColors: const ProgressBarColors(
-                                          playedColor: Ax.orange,
-                                          handleColor: Ax.orange,
+                                          playedColor: Hp.orange,
+                                          handleColor: Hp.orange,
                                         ),
                                       ))
                               : Center(
@@ -353,7 +353,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                           context,
                                         ),
                                         style: TextStyle(
-                                          color: Ax.onHeroMuted,
+                                          color: Hp.onHeroMuted,
                                           fontSize: 12.sp,
                                         ),
                                       ),
@@ -375,8 +375,8 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                           ),
                                         ),
                                         style: ElevatedButton.styleFrom(
-                                          backgroundColor: Ax.orange,
-                                          foregroundColor: Ax.onOrange,
+                                          backgroundColor: Hp.orange,
+                                          foregroundColor: Hp.onOrange,
                                           elevation: 0,
                                           padding: EdgeInsets.symmetric(
                                             horizontal: 5.w,
@@ -430,7 +430,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                             ),
                           ),
                           style: TextButton.styleFrom(
-                            foregroundColor: Ax.orangeText,
+                            foregroundColor: Hp.orangeText,
                           ),
                         ),
                       ),
@@ -441,7 +441,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                       Container(
                         width: double.infinity,
                         padding: EdgeInsets.all(4.w),
-                        decoration: Ax.card,
+                        decoration: Hp.card,
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -451,13 +451,13 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                   width: 9.w,
                                   height: 9.w,
                                   decoration: BoxDecoration(
-                                    color: Ax.orangeBg,
+                                    color: Hp.orangeBg,
                                     borderRadius: BorderRadius.circular(2.8.w),
                                   ),
                                   child: Icon(
                                     Icons.lightbulb_rounded,
                                     size: 15.sp,
-                                    color: Ax.orangeText,
+                                    color: Hp.orangeText,
                                   ),
                                 ),
                                 SizedBox(width: 2.8.w),
@@ -466,7 +466,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                   style: TextStyle(
                                     fontSize: 15.sp,
                                     fontWeight: FontWeight.w900,
-                                    color: Ax.ink,
+                                    color: Hp.ink,
                                   ),
                                 ),
                               ],
@@ -485,7 +485,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w500,
-                                color: Ax.inkSoft,
+                                color: Hp.inkSoft,
                                 height: 1.6,
                               ),
                             ),
@@ -501,7 +501,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
               error: (e, st) => Center(
                 child: Text(
                   'error_loading_data'.tr(context),
-                  style: TextStyle(color: Ax.danger, fontSize: 13.sp),
+                  style: TextStyle(color: Hp.danger, fontSize: 13.sp),
                 ),
               ),
             ),
@@ -522,9 +522,9 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              boxShadow: Ax.cardShadow,
+              boxShadow: Hp.cardShadow,
             ),
-            child: Icon(Icons.search_off_rounded, size: 26.sp, color: Ax.orangeText),
+            child: Icon(Icons.search_off_rounded, size: 26.sp, color: Hp.orangeText),
           ),
           SizedBox(height: 2.h),
           Text(
@@ -532,13 +532,13 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 1.h),
           Text(
             'could_not_find_video'.tr(context).tr(context),
-            style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 13.sp, color: Hp.muted),
           ),
         ],
       ),
@@ -556,9 +556,9 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              boxShadow: Ax.cardShadow,
+              boxShadow: Hp.cardShadow,
             ),
-            child: Icon(Icons.videocam_off_rounded, size: 26.sp, color: Ax.orangeText),
+            child: Icon(Icons.videocam_off_rounded, size: 26.sp, color: Hp.orangeText),
           ),
           SizedBox(height: 2.h),
           Text(
@@ -566,13 +566,13 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 1.h),
           Text(
             'no_attached_video'.tr(context).tr(context),
-            style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 13.sp, color: Hp.muted),
           ),
         ],
       ),
