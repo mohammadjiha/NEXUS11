@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -205,7 +205,7 @@ class _SplitSetupWizardScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: SafeArea(
         top: false,
         child: Column(
@@ -244,9 +244,9 @@ class _SplitSetupWizardScreenState
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(4.w, top + 1.2.h, 4.w, 2.h),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(6.w)),
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -259,7 +259,7 @@ class _SplitSetupWizardScreenState
                   width: 10.w,
                   height: 10.w,
                   decoration: const BoxDecoration(
-                    color: Ax.heroRaised,
+                    color: Hp.heroRaised,
                     shape: BoxShape.circle,
                   ),
                   // arrow_back carries matchTextDirection — Flutter mirrors it
@@ -287,7 +287,7 @@ class _SplitSetupWizardScreenState
               Text(
                 '${_currentPage + 1} / 6',
                 style: TextStyle(
-                  color: Ax.onHeroMuted,
+                  color: Hp.onHeroMuted,
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -311,7 +311,7 @@ class _SplitSetupWizardScreenState
             height: 0.7.h,
             margin: EdgeInsetsDirectional.only(end: i < 5 ? 1.5.w : 0),
             decoration: BoxDecoration(
-              color: done ? Ax.orange : Ax.heroRaised,
+              color: done ? Hp.orange : Hp.heroRaised,
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -334,7 +334,7 @@ class _SplitSetupWizardScreenState
               style: TextStyle(
                 fontSize: 11.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.orange,
+                color: Hp.orange,
                 letterSpacing: 0.5,
               ),
             ),
@@ -345,7 +345,7 @@ class _SplitSetupWizardScreenState
               style: TextStyle(
                 fontSize: 24.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
                 letterSpacing: -0.5,
                 height: 1.2,
               ),
@@ -356,7 +356,7 @@ class _SplitSetupWizardScreenState
               textAlign: TextAlign.start,
               style: TextStyle(
                 fontSize: 15.sp,
-                color: Ax.muted,
+                color: Hp.muted,
                 height: 1.5,
               ),
             ),
@@ -387,8 +387,8 @@ class _SplitSetupWizardScreenState
             id: 'beginner',
             selected: setupData.experienceLevel == 'beginner',
             icon: Icons.eco_rounded,
-            iconBg: Ax.goodBg,
-            iconColor: Ax.goodText,
+            iconBg: Hp.goodBg,
+            iconColor: Hp.goodText,
             title: _isAr ? 'مبتدئ' : 'Beginner',
             desc: _isAr
                 ? 'جديد على التمرين أو راجع بعد انقطاع. تمارين أساسية وحجم أخف.'
@@ -398,8 +398,8 @@ class _SplitSetupWizardScreenState
             id: 'intermediate',
             selected: setupData.experienceLevel == 'intermediate',
             icon: Icons.bolt_rounded,
-            iconBg: Ax.blueBg,
-            iconColor: Ax.blueText,
+            iconBg: Hp.blueBg,
+            iconColor: Hp.blueText,
             title: _isAr ? 'متوسط' : 'Intermediate',
             desc: _isAr
                 ? 'تتمرن بانتظام من 6 شهور لسنة. حجم أعلى وتمارين أكثر تنوّعاً.'
@@ -409,8 +409,8 @@ class _SplitSetupWizardScreenState
             id: 'advanced',
             selected: setupData.experienceLevel == 'advanced',
             icon: Icons.local_fire_department_rounded,
-            iconBg: Ax.dangerBg,
-            iconColor: Ax.danger,
+            iconBg: Hp.dangerBg,
+            iconColor: Hp.danger,
             title: _isAr ? 'متقدم' : 'Advanced',
             desc: _isAr
                 ? 'خبرة سنة فأكثر بأداء سليم. أعلى حجم وتمارين متقدمة.'
@@ -439,11 +439,11 @@ class _SplitSetupWizardScreenState
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
           color: selected
-              ? Ax.orange.withValues(alpha: 0.06)
+              ? Hp.orange.withValues(alpha: 0.06)
               : Colors.white,
           borderRadius: BorderRadius.circular(4.5.w),
           border: Border.all(
-            color: selected ? Ax.orange : Ax.line,
+            color: selected ? Hp.orange : Hp.line,
             width: selected ? 2 : 1,
           ),
         ),
@@ -469,7 +469,7 @@ class _SplitSetupWizardScreenState
                     style: TextStyle(
                       fontSize: 17.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.ink,
+                      color: Hp.ink,
                       letterSpacing: -0.2,
                     ),
                   ),
@@ -478,7 +478,7 @@ class _SplitSetupWizardScreenState
                     desc,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                       height: 1.4,
                     ),
                   ),
@@ -490,10 +490,10 @@ class _SplitSetupWizardScreenState
               height: 5.w,
               margin: EdgeInsets.only(top: 0.5.h),
               decoration: BoxDecoration(
-                color: selected ? Ax.orange : Colors.transparent,
+                color: selected ? Hp.orange : Colors.transparent,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: selected ? Ax.orange : Ax.faint,
+                  color: selected ? Hp.orange : Hp.faint,
                   width: 1.5,
                 ),
               ),
@@ -569,9 +569,9 @@ class _SplitSetupWizardScreenState
                   child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   decoration: BoxDecoration(
-                    color: isSel ? Ax.orange : Colors.white,
+                    color: isSel ? Hp.orange : Colors.white,
                     borderRadius: BorderRadius.circular(4.w),
-                    boxShadow: isSel ? Ax.orangeShadow : Ax.cardShadow,
+                    boxShadow: isSel ? Hp.orangeShadow : Hp.cardShadow,
                   ),
                   // The "DAYS" caption is gone: the step's own question already
                   // says "how many days per week", so repeating the unit six
@@ -604,7 +604,7 @@ class _SplitSetupWizardScreenState
                       fontWeight: FontWeight.w900,
                       height: 1.0,
                       leadingDistribution: TextLeadingDistribution.even,
-                      color: isSel ? Colors.white : Ax.inkSoft,
+                      color: isSel ? Colors.white : Hp.inkSoft,
                     ),
                   ),
                 ),
@@ -743,7 +743,7 @@ class _SplitSetupWizardScreenState
       'icon': Icons.tips_and_updates_rounded,
       'title': _isAr ? 'الذكاء يختار لك' : 'Let the AI pick',
       'desc': _autoPickDesc(days),
-      'bg': Ax.blueBg,
+      'bg': Hp.blueBg,
       'ai': true,
     });
 
@@ -756,7 +756,7 @@ class _SplitSetupWizardScreenState
           'desc': _isAr
               ? 'تمرّن كل مجموعة عضلية بكل جلسة. ممتاز للمبتدئين والجداول المزحومة.'
               : 'Hit every muscle group each session. Great for beginners and busy schedules.',
-          'bg': Ax.warnBg,
+          'bg': Hp.warnBg,
           'ai': false,
         },
         {
@@ -766,7 +766,7 @@ class _SplitSetupWizardScreenState
           'desc': _isAr
               ? 'اليوم 1: صدر، ظهر، أكتاف، ذراعين. اليوم 2: رباعية، خلفية، مؤخرة، سمانة.'
               : 'Day 1: chest, back, shoulders, arms. Day 2: quads, hamstrings, glutes, calves.',
-          'bg': Ax.goodBg,
+          'bg': Hp.goodBg,
           'ai': false,
         },
       ]);
@@ -779,7 +779,7 @@ class _SplitSetupWizardScreenState
           'desc': _isAr
               ? 'دفع = صدر وأكتاف وتراي. سحب = ظهر وباي. أرجل. كل عضلة مرة بالأسبوع.'
               : 'Push = chest, shoulders, triceps. Pull = back & biceps. Legs. Each muscle once a week.',
-          'bg': Ax.blueBg,
+          'bg': Hp.blueBg,
           'ai': false,
         },
         {
@@ -789,7 +789,7 @@ class _SplitSetupWizardScreenState
           'desc': _isAr
               ? 'تمرّن كل عضلة 3 مرات بالأسبوع بحجم أقل لكل جلسة. مثالي للمبتدئين.'
               : 'Train every muscle 3× per week at lower volume per session. Ideal for beginners.',
-          'bg': Ax.warnBg,
+          'bg': Hp.warnBg,
           'ai': false,
         },
       ]);
@@ -802,7 +802,7 @@ class _SplitSetupWizardScreenState
           'desc': _isAr
               ? 'الجزء العلوي مرتين والسفلي مرتين بالأسبوع. أفضل تكرار لنمو العضلات.'
               : 'Upper body twice and lower body twice per week. Optimal frequency for muscle growth.',
-          'bg': Ax.goodBg,
+          'bg': Hp.goodBg,
           'ai': false,
         },
         {
@@ -835,7 +835,7 @@ class _SplitSetupWizardScreenState
           'desc': _isAr
               ? 'دفع، سحب، أرجل، وبعدها يوم علوي ويوم أرجل. كل عضلة مرتين بالأسبوع.'
               : 'Push, Pull, Legs, then an Upper and a Lower day. Every muscle twice a week.',
-          'bg': Ax.blueBg,
+          'bg': Hp.blueBg,
           'ai': false,
         },
       ]);
@@ -848,7 +848,7 @@ class _SplitSetupWizardScreenState
           'desc': _isAr
               ? 'دورة دفع/سحب/أرجل كاملة مرتين بالأسبوع. أقصى حجم للمتمرّسين فقط.'
               : 'Full Push/Pull/Legs cycle twice per week. Maximum volume for experienced lifters only.',
-          'bg': Ax.blueBg,
+          'bg': Hp.blueBg,
           'ai': false,
         },
       ]);
@@ -861,7 +861,7 @@ class _SplitSetupWizardScreenState
           'desc': _isAr
               ? 'بدون أيام راحة. مصمّم للرياضيين المنافسين مع خطة استشفاء بإشراف مدرّب.'
               : 'No rest days. Designed for competitive athletes with a coach-guided recovery plan.',
-          'bg': Ax.dangerBg,
+          'bg': Hp.dangerBg,
           'ai': false,
         },
       ]);
@@ -961,11 +961,11 @@ class _SplitSetupWizardScreenState
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
           color: isSel
-              ? Ax.orange.withValues(alpha: 0.06)
+              ? Hp.orange.withValues(alpha: 0.06)
               : Colors.white,
           borderRadius: BorderRadius.circular(4.5.w),
           border: Border.all(
-            color: isSel ? Ax.orange : Ax.line,
+            color: isSel ? Hp.orange : Hp.line,
             width: 1.5,
           ),
         ),
@@ -980,7 +980,7 @@ class _SplitSetupWizardScreenState
                 color: iconBg,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Icon(icon, size: 18.sp, color: Ax.inkSoft),
+              child: Icon(icon, size: 18.sp, color: Hp.inkSoft),
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -995,21 +995,21 @@ class _SplitSetupWizardScreenState
                         vertical: 0.35.h,
                       ),
                       decoration: BoxDecoration(
-                        color: Ax.goodBg,
+                        color: Hp.goodBg,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.verified_rounded,
-                              size: 11.5.sp, color: Ax.goodText),
+                              size: 11.5.sp, color: Hp.goodText),
                           SizedBox(width: 1.w),
                           Text(
                             _isAr ? 'الأنسب إلك' : 'Best for you',
                             style: TextStyle(
                               fontSize: 11.sp,
                               fontWeight: FontWeight.w900,
-                              color: Ax.goodText,
+                              color: Hp.goodText,
                             ),
                           ),
                         ],
@@ -1023,7 +1023,7 @@ class _SplitSetupWizardScreenState
                           style: TextStyle(
                             fontSize: 17.sp,
                             fontWeight: FontWeight.w800,
-                            color: Ax.ink,
+                            color: Hp.ink,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -1036,7 +1036,7 @@ class _SplitSetupWizardScreenState
                             vertical: 0.3.h,
                           ),
                           decoration: BoxDecoration(
-                            color: Ax.orange.withValues(alpha: 0.14),
+                            color: Hp.orange.withValues(alpha: 0.14),
                             borderRadius: BorderRadius.circular(99),
                           ),
                           child: Text(
@@ -1044,7 +1044,7 @@ class _SplitSetupWizardScreenState
                             style: TextStyle(
                               fontSize: 10.sp,
                               fontWeight: FontWeight.w800,
-                              color: Ax.orange,
+                              color: Hp.orange,
                             ),
                           ),
                         ),
@@ -1055,7 +1055,7 @@ class _SplitSetupWizardScreenState
                     desc,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                       height: 1.4,
                     ),
                   ),
@@ -1068,7 +1068,7 @@ class _SplitSetupWizardScreenState
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.goodText,
+                        color: Hp.goodText,
                         height: 1.45,
                       ),
                     ),
@@ -1081,7 +1081,7 @@ class _SplitSetupWizardScreenState
                         Padding(
                           padding: EdgeInsets.only(top: 0.2.h),
                           child: Icon(Icons.lock_rounded,
-                              size: 12.5.sp, color: Ax.inkSoft),
+                              size: 12.5.sp, color: Hp.inkSoft),
                         ),
                         SizedBox(width: 1.4.w),
                         Expanded(
@@ -1090,7 +1090,7 @@ class _SplitSetupWizardScreenState
                             style: TextStyle(
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.w800,
-                              color: Ax.inkSoft,
+                              color: Hp.inkSoft,
                               height: 1.45,
                             ),
                           ),
@@ -1104,7 +1104,7 @@ class _SplitSetupWizardScreenState
             if (locked != null)
               Padding(
                 padding: EdgeInsets.only(top: 0.5.h),
-                child: Icon(Icons.lock_rounded, size: 16.sp, color: Ax.faint),
+                child: Icon(Icons.lock_rounded, size: 16.sp, color: Hp.faint),
               )
             else
               Container(
@@ -1112,10 +1112,10 @@ class _SplitSetupWizardScreenState
                 height: 5.w,
                 margin: EdgeInsets.only(top: 0.5.h),
                 decoration: BoxDecoration(
-                  color: isSel ? Ax.orange : Colors.transparent,
+                  color: isSel ? Hp.orange : Colors.transparent,
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isSel ? Ax.orange : Ax.faint,
+                    color: isSel ? Hp.orange : Hp.faint,
                     width: 1.5,
                   ),
                 ),
@@ -1148,7 +1148,7 @@ class _SplitSetupWizardScreenState
       Container(
         padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.8.h),
         decoration: BoxDecoration(
-          color: Ax.fill,
+          color: Hp.fill,
           borderRadius: BorderRadius.circular(2.5.w),
         ),
         child: Row(
@@ -1157,7 +1157,7 @@ class _SplitSetupWizardScreenState
             Padding(
               padding: EdgeInsets.only(top: 0.2.h),
               child: Icon(Icons.calendar_view_week_rounded,
-                  size: 13.sp, color: Ax.inkSoft),
+                  size: 13.sp, color: Hp.inkSoft),
             ),
             SizedBox(width: 1.6.w),
             Expanded(
@@ -1166,7 +1166,7 @@ class _SplitSetupWizardScreenState
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
-                  color: Ax.inkSoft,
+                  color: Hp.inkSoft,
                   height: 1.45,
                 ),
               ),
@@ -1202,23 +1202,23 @@ class _SplitSetupWizardScreenState
   // ─── STEP 3 ─────────────────────────────────────────────────────────────────
 
   Color _getCategoryBgColor(String category) {
-    if (category.contains('Chest')) return Ax.blueBg;
-    if (category.contains('Back')) return Ax.blueBg;
-    if (category.contains('Legs')) return Ax.warnBg;
-    if (category.contains('Shoulders')) return Ax.goodBg;
-    if (category.contains('Biceps')) return Ax.orangeBg;
-    if (category.contains('Triceps')) return Ax.warnBg;
+    if (category.contains('Chest')) return Hp.blueBg;
+    if (category.contains('Back')) return Hp.blueBg;
+    if (category.contains('Legs')) return Hp.warnBg;
+    if (category.contains('Shoulders')) return Hp.goodBg;
+    if (category.contains('Biceps')) return Hp.orangeBg;
+    if (category.contains('Triceps')) return Hp.warnBg;
     return Colors.white;
   }
 
   Color _getCategoryTextColor(String category) {
-    if (category.contains('Chest')) return Ax.blueText;
-    if (category.contains('Back')) return Ax.blueText;
-    if (category.contains('Legs')) return Ax.warn;
-    if (category.contains('Shoulders')) return Ax.goodText;
-    if (category.contains('Biceps')) return Ax.orangeText;
-    if (category.contains('Triceps')) return Ax.warn;
-    return Ax.inkSoft;
+    if (category.contains('Chest')) return Hp.blueText;
+    if (category.contains('Back')) return Hp.blueText;
+    if (category.contains('Legs')) return Hp.warn;
+    if (category.contains('Shoulders')) return Hp.goodText;
+    if (category.contains('Biceps')) return Hp.orangeText;
+    if (category.contains('Triceps')) return Hp.warn;
+    return Hp.inkSoft;
   }
 
   Widget _buildStep3(BuildContext context) {
@@ -1253,7 +1253,7 @@ class _SplitSetupWizardScreenState
                     width: 7.w,
                     height: 7.w,
                     decoration: BoxDecoration(
-                      color: Ax.ink,
+                      color: Hp.ink,
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Icon(
@@ -1269,7 +1269,7 @@ class _SplitSetupWizardScreenState
                         // FIX: removed hardcoded fontFamily: 'Inter'
                         style: TextStyle(
                           fontSize: 14.sp,
-                          color: Ax.inkSoft,
+                          color: Hp.inkSoft,
                           height: 1.5,
                         ),
                         children: [
@@ -1300,7 +1300,7 @@ class _SplitSetupWizardScreenState
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.muted,
+                color: Hp.muted,
                 letterSpacing: 0.5,
               ),
             ),
@@ -1375,9 +1375,9 @@ class _SplitSetupWizardScreenState
               width: 12.w,
               padding: EdgeInsets.symmetric(vertical: 1.4.h),
               decoration: BoxDecoration(
-                color: isOn ? Ax.ink : Colors.white,
+                color: isOn ? Hp.ink : Colors.white,
                 borderRadius: BorderRadius.circular(3.5.w),
-                boxShadow: isOn ? Ax.heroShadow : Ax.cardShadow,
+                boxShadow: isOn ? Hp.heroShadow : Hp.cardShadow,
               ),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -1389,7 +1389,7 @@ class _SplitSetupWizardScreenState
                       fontWeight: FontWeight.w700,
                       color: isOn
                           ? Colors.white.withValues(alpha: 0.55)
-                          : Ax.muted,
+                          : Hp.muted,
                     ),
                   ),
                   SizedBox(height: 0.2.h),
@@ -1398,7 +1398,7 @@ class _SplitSetupWizardScreenState
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
-                      color: isOn ? Colors.white : Ax.ink,
+                      color: isOn ? Colors.white : Hp.ink,
                     ),
                   ),
                   SizedBox(height: 0.6.h),
@@ -1406,7 +1406,7 @@ class _SplitSetupWizardScreenState
                     width: 1.8.w,
                     height: 1.8.w,
                     decoration: BoxDecoration(
-                      color: isOn ? Ax.orange : Ax.faint,
+                      color: isOn ? Hp.orange : Hp.faint,
                       shape: BoxShape.circle,
                     ),
                   ),
@@ -1497,7 +1497,7 @@ class _SplitSetupWizardScreenState
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: Ax.ink,
+        backgroundColor: Hp.ink,
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
@@ -1603,22 +1603,22 @@ class _SplitSetupWizardScreenState
     ];
     Color fg(String mg, int n) {
       if (n == 0) {
-        return _majorMuscles.contains(mg) ? Ax.danger : Ax.muted;
+        return _majorMuscles.contains(mg) ? Hp.danger : Hp.muted;
       }
       if (n == 1 && _majorMuscles.contains(mg) && s.trainingDays.length > 2) {
-        return Ax.warn;
+        return Hp.warn;
       }
-      return Ax.goodText;
+      return Hp.goodText;
     }
 
     Color bg(String mg, int n) {
       if (n == 0) {
-        return _majorMuscles.contains(mg) ? Ax.dangerBg : Ax.fill;
+        return _majorMuscles.contains(mg) ? Hp.dangerBg : Hp.fill;
       }
       if (n == 1 && _majorMuscles.contains(mg) && s.trainingDays.length > 2) {
-        return Ax.warnBg;
+        return Hp.warnBg;
       }
-      return Ax.goodBg;
+      return Hp.goodBg;
     }
 
     return Container(
@@ -1627,7 +1627,7 @@ class _SplitSetupWizardScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: Ax.line),
+        border: Border.all(color: Hp.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1637,7 +1637,7 @@ class _SplitSetupWizardScreenState
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.4.h),
@@ -1645,7 +1645,7 @@ class _SplitSetupWizardScreenState
             _isAr
                 ? 'كم مرة كل عضلة بالأسبوع — العضلات الكبيرة أحسن مرتين.'
                 : 'How often each muscle comes round — big muscles do best twice.',
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.4),
           ),
           SizedBox(height: 1.h),
           Wrap(
@@ -1681,7 +1681,7 @@ class _SplitSetupWizardScreenState
                 Padding(
                   padding: EdgeInsets.only(top: 0.2.h),
                   child: Icon(Icons.info_outline_rounded,
-                      size: 13.sp, color: Ax.warn),
+                      size: 13.sp, color: Hp.warn),
                 ),
                 SizedBox(width: 1.6.w),
                 Expanded(
@@ -1690,7 +1690,7 @@ class _SplitSetupWizardScreenState
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.warn,
+                      color: Hp.warn,
                       height: 1.45,
                     ),
                   ),
@@ -1793,9 +1793,9 @@ class _SplitSetupWizardScreenState
       margin: EdgeInsets.fromLTRB(4.8.w, 0, 4.8.w, 1.5.h),
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: Ax.ground,
+        color: Hp.ground,
         borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: Ax.line, width: 1.5),
+        border: Border.all(color: Hp.line, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1807,7 +1807,7 @@ class _SplitSetupWizardScreenState
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.ink,
+                  color: Hp.ink,
                 ),
               ),
               const Spacer(),
@@ -1818,7 +1818,7 @@ class _SplitSetupWizardScreenState
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
-                  color: Ax.muted,
+                  color: Hp.muted,
                 ),
               ),
             ],
@@ -1837,12 +1837,12 @@ class _SplitSetupWizardScreenState
                     vertical: 0.8.h,
                   ),
                   decoration: BoxDecoration(
-                    color: isSel ? Ax.ink : Colors.white,
+                    color: isSel ? Hp.ink : Colors.white,
                     borderRadius: BorderRadius.circular(5.w),
                     border: Border.all(
                       color: isSel
-                          ? Ax.ink
-                          : Ax.faint,
+                          ? Hp.ink
+                          : Hp.faint,
                     ),
                   ),
                   child: Text(
@@ -1850,7 +1850,7 @@ class _SplitSetupWizardScreenState
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: isSel ? Colors.white : Ax.inkSoft,
+                      color: isSel ? Colors.white : Hp.inkSoft,
                     ),
                   ),
                 ),
@@ -1913,7 +1913,7 @@ class _SplitSetupWizardScreenState
                     style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                   if (routineName != null) ...[
@@ -1922,7 +1922,7 @@ class _SplitSetupWizardScreenState
                       _isAr ? 'المعين: $routineName' : 'Assigned: $routineName',
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: Ax.orange,
+                        color: Hp.orange,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -1959,7 +1959,7 @@ class _SplitSetupWizardScreenState
             ),
             Icon(
               Icons.chevron_right_rounded,
-              color: Ax.faint,
+              color: Hp.faint,
               size: 18.sp,
             ),
           ],
@@ -2012,7 +2012,7 @@ class _SplitSetupWizardScreenState
         child: ElevatedButton.icon(
           onPressed: generating ? null : _runAi,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Ax.orange,
+            backgroundColor: Hp.orange,
             foregroundColor: Colors.white,
             padding: EdgeInsets.symmetric(vertical: 1.7.h),
             shape: RoundedRectangleBorder(
@@ -2062,7 +2062,7 @@ class _SplitSetupWizardScreenState
             margin: EdgeInsets.symmetric(horizontal: 4.8.w),
             padding: EdgeInsets.all(4.w),
             decoration: BoxDecoration(
-              color: Ax.ink,
+              color: Hp.ink,
               borderRadius: BorderRadius.circular(4.5.w),
             ),
             child: Column(
@@ -2179,7 +2179,7 @@ class _SplitSetupWizardScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: Ax.line, width: 1.5),
+        border: Border.all(color: Hp.line, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2190,13 +2190,13 @@ class _SplitSetupWizardScreenState
                 width: 10.w,
                 height: 10.w,
                 decoration: BoxDecoration(
-                  color: Ax.goodBg,
+                  color: Hp.goodBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
                 child: Icon(
                   Icons.trending_up_rounded,
                   size: 18.sp,
-                  color: Ax.goodText,
+                  color: Hp.goodText,
                 ),
               ),
               SizedBox(width: 3.w),
@@ -2211,7 +2211,7 @@ class _SplitSetupWizardScreenState
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                     SizedBox(height: 0.3.h),
@@ -2219,7 +2219,7 @@ class _SplitSetupWizardScreenState
                       _isAr
                           ? 'اختياري، لحد عضلتين. بتاخد تمرين وجولة زيادة بالأيام اللي بتتمرّن فيها.'
                           : 'Optional, up to two. They get an extra exercise and set on the days that train them.',
-                      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                      style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                     ),
                   ],
                 ),
@@ -2243,7 +2243,7 @@ class _SplitSetupWizardScreenState
                       vertical: 0.9.h,
                     ),
                     decoration: BoxDecoration(
-                      color: picked.contains(mg) ? Ax.ink : Ax.fill,
+                      color: picked.contains(mg) ? Hp.ink : Hp.fill,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
@@ -2252,7 +2252,7 @@ class _SplitSetupWizardScreenState
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
                         color:
-                            picked.contains(mg) ? Colors.white : Ax.inkSoft,
+                            picked.contains(mg) ? Colors.white : Hp.inkSoft,
                       ),
                     ),
                   ),
@@ -2280,7 +2280,7 @@ class _SplitSetupWizardScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: Ax.line, width: 1.5),
+        border: Border.all(color: Hp.line, width: 1.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2291,13 +2291,13 @@ class _SplitSetupWizardScreenState
                 width: 10.w,
                 height: 10.w,
                 decoration: BoxDecoration(
-                  color: Ax.blueBg,
+                  color: Hp.blueBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
                 child: Icon(
                   Icons.timer_outlined,
                   size: 18.sp,
-                  color: Ax.blueText,
+                  color: Hp.blueText,
                 ),
               ),
               SizedBox(width: 3.w),
@@ -2310,7 +2310,7 @@ class _SplitSetupWizardScreenState
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                     SizedBox(height: 0.3.h),
@@ -2318,7 +2318,7 @@ class _SplitSetupWizardScreenState
                       _isAr
                           ? 'وقت أقل = تمارين أقل، والعضلات الكبيرة بتاخد حقها أول.'
                           : 'Less time = fewer exercises; the big muscles keep theirs first.',
-                      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                      style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                     ),
                   ],
                 ),
@@ -2342,7 +2342,7 @@ class _SplitSetupWizardScreenState
                       vertical: 0.9.h,
                     ),
                     decoration: BoxDecoration(
-                      color: current == m ? Ax.ink : Ax.fill,
+                      color: current == m ? Hp.ink : Hp.fill,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
@@ -2352,7 +2352,7 @@ class _SplitSetupWizardScreenState
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
-                        color: current == m ? Colors.white : Ax.inkSoft,
+                        color: current == m ? Colors.white : Hp.inkSoft,
                       ),
                     ),
                   ),
@@ -2419,7 +2419,7 @@ class _SplitSetupWizardScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(4.w),
-        border: Border.all(color: Ax.line, width: 1.5),
+        border: Border.all(color: Hp.line, width: 1.5),
       ),
       child: Row(
         children: [
@@ -2427,13 +2427,13 @@ class _SplitSetupWizardScreenState
             width: 10.w,
             height: 10.w,
             decoration: BoxDecoration(
-              color: Ax.orangeBg,
+              color: Hp.orangeBg,
               borderRadius: BorderRadius.circular(3.w),
             ),
             child: Icon(
               Icons.alarm_rounded,
               size: 18.sp,
-              color: Ax.orangeText,
+              color: Hp.orangeText,
             ),
           ),
           SizedBox(width: 3.w),
@@ -2446,7 +2446,7 @@ class _SplitSetupWizardScreenState
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 0.3.h),
@@ -2460,7 +2460,7 @@ class _SplitSetupWizardScreenState
                           : 'No reminder set — tap to pick a time'),
                   style: TextStyle(
                     fontSize: 12.5.sp,
-                    color: Ax.muted,
+                    color: Hp.muted,
                   ),
                 ),
               ],
@@ -2471,7 +2471,7 @@ class _SplitSetupWizardScreenState
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
               decoration: BoxDecoration(
-                color: Ax.ink,
+                color: Hp.ink,
                 borderRadius: BorderRadius.circular(3.w),
               ),
               child: Text(
@@ -2611,7 +2611,7 @@ class _SplitSetupWizardScreenState
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.orange,
+                        color: Hp.orange,
                       ),
                     ),
                   ),
@@ -2722,23 +2722,23 @@ class _SplitSetupWizardScreenState
       margin: EdgeInsets.symmetric(horizontal: 4.8.w),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Ax.orange.withValues(alpha: 0.07),
+        color: Hp.orange.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(4.5.w),
-        border: Border.all(color: Ax.orange.withValues(alpha: 0.25)),
+        border: Border.all(color: Hp.orange.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
             Icon(Icons.lightbulb_outline_rounded,
-                color: Ax.orangeText, size: 18.sp),
+                color: Hp.orangeText, size: 18.sp),
             SizedBox(width: 2.w),
             Text(
               L.t('Why this plan?', 'ليش هيك؟'),
               style: TextStyle(
                 fontSize: 15.5.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
           ]),
@@ -2755,7 +2755,7 @@ class _SplitSetupWizardScreenState
                       width: 1.4.w,
                       height: 1.4.w,
                       decoration: const BoxDecoration(
-                        color: Ax.orange,
+                        color: Hp.orange,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -2766,7 +2766,7 @@ class _SplitSetupWizardScreenState
                       l,
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: Ax.inkSoft,
+                        color: Hp.inkSoft,
                         height: 1.5,
                       ),
                     ),
@@ -2780,7 +2780,7 @@ class _SplitSetupWizardScreenState
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: Ax.orangeText,
+              color: Hp.orangeText,
             ),
           ),
         ],
@@ -2795,10 +2795,10 @@ class _SplitSetupWizardScreenState
       margin: EdgeInsets.symmetric(horizontal: 4.8.w),
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: Ax.orange.withValues(alpha: 0.07),
+        color: Hp.orange.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(4.5.w),
         border: Border.all(
-          color: Ax.orange.withValues(alpha: 0.25),
+          color: Hp.orange.withValues(alpha: 0.25),
           width: 0.5,
         ),
       ),
@@ -2809,7 +2809,7 @@ class _SplitSetupWizardScreenState
             width: 7.w,
             height: 7.w,
             decoration: BoxDecoration(
-              color: Ax.orange,
+              color: Hp.orange,
               borderRadius: BorderRadius.circular(2.w),
             ),
             child: Icon(Icons.auto_awesome, color: Colors.white, size: 14.sp),
@@ -2823,7 +2823,7 @@ class _SplitSetupWizardScreenState
                   fontSize: 14.sp,
                   // Was #0C447C — navy, only legible on the blue card this
                   // panel used to be. On the orange wash it has to be ink.
-                  color: Ax.inkSoft,
+                  color: Hp.inkSoft,
                   height: 1.55,
                 ),
                 children: [
@@ -2906,7 +2906,7 @@ class _SplitSetupWizardScreenState
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
-          colors: [Ax.ground, Ax.ground.withValues(alpha: 0.0)],
+          colors: [Hp.ground, Hp.ground.withValues(alpha: 0.0)],
           stops: const [0.7, 1.0],
         ),
       ),
@@ -2914,8 +2914,8 @@ class _SplitSetupWizardScreenState
         onPressed: canContinue ? _onContinuePressed : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: !canContinue
-              ? Ax.line
-              : Ax.orange,
+              ? Hp.line
+              : Hp.orange,
           padding: EdgeInsets.symmetric(vertical: 2.4.h),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(99),
@@ -2939,7 +2939,7 @@ class _SplitSetupWizardScreenState
               style: TextStyle(
                 fontSize: 17.sp,
                 fontWeight: FontWeight.w800,
-                color: !canContinue ? Ax.muted : Colors.white,
+                color: !canContinue ? Hp.muted : Colors.white,
               ),
             ),
           ],
@@ -2981,7 +2981,7 @@ class _SplitSetupWizardScreenState
           Container(
             padding: EdgeInsets.all(5.w),
             decoration: BoxDecoration(
-              color: Ax.ink,
+              color: Hp.ink,
               borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
             ),
             child: Row(
@@ -3046,7 +3046,7 @@ class _SplitSetupWizardScreenState
                         width: 11.w,
                         height: 11.w,
                         decoration: BoxDecoration(
-                          color: Ax.fill,
+                          color: Hp.fill,
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         alignment: Alignment.center,
@@ -3055,7 +3055,7 @@ class _SplitSetupWizardScreenState
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w800,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                       ),
@@ -3071,7 +3071,7 @@ class _SplitSetupWizardScreenState
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontWeight: FontWeight.w700,
-                                color: Ax.ink,
+                                color: Hp.ink,
                               ),
                             ),
                             SizedBox(height: 0.3.h),
@@ -3086,7 +3086,7 @@ class _SplitSetupWizardScreenState
                               ].join('  ·  '),
                               style: TextStyle(
                                 fontSize: 12.sp,
-                                color: Ax.muted,
+                                color: Hp.muted,
                               ),
                             ),
                           ],
