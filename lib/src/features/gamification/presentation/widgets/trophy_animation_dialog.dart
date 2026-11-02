@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 
 class TrophyAnimationOverlay extends StatefulWidget {
@@ -123,9 +124,10 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                           ),
                         ),
                         // Trophy Icon
-                        Text(
-                          '🏆',
-                          style: TextStyle(fontSize: 45.sp),
+                        AppGlyph(
+                          PhosphorIconsDuotone.trophy,
+                          size: 50.sp,
+                          color: AppGlyphs.gold,
                         ),
                       ],
                     ),

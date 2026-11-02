@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../services/exercise_alternatives.dart';
 
@@ -103,12 +103,12 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
             decoration: BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(3.5.w),
             ),
             child: Row(
               children: [
-                Icon(icon, size: 19.sp, color: Ax.orangeText),
+                Icon(icon, size: 19.sp, color: Hp.orangeText),
                 SizedBox(width: 3.w),
                 Expanded(
                   child: Column(
@@ -119,13 +119,13 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
                         style: TextStyle(
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w800,
-                          color: Ax.ink,
+                          color: Hp.ink,
                         ),
                       ),
                       if (hint != null)
                         Text(
                           hint,
-                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                          style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                         ),
                     ],
                   ),
@@ -157,7 +157,7 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.4.h),
@@ -165,7 +165,7 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
             widget.exerciseLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 13.5.sp, color: Hp.muted),
           ),
           SizedBox(height: 2.h),
           if (_askingWhere) ...[
@@ -198,7 +198,7 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
                 "The app doesn't diagnose pain. The movements that load this area rest for two weeks; if it keeps hurting, see a specialist.",
                 'التطبيق ما بيشخّص الألم. الحركات اللي بتضغط على هالمنطقة بترتاح أسبوعين، وإذا ضل الوجع راجع مختص.',
               ),
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.45),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.45),
             ),
           ] else ...[
             if (widget.allowToday)
@@ -214,7 +214,7 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
             Text(
               permanentNote,
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.4),
             ),
           ],
         ],

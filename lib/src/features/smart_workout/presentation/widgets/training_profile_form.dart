@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/data/exercises_repository.dart';
@@ -228,7 +228,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
         return Padding(
           padding: EdgeInsets.symmetric(vertical: 6.h),
           child: const Center(
-            child: CircularProgressIndicator(color: Ax.orange),
+            child: CircularProgressIndicator(color: Hp.orange),
           ),
         );
       }
@@ -350,7 +350,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                 Text(
                   L.t('What do you have? (bodyweight is always in)',
                       'شو عندك؟ (وزن الجسم دايماً موجود)'),
-                  style: Ax.caption.copyWith(fontWeight: FontWeight.w700),
+                  style: Hp.caption.copyWith(fontWeight: FontWeight.w700),
                 ),
                 SizedBox(height: 0.8.h),
                 _multi(
@@ -578,7 +578,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                   padding:
                       EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: f.$2 == null ? Ax.orangeBg : Ax.fill,
+                    color: f.$2 == null ? Hp.orangeBg : Hp.fill,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
@@ -586,7 +586,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
-                      color: f.$2 == null ? Ax.orangeText : Ax.ink,
+                      color: f.$2 == null ? Hp.orangeText : Hp.ink,
                     ),
                   ),
                 ),
@@ -606,7 +606,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               padding: EdgeInsets.symmetric(vertical: 1.2.h),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: anyMissing ? Ax.orange : Ax.fill,
+                color: anyMissing ? Hp.orange : Hp.fill,
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Text(
@@ -616,7 +616,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
-                  color: anyMissing ? Ax.onOrange : Ax.inkSoft,
+                  color: anyMissing ? Hp.onOrange : Hp.inkSoft,
                 ),
               ),
             ),
@@ -695,7 +695,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final id in HealthScreen.questions) ...[
-            Text(healthQuestionText(id), style: Ax.body.copyWith(height: 1.45)),
+            Text(healthQuestionText(id), style: Hp.body.copyWith(height: 1.45)),
             SizedBox(height: 0.8.h),
             _chips<bool>(
               selected: answers[id],
@@ -722,13 +722,13 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               Text(
                 L.t('Which injury? (pick all that apply)',
                     'شو الإصابة؟ (اختار كل اللي بينطبق)'),
-                style: Ax.caption.copyWith(fontWeight: FontWeight.w800),
+                style: Hp.caption.copyWith(fontWeight: FontWeight.w800),
               ),
               for (final area in kInjuryAreas) ...[
                 SizedBox(height: 1.1.h),
                 Text(
                   _isAr ? area.ar : area.en,
-                  style: Ax.caption.copyWith(color: Ax.inkSoft),
+                  style: Hp.caption.copyWith(color: Hp.inkSoft),
                 ),
                 SizedBox(height: 0.6.h),
                 _multi(
@@ -753,8 +753,8 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                 Text(
                   L.t('Pick the injury, so the plan can work around it.',
                       'اختار الإصابة، عشان الخطة تمشي حواليها.'),
-                  style: Ax.caption.copyWith(
-                    color: Ax.warn,
+                  style: Hp.caption.copyWith(
+                    color: Hp.warn,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -770,7 +770,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                           'أي حركة بتوجعك؟ (لازم للإصابة الثانية)')
                       : L.t('Which movement hurts? (optional)',
                           'أي حركة بتوجعك؟ (اختياري)'),
-                  style: Ax.caption.copyWith(fontWeight: FontWeight.w800),
+                  style: Hp.caption.copyWith(fontWeight: FontWeight.w800),
                 ),
                 SizedBox(height: 0.6.h),
                 _multi(
@@ -787,8 +787,8 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                       'Pick at least one, so the plan can keep going without it. Otherwise it waits for your coach.',
                       'اختار حركة وحدة على الأقل، عشان الخطة تكمّل بدونها. وإلا بتستنى مدربك.',
                     ),
-                    style: Ax.caption.copyWith(
-                      color: Ax.warn,
+                    style: Hp.caption.copyWith(
+                      color: Hp.warn,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -801,7 +801,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             Container(
               padding: EdgeInsets.all(3.5.w),
               decoration: BoxDecoration(
-                color: holds ? Ax.warnBg : Ax.blueBg,
+                color: holds ? Hp.warnBg : Hp.blueBg,
                 borderRadius: BorderRadius.circular(3.5.w),
               ),
               child: Row(
@@ -811,7 +811,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                     holds
                         ? Icons.health_and_safety_rounded
                         : Icons.healing_rounded,
-                    color: holds ? Ax.warn : Ax.blueText,
+                    color: holds ? Hp.warn : Hp.blueText,
                     size: 18.sp,
                   ),
                   SizedBox(width: 2.5.w),
@@ -831,8 +831,8 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                               'Your plan works around it: the movements that load it are out, the muscles around it train lighter on steadier machines, and a gentle rehab exercise opens those sessions. When it has healed, they come back gradually. Your coach is told too.${_tips(picked)}',
                               'خطتك بتمشي حوالين الإصابة: التمارين اللي بتضغط عليها طلعت، والعضلات اللي حواليها بتتمرّن أخف وعلى أجهزة أثبت، وبتبلّش هالجلسات بتمرين تأهيل خفيف. ولما تطيب بترجع التمارين بالتدريج. ومدربك بيوصله تنبيه كمان.${_tips(picked)}',
                             ),
-                      style: Ax.caption.copyWith(
-                        color: holds ? Ax.warn : Ax.blueText,
+                      style: Hp.caption.copyWith(
+                        color: holds ? Hp.warn : Hp.blueText,
                         fontWeight: FontWeight.w700,
                         height: 1.45,
                       ),
@@ -870,21 +870,21 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     return Container(
       margin: EdgeInsets.fromLTRB(4.8.w, 0, 4.8.w, 1.6.h),
       padding: EdgeInsets.all(4.w),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Ax.heading),
+          Text(title, style: Hp.heading),
           SizedBox(height: 0.4.h),
-          Text(sub, style: Ax.caption.copyWith(height: 1.45)),
+          Text(sub, style: Hp.caption.copyWith(height: 1.45)),
           SizedBox(height: 1.4.h),
           child,
           if (note != null) ...[
             SizedBox(height: 1.h),
             Text(
               note,
-              style: Ax.caption.copyWith(
-                color: Ax.warn,
+              style: Hp.caption.copyWith(
+                color: Hp.warn,
                 fontWeight: FontWeight.w700,
                 height: 1.45,
               ),
@@ -902,7 +902,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
         duration: const Duration(milliseconds: 150),
         padding: EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 1.1.h),
         decoration: BoxDecoration(
-          color: on ? Ax.orange : Ax.fill,
+          color: on ? Hp.orange : Hp.fill,
           borderRadius: BorderRadius.circular(99),
         ),
         child: Text(
@@ -910,7 +910,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
           style: TextStyle(
             fontSize: 13.5.sp,
             fontWeight: FontWeight.w800,
-            color: on ? Ax.onOrange : Ax.inkSoft,
+            color: on ? Hp.onOrange : Hp.inkSoft,
           ),
         ),
       ),
@@ -960,13 +960,13 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
         if (names.isEmpty)
           Padding(
             padding: EdgeInsets.symmetric(vertical: 1.1.h),
-            child: Text(empty, style: Ax.caption),
+            child: Text(empty, style: Hp.caption),
           ),
         for (final n in names)
           Container(
             padding: EdgeInsetsDirectional.fromSTEB(3.w, 0.8.h, 1.5.w, 0.8.h),
             decoration: BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Row(
@@ -981,14 +981,14 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                 ),
                 SizedBox(width: 1.w),
                 GestureDetector(
                   onTap: () => onRemove(n),
-                  child: Icon(Icons.close_rounded, size: 15.sp, color: Ax.muted),
+                  child: Icon(Icons.close_rounded, size: 15.sp, color: Hp.muted),
                 ),
               ],
             ),
@@ -998,20 +998,20 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 0.9.h),
             decoration: BoxDecoration(
-              color: Ax.orangeBg,
+              color: Hp.orangeBg,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.add_rounded, size: 15.sp, color: Ax.orangeText),
+                Icon(Icons.add_rounded, size: 15.sp, color: Hp.orangeText),
                 SizedBox(width: 1.w),
                 Text(
                   L.t('Add', 'أضف'),
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
               ],
@@ -1089,7 +1089,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
           children: [
             Row(
               children: [
-                Expanded(child: Text(widget.title, style: Ax.title)),
+                Expanded(child: Text(widget.title, style: Hp.title)),
                 TextButton(
                   onPressed: () =>
                       Navigator.of(context).pop(_picked.toList()),
@@ -1098,7 +1098,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
                     style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.orangeText,
+                      color: Hp.orangeText,
                     ),
                   ),
                 ),
@@ -1112,7 +1112,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
                 hintText: L.t('Search exercises', 'دوّر على تمرين'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 filled: true,
-                fillColor: Ax.fill,
+                fillColor: Hp.fill,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(99),
                   borderSide: BorderSide.none,
@@ -1129,15 +1129,15 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
                   final on = _picked.contains(e.name);
                   return CheckboxListTile(
                     value: on,
-                    activeColor: Ax.orange,
+                    activeColor: Hp.orange,
                     contentPadding: EdgeInsets.zero,
                     title: Text(
                       e.localizedName(lang),
-                      style: Ax.body.copyWith(fontWeight: FontWeight.w700),
+                      style: Hp.body.copyWith(fontWeight: FontWeight.w700),
                     ),
                     subtitle: Text(
                       e.localizedTargetMuscleGroup(lang),
-                      style: Ax.caption,
+                      style: Hp.caption,
                     ),
                     onChanged: (_) => setState(() {
                       if (!_picked.remove(e.name)) _picked.add(e.name);
@@ -1288,7 +1288,7 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
               for (final n in notes)
                 Padding(
                   padding: EdgeInsets.only(bottom: 0.8.h),
-                  child: Text('• $n', style: Ax.body.copyWith(height: 1.5)),
+                  child: Text('• $n', style: Hp.body.copyWith(height: 1.5)),
                 ),
             ],
           ),
@@ -1335,8 +1335,8 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
           L.t('Only what is missing', 'بس الناقص'),
           L.t('What you already answered is kept — nobody starts over.',
               'اللي جاوبته محفوظ — ما رح نرجّعك من الأول.'),
-          Ax.orangeText,
-          Ax.orangeBg,
+          Hp.orangeText,
+          Hp.orangeBg,
           Icons.playlist_add_check_rounded,
         ),
       QuestionnaireMode.review => q.review == QReview.pain
@@ -1346,8 +1346,8 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
                 'In: ${q.painArea}. If it is an injury, answer the health check below so your coach looks first. If all is still right, tap the button.',
                 'بـ${q.painArea}. إذا إصابة، جاوب الفحص الصحي تحت عشان مدربك يراجع أول. وإذا كله لسا صح، اضغط الزر.',
               ),
-              Ax.warn,
-              Ax.warnBg,
+              Hp.warn,
+              Hp.warnBg,
               Icons.healing_rounded,
             )
           : (
@@ -1356,8 +1356,8 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
                 '${questionnaireUpdatedText(q.updatedAt)}. Change what is different, or confirm it as it is.',
                 '${questionnaireUpdatedText(q.updatedAt)}. غيّر اللي تغيّر، أو أكّده زي ما هو.',
               ),
-              Ax.blueText,
-              Ax.blueBg,
+              Hp.blueText,
+              Hp.blueBg,
               Icons.fact_check_rounded,
             ),
       QuestionnaireMode.edit => q.complete
@@ -1365,15 +1365,15 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
               questionnaireUpdatedText(q.updatedAt),
               L.t('Your plan is built from these answers.',
                   'خطتك بتنبني من هالأجوبة.'),
-              Ax.goodText,
-              Ax.goodBg,
+              Hp.goodText,
+              Hp.goodBg,
               Icons.check_circle_rounded,
             )
           : (
               L.t('Plan data missing', 'بيانات الخطة ناقصة'),
               L.t('Missing: ${q.missingText}', 'ناقص: ${q.missingText}'),
-              Ax.orangeText,
-              Ax.orangeBg,
+              Hp.orangeText,
+              Hp.orangeBg,
               Icons.error_outline_rounded,
             ),
     };
@@ -1385,12 +1385,12 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
     };
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       appBar: AppBar(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         elevation: 0,
         title: Text(L.t('My training profile', 'ملفي التدريبي'),
-            style: Ax.title),
+            style: Hp.title),
       ),
       body: SafeArea(
         child: ListView(
@@ -1423,8 +1423,8 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
                         SizedBox(height: 0.4.h),
                         Text(
                           headBody,
-                          style: Ax.caption.copyWith(
-                            color: Ax.inkSoft,
+                          style: Hp.caption.copyWith(
+                            color: Hp.inkSoft,
                             height: 1.5,
                           ),
                         ),
@@ -1444,8 +1444,8 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
               child: ElevatedButton(
                 onPressed: _saving ? null : _finish,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: q.complete ? Ax.orange : Ax.line,
-                  disabledBackgroundColor: Ax.line,
+                  backgroundColor: q.complete ? Hp.orange : Hp.line,
+                  disabledBackgroundColor: Hp.line,
                   elevation: 0,
                   padding: EdgeInsets.symmetric(vertical: 2.h),
                   shape: RoundedRectangleBorder(
@@ -1466,7 +1466,7 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w900,
-                          color: q.complete ? Ax.onOrange : Ax.muted,
+                          color: q.complete ? Hp.onOrange : Hp.muted,
                         ),
                       ),
               ),

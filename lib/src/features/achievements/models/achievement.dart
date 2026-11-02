@@ -15,16 +15,16 @@ const kWorkoutMilestones = [10, 25, 50, 100, 200, 300, 500];
 const kStreakMilestones = [7, 14, 30, 60, 100];
 
 const _levelAr = {
-  'bronze': 'البرونز 🥉',
-  'silver': 'الفضة 🥈',
-  'gold': 'الذهب 🥇',
-  'diamond': 'الألماس 💎',
+  'bronze': 'البرونز',
+  'silver': 'الفضة',
+  'gold': 'الذهب',
+  'diamond': 'الألماس',
 };
 const _levelEn = {
-  'bronze': 'Bronze 🥉',
-  'silver': 'Silver 🥈',
-  'gold': 'Gold 🥇',
-  'diamond': 'Diamond 💎',
+  'bronze': 'Bronze',
+  'silver': 'Silver',
+  'gold': 'Gold',
+  'diamond': 'Diamond',
 };
 
 class Achievement {
@@ -64,7 +64,13 @@ class Achievement {
         AchievementKind.workouts => '🏋️',
         AchievementKind.streak => '🔥',
         AchievementKind.pr => '🏆',
-        AchievementKind.level => '🎖️',
+        AchievementKind.level => switch (level) {
+            'bronze' => '🥉',
+            'silver' => '🥈',
+            'gold' => '🥇',
+            'diamond' => '💎',
+            _ => '🎖️',
+          },
         AchievementKind.buddyGoal => '🤝',
       };
 
@@ -90,14 +96,14 @@ class Achievement {
   /// The smaller line under it.
   String subline({required bool ar}) => switch (kind) {
         AchievementKind.workouts =>
-          ar ? 'خطوة جديدة نحو هدفي 💪' : 'One more step toward my goal 💪',
+          ar ? 'خطوة جديدة نحو هدفي' : 'One more step toward my goal',
         AchievementKind.streak =>
-          ar ? 'ما وقّفت — وكمّلت 🔥' : "Didn't stop — kept going 🔥",
-        AchievementKind.pr => ar ? 'إنجاز جديد 💪' : 'A new best 💪',
+          ar ? 'ما وقّفت — وكمّلت' : "Didn't stop — kept going",
+        AchievementKind.pr => ar ? 'إنجاز جديد' : 'A new best',
         AchievementKind.level =>
-          ar ? 'كل تمرين بيفرق 🎖️' : 'Every workout counts 🎖️',
+          ar ? 'كل تمرين بيفرق' : 'Every workout counts',
         AchievementKind.buddyGoal =>
-          ar ? 'مع رفيق الالتزام 🤝' : 'With my workout buddy 🤝',
+          ar ? 'مع رفيق الالتزام' : 'With my workout buddy',
       };
 
   /// The big number on the "with the number" design: the count, or — only

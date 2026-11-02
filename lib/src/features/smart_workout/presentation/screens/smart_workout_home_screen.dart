@@ -14,7 +14,6 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../machines/presentation/nexus_scan_bar.dart';
 import '../../../nutrition/services/alarm_service.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../models/routine_model.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/coach_session_provider.dart';
@@ -34,7 +33,7 @@ import '../widgets/week_cards_carousel.dart';
 import '../widgets/weekly_volume_card.dart';
 import '../widgets/workout_section_label.dart';
 import 'workout_log_screen.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../spotter/spotter_widgets.dart';
 
 class SmartWorkoutHomeScreen extends ConsumerWidget {
@@ -137,8 +136,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-      backgroundColor: Colors.white,
-      // No top SafeArea: the orange panel is meant to bleed behind the status
+      backgroundColor: Hp.ground,
+      // No top SafeArea: the navy panel is meant to bleed behind the status
       // bar so header and status bar read as one surface. It takes the inset
       // itself via MediaQuery below.
       body: SafeArea(
@@ -354,17 +353,15 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               id: _PinnedHeaderLayout.header,
               child: Container(
                   width: double.infinity,
-                  // Navy, not orange: the "clean athletic" palette keeps one
-                  // dark hero per screen, and orange for the things you press.
-                  // A full orange panel made every orange button under it
-                  // compete with the page itself.
+                  // Navy header and indigo for the things you press: the
+                  // home screen's colours (home_palette.dart).
                   decoration: BoxDecoration(
-                    color: Ax.hero,
+                    color: Hp.hero,
                     borderRadius: BorderRadiusDirectional.only(
                       bottomStart: Radius.circular(7.w),
                       bottomEnd: Radius.circular(7.w),
                     ),
-                    boxShadow: Ax.heroShadow,
+                    boxShadow: Hp.heroShadow,
                   ),
                   padding: EdgeInsetsDirectional.only(
                     start: 4.4.w,
@@ -387,7 +384,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 12.sp,
                                 fontWeight: FontWeight.w700,
-                                color: Ax.onHeroMuted,
+                                color: Hp.onHeroMuted,
                                 letterSpacing: 0.5,
                               ),
                             ),
@@ -427,7 +424,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               width: 11.w,
                               height: 11.w,
                               decoration: const BoxDecoration(
-                                color: Ax.heroRaised,
+                                color: Hp.heroRaised,
                                 shape: BoxShape.circle,
                               ),
                               child: Icon(
@@ -450,74 +447,27 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             // Edit Plan
                             Pressable(
                               onTap: () {
-                                final setupData = ref
-                                    .read(splitSetupDataProvider)
-                                    .value;
-                                if (setupData != null &&
-                                    setupData.planStartDate != null) {
-                                  final startDate = setupData.planStartDate!;
-                                  final startOfPlan = DateTime(
-                                    startDate.year,
-                                    startDate.month,
-                                    startDate.day,
-                                  );
-                                  final endOfPlan = startOfPlan.add(
-                                    const Duration(days: 7),
-                                  );
-                                  final now = DateTime.now();
-
-                                  if (now.isAfter(
-                                        startOfPlan.subtract(
-                                          const Duration(days: 1),
+                                if (trainedThisPlanWeek(ref)) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        'already_started_week'.tr(context),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
                                         ),
-                                      ) &&
-                                      now.isBefore(endOfPlan)) {
-                                    final history = ref.read(
-                                      workoutHistoryProvider,
-                                    );
-                                    final hasCompletedSession = history.any((
-                                      session,
-                                    ) {
-                                      if (session.timestampIso == null) {
-                                        return false;
-                                      }
-                                      try {
-                                        final sessionDate = DateTime.parse(
-                                          session.timestampIso!,
-                                        );
-                                        return sessionDate.isAfter(
-                                          startOfPlan.subtract(
-                                            const Duration(seconds: 1),
-                                          ),
-                                        );
-                                      } catch (_) {
-                                        return false;
-                                      }
-                                    });
-
-                                    if (hasCompletedSession) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            'already_started_week'.tr(context),
-                                            style: const TextStyle(
-                                              color: Colors.white,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                          backgroundColor: Ax.ink,
-                                          behavior: SnackBarBehavior.floating,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              10,
-                                            ),
-                                          ),
-                                          margin: EdgeInsets.all(4.w),
+                                      ),
+                                      backgroundColor: Hp.ink,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(
+                                          10,
                                         ),
-                                      );
-                                      return;
-                                    }
-                                  }
+                                      ),
+                                      margin: EdgeInsets.all(4.w),
+                                    ),
+                                  );
+                                  return;
                                 }
                                 ref
                                     .read(splitSetupStatusProvider.notifier)
@@ -528,7 +478,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                 width: 11.w,
                                 height: 11.w,
                                 decoration: const BoxDecoration(
-                                  color: Ax.heroRaised,
+                                  color: Hp.heroRaised,
                                   shape: BoxShape.circle,
                                 ),
                                 child: Icon(
@@ -601,9 +551,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             child: Container(
               margin: EdgeInsets.symmetric(horizontal: 0.6.w),
               decoration: BoxDecoration(
-                // Today is the orange chip — the one warm thing on the navy.
+                // Today is the indigo chip, as on the home screen's week strip.
                 color: isToday
-                    ? Ax.orange
+                    ? Hp.orange
                     : Colors.white.withValues(alpha: isPast ? 0.05 : 0.10),
                 borderRadius: BorderRadius.circular(3.5.w),
               ),
@@ -618,7 +568,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       fontSize: 11.sp,
                       fontWeight: FontWeight.w700,
                       color: isToday
-                          ? Ax.ink.withValues(alpha: 0.75)
+                          ? Colors.white.withValues(alpha: 0.8)
                           : Colors.white.withValues(alpha: isPast ? 0.45 : 0.75),
                     ),
                   ),
@@ -641,7 +591,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       height: 1.0,
                       leadingDistribution: TextLeadingDistribution.even,
                       color: isToday
-                          ? Ax.ink
+                          ? Colors.white
                           : Colors.white.withValues(alpha: isPast ? 0.5 : 1),
                     ),
                   ),
@@ -658,9 +608,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           height: 1.6.w,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: isToday
-                                ? Ax.ink
-                                : Ax.orange,
+                            // Green for a session done, as on home.
+                            color: isToday ? Colors.white : Hp.good,
                           ),
                         ),
                       DayOutcome.rest => Container(
@@ -719,7 +668,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       height: 0.7.h,
                       decoration: BoxDecoration(
                         color: i < doneCount
-                            ? Ax.orange
+                            ? Hp.good
                             : Colors.white.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(99),
                       ),
@@ -742,7 +691,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       margin: EdgeInsetsDirectional.only(start: 4.4.w, end: 4.4.w, bottom: 2.h),
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: Ax.ink,
+        color: Hp.ink,
         borderRadius: BorderRadius.circular(4.w),
       ),
       child: Row(
@@ -938,11 +887,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             width: 12.w,
             height: 12.w,
             decoration: const BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               shape: BoxShape.circle,
             ),
             child: label == null
-                ? Icon(icon, color: Ax.inkSoft, size: 16.sp)
+                ? Icon(icon, color: Hp.inkSoft, size: 16.sp)
                 : Center(
                     child: Text(
                       label,
@@ -950,7 +899,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 10.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.orangeText,
+                        color: Hp.orangeText,
                         height: 1.1,
                       ),
                     ),
@@ -965,13 +914,13 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       child: Container(
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: done ? Ax.ground : Colors.white,
+          color: done ? Hp.ground : Colors.white,
           borderRadius: BorderRadius.circular(5.5.w),
           border: Border.all(
-            color: suggested ? Ax.orange : Ax.line,
+            color: suggested ? Hp.orange : Hp.line,
             width: suggested ? 2 : 1,
           ),
-          boxShadow: done ? null : Ax.cardShadow,
+          boxShadow: done ? null : Hp.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -979,10 +928,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             Row(
               children: [
                 if (suggested)
-                  pill(isAr ? 'مقترح اليوم' : 'Suggested today', Ax.ink,
-                      Ax.orange)
+                  pill(isAr ? 'مقترح اليوم' : 'Suggested today', Hp.onOrange,
+                      Hp.orange)
                 else if (done)
-                  pill(isAr ? '✓ خلصته' : '✓ Done', Ax.goodText, Ax.goodBg),
+                  pill(isAr ? '✓ خلصته' : '✓ Done', Hp.goodText, Hp.goodBg),
                 const Spacer(),
                 if (recoveryScore != null)
                   Text(
@@ -990,7 +939,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.good,
+                      color: Hp.good,
                     ),
                   ),
               ],
@@ -1003,7 +952,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 19.sp,
                 fontWeight: FontWeight.w900,
-                color: done ? Ax.muted : Ax.ink,
+                color: done ? Hp.muted : Hp.ink,
                 letterSpacing: -0.3,
               ),
             ),
@@ -1015,7 +964,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w600,
-                color: Ax.muted,
+                color: Hp.muted,
               ),
             ),
             if (!done) ...[
@@ -1029,7 +978,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         width: 6,
                         height: 6,
                         decoration: const BoxDecoration(
-                          color: Ax.orange,
+                          color: Hp.orange,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -1042,7 +991,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 13.5.sp,
                             fontWeight: FontWeight.w700,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                       ),
@@ -1051,7 +1000,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w600,
-                          color: Ax.muted,
+                          color: Hp.muted,
                         ),
                       ),
                     ],
@@ -1063,7 +1012,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
             ],
@@ -1074,7 +1023,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 height: 12.w,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
@@ -1082,7 +1031,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.inkSoft,
+                    color: Hp.inkSoft,
                   ),
                 ),
               )
@@ -1095,23 +1044,23 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       child: Container(
                         height: 12.w,
                         decoration: BoxDecoration(
-                          color: kBrandOrange,
+                          color: Hp.orange,
                           borderRadius: BorderRadius.circular(99),
-                          boxShadow: Ax.orangeShadow,
+                          boxShadow: Hp.orangeShadow,
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(Icons.play_arrow_rounded,
-                                color: Ax.onOrange, size: 18.sp),
+                                color: Hp.onOrange, size: 18.sp),
                             SizedBox(width: 1.4.w),
                             Text(
                               'start_workout'.tr(context),
                               style: TextStyle(
                                 fontSize: 15.5.sp,
                                 fontWeight: FontWeight.w900,
-                                // Navy on orange: 6:1. White was 2.8:1.
-                                color: Ax.onOrange,
+                                // White on indigo: 6.3:1.
+                                color: Hp.onOrange,
                               ),
                             ),
                           ],
@@ -1156,11 +1105,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return _todayShell(
       context: context,
-      tag: isAr ? 'تمّ ✅' : 'DONE ✅',
-      tagColor: Ax.goodText,
+      tag: isAr ? 'تمّ' : 'DONE',
+      tagColor: Hp.goodText,
       icon: Icons.check_circle_rounded,
-      iconColor: Ax.good,
-      title: isAr ? 'خلصت تمرين اليوم 💪' : "Today's workout is done 💪",
+      iconColor: Hp.good,
+      title: isAr ? 'خلصت تمرين اليوم' : "Today's workout is done",
       subtitle: remainingCount == 0
           ? (isAr
               ? 'خلصت كل تمارين الأسبوع'
@@ -1180,7 +1129,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       context: context,
       tag: 'today_ai_coach_plan'.tr(context),
       icon: Icons.nightlight_round,
-      iconColor: Ax.good,
+      iconColor: Hp.good,
       title: 'rest_day'.tr(context),
       subtitle: 'rest_day_desc'.tr(context),
       // No reschedule button any more. A rest day is now simply a day the
@@ -1196,7 +1145,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             padding: EdgeInsets.symmetric(vertical: 1.6.h),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(99),
             ),
             child: Row(
@@ -1205,7 +1154,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 Icon(
                   Icons.swap_horiz_rounded,
                   size: 17.sp,
-                  color: Ax.orangeText,
+                  color: Hp.orangeText,
                 ),
                 SizedBox(width: 2.w),
                 Text(
@@ -1213,7 +1162,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
               ],
@@ -1226,7 +1175,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
 
   /// The shared frame for whatever today happens to be.
   ///
-  /// Light surface, orange TODAY tag, rounded icon tile — matching the schedule
+  /// Light surface, indigo TODAY tag, rounded icon tile — matching the schedule
   /// cards underneath. [extra] is where a training day hangs its stats row and
   /// start button; a rest day passes nothing.
   Widget _todayShell({
@@ -1240,7 +1189,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     // Orange for a day still ahead of you; green once it's done. The pill is
     // the only thing that changes colour — the card itself stays identical so
     // today keeps reading as one card whatever state it's in.
-    Color tagColor = kBrandOrange,
+    Color tagColor = Hp.orange,
     String? tagLabel,
     // Where this session came from, shown only when it is NOT the plan the
     // player is currently following — see _buildTodayCompletedCard.
@@ -1252,8 +1201,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(5.5.w),
-        border: Border.all(color: Ax.line),
-        boxShadow: Ax.cardShadow,
+        border: Border.all(color: Hp.line),
+        boxShadow: Hp.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1274,8 +1223,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w900,
-                    // Navy on the orange pill (6:1); white on the green one.
-                    color: tagColor == kBrandOrange ? Ax.ink : Colors.white,
+                    // White on the indigo pill (6.3:1) and on the green one.
+                    color: Colors.white,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -1289,7 +1238,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.muted,
+                    color: Hp.muted,
                     letterSpacing: 0.4,
                   ),
                 ),
@@ -1308,8 +1257,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 ),
                 child: Icon(
                   icon,
-                  // The deeper orange for a glyph on a pale tile.
-                  color: iconColor == kBrandOrange ? Ax.orangeText : iconColor,
+                  // The accent for a glyph on a pale tile.
+                  color: iconColor == Hp.orange ? Hp.orangeText : iconColor,
                   size: 24.sp,
                 ),
               ),
@@ -1329,7 +1278,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 23.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                         letterSpacing: -0.5,
                         height: 1.15,
                       ),
@@ -1340,7 +1289,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.swap_horiz_rounded,
-                              size: 13.sp, color: Ax.muted),
+                              size: 13.sp, color: Hp.muted),
                           SizedBox(width: 1.4.w),
                           Flexible(
                             child: Text(
@@ -1350,7 +1299,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 fontWeight: FontWeight.w700,
-                                color: Ax.muted,
+                                color: Hp.muted,
                               ),
                             ),
                           ),
@@ -1365,7 +1314,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
-                        color: Ax.muted,
+                        color: Hp.muted,
                         height: 1.45,
                       ),
                     ),
@@ -1387,9 +1336,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return _todayShell(
       context: context,
-      tag: isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫",
+      tag: isArabic ? 'خطة مدرّبك' : "YOUR COACH'S PLAN",
       icon: Icons.hourglass_empty_rounded,
-      iconColor: Ax.orangeText,
+      iconColor: Hp.orangeText,
       title: isArabic ? 'لسا ما حط تمارين' : 'Not set yet',
       subtitle: isArabic
           ? 'مدرّبك حدّد اليوم كيوم تمرين، بس لسا ما ضاف التمارين.'
@@ -1414,10 +1363,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     return _todayShell(
       context: context,
       tag: fromCoach
-          ? (isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫")
+          ? (isArabic ? 'خطة مدرّبك' : "YOUR COACH'S PLAN")
           : 'today_ai_coach_plan'.tr(context),
       icon: Icons.fitness_center_rounded,
-      iconColor: Ax.orangeText,
+      iconColor: Hp.orangeText,
       title: routine.routineName,
       subtitle: routine.description,
       extra: Column(
@@ -1431,7 +1380,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           Container(
             padding: EdgeInsets.symmetric(vertical: 1.6.h, horizontal: 2.w),
             decoration: BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(4.w),
             ),
             child: Row(
@@ -1462,7 +1411,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     vertical: 1.2.h,
                   ),
                   decoration: BoxDecoration(
-                    color: Ax.fill,
+                    color: Hp.fill,
                     borderRadius: BorderRadius.circular(3.5.w),
                   ),
                   child: Row(
@@ -1472,7 +1421,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 17.sp,
                           fontWeight: FontWeight.w900,
-                          color: Ax.good,
+                          color: Hp.good,
                         ),
                       ),
                       SizedBox(width: 2.w),
@@ -1484,7 +1433,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 12.5.sp,
                             fontWeight: FontWeight.w700,
-                            color: Ax.muted,
+                            color: Hp.muted,
                           ),
                         ),
                       ),
@@ -1495,7 +1444,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         width: 10.w,
                         height: 4,
                         decoration: BoxDecoration(
-                          color: Ax.line,
+                          color: Hp.line,
                           borderRadius: BorderRadius.circular(2),
                         ),
                         alignment: AlignmentDirectional.centerStart,
@@ -1503,7 +1452,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           width: (recoveryScore / 100) * 10.w,
                           height: 4,
                           decoration: BoxDecoration(
-                            color: Ax.good,
+                            color: Hp.good,
                             borderRadius: BorderRadius.circular(2),
                           ),
                         ),
@@ -1519,7 +1468,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   vertical: 1.2.h,
                 ),
                 decoration: BoxDecoration(
-                  color: kBrandOrange.withValues(alpha: 0.12),
+                  color: Hp.orange.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(3.5.w),
                 ),
                 child: Text(
@@ -1527,7 +1476,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
               ),
@@ -1547,7 +1496,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         width: 6,
                         height: 6,
                         decoration: const BoxDecoration(
-                          color: Ax.good,
+                          color: Hp.good,
                           shape: BoxShape.circle,
                         ),
                       ),
@@ -1558,7 +1507,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 14.5.sp,
                             fontWeight: FontWeight.w700,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
@@ -1570,7 +1519,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w600,
-                          color: Ax.muted,
+                          color: Hp.muted,
                         ),
                       ),
                     ],
@@ -1586,7 +1535,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   '+${routine.exercises.length - 1} ${'more_exercises'.tr(context)}',
                   style: TextStyle(
                     fontSize: 13.5.sp,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -1613,16 +1562,16 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   child: Container(
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: Hp.orange,
                       borderRadius: BorderRadius.circular(99),
-                      boxShadow: Ax.orangeShadow,
+                      boxShadow: Hp.orangeShadow,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Icon(
                           Icons.play_arrow_rounded,
-                          color: Ax.onOrange,
+                          color: Hp.onOrange,
                           size: 18.sp,
                         ),
                         SizedBox(width: 2.w),
@@ -1631,8 +1580,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 17.5.sp,
                             fontWeight: FontWeight.w900,
-                            // Navy on orange: 6:1. White was 2.8:1.
-                            color: Ax.onOrange,
+                            // White on indigo: 6.3:1.
+                            color: Hp.onOrange,
                             letterSpacing: -0.2,
                           ),
                         ),
@@ -1667,14 +1616,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   width: 13.w,
                   height: 13.w,
                   decoration: const BoxDecoration(
-                    color: Ax.fill,
+                    color: Hp.fill,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     canEditRoutine
                         ? Icons.edit_outlined
                         : Icons.swap_horiz_rounded,
-                    color: Ax.inkSoft,
+                    color: Hp.inkSoft,
                     size: 16.sp,
                   ),
                 ),
@@ -1694,7 +1643,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 17.sp,
             fontWeight: FontWeight.w900,
-            color: Ax.ink,
+            color: Hp.ink,
           ),
         ),
         SizedBox(height: 0.3.h),
@@ -1703,7 +1652,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 11.5.sp,
             fontWeight: FontWeight.w700,
-            color: Ax.muted,
+            color: Hp.muted,
             letterSpacing: 0.3,
           ),
         ),
@@ -1725,7 +1674,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           color: Colors.white,
           borderRadius: BorderRadius.circular(4.w),
           border: Border.all(
-            color: Ax.line,
+            color: Hp.line,
             strokeAlign: BorderSide.strokeAlignOutside,
           ),
         ),
@@ -1735,12 +1684,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               width: 11.w,
               height: 11.w,
               decoration: BoxDecoration(
-                color: Ax.fill,
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(2.5.w),
               ),
               child: Icon(
                 Icons.add_rounded,
-                color: Ax.orangeText,
+                color: Hp.orangeText,
                 size: 20.sp,
               ),
             ),
@@ -1754,7 +1703,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 17.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                   SizedBox(height: 0.3.h),
@@ -1764,7 +1713,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         : 'Train all of today\'s muscles',
                     style: TextStyle(
                       fontSize: 14.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
                 ],
@@ -1772,7 +1721,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             ),
             Icon(
               Icons.arrow_forward_ios_rounded,
-              color: Ax.line,
+              color: Hp.line,
               size: 14.sp,
             ),
           ],
@@ -1797,7 +1746,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(4.w),
                 border: Border.all(
-                  color: Ax.line,
+                  color: Hp.line,
                   strokeAlign: BorderSide.strokeAlignOutside,
                 ),
               ),
@@ -1807,12 +1756,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     width: 11.w,
                     height: 11.w,
                     decoration: BoxDecoration(
-                      color: Ax.fill,
+                      color: Hp.fill,
                       borderRadius: BorderRadius.circular(2.5.w),
                     ),
                     child: Icon(
                       Icons.add_rounded,
-                      color: Ax.orangeText,
+                      color: Hp.orangeText,
                       size: 20.sp,
                     ),
                   ),
@@ -1826,7 +1775,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 17.sp,
                             fontWeight: FontWeight.w600,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                         SizedBox(height: 0.3.h),
@@ -1834,7 +1783,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           'train_what_you_want'.tr(context),
                           style: TextStyle(
                             fontSize: 14.sp,
-                            color: Ax.muted,
+                            color: Hp.muted,
                           ),
                         ),
                       ],
@@ -1842,7 +1791,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   ),
                   Icon(
                     Icons.chevron_right_rounded,
-                    color: Ax.faint,
+                    color: Hp.faint,
                     size: 18.sp,
                   ),
                 ],
@@ -1919,7 +1868,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               context,
               MaterialPageRoute(builder: (_) => const WorkoutLogScreen()),
             ),
-            style: TextButton.styleFrom(foregroundColor: Ax.blueText),
+            style: TextButton.styleFrom(foregroundColor: Hp.blueText),
             child: Text(
               L.t('Full log', 'السجل الكامل'),
               style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
@@ -1938,7 +1887,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: 4.4.w),
             child: Text(
               'no_recent_sessions'.tr(context),
-              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 13.sp, color: Hp.muted),
             ),
           ),
         ],
@@ -1960,14 +1909,14 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   width: 40.w,
                   margin: EdgeInsetsDirectional.only(end: 2.6.w),
                   padding: EdgeInsets.all(3.6.w),
-                  decoration: Ax.card,
+                  decoration: Hp.card,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           Icon(Icons.check_circle_rounded,
-                              size: 14.sp, color: Ax.good),
+                              size: 14.sp, color: Hp.good),
                           SizedBox(width: 1.4.w),
                           Expanded(
                             child: Text(
@@ -1979,7 +1928,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 fontWeight: FontWeight.w700,
-                                color: Ax.muted,
+                                color: Hp.muted,
                               ),
                             ),
                           ),
@@ -1993,7 +1942,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 14.5.sp,
                           fontWeight: FontWeight.w800,
-                          color: Ax.ink,
+                          color: Hp.ink,
                         ),
                       ),
                       SizedBox(height: 0.2.h),
@@ -2002,7 +1951,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w700,
-                          color: Ax.goodText,
+                          color: Hp.goodText,
                         ),
                       ),
                     ],
@@ -2043,12 +1992,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         margin: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.2.h),
         padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
         decoration: BoxDecoration(
-          color: Ax.blueBg,
+          color: Hp.blueBg,
           borderRadius: BorderRadius.circular(3.w),
         ),
         child: Row(
           children: [
-            Icon(Icons.event_repeat_rounded, color: Ax.blueText, size: 17.sp),
+            Icon(Icons.event_repeat_rounded, color: Hp.blueText, size: 17.sp),
             SizedBox(width: 2.5.w),
             Expanded(
               child: Text(
@@ -2057,7 +2006,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.blueText,
+                  color: Hp.blueText,
                 ),
               ),
             ),
@@ -2085,7 +2034,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         margin: EdgeInsets.fromLTRB(4.4.w, 0, 4.4.w, 1.2.h),
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
-          color: Ax.orangeBg,
+          color: Hp.orangeBg,
           borderRadius: BorderRadius.circular(3.w),
         ),
         child: Column(
@@ -2097,7 +2046,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 14.5.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
             SizedBox(height: 0.4.h),
@@ -2106,18 +2055,18 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 '${remaining.length} workouts, ${openDays.length} days. We fold the key exercises into the days you have — never two sessions a day.',
                 '${remaining.length} تمارين و${openDays.length} أيام. بنجمع أهم التمارين بالأيام اللي عندك — بدون حصتين بيوم.',
               ),
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft, height: 1.4),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.inkSoft, height: 1.4),
             ),
             SizedBox(height: 1.h),
             FilledButton(
               onPressed: open,
-              style: FilledButton.styleFrom(backgroundColor: Ax.orange),
+              style: FilledButton.styleFrom(backgroundColor: Hp.orange),
               child: Text(
                 L.t('Make a backup week', 'رتّبلي جدول احتياطي'),
                 style: TextStyle(
                   fontSize: 13.5.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.onOrange,
+                  color: Hp.onOrange,
                 ),
               ),
             ),
@@ -2136,7 +2085,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             L.t('Busy week? Make a backup', 'أسبوع مشغول؟ رتّب جدول احتياطي'),
             style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800),
           ),
-          style: TextButton.styleFrom(foregroundColor: Ax.orangeText),
+          style: TextButton.styleFrom(foregroundColor: Hp.orangeText),
         ),
       ),
     );
@@ -2216,7 +2165,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     : '${remaining.length} workouts · $daysLeft days left'),
             style: TextStyle(
               fontSize: 12.sp,
-              color: Ax.muted,
+              color: Hp.muted,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -2368,7 +2317,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           }
           return Container(
             decoration: BoxDecoration(
-              color: Ax.ground,
+              color: Hp.ground,
               borderRadius: BorderRadius.vertical(top: Radius.circular(7.w)),
             ),
             padding: EdgeInsets.fromLTRB(
@@ -2386,7 +2335,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     width: 11.w,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: Ax.line,
+                      color: Hp.line,
                       borderRadius: BorderRadius.circular(5),
                     ),
                   ),
@@ -2398,12 +2347,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       width: 11.w,
                       height: 11.w,
                       decoration: BoxDecoration(
-                        color: Ax.orangeBg,
+                        color: Hp.orangeBg,
                         borderRadius: BorderRadius.circular(3.5.w),
                       ),
                       child: Icon(
                         Icons.alarm_rounded,
-                        color: Ax.orangeText,
+                        color: Hp.orangeText,
                         size: 18.sp,
                       ),
                     ),
@@ -2417,7 +2366,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 17.sp,
                               fontWeight: FontWeight.w900,
-                              color: Ax.ink,
+                              color: Hp.ink,
                             ),
                           ),
                           Text(
@@ -2427,7 +2376,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.w600,
-                              color: Ax.muted,
+                              color: Hp.muted,
                             ),
                           ),
                         ],
@@ -2443,7 +2392,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 1.h),
@@ -2464,10 +2413,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             color: (d.year == day.year &&
                                     d.month == day.month &&
                                     d.day == day.day)
-                                ? Ax.ink
+                                ? Hp.ink
                                 : Colors.white,
                             borderRadius: BorderRadius.circular(99),
-                            boxShadow: Ax.cardShadow,
+                            boxShadow: Hp.cardShadow,
                           ),
                           child: Text(
                             '${_dayFull(d, isAr)} ${d.day}',
@@ -2478,7 +2427,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                       d.month == day.month &&
                                       d.day == day.day)
                                   ? Colors.white
-                                  : Ax.ink,
+                                  : Hp.ink,
                             ),
                           ),
                         ),
@@ -2496,7 +2445,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       builder: (ctx, child) => Theme(
                         data: Theme.of(ctx).copyWith(
                           colorScheme: Theme.of(ctx).colorScheme.copyWith(
-                            primary: kBrandOrange,
+                            primary: Hp.orange,
                           ),
                         ),
                         child: child!,
@@ -2506,12 +2455,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   },
                   child: Container(
                     padding: EdgeInsets.all(4.w),
-                    decoration: Ax.card,
+                    decoration: Hp.card,
                     child: Row(
                       children: [
                         Icon(
                           Icons.schedule_rounded,
-                          color: Ax.orangeText,
+                          color: Hp.orangeText,
                           size: 18.sp,
                         ),
                         SizedBox(width: 3.w),
@@ -2521,7 +2470,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w800,
-                              color: Ax.ink,
+                              color: Hp.ink,
                             ),
                           ),
                         ),
@@ -2530,13 +2479,13 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 20.sp,
                             fontWeight: FontWeight.w900,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                         SizedBox(width: 2.w),
                         Icon(
                           Icons.edit_rounded,
-                          color: Ax.muted,
+                          color: Hp.muted,
                           size: 15.sp,
                         ),
                       ],
@@ -2548,7 +2497,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   Container(
                     padding: EdgeInsets.all(3.w),
                     decoration: BoxDecoration(
-                      color: Ax.warnBg,
+                      color: Hp.warnBg,
                       borderRadius: BorderRadius.circular(3.5.w),
                     ),
                     child: Row(
@@ -2556,7 +2505,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         Icon(
                           Icons.info_outline_rounded,
                           size: 15.sp,
-                          color: Ax.warn,
+                          color: Hp.warn,
                         ),
                         SizedBox(width: 2.w),
                         Expanded(
@@ -2568,7 +2517,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700,
-                              color: Ax.warn,
+                              color: Hp.warn,
                               height: 1.4,
                             ),
                           ),
@@ -2587,7 +2536,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.danger,
+                      color: Hp.danger,
                     ),
                   ),
                 ],
@@ -2631,9 +2580,9 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(vertical: 2.h),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: inPast ? Ax.fill : Ax.orange,
+                      color: inPast ? Hp.fill : Hp.orange,
                       borderRadius: BorderRadius.circular(99),
-                      boxShadow: inPast ? null : Ax.orangeShadow,
+                      boxShadow: inPast ? null : Hp.orangeShadow,
                     ),
                     child: Text(
                       L.t('Set reminder', 'اضبط التذكير'),
@@ -2641,7 +2590,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w900,
                         // Navy: white on this orange is 2.8:1.
-                        color: inPast ? Ax.muted : Ax.onOrange,
+                        color: inPast ? Hp.muted : Hp.onOrange,
                       ),
                     ),
                   ),
@@ -2661,7 +2610,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w800,
-                          color: Ax.danger,
+                          color: Hp.danger,
                         ),
                       ),
                     ),
@@ -2714,7 +2663,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       builder: (ctx, child) => Theme(
         data: Theme.of(ctx).copyWith(
           colorScheme: Theme.of(ctx).colorScheme.copyWith(
-            primary: kBrandOrange,
+            primary: Hp.orange,
           ),
         ),
         child: child!,
@@ -2756,7 +2705,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         style: TextStyle(
           fontSize: 18.sp,
           fontWeight: FontWeight.w900,
-          color: Ax.ink,
+          color: Hp.ink,
           letterSpacing: -0.3,
         ),
       ),
@@ -2772,7 +2721,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     required String title,
     required List<String> chips,
     required bool isLast,
-    Color accent = kBrandOrange,
+    Color accent = Hp.orange,
     VoidCallback? onTap,
     /// Non-null makes the clock editable. Null leaves it a plain label — which
     /// is what a completed or missed session needs, since its time already
@@ -2800,8 +2749,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           // as a control, not a label. Past sessions keep the
                           // grey disc — their time is history, not a setting.
                           color: onTimeTap == null
-                              ? Ax.fill
-                              : kBrandOrange.withValues(alpha: 0.14),
+                              ? Hp.fill
+                              : Hp.orange.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
@@ -2810,8 +2759,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               : Icons.edit_calendar_rounded,
                           size: 13.sp,
                           color: onTimeTap == null
-                              ? Ax.muted
-                              : Ax.orangeText,
+                              ? Hp.muted
+                              : Hp.orangeText,
                         ),
                       ),
                       SizedBox(height: 0.5.h),
@@ -2823,8 +2772,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
                           color: onTimeTap == null
-                              ? Ax.inkSoft
-                              : Ax.orangeText,
+                              ? Hp.inkSoft
+                              : Hp.orangeText,
                         ),
                       ),
                     ],
@@ -2852,7 +2801,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 margin: EdgeInsets.only(bottom: 1.6.h),
                 padding: EdgeInsets.all(3.4.w),
                 decoration: BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   borderRadius: BorderRadius.circular(4.5.w),
                 ),
                 child: Row(
@@ -2879,7 +2828,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 16.5.sp,
                               fontWeight: FontWeight.w800,
-                              color: Ax.ink,
+                              color: Hp.ink,
                               letterSpacing: -0.2,
                               height: 1.2,
                             ),
@@ -2894,7 +2843,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                     '·',
                                     style: TextStyle(
                                       fontSize: 12.sp,
-                                      color: Ax.faint,
+                                      color: Hp.faint,
                                     ),
                                   ),
                                   SizedBox(width: 1.6.w),
@@ -2907,7 +2856,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                     style: TextStyle(
                                       fontSize: 12.5.sp,
                                       fontWeight: FontWeight.w700,
-                                      color: Ax.muted,
+                                      color: Hp.muted,
                                     ),
                                   ),
                                 ),
@@ -2923,7 +2872,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 11.5.sp,
                         fontWeight: FontWeight.w700,
-                        color: Ax.muted,
+                        color: Hp.muted,
                       ),
                     ),
                   ],
@@ -2966,7 +2915,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   width: 12.w,
                   height: 0.5.h,
                   decoration: BoxDecoration(
-                    color: Ax.line,
+                    color: Hp.line,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -2983,7 +2932,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               vertical: 0.4.h,
                             ),
                             decoration: BoxDecoration(
-                              color: kBrandOrange.withValues(alpha: 0.12),
+                              color: Hp.orange.withValues(alpha: 0.12),
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(
@@ -2991,7 +2940,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 fontWeight: FontWeight.w800,
-                                color: Ax.orangeText,
+                                color: Hp.orangeText,
                               ),
                             ),
                           ),
@@ -3003,7 +2952,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 22.sp,
                               fontWeight: FontWeight.w900,
-                              color: Ax.ink,
+                              color: Hp.ink,
                               letterSpacing: -0.4,
                               height: 1.15,
                             ),
@@ -3014,7 +2963,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
-                              color: Ax.muted,
+                              color: Hp.muted,
                             ),
                           ),
                         ],
@@ -3027,12 +2976,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         width: 10.w,
                         height: 10.w,
                         decoration: const BoxDecoration(
-                          color: Ax.fill,
+                          color: Hp.fill,
                           shape: BoxShape.circle,
                         ),
                         child: Icon(
                           Icons.close_rounded,
-                          color: Ax.inkSoft,
+                          color: Hp.inkSoft,
                           size: 16.sp,
                         ),
                       ),
@@ -3059,7 +3008,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   margin: EdgeInsets.only(bottom: 1.4.h),
                   padding: EdgeInsets.all(3.4.w),
                   decoration: BoxDecoration(
-                    color: Ax.fill,
+                    color: Hp.fill,
                     borderRadius: BorderRadius.circular(4.5.w),
                   ),
                   child: Row(
@@ -3068,7 +3017,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         width: 10.w,
                         height: 10.w,
                         decoration: BoxDecoration(
-                          color: kBrandOrange,
+                          color: Hp.orange,
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         alignment: Alignment.center,
@@ -3091,7 +3040,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                             height: 1.0,
                             leadingDistribution:
                                 TextLeadingDistribution.even,
-                            color: Ax.onOrange,
+                            color: Hp.onOrange,
                           ),
                         ),
                       ),
@@ -3110,7 +3059,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 15.sp,
                                 fontWeight: FontWeight.w800,
-                                color: Ax.ink,
+                                color: Hp.ink,
                                 height: 1.25,
                               ),
                             ),
@@ -3122,7 +3071,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w700,
-                                color: Ax.muted,
+                                color: Hp.muted,
                               ),
                             ),
                           ],
@@ -3157,7 +3106,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     BuildContext context, {
     required bool followingCoach,
   }) {
-    const green = Ax.good;
+    const green = Hp.good;
     final fromOtherPlan = session.isFromCoach != followingCoach;
 
     return _todayShell(
@@ -3218,7 +3167,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 16.sp, color: kBrandOrange),
+          Icon(icon, size: 16.sp, color: Hp.orange),
           SizedBox(width: 1.5.w),
           Flexible(
             child: Text(
@@ -3226,7 +3175,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
               // Tajawal ships no Latin digits, so "63" falls back to another
               // face and floats high without a forced strut.
@@ -3246,6 +3195,25 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   }
 }
 
+/// Whether the player already trained in the first week of their current
+/// plan. "Edit plan" refuses to rebuild the plan then ('already_started_week'),
+/// and so does the AI chat's "new plan" card.
+bool trainedThisPlanWeek(WidgetRef ref) {
+  final start = ref.read(splitSetupDataProvider).value?.planStartDate;
+  if (start == null) return false;
+  final startOfPlan = DateTime(start.year, start.month, start.day);
+  final now = DateTime.now();
+  if (!now.isAfter(startOfPlan.subtract(const Duration(days: 1))) ||
+      !now.isBefore(startOfPlan.add(const Duration(days: 7)))) {
+    return false;
+  }
+  return ref.read(workoutHistoryProvider).any((session) {
+    final at = DateTime.tryParse(session.timestampIso ?? '');
+    return at != null &&
+        at.isAfter(startOfPlan.subtract(const Duration(seconds: 1)));
+  });
+}
+
 /// The dotted connector running down the schedule timeline's gutter.
 ///
 /// Drawn rather than composed from a Column of dots so it fills whatever height
@@ -3257,7 +3225,7 @@ class _DashedLinePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = Ax.line
+      ..color = Hp.line
       ..strokeWidth = 1.4
       ..strokeCap = StrokeCap.round;
 

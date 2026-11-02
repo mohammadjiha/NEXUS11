@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/body_data.dart';
 import '../../providers/body_metrics_provider.dart';
@@ -204,13 +204,13 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
   List<Widget> _quick(BodyMetrics m) => [
         Text(
           L.t('Is this still you?', 'بياناتك لسا هيك؟'),
-          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink),
         ),
         SizedBox(height: 0.6.h),
         Text(
           L.t('Your plan is computed from these, and your coach sees them.',
               'خطتك بتنحسب من هالأرقام، ومدربك بيشوفها.'),
-          style: TextStyle(fontSize: 13.5.sp, color: Ax.muted, height: 1.5),
+          style: TextStyle(fontSize: 13.5.sp, color: Hp.muted, height: 1.5),
         ),
         SizedBox(height: 1.8.h),
         _fact(Icons.monitor_weight_outlined, L.t('Weight', 'الوزن'),
@@ -231,15 +231,15 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
   Widget _fact(IconData icon, String label, String value) => Container(
         margin: EdgeInsets.only(bottom: 1.h),
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.4.h),
-        decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(3.5.w)),
+        decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(3.5.w)),
         child: Row(
           children: [
-            Icon(icon, size: 16.sp, color: Ax.orangeText),
+            Icon(icon, size: 16.sp, color: Hp.orangeText),
             SizedBox(width: 3.w),
-            Text(label, style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft)),
+            Text(label, style: TextStyle(fontSize: 14.sp, color: Hp.inkSoft)),
             const Spacer(),
             Text(value,
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
           ],
         ),
       );
@@ -249,7 +249,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
   List<Widget> _full(BodyMetrics m, List<String> missing) => [
         Text(
           L.t('Confirm your details', 'أكّد بياناتك'),
-          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink),
         ),
         SizedBox(height: 0.6.h),
         Text(
@@ -260,7 +260,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
                   'ناقص: ${missing.join('، ')}. خطتك التلقائية بتحتاجهم.'),
           style: TextStyle(
             fontSize: 13.5.sp,
-            color: missing.isEmpty ? Ax.muted : Ax.orangeText,
+            color: missing.isEmpty ? Hp.muted : Hp.orangeText,
             height: 1.5,
             fontWeight: missing.isEmpty ? FontWeight.w500 : FontWeight.w800,
           ),
@@ -299,16 +299,16 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
           },
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
-            decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(3.w)),
+            decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(3.w)),
             child: Row(
               children: [
-                Icon(Icons.cake_outlined, size: 16.sp, color: Ax.muted),
+                Icon(Icons.cake_outlined, size: 16.sp, color: Hp.muted),
                 SizedBox(width: 3.w),
                 Text(
                   _birth == null
                       ? L.t('Pick a date', 'اختار التاريخ')
                       : '${_date(_birth!)} · ${_ageOf(_birth!)} ${L.t('yrs', 'سنة')}',
-                  style: TextStyle(fontSize: 15.sp, color: Ax.ink, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 15.sp, color: Hp.ink, fontWeight: FontWeight.w700),
                 ),
               ],
             ),
@@ -342,7 +342,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
   Widget _label(String t) => Padding(
         padding: EdgeInsets.only(top: 1.8.h, bottom: 0.9.h),
         child: Text(t,
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.inkSoft)),
       );
 
   Widget _numField(TextEditingController c, String label, {bool decimals = true}) =>
@@ -353,12 +353,12 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
         inputFormatters: [
           FilteringTextInputFormatter.allow(RegExp(decimals ? r'[0-9.]' : r'[0-9]')),
         ],
-        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Ax.ink),
+        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.ink),
         decoration: InputDecoration(
           labelText: label,
-          labelStyle: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
+          labelStyle: TextStyle(fontSize: 13.5.sp, color: Hp.muted),
           filled: true,
-          fillColor: Ax.fill,
+          fillColor: Hp.fill,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(3.w),
             borderSide: BorderSide.none,
@@ -383,10 +383,10 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
                 duration: const Duration(milliseconds: 150),
                 padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.1.h),
                 decoration: BoxDecoration(
-                  color: selected == e.key ? Ax.orangeBg : Ax.fill,
+                  color: selected == e.key ? Hp.orangeBg : Hp.fill,
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(
-                    color: selected == e.key ? Ax.orange : Colors.transparent,
+                    color: selected == e.key ? Hp.orange : Colors.transparent,
                     width: 1.6,
                   ),
                 ),
@@ -395,7 +395,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: selected == e.key ? Ax.orangeText : Ax.ink,
+                    color: selected == e.key ? Hp.orangeText : Hp.ink,
                   ),
                 ),
               ),
@@ -406,7 +406,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
   Widget _errorText() => Padding(
         padding: EdgeInsets.only(top: 1.4.h),
         child: Text(_error!,
-            style: TextStyle(fontSize: 14.sp, color: Ax.danger, fontWeight: FontWeight.w700)),
+            style: TextStyle(fontSize: 14.sp, color: Hp.danger, fontWeight: FontWeight.w700)),
       );
 
   Widget _primary(String label, VoidCallback? onTap) => GestureDetector(
@@ -415,12 +415,12 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 1.9.h),
           decoration: BoxDecoration(
-            color: onTap == null ? Ax.fill : Ax.orange,
+            color: onTap == null ? Hp.fill : Hp.orange,
             borderRadius: BorderRadius.circular(99),
           ),
           alignment: Alignment.center,
           child: Text(label,
-              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.onOrange)),
+              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Hp.onOrange)),
         ),
       );
 
@@ -431,7 +431,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
           padding: EdgeInsets.symmetric(vertical: 1.2.h),
           child: Center(
             child: Text(label,
-                style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
+                style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w800, color: Hp.inkSoft)),
           ),
         ),
       );

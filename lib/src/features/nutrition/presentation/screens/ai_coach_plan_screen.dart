@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/services/reminder_defaults.dart';
 import '../../../../core/theme/nexus_palette.dart';
@@ -95,19 +95,19 @@ class AiCoachPlanScreen extends ConsumerWidget {
     });
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         leading: GestureDetector(
           onTap: () => navigatorKey.currentState!.pop(),
-          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: Ax.ink),
+          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: Hp.ink),
         ),
         title: Text(
           'ai_coach_plan'.tr(context),
           style: TextStyle(
-            color: Ax.ink,
+            color: Hp.ink,
             fontSize: 16.sp,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.5,
@@ -121,7 +121,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
             },
             child: Padding(
               padding: EdgeInsetsDirectional.only(end: 3.w),
-              child: Icon(Icons.settings_rounded, color: Ax.ink, size: 20.sp),
+              child: Icon(Icons.settings_rounded, color: Hp.ink, size: 20.sp),
             ),
           ),
           GestureDetector(
@@ -130,7 +130,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
             },
             child: Padding(
               padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(Icons.refresh_rounded, color: Ax.ink, size: 20.sp),
+              child: Icon(Icons.refresh_rounded, color: Hp.ink, size: 20.sp),
             ),
           ),
         ],
@@ -144,7 +144,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   return Center(child: Text('unable_generate_plan'.tr(context), style: TextStyle(fontSize: 12.5.sp)));
                 }
                 return SingleChildScrollView(
-                  padding: EdgeInsets.only(bottom: 14.h),
+                  padding: EdgeInsets.only(bottom: 24.h),
                   child: Column(
                     children: [
                       _buildAiBox(plan.summary, context),
@@ -160,7 +160,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   children: [
                     const CircularProgressIndicator(),
                     SizedBox(height: 2.h),
-                    Text('analyzing_profile_plan'.tr(context), style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+                    Text('analyzing_profile_plan'.tr(context), style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
                   ],
                 ),
               ),
@@ -170,18 +170,18 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.error_outline_rounded, size: 10.w, color: Ax.danger),
+                      Icon(Icons.error_outline_rounded, size: 10.w, color: Hp.danger),
                       SizedBox(height: 2.h),
                       Text(
                         _friendlyPlanError(e, context),
                         textAlign: TextAlign.center,
-                        style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                        style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                       ),
                       SizedBox(height: 2.h),
                       ElevatedButton.icon(
                         onPressed: () => ref.refresh(aiCoachPlanProvider),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Ax.ink,
+                          backgroundColor: Hp.ink,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
@@ -198,23 +198,19 @@ class AiCoachPlanScreen extends ConsumerWidget {
               right: 0,
               bottom: 0,
               child: Container(
-                // Lift the button clear of the phone's navigation/gesture bar
-                // by adding the system bottom inset to the padding.
-                padding: EdgeInsets.fromLTRB(
-                  4.w,
-                  3.h,
-                  4.w,
-                  2.5.h + MediaQuery.of(context).viewPadding.bottom,
-                ),
+                // Lifts the button clear of the app's floating nav bar, which
+                // sits over this screen — at 2.5.h it slid under the bar.
+                // Same 11.h as the daily meal plan's button.
+                padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 11.h),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
                     colors: [
-                      Ax.fill,
-                      Ax.fill.withValues(alpha: 0.0),
+                      Hp.ground,
+                      Hp.ground.withValues(alpha: 0.0),
                     ],
-                    stops: const [0.68, 1.0],
+                    stops: const [0.75, 1.0],
                   ),
                 ),
                 child: ElevatedButton(
@@ -229,11 +225,11 @@ class AiCoachPlanScreen extends ConsumerWidget {
                     }
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Ax.orange,
+                    backgroundColor: Hp.orange,
                     minimumSize: Size(double.infinity, 6.5.h),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.5.w)),
                     elevation: 0,
-                    disabledBackgroundColor: Ax.line,
+                    disabledBackgroundColor: Hp.line,
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -244,14 +240,14 @@ class AiCoachPlanScreen extends ConsumerWidget {
                           height: 16.sp,
                           child: const Center(
                             child: CircularProgressIndicator(
-                              color: Ax.onOrange,
+                              color: Hp.onOrange,
                               strokeWidth: 2,
                             ),
                           ),
                         ),
                         SizedBox(width: 2.w),
                       ] else ...[
-                        Icon(Icons.save_rounded, color: Ax.onOrange, size: 16.sp),
+                        Icon(Icons.save_rounded, color: Hp.onOrange, size: 16.sp),
                         SizedBox(width: 2.w),
                       ],
                       Text(
@@ -259,7 +255,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w800,
-                          color: Ax.onOrange,
+                          color: Hp.onOrange,
                         ),
                       ),
                     ],
@@ -275,196 +271,206 @@ class AiCoachPlanScreen extends ConsumerWidget {
 
 
   Widget _buildAiBox(String summary, BuildContext context) {
-    return Container(
-      margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-      padding: EdgeInsets.all(3.w),
-      decoration: BoxDecoration(
-        color: Ax.blueBg,
-        borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(color: Ax.line, width: 0.5),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 7.w,
-            height: 7.w,
-            decoration: BoxDecoration(
-              color: Ax.ink,
-              borderRadius: BorderRadius.circular(2.w),
-            ),
-            alignment: Alignment.center,
-            child: Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 16.sp),
-          ),
-          SizedBox(width: 2.5.w),
-          Expanded(
-            child: RichText(
-              text: TextSpan(
-                style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft, height: 1.4),
-                children: [
-                  TextSpan(text: 'ai_coach_colon'.tr(context), style: const TextStyle(fontWeight: FontWeight.w800)),
-                  TextSpan(text: summary),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return _AiSummaryCard(summary: summary);
   }
 
+  /// Today's targets: calories in the ring, the three macros beside it, and a
+  /// quiet strip of the day's extras underneath. The workout focus used to sit
+  /// in that strip as a fourth "number" and wrapped onto four lines; it now
+  /// has its own one-line row at the top of the card.
   Widget _buildSummaryRing(AICoachPlan plan, BuildContext context) {
-    int totalProteinTarget = plan.protein.target == 0 ? 1 : plan.protein.target;
-    int totalCarbsTarget = plan.carbs.target == 0 ? 1 : plan.carbs.target;
-    int totalFatTarget = plan.fat.target == 0 ? 1 : plan.fat.target;
-
-    int totalTargetMacros = totalProteinTarget + totalCarbsTarget + totalFatTarget;
-    double proteinPct = totalProteinTarget / totalTargetMacros;
-    double carbsPct = totalCarbsTarget / totalTargetMacros;
-    double fatPct = totalFatTarget / totalTargetMacros;
     int currentCalories = 0;
     for (final m in plan.meals) {
-      if (m.isEaten) currentCalories += m.totalCalories;
+      currentCalories += m.eatenCalories;
     }
     int caloriesLeft = plan.totalCalories - currentCalories;
     if (caloriesLeft < 0) caloriesLeft = 0;
+    final calPct = plan.totalCalories == 0
+        ? 0.0
+        : (currentCalories / plan.totalCalories).clamp(0.0, 1.0);
 
-    double pPctVal = plan.protein.target == 0 ? 0 : plan.protein.current / plan.protein.target;
-    double cPctVal = plan.carbs.target == 0 ? 0 : plan.carbs.current / plan.carbs.target;
-    double fPctVal = plan.fat.target == 0 ? 0 : plan.fat.current / plan.fat.target;
-
-    int pPctDisplay = (pPctVal * 100).toInt();
-    int cPctDisplay = (cPctVal * 100).toInt();
-    int fPctDisplay = (fPctVal * 100).toInt();
+    double pct(int current, int target) =>
+        target == 0 ? 0 : (current / target).clamp(0.0, 1.0);
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.5.w),
-      ),
+      padding: EdgeInsets.fromLTRB(4.w, 2.2.h, 4.w, 2.h),
+      decoration: Hp.card,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 2.h),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  'todays_targets'.tr(context),
-                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Ax.ink),
-                ),
-              ],
-            ),
+          Text(
+            'todays_targets'.tr(context),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.ink),
           ),
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4.w),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 32.w,
-                  height: 32.w,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      CustomPaint(
-                        size: Size(32.w, 32.w),
-                        painter: _MacroRingPainter(
-                          proteinPct: proteinPct,
-                          carbsPct: carbsPct,
-                          fatPct: fatPct,
-                        ),
-                      ),
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text('$currentCalories', style: TextStyle(fontSize: 24.sp, fontWeight: FontWeight.w800, color: Ax.ink, letterSpacing: -0.5, height: 1)),
-                          SizedBox(height: 0.2.h),
-                          Text("${'of_text'.tr(context)} ${plan.totalCalories}", style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Ax.muted)),
-                          SizedBox(height: 0.2.h),
-                          Text("$caloriesLeft ${'left_text'.tr(context)}", style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Ax.good)),
-                        ],
-                      ),
-                    ],
+          if (plan.workoutFocus.trim().isNotEmpty) ...[
+            SizedBox(height: 1.2.h),
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+              decoration: BoxDecoration(
+                color: Hp.orangeBg,
+                borderRadius: BorderRadius.circular(2.5.w),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.fitness_center_rounded, size: 14.sp, color: Hp.orange),
+                  SizedBox(width: 2.w),
+                  Text(
+                    'todays_workout'.tr(context),
+                    style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Hp.muted),
                   ),
-                ),
-                SizedBox(width: 4.w),
-                Expanded(
-                  child: Column(
-                    children: [
-                      _buildMacroBar('protein_title'.tr(context), '${plan.protein.current}g', '$pPctDisplay%', '${plan.protein.target}g', pPctVal.clamp(0.0, 1.0), NexusPalette.protein),
-                      SizedBox(height: 1.h),
-                      _buildMacroBar('carbs_title'.tr(context), '${plan.carbs.current}g', '$cPctDisplay%', '${plan.carbs.target}g', cPctVal.clamp(0.0, 1.0), NexusPalette.carbs),
-                      SizedBox(height: 1.h),
-                      _buildMacroBar('fat_title'.tr(context), '${plan.fat.current}g', '$fPctDisplay%', '${plan.fat.target}g', fPctVal.clamp(0.0, 1.0), NexusPalette.fat),
-                    ],
+                  SizedBox(width: 2.w),
+                  Expanded(
+                    child: Text(
+                      plan.workoutFocus,
+                      style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Hp.ink),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
+          ],
+          SizedBox(height: 2.h),
+          Row(
+            children: [
+              SizedBox(
+                width: 30.w,
+                height: 30.w,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    CustomPaint(
+                      size: Size(30.w, 30.w),
+                      painter: _CalorieRingPainter(progress: calPct),
+                    ),
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$caloriesLeft',
+                          style: TextStyle(fontSize: 22.sp, fontWeight: FontWeight.w800, color: Hp.ink, letterSpacing: -0.5, height: 1),
+                        ),
+                        SizedBox(height: 0.4.h),
+                        Text(
+                          'left_text'.tr(context),
+                          style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Hp.muted),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 5.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '$currentCalories / ${plan.totalCalories} kcal',
+                      style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Hp.ink),
+                    ),
+                    SizedBox(height: 1.6.h),
+                    _buildMacroBar('protein_title'.tr(context), plan.protein.current, plan.protein.target, pct(plan.protein.current, plan.protein.target), NexusPalette.protein),
+                    SizedBox(height: 1.2.h),
+                    _buildMacroBar('carbs_title'.tr(context), plan.carbs.current, plan.carbs.target, pct(plan.carbs.current, plan.carbs.target), NexusPalette.carbs),
+                    SizedBox(height: 1.2.h),
+                    _buildMacroBar('fat_title'.tr(context), plan.fat.current, plan.fat.target, pct(plan.fat.current, plan.fat.target), NexusPalette.fat),
+                  ],
+                ),
+              ),
+            ],
           ),
           SizedBox(height: 2.h),
-          Container(
-            padding: EdgeInsets.symmetric(vertical: 2.h),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: Ax.fill, width: 0.5)),
-            ),
-            child: Row(
-              children: [
-                _buildStatColumn('${plan.calorieDeficit}', 'deficit_upper'.tr(context), Ax.good),
-                _buildStatColumn('${plan.caloriesBurned}', 'burned_upper'.tr(context), Ax.orange),
-                _buildStatColumn('${plan.waterLiters}L', 'water_upper'.tr(context), Ax.blueText),
-                _buildStatColumn(plan.workoutFocus, 'today_upper'.tr(context), Ax.blueText, border: false),
-              ],
-            ),
+          Row(
+            children: [
+              _buildStatChip(Icons.trending_down_rounded, '${plan.calorieDeficit}', 'deficit_upper'.tr(context)),
+              SizedBox(width: 2.w),
+              _buildStatChip(Icons.local_fire_department_rounded, '${plan.caloriesBurned}', 'burned_upper'.tr(context)),
+              SizedBox(width: 2.w),
+              _buildStatChip(Icons.water_drop_rounded, '${plan.waterLiters}L', 'water_upper'.tr(context)),
+            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStatColumn(String val, String lbl, Color color, {bool border = true}) {
+  Widget _buildStatChip(IconData icon, String val, String lbl) {
     return Expanded(
       child: Container(
-        decoration: border ? const BoxDecoration(border: Border(right: BorderSide(color: Ax.fill, width: 0.5))) : null,
+        padding: EdgeInsets.symmetric(vertical: 1.2.h, horizontal: 2.w),
+        decoration: BoxDecoration(
+          color: Hp.fill,
+          borderRadius: BorderRadius.circular(2.5.w),
+        ),
         child: Column(
           children: [
-            Text(val, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: color)),
-            SizedBox(height: 0.2.h),
-            Text(lbl, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(icon, size: 13.sp, color: Hp.orange),
+                SizedBox(width: 1.w),
+                Flexible(
+                  child: Text(
+                    val,
+                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 0.3.h),
+            Text(
+              lbl,
+              style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w600, color: Hp.muted),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMacroBar(String name, String val, String pct, String goal, double pctVal, Color color) {
+  Widget _buildMacroBar(String name, int current, int target, double pctVal, Color color) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(name, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.inkSoft)),
-            Text(val, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
+            Container(
+              width: 2.w,
+              height: 2.w,
+              decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+            ),
+            SizedBox(width: 1.5.w),
+            Expanded(
+              child: Text(name, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Hp.inkSoft)),
+            ),
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: '$current', style: const TextStyle(color: Hp.ink, fontWeight: FontWeight.w800)),
+                  TextSpan(text: ' / ${target}g', style: const TextStyle(color: Hp.muted, fontWeight: FontWeight.w600)),
+                ],
+              ),
+              textDirection: TextDirection.ltr,
+              style: TextStyle(fontSize: 12.sp),
+            ),
           ],
         ),
-        SizedBox(height: 0.5.h),
+        SizedBox(height: 0.6.h),
         ClipRRect(
           borderRadius: BorderRadius.circular(1.h),
           child: LinearProgressIndicator(
             value: pctVal,
-            backgroundColor: Ax.fill,
+            backgroundColor: Hp.fill,
             color: color,
-            minHeight: 0.8.h,
+            minHeight: 0.7.h,
           ),
-        ),
-        SizedBox(height: 0.5.h),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(pct, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: color)),
-            Text('/ $goal', style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Ax.muted)),
-          ],
         ),
       ],
     );
@@ -473,26 +479,29 @@ class AiCoachPlanScreen extends ConsumerWidget {
   Widget _buildMealsSection(AICoachPlan plan, WidgetRef ref, BuildContext context) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(4.5.w),
-      ),
+      clipBehavior: Clip.antiAlias,
+      decoration: Hp.card,
       child: Column(
         children: [
           Padding(
-            padding: EdgeInsets.fromLTRB(4.w, 2.5.h, 4.w, 1.5.h),
+            padding: EdgeInsets.fromLTRB(4.w, 2.2.h, 4.w, 1.2.h),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  'ai_suggested_meals'.tr(context),
-                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Ax.ink),
+                Expanded(
+                  child: Text(
+                    'ai_suggested_meals'.tr(context),
+                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.ink),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+                SizedBox(width: 2.w),
                 GestureDetector(
                   onTap: () => ref.read(aiCoachPlanProvider.notifier).refreshPlan(),
                   child: Text(
                     'refresh_text'.tr(context),
-                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Ax.blueText),
+                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600, color: Hp.blueText),
                   ),
                 ),
               ],
@@ -509,16 +518,23 @@ class AiCoachPlanScreen extends ConsumerWidget {
               ref: ref,
               idx: idx,
               meal: meal,
-              iconBg: isPostWorkout ? Ax.goodBg : (idx % 2 == 0 ? Ax.orangeBg : Ax.blueBg),
-              color: isPostWorkout ? Ax.good : Ax.blueText,
+              iconBg: isPostWorkout ? Hp.goodBg : Hp.fill,
+              color: isPostWorkout ? Hp.good : Hp.blueText,
               border: !isPostWorkout, // If post-workout, we handle border differently
-              foods: meal.foods.map((food) => _buildFoodItem(food.emoji, food.name, food.macros, '${food.calories}')).toList(),
+              foods: [
+                for (var f = 0; f < meal.foods.length; f++)
+                  _buildFoodItem(
+                    food: meal.foods[f],
+                    color: isPostWorkout ? Hp.good : Hp.blueText,
+                    onToggle: () => ref.read(aiCoachPlanProvider.notifier).toggleFoodEaten(idx, f),
+                  ),
+              ],
             );
 
             if (isPostWorkout) {
               return Container(
                 decoration: BoxDecoration(
-                  border: Border.all(color: Ax.good, width: 0.5),
+                  border: Border.all(color: Hp.good, width: 0.5),
                   borderRadius: isLast
                       ? BorderRadius.only(bottomLeft: Radius.circular(4.5.w), bottomRight: Radius.circular(4.5.w))
                       : BorderRadius.zero,
@@ -532,7 +548,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                         alignment: AlignmentDirectional.centerStart,
                         child: Text(
                           'anabolic_window'.tr(context),
-                          style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Ax.good),
+                          style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Hp.good),
                         ),
                       ),
                     ),
@@ -558,27 +574,24 @@ class AiCoachPlanScreen extends ConsumerWidget {
     bool border = true,
   }) {
     return Container(
-      decoration: border ? const BoxDecoration(border: Border(top: BorderSide(color: Ax.fill, width: 0.5))) : null,
+      decoration: border ? const BoxDecoration(border: Border(top: BorderSide(color: Hp.line, width: 0.5))) : null,
       child: Column(
         children: [
           Padding(
             padding: EdgeInsets.all(4.w),
             child: Row(
               children: [
-                GestureDetector(
-                  onTap: () => ref.read(aiCoachPlanProvider.notifier).toggleMealEaten(idx),
-                  child: Container(
-                    width: 7.w, height: 7.w,
-                    margin: EdgeInsetsDirectional.only(end: 3.w),
-                    decoration: BoxDecoration(
-                      color: meal.isEaten ? color : Colors.transparent,
-                      borderRadius: BorderRadius.circular(1.5.w),
-                      border: Border.all(color: meal.isEaten ? color : Ax.line, width: 1.5),
+                // Foods are ticked one by one below; only a meal with no food
+                // list keeps a tick of its own.
+                if (meal.foods.isEmpty)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(end: 3.w),
+                    child: _tickBox(
+                      checked: meal.isEaten,
+                      color: color,
+                      onTap: () => ref.read(aiCoachPlanProvider.notifier).toggleMealEaten(idx),
                     ),
-                    alignment: Alignment.center,
-                    child: meal.isEaten ? Icon(Icons.check, color: Colors.white, size: 16.sp) : null,
                   ),
-                ),
                 Container(
                   width: 10.w, height: 10.w,
                   decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(2.5.w)),
@@ -634,19 +647,19 @@ class AiCoachPlanScreen extends ConsumerWidget {
                             Flexible(
                               child: Text(
                                 '${meal.name} - ${meal.time}',
-                                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink),
+                                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                             SizedBox(width: 1.5.w),
-                            Icon(Icons.edit_rounded, size: 12.sp, color: Ax.muted),
+                            Icon(Icons.edit_rounded, size: 12.sp, color: Hp.muted),
                           ],
                         ),
                         SizedBox(height: 0.2.h),
                         Text(
                           meal.macros,
-                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                          style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -690,12 +703,11 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   child: Container(
                     width: 9.w, height: 9.w,
                     decoration: BoxDecoration(
-                      color: Ax.fill,
-                      borderRadius: BorderRadius.circular(2.w),
-                      border: Border.all(color: Ax.line, width: 0.5),
+                      color: Hp.orangeBg,
+                      borderRadius: BorderRadius.circular(2.5.w),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(Icons.alarm_add_rounded, color: color, size: 16.sp),
+                    child: Icon(Icons.alarm_add_rounded, color: color, size: 15.sp),
                   ),
                 ),
               ],
@@ -707,13 +719,41 @@ class AiCoachPlanScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildFoodItem(String emoji, String name, String macros, String cal) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(5.w, 1.5.h, 4.w, 1.5.h),
-      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Ax.fill, width: 0.5))),
+  Widget _tickBox({required bool checked, required Color color, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 7.w,
+        height: 7.w,
+        decoration: BoxDecoration(
+          color: checked ? color : Colors.transparent,
+          borderRadius: BorderRadius.circular(1.5.w),
+          border: Border.all(color: checked ? color : Hp.faint, width: 1.5),
+        ),
+        alignment: Alignment.center,
+        child: checked ? Icon(Icons.check, color: Colors.white, size: 15.sp) : null,
+      ),
+    );
+  }
+
+  Widget _buildFoodItem({required AIPlanFood food, required Color color, required VoidCallback onToggle}) {
+    final eaten = food.isEaten;
+    final name = food.name;
+    final macros = food.macros;
+    final cal = '${food.calories}';
+    return InkWell(
+      onTap: onToggle,
+      child: Container(
+      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.5.h),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Hp.line, width: 0.5))),
+      child: Opacity(
+      opacity: eaten ? 0.55 : 1,
       child: Row(
         children: [
-          Text(emoji, style: TextStyle(fontSize: 24.sp)),
+          _tickBox(checked: eaten, color: color, onTap: onToggle),
+          SizedBox(width: 3.w),
+          Text(food.emoji, style: TextStyle(fontSize: 22.sp)),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
@@ -721,14 +761,20 @@ class AiCoachPlanScreen extends ConsumerWidget {
               children: [
                 Text(
                   name,
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Ax.ink),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Hp.ink,
+                    decoration: eaten ? TextDecoration.lineThrough : null,
+                    decorationColor: Hp.muted,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 SizedBox(height: 0.2.h),
                 Text(
                   macros,
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -738,9 +784,96 @@ class AiCoachPlanScreen extends ConsumerWidget {
           SizedBox(width: 2.w),
           Text(
             '$cal kcal',
-            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink),
+            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+      ),
+      ),
+    );
+  }
+}
+
+/// The coach's note, cut to three lines with a "read more" toggle — the full
+/// paragraph pushed the targets card halfway down the screen.
+class _AiSummaryCard extends StatefulWidget {
+  final String summary;
+  const _AiSummaryCard({required this.summary});
+
+  @override
+  State<_AiSummaryCard> createState() => _AiSummaryCardState();
+}
+
+class _AiSummaryCardState extends State<_AiSummaryCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final textStyle = TextStyle(fontSize: 13.sp, color: Hp.inkSoft, height: 1.45);
+    final span = TextSpan(
+      style: textStyle,
+      children: [
+        TextSpan(text: 'ai_coach_colon'.tr(context), style: const TextStyle(fontWeight: FontWeight.w800, color: Hp.ink)),
+        TextSpan(text: widget.summary),
+      ],
+    );
+
+    return Container(
+      margin: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.h),
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: Hp.orangeBg,
+        borderRadius: BorderRadius.circular(4.w),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 8.w,
+            height: 8.w,
+            decoration: BoxDecoration(
+              color: Hp.orange,
+              borderRadius: BorderRadius.circular(2.5.w),
+            ),
+            alignment: Alignment.center,
+            child: Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 14.sp),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final painter = TextPainter(
+                  text: span,
+                  maxLines: 3,
+                  textDirection: Directionality.of(context),
+                  textScaler: MediaQuery.textScalerOf(context),
+                )..layout(maxWidth: constraints.maxWidth);
+                final overflows = painter.didExceedMaxLines;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text.rich(
+                      span,
+                      maxLines: _expanded ? null : 3,
+                      overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+                    ),
+                    if (overflows) ...[
+                      SizedBox(height: 0.6.h),
+                      GestureDetector(
+                        onTap: () => setState(() => _expanded = !_expanded),
+                        child: Text(
+                          (_expanded ? 'ai_plan_show_less' : 'ai_plan_read_more').tr(context),
+                          style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Hp.orange),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
+            ),
           ),
         ],
       ),
@@ -748,80 +881,34 @@ class AiCoachPlanScreen extends ConsumerWidget {
   }
 }
 
-class _MacroRingPainter extends CustomPainter {
-  final double proteinPct;
-  final double carbsPct;
-  final double fatPct;
+/// A single indigo arc for calories eaten against the day's target.
+class _CalorieRingPainter extends CustomPainter {
+  final double progress;
 
-  _MacroRingPainter({required this.proteinPct, required this.carbsPct, required this.fatPct});
+  _CalorieRingPainter({required this.progress});
 
   @override
   void paint(Canvas canvas, Size size) {
+    final strokeWidth = 2.2.w;
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2;
-    final strokeWidth = 2.5.w;
+    final rect = Rect.fromCircle(center: center, radius: size.width / 2 - strokeWidth / 2);
 
-    final bgPaint = Paint()
-      ..color = Ax.line
+    final track = Paint()
+      ..color = Hp.fill
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth;
+    canvas.drawArc(rect, 0, 2 * math.pi, false, track);
+
+    if (progress <= 0) return;
+    final arc = Paint()
+      ..color = Hp.orange
       ..style = PaintingStyle.stroke
       ..strokeWidth = strokeWidth
       ..strokeCap = StrokeCap.round;
-
-    // Background ring
-    canvas.drawCircle(center, radius - strokeWidth / 2, bgPaint);
-
-    final rect = Rect.fromCircle(center: center, radius: radius - strokeWidth / 2);
-    const startAngle = -math.pi / 2; // top
-
-    void drawArc(double sweep, Color color) {
-      if (sweep <= 0) return;
-      final paint = Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = strokeWidth
-        ..strokeCap = StrokeCap.round;
-      canvas.drawArc(rect, startAngle, sweep * 2 * math.pi, false, paint);
-    }
-
-    // Protein: blue, Carbs: orange, Fat: red
-    double offset = 0;
-    final proteinSweep = proteinPct.clamp(0.0, 1.0);
-    final carbsSweep = carbsPct.clamp(0.0, 1.0 - proteinSweep);
-    final fatSweep = fatPct.clamp(0.0, 1.0 - proteinSweep - carbsSweep);
-
-    final proteinPaint = Paint()
-      ..color = Ax.blueText
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    final carbsPaint = Paint()
-      ..color = Ax.orange
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-    final fatPaint = Paint()
-      ..color = Ax.danger
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = strokeWidth
-      ..strokeCap = StrokeCap.round;
-
-    if (proteinSweep > 0) {
-      canvas.drawArc(rect, startAngle + offset * 2 * math.pi, proteinSweep * 2 * math.pi, false, proteinPaint);
-      offset += proteinSweep;
-    }
-    if (carbsSweep > 0) {
-      canvas.drawArc(rect, startAngle + offset * 2 * math.pi, carbsSweep * 2 * math.pi, false, carbsPaint);
-      offset += carbsSweep;
-    }
-    if (fatSweep > 0) {
-      canvas.drawArc(rect, startAngle + offset * 2 * math.pi, fatSweep * 2 * math.pi, false, fatPaint);
-    }
+    canvas.drawArc(rect, -math.pi / 2, progress * 2 * math.pi, false, arc);
   }
 
   @override
-  bool shouldRepaint(covariant _MacroRingPainter oldDelegate) {
-    return oldDelegate.proteinPct != proteinPct ||
-        oldDelegate.carbsPct != carbsPct ||
-        oldDelegate.fatPct != fatPct;
-  }
+  bool shouldRepaint(covariant _CalorieRingPainter oldDelegate) =>
+      oldDelegate.progress != progress;
 }

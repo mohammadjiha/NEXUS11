@@ -16,14 +16,13 @@ import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/avatar_catalog.dart';
 import '../../data/body_data.dart';
 import '../../providers/auto_reminders_provider.dart';
 import '../../providers/body_metrics_provider.dart';
 import '../../providers/daily_reminder_provider.dart';
 import '../../providers/profile_provider.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../smart_workout/presentation/widgets/excluded_exercises_sheet.dart';
 import '../../../smart_workout/providers/exercise_prefs_provider.dart';
@@ -40,15 +39,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
   // The page is the player palette's ice ground and every card is white
   // with the shared soft shadow — the same layering as the other player
   // screens. Fields keep the inset fill.
-  static const _bg = Ax.fill;
+  static const _bg = Hp.fill;
   static const _surface = Colors.white;
-  static const _primary = Ax.ink;
-  static const _secondary = Ax.muted;
+  static const _primary = Hp.ink;
+  static const _secondary = Hp.muted;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -65,7 +64,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       'NEXUS v$kAppVersion',
                       style: TextStyle(
                         fontSize: 12.sp,
-                        color: Ax.faint,
+                        color: Hp.faint,
                       ),
                     ),
                     SizedBox(height: 6.h),
@@ -94,7 +93,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: Ax.cardShadow,
+                boxShadow: Hp.cardShadow,
               ),
               alignment: Alignment.center,
               child: Icon(
@@ -193,13 +192,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   width: 10.w,
                   height: 10.w,
                   decoration: const BoxDecoration(
-                    color: Ax.orangeBg,
+                    color: Hp.orangeBg,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Icon(
                     Icons.edit_rounded,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                     size: 15.sp,
                   ),
                 ),
@@ -220,7 +219,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: _surface,
             borderRadius: BorderRadius.circular(5.w),
-            boxShadow: Ax.cardShadow,
+            boxShadow: Hp.cardShadow,
           ),
           child: child,
         );
@@ -245,7 +244,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               color: _surface,
               borderRadius: BorderRadius.circular(5.w),
-              boxShadow: Ax.cardShadow,
+              boxShadow: Hp.cardShadow,
             ),
             child: _buildSubscriptionDetails(context, ref),
           ),
@@ -253,15 +252,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.person_outline,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: 'edit_profile'.tr(context),
               onTap: () => _showEditProfileSheet(context, ref),
             ),
             _buildSettingsRow(
               icon: Icons.store_mall_directory_outlined,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: 'my_gym'.tr(context),
               val:
                   profile?['gym'] as String? ??
@@ -273,8 +272,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.cake_outlined,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: 'age'.tr(context),
               val: metrics.age <= 0
                   ? 'required'.tr(context)
@@ -282,8 +281,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
             ),
             _buildSettingsRow(
               icon: Icons.flag_outlined,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: 'goal'.tr(context),
               val: canonicalBodyGoal(metrics.goal).isEmpty
                   ? 'required'.tr(context)
@@ -291,22 +290,22 @@ class ProfileSettingsScreen extends ConsumerWidget {
             ),
             _buildSettingsRow(
               icon: Icons.fitness_center_outlined,
-              bg: Ax.fill,
-              iconColor: Ax.goodText,
+              bg: Hp.fill,
+              iconColor: Hp.goodText,
               label: 'experience_level'.tr(context),
               val: bodyLevelLabel(metrics.experienceLevel),
             ),
             _buildSettingsRow(
               icon: Icons.wc_outlined,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: 'gender'.tr(context),
               val: _displayChoice(context, metrics.gender),
             ),
             _buildSettingsRow(
               icon: Icons.phone_iphone_outlined,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: 'phone'.tr(context),
               val: userModel?.phone ?? 'not_set'.tr(context),
             ),
@@ -316,8 +315,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
             // dish that mentions one.
             _buildSettingsRow(
               icon: Icons.no_food_outlined,
-              bg: Ax.fill,
-              iconColor: Ax.danger,
+              bg: Hp.fill,
+              iconColor: Hp.danger,
               label: L.t('Food allergies', 'الحساسية من الأكل'),
               val: (userModel?.allergies ?? '').trim().isEmpty
                   ? L.t('None', 'ما في')
@@ -326,15 +325,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
             ),
             _buildSettingsRow(
               icon: Icons.badge_outlined,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: 'role'.tr(context),
               val: userModel?.role?.tr(context) ?? 'not_set'.tr(context),
             ),
             _buildSettingsRow(
               icon: Icons.verified_user_outlined,
-              bg: Ax.fill,
-              iconColor: Ax.goodText,
+              bg: Hp.fill,
+              iconColor: Hp.goodText,
               label: 'email_verified'.tr(context),
               val: userModel?.emailVerified ?? false
                   ? 'yes'.tr(context)
@@ -345,8 +344,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.language_rounded,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: 'settings_language'.tr(context),
               val: ref.watch(localeProvider).languageCode == 'ar'
                   ? 'settings_arabic'.tr(context)
@@ -359,8 +358,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
             // always saved in kg. The same switch sits on the workout screen.
             _buildSettingsRow(
               icon: Icons.fitness_center_rounded,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: L.t('Training weight unit', 'وحدة أوزان التمارين'),
               trailing: const WeightUnitToggle(),
             ),
@@ -372,8 +371,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   (prefs?.activeRegions(DateTime.now()).length ?? 0);
               return _buildSettingsRow(
                 icon: Icons.block_rounded,
-                bg: Ax.fill,
-                iconColor: kBrandOrange,
+                bg: Hp.fill,
+                iconColor: Hp.orange,
                 label: L.t('Taken out of my plan', 'تمارين شلتها من خطتي'),
                 val: n == 0 ? L.t('None', 'ولا إشي') : '$n',
                 onTap: () => ExcludedExercisesSheet.show(context),
@@ -381,8 +380,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
             }),
             _buildSettingsRow(
               icon: Icons.favorite_rounded,
-              bg: Ax.fill,
-              iconColor: Ax.faint,
+              bg: Hp.fill,
+              iconColor: Hp.faint,
               label: 'favorites'.tr(context),
               onTap: () {
                 context.push('/favorites');
@@ -392,8 +391,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
               final reminder = ref.watch(dailyReminderProvider);
               return _buildSettingsRow(
                 icon: Icons.notifications_active_outlined,
-                bg: Ax.fill,
-                iconColor: kBrandOrange,
+                bg: Hp.fill,
+                iconColor: Hp.orange,
                 label: 'daily_reminder'.tr(context),
                 val: reminder != null
                     ? 'daily_reminder_set_at'
@@ -410,8 +409,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
               final enabled = ref.watch(autoRemindersEnabledProvider);
               return _buildSettingsRow(
                 icon: Icons.alarm_on_rounded,
-                bg: Ax.fill,
-                iconColor: Ax.goodText,
+                bg: Hp.fill,
+                iconColor: Hp.goodText,
                 label: L.t('Automatic reminders', 'التذكيرات التلقائية'),
                 val: enabled
                     ? L.t('On', 'مفعّلة')
@@ -423,36 +422,36 @@ class ProfileSettingsScreen extends ConsumerWidget {
             }),
             _buildSettingsRow(
               icon: Icons.explore_rounded,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: L.t('NEXUS tour', 'جولة NEXUS'),
               onTap: () => startTour(context, ref),
             ),
             _buildSettingsRow(
               icon: Icons.support_agent_rounded,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: L.t('Contact the Developer', 'تواصل مع المطوّر'),
               onTap: () => context.push('/contact_developer'),
             ),
             _buildSettingsRow(
               icon: Icons.forum_rounded,
-              bg: Ax.fill,
-              iconColor: Ax.blueText,
+              bg: Hp.fill,
+              iconColor: Hp.blueText,
               label: L.t('Live support chat', 'محادثة مباشرة مع الدعم'),
               onTap: () => context.push('/support_chat'),
             ),
             _buildSettingsRow(
               icon: Icons.feedback_outlined,
-              bg: Ax.fill,
-              iconColor: Ax.danger,
+              bg: Hp.fill,
+              iconColor: Hp.danger,
               label: L.t('Feedback & Support', 'الملاحظات والدعم'),
               onTap: () => context.push('/feedback'),
             ),
             _buildSettingsRow(
               icon: Icons.playlist_add_rounded,
-              bg: Ax.fill,
-              iconColor: Ax.goodText,
+              bg: Hp.fill,
+              iconColor: Hp.goodText,
               label: L.t('Suggest an exercise or food', 'اقترح تمرين أو طعام'),
               onTap: () => context.push('/my_submissions'),
             ),
@@ -462,15 +461,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.privacy_tip_rounded,
-              bg: Ax.fill,
-              iconColor: Ax.goodText,
+              bg: Hp.fill,
+              iconColor: Hp.goodText,
               label: L.t('Privacy Policy', 'سياسة الخصوصية'),
               onTap: () => _openUrl(context, 'https://nexusjo.fit/privacy'),
             ),
             _buildSettingsRow(
               icon: Icons.description_rounded,
-              bg: Ax.fill,
-              iconColor: kBrandOrange,
+              bg: Hp.fill,
+              iconColor: Hp.orange,
               label: L.t('Terms of Use', 'شروط الاستخدام'),
               onTap: () => _openUrl(context, 'https://nexusjo.fit/terms'),
             ),
@@ -479,8 +478,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.logout_rounded,
-              bg: Ax.fill,
-              iconColor: Ax.danger,
+              bg: Hp.fill,
+              iconColor: Hp.danger,
               label: 'logout'.tr(context),
               isDanger: true,
               onTap: () => runSignOutWithLoader(
@@ -495,8 +494,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildSettingsGroup([
             _buildSettingsRow(
               icon: Icons.delete_forever_rounded,
-              bg: Ax.fill,
-              iconColor: Ax.danger,
+              bg: Hp.fill,
+              iconColor: Hp.danger,
               label: 'delete_account'.tr(context),
               isDanger: true,
               onTap: () async {
@@ -506,11 +505,11 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   context: context,
                   barrierColor: Colors.black.withValues(alpha: 0.7),
                   builder: (dctx) => AlertDialog(
-                    backgroundColor: Ax.ink,
+                    backgroundColor: Hp.ink,
                     title: Text(
                       'delete_account'.tr(context),
                       style: const TextStyle(
-                        color: Ax.danger,
+                        color: Hp.danger,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -531,7 +530,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                         child: Text(
                           'delete_account_confirm'.tr(context),
                           style: const TextStyle(
-                            color: Ax.danger,
+                            color: Hp.danger,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -613,15 +612,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
     final IconData statusIcon;
     final String statusText;
     if (!hasSub) {
-      statusColor = Ax.muted;
+      statusColor = Hp.muted;
       statusIcon = Icons.remove_circle_outline_rounded;
       statusText = 'sub_card_none'.tr(context);
     } else if (expired) {
-      statusColor = Ax.danger;
+      statusColor = Hp.danger;
       statusIcon = Icons.error_outline_rounded;
       statusText = 'sub_card_expired'.tr(context);
     } else {
-      statusColor = Ax.goodText;
+      statusColor = Hp.goodText;
       statusIcon = Icons.check_circle_rounded;
       statusText = 'sub_card_active'.tr(context);
     }
@@ -695,17 +694,17 @@ class ProfileSettingsScreen extends ConsumerWidget {
           infoRow(
             'sub_card_days_left',
             '${expired ? 0 : (daysLeft ?? 0)} ${'days'.tr(context)}',
-            valueColor: expired ? Ax.danger : _primary,
+            valueColor: expired ? Hp.danger : _primary,
           ),
           // White hairline, not #ECECEC — which is nearly the card's own
           // colour now that the page and cards are inverted.
-          Divider(height: 2.5.h, thickness: 1, color: Ax.line),
+          Divider(height: 2.5.h, thickness: 1, color: Hp.line),
           // Isolated LTR: "JD 13" read backwards in an Arabic row.
           infoRow('sub_card_paid', '\u2066${paid.toStringAsFixed(0)} JD\u2069',
-              valueColor: Ax.goodText),
+              valueColor: Hp.goodText),
           infoRow('sub_card_remaining', '\u2066${remaining.toStringAsFixed(0)} JD\u2069',
               valueColor:
-                  remaining > 0 ? Ax.danger : Ax.goodText),
+                  remaining > 0 ? Hp.danger : Hp.goodText),
         ],
       ],
     );
@@ -737,7 +736,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: _surface,
             borderRadius: BorderRadius.circular(5.w),
-            boxShadow: Ax.cardShadow,
+            boxShadow: Hp.cardShadow,
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -752,7 +751,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   if (!isLast)
                     Padding(
                       padding: EdgeInsetsDirectional.only(start: 16.w),
-                      child: Container(height: 1, color: Ax.line),
+                      child: Container(height: 1, color: Hp.line),
                     ),
                 ],
               );
@@ -816,15 +815,15 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   child: interactive
                       ? DecoratedBox(
                           decoration: BoxDecoration(
-                            color: isDanger ? Ax.dangerBg : Ax.orangeBg,
+                            color: isDanger ? Hp.dangerBg : Hp.orangeBg,
                             borderRadius: BorderRadius.circular(3.w),
                           ),
                           child: Center(
                             child: Icon(
                               icon,
                               color: isDanger
-                                  ? Ax.danger
-                                  : Ax.orangeText,
+                                  ? Hp.danger
+                                  : Hp.orangeText,
                               size: 16.sp,
                             ),
                           ),
@@ -832,7 +831,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       : Center(
                           child: Icon(
                             icon,
-                            color: Ax.faint,
+                            color: Hp.faint,
                             size: 16.sp,
                           ),
                         ),
@@ -853,7 +852,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           ? FontWeight.w800
                           : FontWeight.w600,
                       color: isDanger
-                          ? Ax.danger
+                          ? Hp.danger
                           : interactive
                           ? _primary
                           : _secondary,
@@ -891,9 +890,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     // matchTextDirection — it pointed right in Arabic, into
                     // the row instead of out of it.
                     Icons.arrow_forward_ios_rounded,
-                    // Was Ax.line, which is the hairline colour —
+                    // Was Hp.line, which is the hairline colour —
                     // it read as a scratch, not as a direction.
-                    color: Ax.muted,
+                    color: Hp.muted,
                     size: 13.sp,
                   ),
                 ],
@@ -925,7 +924,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   width: 12.w,
                   height: 0.6.h,
                   decoration: BoxDecoration(
-                    color: Ax.line,
+                    color: Hp.line,
                     borderRadius: BorderRadius.circular(1.w),
                   ),
                 ),
@@ -972,13 +971,13 @@ class ProfileSettingsScreen extends ConsumerWidget {
               if (current != null) ...[
                 const Divider(color: _bg),
                 ListTile(
-                  leading: const Icon(Icons.notifications_off_outlined, color: Ax.danger),
+                  leading: const Icon(Icons.notifications_off_outlined, color: Hp.danger),
                   title: Text(
                     'daily_reminder_turn_off'.tr(context),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.danger,
+                      color: Hp.danger,
                     ),
                   ),
                   onTap: () async {
@@ -1013,7 +1012,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   width: 12.w,
                   height: 0.6.h,
                   decoration: BoxDecoration(
-                    color: Ax.line,
+                    color: Hp.line,
                     borderRadius: BorderRadius.circular(1.w),
                   ),
                 ),
@@ -1037,7 +1036,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 trailing: ref.watch(localeProvider).languageCode == 'en'
-                    ? const Icon(Icons.check, color: Ax.goodText)
+                    ? const Icon(Icons.check, color: Hp.goodText)
                     : null,
                 onTap: () {
                   ref
@@ -1056,7 +1055,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 trailing: ref.watch(localeProvider).languageCode == 'ar'
-                    ? const Icon(Icons.check, color: Ax.goodText)
+                    ? const Icon(Icons.check, color: Hp.goodText)
                     : null,
                 onTap: () {
                   ref
@@ -1221,7 +1220,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       width: 12.w,
                       height: 0.6.h,
                       decoration: BoxDecoration(
-                        color: Ax.line,
+                        color: Hp.line,
                         borderRadius: BorderRadius.circular(99),
                       ),
                     ),
@@ -1342,7 +1341,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                               Text(
                                 otpError!,
                                 style: TextStyle(
-                                  color: Ax.danger,
+                                  color: Hp.danger,
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -1468,7 +1467,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                             Text(
                               error,
                               style: TextStyle(
-                                color: Ax.danger,
+                                color: Hp.danger,
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -1586,9 +1585,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                         }
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: kBrandOrange,
+                        backgroundColor: Hp.orange,
                         disabledBackgroundColor:
-                            kBrandOrange.withValues(alpha: 0.35),
+                            Hp.orange.withValues(alpha: 0.35),
                         padding: EdgeInsets.symmetric(vertical: 2.h),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(99),
@@ -1602,7 +1601,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                               child: const CircularProgressIndicator(
                                 strokeWidth: 2.4,
                                 valueColor:
-                                    AlwaysStoppedAnimation<Color>(Ax.onOrange),
+                                    AlwaysStoppedAnimation<Color>(Hp.onOrange),
                               ),
                             )
                           : Text(
@@ -1610,7 +1609,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                               style: TextStyle(
                                 fontSize: 16.sp,
                                 fontWeight: FontWeight.w900,
-                                color: Ax.onOrange,
+                                color: Hp.onOrange,
                               ),
                             ),
                     ),
@@ -1647,7 +1646,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
     return OutlineInputBorder(
       borderRadius: BorderRadius.circular(4.w),
       borderSide: focused
-          ? const BorderSide(color: kBrandOrange, width: 1.6)
+          ? const BorderSide(color: Hp.orange, width: 1.6)
           : BorderSide.none,
     );
   }
@@ -1747,7 +1746,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               onChanged: onChanged,
               // Orange caret and selection. The default is the theme's
               // primary, which is still the old dark ink.
-              cursorColor: kBrandOrange,
+              cursorColor: Hp.orange,
               style: TextStyle(
                 fontSize: 14.5.sp,
                 fontWeight: FontWeight.w700,
@@ -1953,7 +1952,7 @@ class _AllergiesSheetState extends State<_AllergiesSheet> {
             children: [
               Text(
                 L.t('Food allergies', 'الحساسية من الأكل'),
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, color: Hp.ink),
               ),
               SizedBox(height: 0.8.h),
               Text(
@@ -1961,7 +1960,7 @@ class _AllergiesSheetState extends State<_AllergiesSheet> {
                   'Sent with every meal order so the kitchen knows. Separate with commas.',
                   'بتنبعت مع كل طلب أكل ليعرف المطبخ. افصل بينها بفاصلة.',
                 ),
-                style: TextStyle(fontSize: 13.5.sp, color: Ax.muted, height: 1.5),
+                style: TextStyle(fontSize: 13.5.sp, color: Hp.muted, height: 1.5),
               ),
               SizedBox(height: 1.6.h),
               TextField(
@@ -1969,12 +1968,12 @@ class _AllergiesSheetState extends State<_AllergiesSheet> {
                 maxLines: 2,
                 maxLength: 200,
                 autofocus: true,
-                style: TextStyle(fontSize: 15.sp, color: Ax.ink),
+                style: TextStyle(fontSize: 15.sp, color: Hp.ink),
                 decoration: InputDecoration(
                   hintText: L.t('e.g. peanuts, gluten, shrimp', 'مثلاً: فستق، جلوتين، جمبري'),
-                  hintStyle: TextStyle(fontSize: 14.sp, color: Ax.muted),
+                  hintStyle: TextStyle(fontSize: 14.sp, color: Hp.muted),
                   filled: true,
-                  fillColor: Ax.fill,
+                  fillColor: Hp.fill,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(3.w),
                     borderSide: BorderSide.none,
@@ -1988,8 +1987,8 @@ class _AllergiesSheetState extends State<_AllergiesSheet> {
                 child: ElevatedButton(
                   onPressed: _saving ? null : _save,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Ax.orange,
-                    foregroundColor: Ax.onOrange,
+                    backgroundColor: Hp.orange,
+                    foregroundColor: Hp.onOrange,
                     elevation: 0,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
                   ),
@@ -1997,7 +1996,7 @@ class _AllergiesSheetState extends State<_AllergiesSheet> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.4, color: Ax.onOrange),
+                          child: CircularProgressIndicator(strokeWidth: 2.4, color: Hp.onOrange),
                         )
                       : Text(
                           L.t('Save', 'حفظ'),

@@ -7,8 +7,9 @@
 //   NEXUS_LLM_TASKS       comma list of tasks to send to it. Default
 //                         "workout_plan". Also: "chat" (general coaching only,
 //                         see GEMINI_ONLY_CHAT), "nutrition_plan".
-//   NEXUS_LLM_TIMEOUT_MS  per-call timeout, default 35000: leaves Gemini ~10 s
-//                         of the app's 45 s wait for a workout plan.
+//   NEXUS_LLM_TIMEOUT_MS  per-call timeout, default 55000: the 2B model takes
+//                         31-52 s for a plan on 8 vCPU; Gemini keeps ~15 s of
+//                         the app's 70 s wait.
 //   NEXUS_LLM_AUTH        "none" when the service is public (not advised);
 //                         otherwise the call carries a Google ID token and the
 //                         functions' service account needs roles/run.invoker.
@@ -35,6 +36,12 @@ const GEMINI_ONLY_CHAT = [
   /لأي عضل|لاي عضل|شو بتشغل|شو بيشغل|\bwhat muscles?\b|\bmuscles? does\b/i,
   /\d+\s*(غرام|جرام|غ(?![\u0600-\u06FF])|g\b|grams?)|\b(calories|kcal|protein|macros?) in\b/i,
   /إصاب|اصاب|ألم|الم |وجع|بوجع|بتوجع|\b(injur\w*|pain\w*|hurts?|sore)\b/i,
+  // Asking for an exercise, a change to the plan or a new plan: the reply
+  // then ends with an action line for the app (chat_actions.dart), which the
+  // model was never trained to write.
+  /(أفضل|افضل|أحسن|احسن) تمرين|تمرين (مفيد|منيح|كويس|حلو)|\b(best|good) exercises?\b|\bexercises? for\b/i,
+  /(غيّر|غير|عدّل|عدل|بدّل|شيل|ضيف|زيد) .{0,15}(تمرين|جدول|خط[ةت])|(جدول|خطة|برنامج) (جديد|جديدة|ل[اله]?أسبوع|لهالأسبوع)|(اعطيني|عطيني|اعملي|ابنيلي|بدي) (جدول|خطة|برنامج)/,
+  /\b(new|change|edit|modify|update)\s+(my\s+|the\s+|this\s+)?(plan|program|routine|schedule|workout|exercise)\b/i,
 ];
 
 // Without the player file (app builds before it), the model only had the five
@@ -76,10 +83,14 @@ function isEnabledFor(task, env = process.env) {
 const ERROR_BUBBLE = /الخادم مشغول|لم أتمكن من معالجة|server is currently busy|could not process that/i;
 const HISTORY_TURNS = 4;
 
+// What the reply may ask the app to do (chat_actions.dart). Only Gemini gets
+// it: the model was trained on the system prompt without it.
+const APP_ACTIONS = /\s*\[APP ACTIONS\][\s\S]*?\[\/APP ACTIONS\]/g;
+
 function toMessages({ system, history, message }) {
   const lf = (s) => String(s).replace(/\r\n?/g, "\n");
   const out = [];
-  if (system) out.push({ role: "system", content: lf(system) });
+  if (system) out.push({ role: "system", content: lf(system).replace(APP_ACTIONS, "") });
   const turns = [];
   for (const h of Array.isArray(history) ? history : []) {
     const text = h && h.text ? String(h.text) : "";
@@ -117,7 +128,7 @@ async function complete(messages, { jsonOnly = false, maxTokens = 2048 } = {}, e
   if (jsonOnly) body.response_format = { type: "json_object" };
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), Number(env.NEXUS_LLM_TIMEOUT_MS) || 35000);
+  const timer = setTimeout(() => ctrl.abort(), Number(env.NEXUS_LLM_TIMEOUT_MS) || 55000);
   try {
     const resp = await fetch(base + "/v1/chat/completions", {
       method: "POST", headers, body: JSON.stringify(body), signal: ctrl.signal,
@@ -149,4 +160,29 @@ async function tryComplete(task, messages, opts, env = process.env) {
   }
 }
 
-module.exports = { taskOfPrompt, taskOfChat, enabledTasks, isEnabledFor, toMessages, complete, tryComplete };
+// Wakes the model's Cloud Run service before a question needs it: the AI
+// coach chat calls warmNexusLlm when it opens, so the first message doesn't
+// also wait for a cold start (the model loading, tens of seconds on
+// --min-instances 0). A GET of /health starts an instance and answers once
+// the model is loaded. true when it answered, false when off or it failed.
+async function warm(env = process.env, timeoutMs = 50000) {
+  const base = String(env.NEXUS_LLM_URL || "").trim().replace(/\/+$/, "");
+  if (!base) return false;
+  const headers = {};
+  if (String(env.NEXUS_LLM_AUTH || "").trim().toLowerCase() !== "none") {
+    headers.Authorization = "Bearer " + (await _idToken(base));
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(base + "/health", { headers, signal: ctrl.signal });
+    return resp.ok;
+  } catch (e) {
+    console.warn("[nexus-llm:warm] " + (e.message || e));
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = { taskOfPrompt, taskOfChat, enabledTasks, isEnabledFor, toMessages, complete, tryComplete, warm };

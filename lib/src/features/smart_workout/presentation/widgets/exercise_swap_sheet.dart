@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/exercise_media_provider.dart';
@@ -127,7 +127,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                 width: 12.w,
                 height: 0.6.h,
                 decoration: BoxDecoration(
-                  color: Ax.line,
+                  color: Hp.line,
                   borderRadius: BorderRadius.circular(99),
                 ),
               ),
@@ -138,7 +138,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
               style: TextStyle(
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
             SizedBox(height: 0.3.h),
@@ -146,18 +146,18 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
               current?.localizedName(lang) ?? cleanExerciseName(widget.currentName),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(fontSize: 13.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 13.sp, color: Hp.muted),
             ),
             SizedBox(height: 1.4.h),
             TextField(
               onChanged: (v) => setState(() => _query = v),
-              style: TextStyle(fontSize: 14.sp, color: Ax.ink),
+              style: TextStyle(fontSize: 14.sp, color: Hp.ink),
               decoration: InputDecoration(
                 hintText: L.t('Search any exercise…', 'دوّر على أي تمرين…'),
-                hintStyle: TextStyle(fontSize: 13.sp, color: Ax.faint),
-                prefixIcon: const Icon(Icons.search_rounded, color: Ax.muted),
+                hintStyle: TextStyle(fontSize: 13.sp, color: Hp.faint),
+                prefixIcon: const Icon(Icons.search_rounded, color: Hp.muted),
                 filled: true,
-                fillColor: Ax.fill,
+                fillColor: Hp.fill,
                 contentPadding: EdgeInsets.symmetric(vertical: 1.2.h),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.w),
@@ -184,21 +184,21 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.muted,
+                color: Hp.muted,
               ),
             ),
             SizedBox(height: 0.6.h),
             Expanded(
               child: groups == null
                   ? const Center(
-                      child: CircularProgressIndicator(color: Ax.orange),
+                      child: CircularProgressIndicator(color: Hp.orange),
                     )
                   : ListView.separated(
                       controller: scroll,
                       padding: EdgeInsets.only(bottom: 4.h),
                       itemCount: list.length,
                       separatorBuilder: (_, __) =>
-                          const Divider(height: 1, color: Ax.line),
+                          const Divider(height: 1, color: Hp.line),
                       itemBuilder: (c, i) {
                         final e = list[i];
                         return InkWell(
@@ -217,7 +217,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                                         style: TextStyle(
                                           fontSize: 14.5.sp,
                                           fontWeight: FontWeight.w800,
-                                          color: Ax.ink,
+                                          color: Hp.ink,
                                         ),
                                       ),
                                       if (!searching &&
@@ -235,7 +235,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                                             style: TextStyle(
                                               fontSize: 11.5.sp,
                                               fontWeight: FontWeight.w800,
-                                              color: Ax.orangeText,
+                                              color: Hp.orangeText,
                                             ),
                                           ),
                                         ),
@@ -244,7 +244,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                                         '${e.localizedTargetMuscleGroup(lang)} · ${e.localizedEquipmentRequired(lang)}',
                                         style: TextStyle(
                                           fontSize: 12.sp,
-                                          color: Ax.muted,
+                                          color: Hp.muted,
                                         ),
                                       ),
                                     ],
@@ -255,7 +255,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                                   icon: Icon(
                                     Icons.play_circle_outline_rounded,
                                     size: 22.sp,
-                                    color: Ax.muted,
+                                    color: Hp.muted,
                                   ),
                                   onPressed: () =>
                                       ExerciseVideoSheet.show(context, e.name),
@@ -266,7 +266,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                                     vertical: 0.7.h,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Ax.orange,
+                                    color: Hp.orange,
                                     borderRadius: BorderRadius.circular(99),
                                   ),
                                   child: Text(
@@ -274,7 +274,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                                     style: TextStyle(
                                       fontSize: 12.sp,
                                       fontWeight: FontWeight.w900,
-                                      color: Ax.onOrange,
+                                      color: Hp.onOrange,
                                     ),
                                   ),
                                 ),

@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../player/providers/fitness_score_provider.dart';
-import '../../../smart_workout/presentation/widgets/exercise_video_sheet.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
+import '../../services/chat_actions.dart';
 
 /// Finds an exercise the assistant named in its reply.
 ///
@@ -56,7 +59,9 @@ bool mentionsProgress(String reply) {
   return needles.any(t.contains);
 }
 
-/// A video card under a bot message, for an exercise it named.
+/// A video card under a bot message, for an exercise it named. Tapping it
+/// opens the exercise's page (video, steps, muscles) — the player asked for an
+/// exercise, so they land on it.
 ///
 /// The thumbnail comes from YouTube (hqdefault), the artwork from the muscle
 /// group — both already wired for the session screen, so this adds no new
@@ -78,14 +83,8 @@ class ChatVideoCard extends ConsumerWidget {
       padding: EdgeInsets.only(top: 1.2.h),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        // Reuses the sheet the exercise list already opens, so the player gets
-        // the same viewer everywhere instead of a second one that behaves
-        // slightly differently.
-        onTap: hasVideo
-            // Takes the NAME, not the model — it resolves the exercise itself,
-            // the same way the session screen calls it.
-            ? () => ExerciseVideoSheet.show(context, exercise.name)
-            : null,
+        // The same page the exercise library opens.
+        onTap: () => context.push('/exercise_details', extra: exercise),
         child: Container(
           decoration: BoxDecoration(
             color: NexusPalette.ink,
@@ -187,12 +186,10 @@ class ChatVideoCard extends ConsumerWidget {
                     SizedBox(height: 0.4.h),
                     Text(
                       hasVideo
-                          ? L.t('Tap to watch the form',
-                              'اضغط لمشاهدة الأداء')
-                          // Said plainly rather than showing a play button
-                          // that does nothing.
-                          : L.t('No video for this one',
-                              'لا يوجد فيديو لهذه الحركة'),
+                          ? L.t('Tap to open the exercise and its video',
+                              'اضغط لتفتح التمرين والفيديو')
+                          : L.t('Tap to open the exercise',
+                              'اضغط لتفتح التمرين'),
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
@@ -371,6 +368,262 @@ class ChatScoreCard extends ConsumerWidget {
     ScoreAxis.sleep => L.t('Sleep', 'النوم'),
     ScoreAxis.steps => L.t('Steps', 'الخطوات'),
   };
+}
+
+/// "Swap X for Y in your plan?" under a bot message, from its swap action.
+///
+/// Nothing in the plan changes until the player taps the button: the model
+/// may have misread what they wanted, and their week is theirs. [state] is
+/// null while undecided, then 'done', 'no' or 'stale' (the plan changed
+/// before they confirmed, so nothing was saved).
+class ChatSwapCard extends StatelessWidget {
+  const ChatSwapCard({
+    super.key,
+    required this.swap,
+    required this.state,
+    required this.onConfirm,
+    required this.onCancel,
+  });
+
+  final PlanSwap swap;
+  final String? state;
+  final VoidCallback onConfirm;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ActionShell(
+      icon: Icons.swap_horiz_rounded,
+      title: L.t('Swap in your plan', 'تبديل بخطتك'),
+      subtitle: swap.before.routineName,
+      children: [
+        Text(
+          cleanExerciseName(swap.from),
+          style: Ax.body.copyWith(
+            color: Ax.muted,
+            decoration: TextDecoration.lineThrough,
+          ),
+        ),
+        SizedBox(height: 0.4.h),
+        Row(
+          children: [
+            Icon(Icons.subdirectory_arrow_left_rounded,
+                size: 16.sp, color: Ax.orangeText),
+            SizedBox(width: 1.5.w),
+            Expanded(
+              child: Text(cleanExerciseName(swap.to), style: Ax.heading),
+            ),
+          ],
+        ),
+        SizedBox(height: 0.6.h),
+        Text(
+          L.t('Same sets and reps, same muscle.',
+              'نفس الجولات والعدّات، ونفس العضلة.'),
+          style: Ax.caption,
+        ),
+        SizedBox(height: 1.4.h),
+        switch (state) {
+          null => Row(
+              children: [
+                Expanded(
+                  child: _ActionButton(
+                    label: L.t('Swap it', 'بدّل'),
+                    primary: true,
+                    onTap: onConfirm,
+                  ),
+                ),
+                SizedBox(width: 2.w),
+                Expanded(
+                  child: _ActionButton(
+                    label: L.t('Keep it', 'لا، خليه'),
+                    onTap: onCancel,
+                  ),
+                ),
+              ],
+            ),
+          'done' => _Outcome(
+              icon: Icons.check_circle_rounded,
+              color: Ax.goodText,
+              text: L.t('Swapped in your plan', 'تم التبديل بخطتك'),
+            ),
+          'stale' => _Outcome(
+              icon: Icons.info_rounded,
+              color: Ax.warn,
+              text: L.t('Your plan changed since. Ask again.',
+                  'خطتك تغيّرت من وقتها، اطلب التبديل مرة ثانية.'),
+            ),
+          _ => _Outcome(
+              icon: Icons.remove_circle_outline_rounded,
+              color: Ax.muted,
+              text: L.t('Nothing changed', 'ما تغيّر إشي'),
+            ),
+        },
+      ],
+    );
+  }
+}
+
+/// "Build a new plan" under a bot message, from its new_plan action: opens
+/// the plan setup, the same as the workout tab's edit button.
+class ChatNewPlanCard extends StatelessWidget {
+  const ChatNewPlanCard({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return _ActionShell(
+      icon: Icons.calendar_month_rounded,
+      title: L.t('A new plan', 'خطة جديدة'),
+      children: [
+        Text(
+          L.t('Pick your days and goal, and get a new week built for you.',
+              'بتختار أيامك وهدفك، وبنبنيلك أسبوع جديد.'),
+          style: Ax.caption,
+        ),
+        SizedBox(height: 1.4.h),
+        _ActionButton(
+          label: L.t('Set up a new plan', 'جهّز خطة جديدة'),
+          primary: true,
+          onTap: onTap,
+        ),
+      ],
+    );
+  }
+}
+
+/// One line under a bot message when its action could not be carried out —
+/// said, rather than a card that silently never appears.
+class ChatActionNote extends StatelessWidget {
+  const ChatActionNote({super.key, required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(top: 1.2.h),
+      child: _Outcome(icon: Icons.info_rounded, color: Ax.muted, text: text),
+    );
+  }
+}
+
+class _ActionShell extends StatelessWidget {
+  const _ActionShell({
+    required this.icon,
+    required this.title,
+    this.subtitle,
+    required this.children,
+  });
+
+  final IconData icon;
+  final String title;
+  final String? subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.only(top: 1.2.h),
+      child: Container(
+        width: double.infinity,
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(4.w),
+          border: Border.all(color: Ax.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 9.w,
+                  height: 9.w,
+                  decoration: const BoxDecoration(
+                    color: Ax.orangeBg,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, size: 16.sp, color: Ax.orangeText),
+                ),
+                SizedBox(width: 2.5.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: Ax.heading),
+                      if (subtitle != null && subtitle!.isNotEmpty)
+                        Text(subtitle!, style: Ax.caption),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            SizedBox(height: 1.4.h),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.label,
+    required this.onTap,
+    this.primary = false,
+  });
+
+  final String label;
+  final VoidCallback onTap;
+  final bool primary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 44),
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
+          decoration: BoxDecoration(
+            color: primary ? Ax.orange : Ax.fill,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: Text(
+            label,
+            textAlign: TextAlign.center,
+            style: Ax.heading.copyWith(color: primary ? Ax.onOrange : Ax.inkSoft),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Outcome extends StatelessWidget {
+  const _Outcome({required this.icon, required this.color, required this.text});
+
+  final IconData icon;
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Icon(icon, size: 16.sp, color: color),
+        SizedBox(width: 2.w),
+        Expanded(
+          child: Text(text, style: Ax.caption.copyWith(color: color)),
+        ),
+      ],
+    );
+  }
 }
 
 /// The muscle-group photo used when there is no video thumbnail.

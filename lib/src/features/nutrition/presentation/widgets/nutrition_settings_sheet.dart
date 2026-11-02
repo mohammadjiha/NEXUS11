@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 
@@ -80,16 +80,16 @@ class NutritionSettingsSheet {
               width: 12.w,
               height: 1.w,
               decoration: BoxDecoration(
-                color: Ax.line,
+                color: Hp.line,
                 borderRadius: BorderRadius.circular(1.w),
               ),
             ),
           ),
           SizedBox(height: NxSpace.lg),
           // Start-aligned like every other sheet in the app, not centred.
-          Text('plan_settings'.tr(context), style: Ax.display),
+          Text('plan_settings'.tr(context), style: Hp.display),
           SizedBox(height: NxSpace.xxs),
-          Text('what_would_you_like_to_change'.tr(context), style: Ax.caption),
+          Text('what_would_you_like_to_change'.tr(context), style: Hp.caption),
           SizedBox(height: NxSpace.lg),
 
           if (currentPath == '/build_own') ...[
@@ -98,7 +98,7 @@ class NutritionSettingsSheet {
               icon: Icons.edit_note_rounded,
               title: 'edit_goal_macros'.tr(context),
               subtitle: 'edit_goal_macros_desc'.tr(context),
-              color: Ax.blueText,
+              color: Hp.blueText,
               onTap: () {
                 Navigator.pop(context);
                 navigator.pushNamedAndRemoveUntil('/build_own', (route) => route.settings.name == '/', arguments: true);
@@ -110,7 +110,7 @@ class NutritionSettingsSheet {
               icon: Icons.list_alt_rounded,
               title: 'change_template'.tr(context),
               subtitle: 'change_template_desc'.tr(context),
-              color: Ax.blueText,
+              color: Hp.blueText,
               onTap: () {
                 Navigator.pop(context);
                 navigator.popUntil((route) => route.settings.name == '/templates');
@@ -122,7 +122,7 @@ class NutritionSettingsSheet {
               icon: Icons.refresh_rounded,
               title: 'request_new_plan'.tr(context),
               subtitle: 'request_new_plan_desc'.tr(context),
-              color: Ax.blueText,
+              color: Hp.blueText,
               onTap: () async {
                 Navigator.pop(context);
                 // Send notification to coach if player has one
@@ -147,7 +147,7 @@ class NutritionSettingsSheet {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text('request_sent_to_coach'.tr(context)),
-                          backgroundColor: Ax.goodText,
+                          backgroundColor: Hp.goodText,
                           behavior: SnackBarBehavior.floating,
                         ),
                       );
@@ -165,15 +165,15 @@ class NutritionSettingsSheet {
             SizedBox(height: NxSpace.md),
             Row(
               children: [
-                Expanded(child: Divider(height: 1, color: Ax.line)),
+                Expanded(child: Divider(height: 1, color: Hp.line)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: NxSpace.xs),
                   child: Text(
                     L.t('Start over', 'البداية من جديد'),
-                    style: Ax.caption,
+                    style: Hp.caption,
                   ),
                 ),
-                Expanded(child: Divider(height: 1, color: Ax.line)),
+                Expanded(child: Divider(height: 1, color: Hp.line)),
               ],
             ),
             SizedBox(height: NxSpace.md),
@@ -184,7 +184,7 @@ class NutritionSettingsSheet {
             icon: Icons.sync_problem_rounded,
             title: 'change_entire_strategy'.tr(context),
             subtitle: 'change_entire_strategy_desc'.tr(context),
-            color: Ax.danger,
+            color: Hp.danger,
             isDestructive: true,
             onTap: () async {
               // Show confirmation dialog before deleting
@@ -211,17 +211,17 @@ class NutritionSettingsSheet {
     // The destructive row is quiet until it matters: an outline and red
     // words, not a filled pink block. A pink block was the loudest thing on
     // the sheet — for the one option a player should think twice about.
-    final fg = isDestructive ? Ax.danger : Ax.ink;
+    final fg = isDestructive ? Hp.danger : Hp.ink;
     return Pressable(
       scale: 0.98,
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(NxSpace.md),
         decoration: BoxDecoration(
-          color: isDestructive ? Colors.white : Ax.fill,
+          color: isDestructive ? Colors.white : Hp.fill,
           borderRadius: NxRadius.lgAll,
           border: isDestructive
-              ? Border.all(color: Ax.danger.withValues(alpha: 0.35))
+              ? Border.all(color: Hp.danger.withValues(alpha: 0.35))
               : null,
         ),
         child: Row(
@@ -230,7 +230,7 @@ class NutritionSettingsSheet {
               width: 11.w,
               height: 11.w,
               decoration: BoxDecoration(
-                color: isDestructive ? Ax.dangerBg : Colors.white,
+                color: isDestructive ? Hp.dangerBg : Colors.white,
                 shape: BoxShape.circle,
               ),
               child: Icon(icon, color: color, size: NxIconSize.md),
@@ -240,14 +240,14 @@ class NutritionSettingsSheet {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: Ax.heading.copyWith(color: fg)),
+                  Text(title, style: Hp.heading.copyWith(color: fg)),
                   SizedBox(height: NxSpace.xxs * 0.5),
                   Text(
                     subtitle,
-                    style: Ax.caption.copyWith(
+                    style: Hp.caption.copyWith(
                       color: isDestructive
-                          ? Ax.danger.withValues(alpha: 0.85)
-                          : Ax.muted,
+                          ? Hp.danger.withValues(alpha: 0.85)
+                          : Hp.muted,
                     ),
                   ),
                 ],
@@ -256,7 +256,7 @@ class NutritionSettingsSheet {
             SizedBox(width: NxSpace.xs),
             Icon(
               Icons.arrow_forward_ios_rounded,
-              color: isDestructive ? Ax.danger : Ax.faint,
+              color: isDestructive ? Hp.danger : Hp.faint,
               size: NxIconSize.xs * 0.8,
             ),
           ],
@@ -273,19 +273,19 @@ class NutritionSettingsSheet {
         shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
         title: Row(
           children: [
-            Icon(Icons.warning_rounded, color: Ax.danger, size: 20.sp),
+            Icon(Icons.warning_rounded, color: Hp.danger, size: 20.sp),
             SizedBox(width: 2.w),
-            Text('warning'.tr(context), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Ax.danger)),
+            Text('warning'.tr(context), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.danger)),
           ],
         ),
         content: Text(
           'changing_strategy_warning'.tr(context),
-          style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.4),
+          style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('cancel'.tr(context), style: TextStyle(color: Ax.muted, fontSize: 14.sp)),
+            child: Text('cancel'.tr(context), style: TextStyle(color: Hp.muted, fontSize: 14.sp)),
           ),
           TextButton(
             onPressed: () async {
@@ -307,7 +307,7 @@ class NutritionSettingsSheet {
               Navigator.pop(context); // pop bottom sheet
               navigator.popUntil((route) => route.settings.name == '/');
             },
-            child: Text('change_strategy'.tr(context), style: TextStyle(color: Ax.danger, fontSize: 14.sp, fontWeight: FontWeight.bold)),
+            child: Text('change_strategy'.tr(context), style: TextStyle(color: Hp.danger, fontSize: 14.sp, fontWeight: FontWeight.bold)),
           ),
         ],
       ),

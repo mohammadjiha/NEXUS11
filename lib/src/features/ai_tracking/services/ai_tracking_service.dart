@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/gemini_proxy_service.dart';
 import '../../../core/services/notification_service.dart';
+import '../../coaching/services/jordan_meal_plan.dart';
 import '../../smart_workout/models/routine_model.dart';
 import '../data/ai_tracking_repository.dart';
 import '../models/ai_tracking_models.dart';
@@ -516,7 +517,7 @@ PLAYER:
 
 RULES:
 - 4 to 6 meals with times spaced through the day.
-- Every food must be a cheap staple found in ANY ordinary Arab household kitchen or neighborhood store (eggs, chicken, rice, bread, oats, lentils, foul, hummus, labneh, tuna, yogurt, potatoes, local vegetables and fruits, olive oil, tahini). NO salmon, quinoa, avocado, berries, protein powder or any specialty/expensive item.
+${basketRuleLine()}
 - Calories must fit the player's goal and BMR.
 - Return STRICT JSON only, EXACTLY:
 {
@@ -597,7 +598,7 @@ The player ACCEPTED this change — you MUST apply it concretely:
 "$directive"
 
 RULES:
-- Keep every food a cheap staple from ordinary Arab household kitchens (no salmon, quinoa, avocado, berries, protein powder or specialty items).
+${basketRuleLine()}
 - Keep unrelated meals unchanged; recalculate totals.
 - Return the FULL UPDATED schedule as STRICT JSON, EXACTLY:
 {

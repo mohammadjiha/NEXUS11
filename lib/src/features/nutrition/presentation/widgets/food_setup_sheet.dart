@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';
 import '../../providers/food_image_provider.dart';
@@ -155,7 +155,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
           width: 13.w,
           height: 13.w,
           decoration: BoxDecoration(
-            color: Ax.fill,
+            color: Hp.fill,
             borderRadius: BorderRadius.circular(3.5.w),
           ),
           alignment: Alignment.center,
@@ -170,7 +170,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
               height: 1.25,
             ),
           ),
@@ -184,7 +184,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
     style: TextStyle(
       fontSize: 14.sp,
       fontWeight: FontWeight.w800,
-      color: Ax.ink,
+      color: Hp.ink,
     ),
   );
 
@@ -195,10 +195,10 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
         duration: const Duration(milliseconds: 150),
         padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: selected ? Ax.orangeBg : Ax.fill,
+          color: selected ? Hp.orangeBg : Hp.fill,
           borderRadius: BorderRadius.circular(3.w),
           border: Border.all(
-            color: selected ? Ax.orange : Colors.transparent,
+            color: selected ? Hp.orange : Colors.transparent,
             width: 1.4,
           ),
         ),
@@ -207,7 +207,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
           style: TextStyle(
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
-            color: selected ? Ax.orangeText : Ax.inkSoft,
+            color: selected ? Hp.orangeText : Hp.inkSoft,
           ),
         ),
       ),
@@ -278,7 +278,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
-                color: Ax.muted,
+                color: Hp.muted,
               ),
             ),
           ),
@@ -302,7 +302,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
           'Change the grams to match your plate. Set 0 to remove.',
           'عدّل الغرامات حسب صحنك. حط 0 لتشيل المكوّن.',
         ),
-        style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+        style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
       ),
       SizedBox(height: 1.2.h),
       for (var i = 0; i < _ingredients.length; i++) _ingredientRow(i),
@@ -331,12 +331,12 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
                 Text(
                   '${item.totalCalories.round()} ${L.t('kcal', 'سعرة')}',
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                 ),
               ],
             ),
@@ -367,10 +367,10 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
         width: 8.w,
         height: 8.w,
         decoration: BoxDecoration(
-          color: Ax.fill,
+          color: Hp.fill,
           borderRadius: BorderRadius.circular(2.w),
         ),
-        child: Icon(icon, size: 16.sp, color: Ax.ink),
+        child: Icon(icon, size: 16.sp, color: Hp.ink),
       ),
     );
     return Row(
@@ -386,7 +386,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w800,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
             decoration: InputDecoration(
               isDense: true,
@@ -413,13 +413,13 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.3.h),
           Text(
             label,
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
           ),
         ],
       ),
@@ -427,7 +427,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
     return Container(
       padding: EdgeInsets.symmetric(vertical: 1.6.h),
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(4.w),
       ),
       child: Row(
@@ -449,7 +449,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
         width: double.infinity,
         padding: EdgeInsets.symmetric(vertical: 1.8.h),
         decoration: BoxDecoration(
-          color: empty ? Ax.fill : Ax.orange,
+          color: empty ? Hp.fill : Hp.orange,
           borderRadius: BorderRadius.circular(3.5.w),
         ),
         alignment: Alignment.center,
@@ -458,7 +458,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w800,
-            color: empty ? Ax.muted : Ax.onOrange,
+            color: empty ? Hp.muted : Hp.onOrange,
           ),
         ),
       ),

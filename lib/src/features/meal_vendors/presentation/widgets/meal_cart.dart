@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../user/models/user_model.dart';
 import '../../domain/models/meal_vendor_models.dart';
@@ -103,9 +103,9 @@ class MealCartButton extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: Ax.cardShadow,
+                boxShadow: Hp.cardShadow,
               ),
-              child: Icon(Icons.shopping_basket_rounded, size: 16.sp, color: Ax.ink),
+              child: Icon(Icons.shopping_basket_rounded, size: 16.sp, color: Hp.ink),
             ),
             PositionedDirectional(
               top: -0.4.h,
@@ -114,7 +114,7 @@ class MealCartButton extends ConsumerWidget {
                 constraints: BoxConstraints(minWidth: 5.w),
                 padding: EdgeInsets.symmetric(horizontal: 1.2.w, vertical: 0.2.h),
                 decoration: BoxDecoration(
-                  color: Ax.orange,
+                  color: Hp.orange,
                   borderRadius: BorderRadius.circular(99),
                   border: Border.all(color: Colors.white, width: 1.5),
                 ),
@@ -124,7 +124,7 @@ class MealCartButton extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 10.5.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.onOrange,
+                    color: Hp.onOrange,
                   ),
                 ),
               ),
@@ -155,13 +155,13 @@ class MealCartBar extends ConsumerWidget {
           height: 7.h,
           padding: EdgeInsetsDirectional.only(start: 5.w, end: 1.6.w),
           decoration: BoxDecoration(
-            color: Ax.orange,
+            color: Hp.orange,
             borderRadius: BorderRadius.circular(99),
-            boxShadow: Ax.orangeShadow,
+            boxShadow: Hp.orangeShadow,
           ),
           child: Row(
             children: [
-              Icon(Icons.shopping_basket_rounded, size: 17.sp, color: Ax.onOrange),
+              Icon(Icons.shopping_basket_rounded, size: 17.sp, color: Hp.onOrange),
               SizedBox(width: 2.5.w),
               Expanded(
                 child: Text(
@@ -174,7 +174,7 @@ class MealCartBar extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.onOrange,
+                    color: Hp.onOrange,
                   ),
                 ),
               ),
@@ -182,7 +182,7 @@ class MealCartBar extends ConsumerWidget {
                 height: 5.2.h,
                 padding: EdgeInsets.symmetric(horizontal: 4.w),
                 decoration: BoxDecoration(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 alignment: Alignment.center,
@@ -320,11 +320,11 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
                         style: TextStyle(
                           fontSize: 19.sp,
                           fontWeight: FontWeight.w900,
-                          color: Ax.ink,
+                          color: Hp.ink,
                           letterSpacing: -0.5,
                         ),
                       ),
-                      Text(v.name, style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
+                      Text(v.name, style: TextStyle(fontSize: 14.sp, color: Hp.muted)),
                     ],
                   ),
                 ),
@@ -332,7 +332,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
                   onPressed: _sending ? null : () => ref.read(mealCartProvider.notifier).clear(),
                   child: Text(
                     L.t('Empty', 'فضّي السلة'),
-                    style: TextStyle(color: Ax.danger, fontWeight: FontWeight.w800, fontSize: 13.5.sp),
+                    style: TextStyle(color: Hp.danger, fontWeight: FontWeight.w800, fontSize: 13.5.sp),
                   ),
                 ),
               ],
@@ -343,7 +343,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
               padding: EdgeInsets.only(top: 0.4.h, bottom: 1.8.h),
               child: Text(
                 L.t('${cart.calories} kcal in total', 'المجموع ${cart.calories} سعرة'),
-                style: TextStyle(fontSize: 13.5.sp, color: Ax.muted, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 13.5.sp, color: Hp.muted, fontWeight: FontWeight.w700),
               ),
             ),
 
@@ -379,16 +379,16 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
               Container(
                 padding: EdgeInsets.all(3.5.w),
                 decoration: BoxDecoration(
-                  color: Ax.dangerBg,
+                  color: Hp.dangerBg,
                   borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: Ax.danger, width: 1.6),
+                  border: Border.all(color: Hp.danger, width: 1.6),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       L.t('Allergy warning', 'تنبيه حساسية'),
-                      style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.danger),
+                      style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Hp.danger),
                     ),
                     SizedBox(height: 0.6.h),
                     Text(
@@ -396,17 +396,17 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
                         'Your cart contains or mentions: ${matches.join(', ')} — which is on your allergy list.',
                         'سلتك فيها أو مذكور فيها: ${matches.join('، ')} — وهاد موجود بقائمة حساسيتك.',
                       ),
-                      style: TextStyle(fontSize: 14.sp, color: Ax.danger, height: 1.45, fontWeight: FontWeight.w700),
+                      style: TextStyle(fontSize: 14.sp, color: Hp.danger, height: 1.45, fontWeight: FontWeight.w700),
                     ),
                     CheckboxListTile(
                       value: _allergyOk,
                       onChanged: (x) => setState(() => _allergyOk = x ?? false),
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: EdgeInsets.zero,
-                      activeColor: Ax.danger,
+                      activeColor: Hp.danger,
                       title: Text(
                         L.t('I understand and want to continue', 'فاهم وبدي أكمل'),
-                        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+                        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.ink),
                       ),
                     ),
                   ],
@@ -418,15 +418,15 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
               SizedBox(height: 1.2.h),
               Container(
                 padding: EdgeInsets.all(3.5.w),
-                decoration: BoxDecoration(color: Ax.warnBg, borderRadius: BorderRadius.circular(3.w)),
+                decoration: BoxDecoration(color: Hp.warnBg, borderRadius: BorderRadius.circular(3.w)),
                 child: Row(
                   children: [
-                    Icon(Icons.schedule_rounded, size: 16.sp, color: Ax.warn),
+                    Icon(Icons.schedule_rounded, size: 16.sp, color: Hp.warn),
                     SizedBox(width: 2.5.w),
                     Expanded(
                       child: Text(
                         blocked,
-                        style: TextStyle(fontSize: 14.sp, color: Ax.warn, fontWeight: FontWeight.w800),
+                        style: TextStyle(fontSize: 14.sp, color: Hp.warn, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ],
@@ -435,7 +435,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
             ],
             if (_error != null) ...[
               SizedBox(height: 1.2.h),
-              Text(_error!, style: TextStyle(fontSize: 14.sp, color: Ax.danger)),
+              Text(_error!, style: TextStyle(fontSize: 14.sp, color: Hp.danger)),
             ],
 
             SizedBox(height: 2.h),
@@ -448,8 +448,8 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
                 padding: EdgeInsets.symmetric(vertical: 1.9.h),
                 decoration: BoxDecoration(
                   color: _sending || blocked != null || (matches.isNotEmpty && !_allergyOk)
-                      ? Ax.fill
-                      : Ax.orange,
+                      ? Hp.fill
+                      : Hp.orange,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 alignment: Alignment.center,
@@ -457,7 +457,14 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
                   _sending
                       ? L.t('Sending…', 'جاري الإرسال…')
                       : L.t('Order · ${_money(cart.total)} JD', 'اطلب · ${_money(cart.total)} د.أ'),
-                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.onOrange),
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w900,
+                    // White on indigo; muted on the grey "can't order" fill.
+                    color: _sending || blocked != null || (matches.isNotEmpty && !_allergyOk)
+                        ? Hp.muted
+                        : Hp.onOrange,
+                  ),
                 ),
               ),
             ),
@@ -467,7 +474,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
                   ? L.t('Cash on pickup', 'نقداً عند الاستلام')
                   : L.t('Cash on delivery', 'نقداً عند التوصيل'),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 13.5.sp, color: Hp.muted),
             ),
           ],
         ),
@@ -480,7 +487,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
     return Container(
       margin: EdgeInsets.only(bottom: 1.2.h),
       padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(4.w)),
+      decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(4.w)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -490,16 +497,16 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
               children: [
                 Text(
                   l.productName,
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Hp.ink),
                 ),
                 if (extras.isNotEmpty)
-                  Text('+ $extras', style: TextStyle(fontSize: 13.sp, color: Ax.inkSoft)),
+                  Text('+ $extras', style: TextStyle(fontSize: 13.sp, color: Hp.inkSoft)),
                 if (l.note.isNotEmpty)
-                  Text('«${l.note}»', style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
+                  Text('«${l.note}»', style: TextStyle(fontSize: 13.sp, color: Hp.muted)),
                 SizedBox(height: 0.4.h),
                 Text(
                   '${_money(l.lineTotal)} ${L.t('JD', 'د.أ')}',
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.orangeText),
+                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.orangeText),
                 ),
               ],
             ),
@@ -509,7 +516,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
             padding: EdgeInsets.symmetric(horizontal: 3.w),
             child: Text(
               '${l.quantity}',
-              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+              style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Hp.ink),
             ),
           ),
           _step(Icons.add_rounded, () => ref.read(mealCartProvider.notifier).setQuantity(index, l.quantity + 1)),
@@ -525,7 +532,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
       width: 8.5.w,
       height: 8.5.w,
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2.4.w)),
-      child: Icon(icon, size: 15.sp, color: Ax.ink),
+      child: Icon(icon, size: 15.sp, color: Hp.ink),
     ),
   );
 
@@ -536,9 +543,9 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
       duration: const Duration(milliseconds: 180),
       padding: EdgeInsets.symmetric(vertical: 1.4.h),
       decoration: BoxDecoration(
-        color: on ? Ax.orangeBg : Ax.fill,
+        color: on ? Hp.orangeBg : Hp.fill,
         borderRadius: BorderRadius.circular(3.w),
-        border: Border.all(color: on ? Ax.orange : Colors.transparent, width: 1.6),
+        border: Border.all(color: on ? Hp.orange : Colors.transparent, width: 1.6),
       ),
       alignment: Alignment.center,
       child: Row(
@@ -547,7 +554,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
           Icon(
             f == 'delivery' ? Icons.delivery_dining_rounded : Icons.storefront_rounded,
             size: 16.sp,
-            color: on ? Ax.orangeText : Ax.muted,
+            color: on ? Hp.orangeText : Hp.muted,
           ),
           SizedBox(width: 2.w),
           Text(
@@ -555,7 +562,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w800,
-              color: on ? Ax.orangeText : Ax.ink,
+              color: on ? Hp.orangeText : Hp.ink,
             ),
           ),
         ],
@@ -566,14 +573,14 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
   Widget _infoBox(IconData icon, String text) => Container(
     margin: EdgeInsets.only(bottom: 1.4.h),
     padding: EdgeInsets.all(3.5.w),
-    decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(3.w)),
+    decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(3.w)),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 16.sp, color: Ax.muted),
+        Icon(icon, size: 16.sp, color: Hp.muted),
         SizedBox(width: 2.5.w),
         Expanded(
-          child: Text(text, style: TextStyle(fontSize: 13.5.sp, color: Ax.inkSoft, height: 1.5)),
+          child: Text(text, style: TextStyle(fontSize: 13.5.sp, color: Hp.inkSoft, height: 1.5)),
         ),
       ],
     ),
@@ -584,12 +591,12 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
     child: TextField(
       controller: c,
       maxLines: lines,
-      style: TextStyle(fontSize: 15.sp, color: Ax.ink),
+      style: TextStyle(fontSize: 15.sp, color: Hp.ink),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(fontSize: 14.sp, color: Ax.muted),
+        labelStyle: TextStyle(fontSize: 14.sp, color: Hp.muted),
         filled: true,
-        fillColor: Ax.fill,
+        fillColor: Hp.fill,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(3.w),
           borderSide: BorderSide.none,

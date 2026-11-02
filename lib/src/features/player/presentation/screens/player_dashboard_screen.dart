@@ -10,6 +10,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/home_palette.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
@@ -61,7 +63,6 @@ import '../../../../features/wearables/providers/wearables_provider.dart'
         stepsProvider;
 import '../../../../features/wearables/services/health_sync_service.dart';
 import '../../../../features/wearables/steps/step_tracker.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart';
@@ -78,19 +79,26 @@ import '../../../spotter/auto_attendance.dart';
 // page (today's workout), and the NEXUS orange kept for actions and for
 // food. Blue means body (weight). Measured on white: ink 16:1, muted 5.4:1,
 // link blue 5.7:1, orange-ink 5.2:1; navy on the orange button 6.0:1.
-const Color _kInk = Color(0xFF0B1B3F); // navy — text, icons, the hero
-const Color _kMuted = Color(0xFF5B6B8C); // secondary text
-const Color _kLine = Color(0xFFE3E9F3); // hairlines, empty bars
-const Color _kFill = Color(0xFFEEF2F8); // insets, chips, quiet buttons
-const Color _kGround = Color(0xFFF3F6FB); // the page
-const Color _kDark = _kInk; // the hero card
-const Color _kBlue = Color(0xFF2F6BFF); // body metrics — fills and lines
-const Color _kBlueText = Color(0xFF1F5AE6); // blue as text on white
-const Color _kBlueBg = Color(0xFFE8EFFF);
-const Color _kAccentInk = Color(0xFFC2410C); // orange as text on white
-const Color _kOnline = Color(0xFF12A150);
-const Color _kWarn = Color(0xFFB54708);
-const Color _kWarnBg = Color(0xFFFFF4E5);
+const Color _kInk = Color(0xFF252B5C); // deep navy — text, icons, the header
+const Color _kMuted = Color(0xFF6B7280); // secondary text
+const Color _kLine = Color(0xFFE5E7EB); // hairlines, empty bars
+const Color _kFill = Color(0xFFF1F3F8); // insets, chips, quiet buttons
+const Color _kGround = Color(0xFFF8F9FC); // the page
+const Color _kBlue = Color(0xFF4F46E5); // body metrics — fills and lines
+const Color _kBlueText = Color(0xFF4F46E5); // indigo as text on white
+const Color _kBlueBg = Color(0xFFEEF0FF);
+const Color _kAccentInk = Color(0xFF4F46E5); // indigo as text on white
+const Color _kAccent = Color(0xFF4F46E5); // indigo — buttons, today, active tab
+const Color _kOnHeroMuted = Color(0xFFB4B9DA); // quiet text on the navy header
+const Color _kNavInactive = Color(0xFF9CA3AF); // bottom bar, tabs not open
+// One colour per stat: calories orange, steps indigo, workout green.
+const Color _kCalories = Color(0xFFF59E0B);
+const Color _kSteps = Color(0xFF4F46E5);
+const Color _kWorkout = Color(0xFF10B981);
+const Color _kMissed = Color(0xFFF87171); // a soft red for missed days
+const Color _kOnline = Color(0xFF10B981);
+const Color _kWarn = Color(0xFFB45309);
+const Color _kWarnBg = Color(0xFFFFF7E6);
 const Color _kDanger = Color(0xFFB42318);
 const Color _kDangerBg = Color(0xFFFEECEB);
 
@@ -463,6 +471,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     // ONE watch. See _getTab: everything the home tab reads is watched inside
     // the home tab now, so nothing but a tab change can reach this build.
     final tabIndex = ref.watch(bottomNavIndexProvider);
+    // Keeps an AI-built plan in step with the player's answers (it rebuilds
+    // when they change). A listen, so it never rebuilds this screen.
+    ref.listen(aiPlanKeeperProvider, (_, _) {});
     // Mark the current tab as visited so it starts being built (and stays
     // built). Safe to mutate during build: this build is already happening for
     // this index, and adding to the set never changes what THIS pass renders.
@@ -539,39 +550,43 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     // The today's-workout hero is gone from home: the rings card's workout
     // ring and the workout tab already carry it.
     //
-    // The header scrolls with the page (Bevel's large date title). It used
-    // to be a pinned white panel; the page ground now runs to the top.
+    // The header is a pinned navy panel, like the other screens' headers;
+    // only the page under it scrolls.
     return ColoredBox(
       color: _kGround,
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SingleChildScrollView(
+                // Name, initials and body metrics — the header's business
+                // alone. Full width, on the same navy panel as the other
+                // screens' headers, so it sits outside the page gutter.
+                KeyedSubtree(
+                  key: tourSectionKeys[TourPractice.homeHeader],
+                  child: Consumer(
+                    builder: (context, ref, _) => _buildTopBar(
+                      context: context,
+                      ref: ref,
+                      metrics:
+                          ref.watch(bodyMetricsProvider).value ??
+                          const BodyMetrics(),
+                      firstName: ref.watch(currentUserFirstNameProvider),
+                      initials: ref.watch(currentUserInitialsProvider),
+                    ),
+                  ),
+                ),
+          Expanded(
+            child: SingleChildScrollView(
               controller: _homeScroll,
               child: Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: NxSpace.gutter,
                   end: NxSpace.gutter,
+                  top: NxSpace.md,
                   bottom: 13.3.h,
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Name, initials and body metrics — the header's
-                    // business alone.
-                    KeyedSubtree(
-                      key: tourSectionKeys[TourPractice.homeHeader],
-                      child: Consumer(
-                        builder: (context, ref, _) => _buildTopBar(
-                          context: context,
-                          ref: ref,
-                          metrics:
-                              ref.watch(bodyMetricsProvider).value ??
-                              const BodyMetrics(),
-                          firstName: ref.watch(currentUserFirstNameProvider),
-                          initials: ref.watch(currentUserInitialsProvider),
-                        ),
-                      ),
-                    ),
                     // Bevel's status pills: what today is in the plan, and
                     // the last weighed-in figure.
                     KeyedSubtree(
@@ -802,6 +817,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                               ? L.t('Online now', 'متصل الآن')
                               : 'dash_human_coach_preview'.tr(context),
                           isCoachOnline: coach != null && isCoachOnline,
+                          coach: coach,
                           onHumanTap: () =>
                               _openCoachChat(context, userModel, liveName),
                         );
@@ -839,73 +855,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                 ),
               ),
             ),
-          // Bevel's compact header: once the large date has scrolled away,
-          // «اليوم» and the capsule stay at the top on a frosted strip.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            child: Consumer(
-              builder: (context, ref, _) => _buildCompactHeader(context, ref),
-            ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildCompactHeader(BuildContext context, WidgetRef ref) {
-    final shown = ref.watch(_homeScrolledProvider);
-    final me = ref.watch(currentUserModelProvider).asData?.value;
-    final metrics =
-        ref.watch(bodyMetricsProvider).value ?? const BodyMetrics();
-    void openProfile() => Navigator.push(
-      context,
-      MaterialPageRoute(builder: (_) => const ProfileScreen()),
-    );
-
-    return IgnorePointer(
-      ignoring: !shown,
-      child: AnimatedOpacity(
-        duration: NxMotion.fast,
-        opacity: shown ? 1 : 0,
-        child: ClipRect(
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-            child: Container(
-              padding: EdgeInsetsDirectional.only(
-                start: NxSpace.gutter,
-                end: NxSpace.gutter,
-                top: MediaQuery.paddingOf(context).top + NxSpace.xxs,
-                bottom: NxSpace.xs,
-              ),
-              color: _kGround.withValues(alpha: 0.82),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Text(
-                    L.t('Today', 'اليوم'),
-                    style: NxType.heading.copyWith(color: _kInk),
-                  ),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: _headerCapsule(
-                      context: context,
-                      ref: ref,
-                      photoRef: avatarRef(
-                        photoUrl: me?.photoUrl,
-                        avatarId: me?.avatarId,
-                      ),
-                      initials: ref.watch(currentUserInitialsProvider),
-                      hasMissingProfileData: !metrics.hasRequiredProfileData,
-                      openProfile: openProfile,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
       ),
     );
   }
@@ -1025,8 +976,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   /// ground with the bell and avatar in one white capsule beside it, and the
   /// date underneath is the page's title.
   ///
-  /// It scrolls with the page now: a large title that stays pinned would eat
-  /// a fifth of the screen on every scroll position.
+  /// It is pinned on a navy panel, like the other screens' headers; only
+  /// the page under it scrolls.
   ///
   /// Every tap target is the same one it was — Profile, /admin, and the
   /// notifications sheet — and the admin button is still gated on
@@ -1054,15 +1005,24 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
+      // Light status-bar icons: they sit on the navy panel now.
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.dark,
-        statusBarBrightness: Brightness.light,
+        statusBarIconBrightness: Brightness.light,
+        statusBarBrightness: Brightness.dark,
       ),
-      child: Padding(
-        padding: EdgeInsets.only(
+      child: Container(
+        // The same navy panel as «جهّز خطتك» and the other screens' headers.
+        padding: EdgeInsetsDirectional.only(
+          start: NxSpace.gutter,
+          end: NxSpace.gutter,
           top: MediaQuery.paddingOf(context).top + NxSpace.xs,
-          bottom: NxSpace.md,
+          bottom: NxSpace.lg,
+        ),
+        decoration: BoxDecoration(
+          color: _kInk,
+          borderRadius: BorderRadius.vertical(bottom: Radius.circular(6.w)),
+          boxShadow: Ax.heroShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1081,7 +1041,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: NxType.body.copyWith(
-                            color: _kMuted,
+                            color: _kOnHeroMuted,
                             fontWeight: NxType.emphasis,
                           ),
                         ),
@@ -1119,7 +1079,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               child: Text(
                 '${L.t('Today, ', 'اليوم، ')}${dashboardDateLabel(DateTime.now(), isAr)}',
                 maxLines: 1,
-                style: NxType.display.copyWith(color: _kInk),
+                style: NxType.display.copyWith(color: Colors.white),
               ),
             ),
           ],
@@ -1128,8 +1088,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
   }
 
-  /// The white capsule: admin (when allowed), the bell, the avatar. Shared
-  /// by the big header and the compact one that appears on scroll.
+  /// The white capsule: admin (when allowed), the bell, the avatar.
+  /// Used by the pinned navy header.
   Widget _headerCapsule({
     required BuildContext context,
     required WidgetRef ref,
@@ -1192,7 +1152,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       horizontal: 1.2.w,
                     ),
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: _kAccent,
                       borderRadius: BorderRadius.circular(99),
                       border: Border.all(
                         color: Colors.white,
@@ -1221,7 +1181,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w900,
-                        color: _kInk,
+                        color: Colors.white,
                         height: 1,
                         leadingDistribution:
                             TextLeadingDistribution.even,
@@ -1240,7 +1200,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               decoration: const BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: SweepGradient(
-                  colors: [kBrandOrange, _kBlue, kBrandOrange],
+                  colors: [_kAccent, _kInk, _kAccent],
                 ),
               ),
               child: Container(
@@ -1329,7 +1289,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => const NotificationsSheet(),
+      builder: (ctx) => const NotificationsSheet(homeColors: true),
     );
   }
 
@@ -1435,7 +1395,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ? _kWarn
                     : _kOnline,
                 fill: tKcal > 0 ? kcalFraction.toDouble() : null,
-                color: kBrandOrange,
+                color: _kCalories,
                 onTap: openNutrition,
               ),
             ),
@@ -1619,7 +1579,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                               decoration: BoxDecoration(
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(6),
-                                border: Border.all(color: kBrandOrange),
+                                border: Border.all(color: _kAccent),
                               ),
                               child: Text(
                                 '${meal.kcal}',
@@ -1682,8 +1642,18 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     required String humanTitle,
     required String humanSubtitle,
     required bool isCoachOnline,
+    UserModel? coach,
     required VoidCallback onHumanTap,
   }) {
+    // The coach's own picture (photo, else their chosen avatar); the generic
+    // coach icon only when they have neither.
+    final coachPhoto = coach?.photoUrl?.trim() ?? '';
+    final coachAvatar = coach?.avatarId?.trim() ?? '';
+    final hasCoachPicture = coachPhoto.isNotEmpty || coachAvatar.isNotEmpty;
+    final coachInitial = humanTitle.trim().isEmpty
+        ? ''
+        : humanTitle.trim().characters.first.toUpperCase();
+
     // White now. It was the third near-black block on the page (with the
     // header and a metric card) — three dark masses competing, none of
     // them the thing to look at first.
@@ -1695,8 +1665,21 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           decoration: _softCard,
           clipBehavior: Clip.antiAlias,
           child: _coachRow(
-            iconOverride: const AppIcon(AppIcons.aiChat, color: Colors.white),
-            iconBg: _kDark,
+            // The AI is the app: its white mark on the indigo tile, the same
+            // face as in the AI coach chat.
+            iconOverride: Padding(
+              padding: EdgeInsets.all(3.1.w),
+              child: Image.asset(
+                'assets/images/nexus_logo_white.png',
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => Image.asset(
+                  'assets/images/nexus_logo.png',
+                  fit: BoxFit.contain,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            iconBg: Hp.orange,
             title: aiTitle,
             subtitle: aiSubtitle,
             subtitleColor: _kMuted,
@@ -1710,7 +1693,14 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           child: _coachRow(
             // The person, not the plan: this row opens a chat with the
             // assigned human coach.
-            iconOverride: const AppIcon(AppIcons.humanCoach, tintable: false),
+            iconOverride: hasCoachPicture
+                ? UserAvatar(
+                    size: 12.w,
+                    photoUrl: coachPhoto.isEmpty ? null : coachPhoto,
+                    avatarId: coachAvatar.isEmpty ? null : coachAvatar,
+                    initials: coachInitial,
+                  )
+                : const AppIcon(AppIcons.humanCoach, tintable: false),
             iconBg: _kFill,
             title: humanTitle,
             subtitle: humanSubtitle,
@@ -1884,11 +1874,10 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               child: BackdropFilter(
                 filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
                 child: Container(
-                  // Sized for thumbs (bar, icons, labels, disc):
-                  // the tab bar is touched more than anything else in the app.
-                  // More room above than below: the row sits a little low in the
-                  // pill, which reads as centred once the underline is counted.
-                  padding: EdgeInsets.only(top: 1.4.h, bottom: 0.6.h),
+                  // Icons only, no labels: the pill is as tall as the «+»
+                  // disc beside it, and the icons sit centred in it.
+                  height: 15.w,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: Colors.white.withValues(alpha: 0.94),
                     borderRadius: BorderRadius.circular(99),
@@ -2048,7 +2037,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       gradient: LinearGradient(
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
-                        colors: [Color(0xFFFFB27A), kBrandOrange],
+                        colors: [Color(0xFF8B85F0), _kAccent],
                       ),
                     ),
                     child: const AppIcon(AppIcons.aiChat, color: Colors.white),
@@ -2294,7 +2283,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   child: Container(
                     padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: _kAccent,
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2),
                     ),
@@ -2334,57 +2323,47 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   }) {
     final isSelected = index == currentIndex;
 
-    Widget labelText(Color color) => FittedBox(
-      fit: BoxFit.scaleDown,
-      child: Text(
-        label,
-        maxLines: 1,
-        style: TextStyle(
-          fontSize: 12.sp,
-          fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-          color: color,
-        ),
-      ),
-    );
-
-    final color = isSelected ? _kInk : _kMuted;
-    return Pressable(
+    final color = isSelected ? _kAccent : _kNavInactive;
+    // No visible label: the icon alone. The label is still read out by
+    // screen readers.
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: label,
+      child: Pressable(
       onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
       child: SizedBox(
         // The tour lights each tab (TourWorkoutCoach). Only while it runs:
         // the bar cross-fades as home scrolls, and for that moment two bars
         // are drawn.
         key: touring ? tourTabKeys[index] : null,
-        // Four tabs share the pill beside the «+»; FittedBox scales
-        // 'الرئيسية', the longest label, rather than cutting its tail.
         width: 17.w,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Matches the underline's height + gap below, so the icon and
-            // label are centred in the bar instead of riding high above the
+            // Matches the underline's height + gap below, so the icon is
+            // centred in the bar instead of riding high above the
             // "you are here" mark.
-            SizedBox(height: 3 + 0.3.h),
+            SizedBox(height: 3 + 0.6.h),
             Icon(
               isSelected ? activeIcon : inactiveIcon,
-              size: 21.sp,
+              size: 24.sp,
               color: color,
             ),
-            SizedBox(height: 0.3.h),
-            labelText(color),
-            SizedBox(height: 0.3.h),
+            SizedBox(height: 0.6.h),
             // The "you are here" mark: a short orange bar under the open tab.
             AnimatedContainer(
               duration: NxMotion.fast,
               width: isSelected ? 4.w : 0,
               height: 3,
               decoration: BoxDecoration(
-                color: kBrandOrange,
+                color: _kAccent,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
           ],
         ),
+      ),
       ),
     );
   }
@@ -2409,7 +2388,7 @@ class _StatusPills extends ConsumerWidget {
         switch (state) {
       TodayWorkoutState.scheduled => (
           CupertinoIcons.bolt_fill,
-          kBrandOrange,
+          _kAccent,
           routine == null
               ? 'todays_workout'.tr(context)
               : localizeWorkoutLabel(routine.routineName, locale),
@@ -2429,7 +2408,7 @@ class _StatusPills extends ConsumerWidget {
         ),
       TodayWorkoutState.noPlan => (
           CupertinoIcons.sparkles,
-          kBrandOrange,
+          _kAccent,
           L.t('No plan yet', 'لسّا ما في خطة'),
           L.t('Build one in a minute', 'ابنِها بدقيقة'),
         ),
@@ -2515,10 +2494,10 @@ class _StatusPills extends ConsumerWidget {
 
   /// Glyph, tint and name for a WMO weather code.
   static (IconData, Color, String) _weatherLook(int code) => switch (code) {
-    0 => (CupertinoIcons.sun_max_fill, kBrandOrange, L.t('Clear', 'صافي')),
+    0 => (CupertinoIcons.sun_max_fill, _kAccent, L.t('Clear', 'صافي')),
     1 || 2 => (
       CupertinoIcons.cloud_sun_fill,
-      kBrandOrange,
+      _kAccent,
       L.t('Partly cloudy', 'غيم خفيف'),
     ),
     3 => (CupertinoIcons.cloud_fill, _kMuted, L.t('Cloudy', 'غايم')),
@@ -2538,7 +2517,7 @@ class _StatusPills extends ConsumerWidget {
       _kBlue,
       L.t('Storm', 'عاصفة'),
     ),
-    _ => (CupertinoIcons.cloud_sun_fill, kBrandOrange, L.t('Today', 'اليوم')),
+    _ => (CupertinoIcons.cloud_sun_fill, _kAccent, L.t('Today', 'اليوم')),
   };
 
   Widget _pill({
@@ -2675,9 +2654,9 @@ class _WeekStrip extends ConsumerWidget {
     final today = outcome == DayOutcome.today;
     // Solid discs: trained green, missed red, today orange, later grey.
     final (Color fill, IconData? mark) = switch (outcome) {
-      DayOutcome.done => (_kOnline, Icons.check_rounded),
-      DayOutcome.rest => (_kDanger, Icons.close_rounded),
-      DayOutcome.today => (kBrandOrange, null),
+      DayOutcome.done => (_kWorkout, Icons.check_rounded),
+      DayOutcome.rest => (_kMissed, Icons.close_rounded),
+      DayOutcome.today => (_kAccent, null),
       DayOutcome.upcoming => (_kFill, null),
     };
     return Column(
@@ -3155,7 +3134,7 @@ class _TodayFoodsCard extends ConsumerWidget {
                   child: CustomPaint(
                     painter: _TickDialPainter(
                       fraction: fraction.toDouble(),
-                      color: kBrandOrange,
+                      color: _kCalories,
                     ),
                     child: Center(
                       child: Column(
@@ -3361,13 +3340,13 @@ class _TodayRingsCard extends ConsumerWidget {
     ) = switch (state) {
       TodayWorkoutState.scheduled => (
         CupertinoIcons.bolt_fill,
-        kBrandOrange,
+        _kWorkout,
         0.0,
         _exerciseCount(routine?.exercises.length ?? 0),
       ),
       TodayWorkoutState.restDay => (
         CupertinoIcons.moon_stars_fill,
-        _kOnline,
+        _kWorkout,
         1.0,
         L.t('Rest day', 'يوم راحة'),
       ),
@@ -3379,7 +3358,7 @@ class _TodayRingsCard extends ConsumerWidget {
       ),
       TodayWorkoutState.noPlan => (
         CupertinoIcons.sparkles,
-        kBrandOrange,
+        _kWorkout,
         0.0,
         L.t('No plan yet', 'ما في خطة'),
       ),
@@ -3403,7 +3382,7 @@ class _TodayRingsCard extends ConsumerWidget {
           begin: AlignmentDirectional.topStart,
           end: AlignmentDirectional.bottomEnd,
           colors: [
-            kBrandOrange.withValues(alpha: 0.35),
+            _kAccent.withValues(alpha: 0.35),
             Colors.white,
             Colors.white,
             _kBlue.withValues(alpha: 0.30),
@@ -3426,7 +3405,7 @@ class _TodayRingsCard extends ConsumerWidget {
                     Expanded(
                       child: _ring(
                         value: kcalFraction.toDouble(),
-                        color: kBrandOrange,
+                        color: _kCalories,
                         center: tKcal > 0
                             ? Text(
                                 '${(kcalFraction * 100).round()}%',
@@ -3435,7 +3414,7 @@ class _TodayRingsCard extends ConsumerWidget {
                             : Icon(
                                 CupertinoIcons.flame_fill,
                                 size: NxIconSize.md,
-                                color: kBrandOrange,
+                                color: _kCalories,
                               ),
                         label: L.t('Calories', 'السعرات'),
                         sub: tKcal > 0
@@ -3452,7 +3431,7 @@ class _TodayRingsCard extends ConsumerWidget {
                     Expanded(
                       child: _ring(
                         value: stepFraction.toDouble(),
-                        color: _kBlue,
+                        color: _kSteps,
                         center: Text(
                           '${(stepFraction * 100).round()}%',
                           style: _ringNumber,
@@ -3598,7 +3577,7 @@ class _MealVisual extends StatelessWidget {
         child: Icon(
           Icons.restaurant_rounded,
           size: 26.sp,
-          color: kBrandOrange.withValues(alpha: 0.55),
+          color: _kAccent.withValues(alpha: 0.55),
         ),
       ),
     );
@@ -3606,7 +3585,7 @@ class _MealVisual extends StatelessWidget {
 
   Widget _panel({required Widget child}) {
     return Container(
-      color: kBrandOrange.withValues(alpha: 0.10),
+      color: _kAccent.withValues(alpha: 0.10),
       alignment: Alignment.center,
       child: child,
     );

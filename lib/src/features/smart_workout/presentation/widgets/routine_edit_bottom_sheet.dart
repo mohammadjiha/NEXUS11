@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../coach/presentation/screens/coach_workout_builder_screen.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
@@ -238,7 +239,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 ref,
                 routine,
                 'easy',
-                '🪫 Easy Mode',
+                '🪫|Easy Mode',
                 'Trim sets, lighter weight, more rest',
               ),
               _buildIntensityTile(
@@ -246,7 +247,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 ref,
                 routine,
                 'lighter',
-                '🔋 Lighter',
+                '🔋|Lighter',
                 'Slightly lighter, no exercises removed',
               ),
               _buildIntensityTile(
@@ -254,7 +255,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 ref,
                 routine,
                 'normal',
-                '⚡ As Planned (Default)',
+                '⚡|As Planned (Default)',
                 'Original workout exactly as planned',
               ),
               _buildIntensityTile(
@@ -262,7 +263,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 ref,
                 routine,
                 'harder',
-                '🔥 Push Harder',
+                '🔥|Push Harder',
                 'Heavier weight, shorter rest, Rest-Pause',
               ),
               _buildIntensityTile(
@@ -270,7 +271,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 ref,
                 routine,
                 'beast',
-                '💀 Beast Mode',
+                '💀|Beast Mode',
                 'Drop sets, Supersets, pure intensity!',
               ),
               SizedBox(height: 2.h),
@@ -289,9 +290,14 @@ class RoutineEditBottomSheet extends StatelessWidget {
     String title,
     String subtitle,
   ) {
+    // title is 'emoji|label'; the emoji picks the icon.
+    final parts = title.split('|');
+    final emoji = parts.length > 1 ? parts.first : '';
+    final label = parts.last;
     return ListTile(
+      leading: emoji.isEmpty ? null : AppGlyph.emoji(emoji, badge: true),
       title: Text(
-        title,
+        label,
         style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold),
       ), // Increased from 15.sp
       subtitle: Text(
@@ -304,7 +310,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
             .read(msRoutinesProvider.notifier)
             .adjustIntensityLevel(routine.id, level);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${'intensity_set_to'.tr(context)} $title!')),
+          SnackBar(content: Text('${'intensity_set_to'.tr(context)} $label!')),
         );
       },
     );
@@ -410,7 +416,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                     final lastTrained = data['lastTrained'] as String;
 
                     Color statusColor = Colors.red;
-                    String statusText = 'Too Soon ⚠️';
+                    String statusText = 'Too Soon';
                     if (score >= 80) {
                       statusColor = Colors.green;
                       statusText = 'Ready ✓';
@@ -539,7 +545,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
             ),
             SizedBox(height: 1.h),
             Text(
-              'Last trained $newMuscle: $lastTrainedText — perfect timing 🎯',
+              'Last trained $newMuscle: $lastTrainedText — perfect timing',
               style: const TextStyle(fontStyle: FontStyle.italic),
             ),
           ],

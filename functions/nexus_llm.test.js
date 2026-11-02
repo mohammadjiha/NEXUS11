@@ -31,12 +31,17 @@ test("chat about exercises or food amounts stays on Gemini", () => {
 test("with the player file, greetings, chips and questions about the player go to the model", () => {
   const sys = "You are NEXUS AI, a friendly…\n\nHere is the user's current data:\nUser Name: ريم\n\nFULL PLAYER FILE (from the app; …):\n[BODY]";
   for (const q of ["مرحبا", "📋 تمرين اليوم", "🍗 التغذية", "📊 التقدّم", "Hi coach", "قديش باقي على اشتراكي؟",
-    "شو ضايل علي تمارين هالأسبوع؟", "كم سعرة ضايلي اليوم؟", "شو أفضل تمرين للصدر؟", "How many calories have I eaten today?"]) {
+    "شو ضايل علي تمارين هالأسبوع؟", "كم سعرة ضايلي اليوم؟", "How many calories have I eaten today?",
+    "شو بتنصحني آكل قبل التمرين؟", "غير هيك كيف حالك؟"]) {
     assert.equal(n.taskOfChat(sys, q), "chat", q);
   }
   for (const q of ["شو بديل للبنش برس إذا ما في بار؟", "تمرين Barbell Squat لأي عضلة؟", "قديش سعرات 150 غرام رز؟",
     "What muscles does the deadlift work?", "How many calories in a banana?", "عندي ألم بالركبة شو أعمل؟",
-    "My knee hurts after running", "إصابة أو ألم"]) {
+    "My knee hurts after running", "إصابة أو ألم",
+    // the reply ends with an action line for the app (chat_actions.dart)
+    "شو أفضل تمرين للصدر؟", "بدي تمرين مفيد للظهر", "What's a good exercise for my back?",
+    "غيّر تمرين الليغ برس", "عدّل الجدول", "اعطيني جدول امشي عليه هالأسبوع", "بدي خطة جديدة",
+    "Change my plan please", "Can you make me a new program?"]) {
     assert.equal(n.taskOfChat(sys, q), null, q);
   }
 });
@@ -60,6 +65,9 @@ test("Gemini history becomes OpenAI messages", () => {
     ["m3", "m4", "m5", "m6", "q"]);
   assert.deepEqual(n.toMessages({ system: "a\r\nb", message: "c\rd" }),
     [{ role: "system", content: "a\nb" }, { role: "user", content: "c\nd" }]);
+  assert.deepEqual(
+    n.toMessages({ system: "You are NEXUS AI\n\n[APP ACTIONS]\nThe app can act…\n- Push A: Leg Press\n[/APP ACTIONS]", message: "q" })[0],
+    { role: "system", content: "You are NEXUS AI" });
 });
 
 function withFetch(fn, impl) {
@@ -86,4 +94,19 @@ test("broken JSON, errors and disabled tasks fall back (null)", async () => {
     assert.equal(await n.tryComplete("workout_plan", [], {}, ON), null);
   }, reply("x", 503));
   assert.equal(await n.tryComplete("nutrition_plan", [], {}, ON), null);
+});
+
+test("warm: off without a URL, GETs /health, false on failure", async () => {
+  assert.equal(await n.warm({}), false);
+  const realFetch = global.fetch;
+  try {
+    let url;
+    global.fetch = async (u) => { url = u; return { ok: true }; };
+    assert.equal(await n.warm(ON), true);
+    assert.equal(url, "https://nexus-llm.run.app/health");
+    global.fetch = async () => { throw new Error("down"); };
+    assert.equal(await n.warm(ON), false);
+  } finally {
+    global.fetch = realFetch;
+  }
 });

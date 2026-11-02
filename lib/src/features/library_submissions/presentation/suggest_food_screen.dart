@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../nutrition/data/food_repository.dart';
 import '../data/library_submissions_repository.dart';
@@ -259,7 +259,7 @@ class _SuggestFoodScreenState extends ConsumerState<SuggestFoodScreen> {
                     ChoiceChip(
                       label: Text(e, style: TextStyle(fontSize: 16.sp)),
                       selected: e == _emoji,
-                      selectedColor: Ax.orangeBg,
+                      selectedColor: Hp.orangeBg,
                       showCheckmark: false,
                       onSelected: (_) => setState(() => _emoji = e),
                     ),
@@ -337,7 +337,7 @@ class _SuggestFoodScreenState extends ConsumerState<SuggestFoodScreen> {
                       Icon(
                         c.ok ? Icons.check_circle_rounded : Icons.info_rounded,
                         size: 16.sp,
-                        color: c.ok ? Ax.goodText : Ax.warn,
+                        color: c.ok ? Hp.goodText : Hp.warn,
                       ),
                       SizedBox(width: 2.w),
                       Expanded(
@@ -348,7 +348,7 @@ class _SuggestFoodScreenState extends ConsumerState<SuggestFoodScreen> {
                           ),
                           style: TextStyle(
                             fontSize: 13.sp,
-                            color: c.ok ? Ax.goodText : Ax.warn,
+                            color: c.ok ? Hp.goodText : Hp.warn,
                           ),
                         ),
                       ),
@@ -360,7 +360,7 @@ class _SuggestFoodScreenState extends ConsumerState<SuggestFoodScreen> {
                           style: TextStyle(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w800,
-                            color: Ax.orangeText,
+                            color: Hp.orangeText,
                           ),
                         ),
                       ),

@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../providers/intro_week_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
@@ -46,8 +46,8 @@ class PlanOverviewCard extends ConsumerWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(5.5.w),
-            border: Border.all(color: Ax.line),
-            boxShadow: Ax.cardShadow,
+            border: Border.all(color: Hp.line),
+            boxShadow: Hp.cardShadow,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,7 +68,7 @@ class PlanOverviewCard extends ConsumerWidget {
                 if (block || intro)
                   Padding(
                     padding: EdgeInsets.symmetric(vertical: 1.4.h),
-                    child: const Divider(height: 1, color: Ax.line),
+                    child: const Divider(height: 1, color: Hp.line),
                   ),
                 const PlanQuestionnaireUpdatedLine(embedded: true),
               ],

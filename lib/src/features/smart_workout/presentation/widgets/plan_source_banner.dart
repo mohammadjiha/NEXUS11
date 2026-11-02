@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/app_glyph.dart';
 import '../../../auth/data/auth_repository.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../providers/coach_plan_provider.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// Lets the player choose / switch which plan they follow: their coach's plan
 /// or their own. Shows a first-time chooser, then a compact switcher. Renders
@@ -69,7 +69,7 @@ class PlanSourceBanner extends ConsumerWidget {
         margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 0.8.h),
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: Ax.ink,
+          color: Hp.ink,
           borderRadius: BorderRadius.circular(3.5.w),
         ),
         child: Row(
@@ -122,16 +122,20 @@ class PlanSourceBanner extends ConsumerWidget {
         margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 1.h),
         padding: EdgeInsets.all(4.w),
         decoration: BoxDecoration(
-          color: Ax.ink,
+          color: Hp.ink,
           borderRadius: BorderRadius.circular(4.w),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            const AppGlyph(
+              PhosphorIconsDuotone.chalkboardTeacher,
+              color: Hp.onHeroAccent,
+              size: 26,
+            ),
+            SizedBox(height: 0.8.h),
             Text(
-              isAr
-                  ? 'مدرّبك جهّز لك خطة! 🧑‍🏫'
-                  : 'Your coach set you a plan! 🧑‍🏫',
+              isAr ? 'مدرّبك جهّز لك خطة!' : 'Your coach set you a plan!',
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w800,
@@ -173,25 +177,32 @@ class PlanSourceBanner extends ConsumerWidget {
 
     // Already chosen → compact switcher.
     final following = prefs.isCoach
-        ? (isAr ? 'خطة المدرّب 🧑‍🏫' : "Coach's plan 🧑‍🏫")
-        : (isAr ? 'خطتي 🏋️' : 'My plan 🏋️');
+        ? (isAr ? 'خطة المدرّب' : "Coach's plan")
+        : (isAr ? 'خطتي' : 'My plan');
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 0.6.h),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.4.h),
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(color: Ax.line),
+        border: Border.all(color: Hp.line),
       ),
       child: Row(
         children: [
+          AppGlyph(
+            prefs.isCoach
+                ? PhosphorIconsDuotone.chalkboardTeacher
+                : PhosphorIconsDuotone.barbell,
+            size: 20,
+          ),
+          SizedBox(width: 2.5.w),
           Expanded(
             child: Text(
               '${isAr ? 'تتبع' : 'Following'}: $following',
               style: TextStyle(
                 fontSize: 14.5.sp,
                 fontWeight: FontWeight.w700,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
           ),
@@ -203,7 +214,7 @@ class PlanSourceBanner extends ConsumerWidget {
                 // Brand orange, was near-black. On a #F5F5F7 card the dark pill
                 // read as a label rather than a control — the one thing on this
                 // banner you can actually press now looks pressable.
-                color: kBrandOrange,
+                color: Hp.orange,
                 borderRadius: BorderRadius.circular(2.5.w),
               ),
               child: Text(
@@ -216,7 +227,7 @@ class PlanSourceBanner extends ConsumerWidget {
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w800,
                   // Navy on orange (6:1); white on this orange is 2.8:1.
-                  color: Ax.onOrange,
+                  color: Hp.onOrange,
                 ),
               ),
             ),
@@ -246,7 +257,7 @@ class PlanSourceBanner extends ConsumerWidget {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w800,
-            color: filled ? Ax.ink : Colors.white,
+            color: filled ? Hp.ink : Colors.white,
           ),
         ),
       ),

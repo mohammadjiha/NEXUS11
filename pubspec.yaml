@@ -166,6 +166,12 @@ flutter:
           weight: 500
         - asset: assets/fonts/Tajawal-Bold.ttf
           weight: 700
+    # Phosphor duotone icons (MIT, assets/fonts/Phosphor-LICENSE.txt), bundled
+    # as a font instead of the phosphor_flutter package, which no longer
+    # compiles now that IconData is a final class. See core/design/app_glyph.dart.
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/Phosphor-Duotone.ttf
 
 dependency_overrides:
   device_info_plus: 11.3.0

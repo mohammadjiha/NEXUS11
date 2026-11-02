@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/whatsapp_dues_button.dart';
 import '../auth/data/auth_repository.dart';
@@ -242,15 +243,11 @@ class PlayerJourneyCard extends ConsumerWidget {
       decoration: Ax.card,
       child: Row(
         children: [
-          Container(
-            width: 12.w,
-            height: 12.w,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Ax.orangeBg,
-              shape: BoxShape.circle,
-            ),
-            child: Text(emoji, style: TextStyle(fontSize: 19.sp)),
+          AppGlyph.emoji(
+            emoji,
+            size: 6.w,
+            badge: true,
+            badgeSize: 12.w,
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -262,7 +259,7 @@ class PlayerJourneyCard extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: const Color(0xFF252B5C),
                   ),
                 ),
                 SizedBox(height: 0.3.h),
@@ -270,7 +267,7 @@ class PlayerJourneyCard extends ConsumerWidget {
                   body,
                   style: TextStyle(
                     fontSize: 12.5.sp,
-                    color: Ax.muted,
+                    color: const Color(0xFF6B7280),
                     height: 1.4,
                   ),
                 ),
@@ -284,7 +281,7 @@ class PlayerJourneyCard extends ConsumerWidget {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
                 decoration: BoxDecoration(
-                  color: Ax.orange,
+                  color: const Color(0xFF4F46E5),
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
@@ -292,7 +289,7 @@ class PlayerJourneyCard extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.onOrange,
+                    color: Colors.white,
                   ),
                 ),
               ),

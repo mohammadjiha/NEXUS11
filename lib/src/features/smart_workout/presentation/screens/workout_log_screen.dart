@@ -7,7 +7,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/workout_history_provider.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
 
 /// "My Log" — the player's full workout history for the last 30 days, grouped
@@ -103,7 +103,8 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
   // the screen to read. These are the numbers the player is actually here
   // for — what they lifted and how many times.
   static const double _kExercise = 15.0; // exercise name
-  static const double _kSetChip = 13.5; // "10 × 40kg"
+  static const double _kSetChip = 13.5; // "متخطّاة" / "وزن الجسم"
+  static const double _kSetWeight = 16.0; // the weight on a set tile
   static const double _kSetCount = 12.5; // "1/3"
 
   @override
@@ -141,7 +142,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
       // The header is a dark panel running behind the status bar.
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: Hp.ground,
         body: Column(
           children: [
             _header(context, totalSessions, totalSets, totalMinutes),
@@ -179,7 +180,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                                   style: TextStyle(
                                     fontSize: _kSection.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: Ax.ink,
+                                    color: Hp.ink,
                                     letterSpacing: -0.2,
                                   ),
                                 ),
@@ -228,8 +229,8 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           padding: EdgeInsets.symmetric(vertical: 1.1.h),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: on ? Ax.ink : Colors.white,
-            border: Border.all(color: on ? Ax.ink : Ax.line),
+            color: on ? Hp.orange : Colors.white,
+            border: Border.all(color: on ? Hp.orange : Hp.line),
             borderRadius: BorderRadius.circular(99),
           ),
           child: Text(
@@ -237,7 +238,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: on ? Colors.white : Ax.inkSoft,
+              color: on ? Colors.white : Hp.inkSoft,
             ),
           ),
         ),
@@ -271,9 +272,9 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
       ),
       // Navy: the player's hero panel, like the other tabs.
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(8.w)),
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -284,7 +285,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               width: 11.w,
               height: 11.w,
               decoration: const BoxDecoration(
-                color: Color(0xFF26262C),
+                color: Hp.heroRaised,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -359,7 +360,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           style: TextStyle(
             fontSize: _kStatLabel.sp,
             fontWeight: FontWeight.w600,
-            color: Colors.white.withValues(alpha: 0.75),
+            color: Hp.onHeroMuted,
           ),
         ),
       ],
@@ -370,7 +371,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
         width: 1,
         height: 4.h,
         margin: EdgeInsets.symmetric(horizontal: 3.w),
-        color: Colors.white.withValues(alpha: 0.12),
+        color: Colors.white.withValues(alpha: 0.14),
       );
 
   Widget _emptyState(BuildContext context) {
@@ -381,7 +382,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           Icon(
             Icons.history_rounded,
             size: 40.sp,
-            color: Ax.faint,
+            color: Hp.faint,
           ),
           SizedBox(height: 1.5.h),
           Text(
@@ -391,7 +392,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
             style: TextStyle(
               fontSize: 13.5.sp,
               fontWeight: FontWeight.w600,
-              color: Ax.muted,
+              color: Hp.muted,
             ),
           ),
         ],
@@ -412,8 +413,9 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
     return Container(
       margin: EdgeInsets.only(bottom: 1.4.h),
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.surface,
         borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Hp.cardShadow,
       ),
       clipBehavior: Clip.antiAlias,
       child: Theme(
@@ -421,17 +423,16 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
         child: ExpansionTile(
           tilePadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
-          childrenPadding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 1.8.h),
-          iconColor: Ax.muted,
-          collapsedIconColor: Ax.muted,
+          childrenPadding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 0.6.h),
+          iconColor: Hp.muted,
+          collapsedIconColor: Hp.muted,
           leading: Container(
             width: 11.w,
             height: 11.w,
             decoration: BoxDecoration(
-              // Orange marks the app's own doing; a coach-assigned session is
-              // somebody else's, so it stays neutral white. The old teal was a
-              // colour used nowhere else in the app.
-              color: s.isFromCoach ? Colors.white : Ax.orange,
+              // Indigo marks the player's own plan; a coach-assigned session
+              // is somebody else's, so it sits on a quiet tint instead.
+              color: s.isFromCoach ? Hp.orangeBg : Hp.orange,
               borderRadius: BorderRadius.circular(3.4.w),
             ),
             alignment: Alignment.center,
@@ -439,7 +440,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               s.isFromCoach
                   ? Icons.support_agent_rounded
                   : Icons.fitness_center_rounded,
-              color: s.isFromCoach ? Ax.ink : Ax.onOrange,
+              color: s.isFromCoach ? Hp.orangeText : Hp.onOrange,
               size: 17.sp,
             ),
           ),
@@ -450,7 +451,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
             style: TextStyle(
               fontSize: _kCardTitle.sp,
               fontWeight: FontWeight.w800,
-              color: Ax.ink,
+              color: Hp.ink,
               letterSpacing: -0.2,
             ),
           ),
@@ -464,7 +465,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               style: TextStyle(
                 fontSize: _kCardSub.sp,
                 fontWeight: FontWeight.w500,
-                color: Ax.muted,
+                color: Hp.muted,
               ),
             ),
           ),
@@ -479,7 +480,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                         style: TextStyle(
                           fontSize: _kCardSub.sp,
                           fontWeight: FontWeight.w500,
-                          color: Ax.muted,
+                          color: Hp.muted,
                         ),
                       ),
                     ),
@@ -506,14 +507,14 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
     return Container(
       // More air than the type grew by. Bigger text in the same gaps reads
       // tighter, not clearer — the spacing has to move with it.
-      padding: EdgeInsets.only(top: isFirst ? 0.8.h : 2.h),
+      padding: EdgeInsets.only(top: isFirst ? 0.8.h : 1.8.h, bottom: 1.8.h),
       decoration: BoxDecoration(
         // A hairline between exercises. Without it seven names and twenty-one
         // chips ran together as one block and there was no telling where one
         // exercise ended and the next began.
         border: isFirst
             ? null
-            : const Border(top: BorderSide(color: Ax.line, width: 0.5)),
+            : const Border(top: BorderSide(color: Hp.line, width: 0.5)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -527,7 +528,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                   style: TextStyle(
                     fontSize: _kExercise.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: Hp.ink,
                     height: 1.35,
                   ),
                 ),
@@ -535,14 +536,19 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               SizedBox(width: 2.w),
               // How many of its sets actually happened, so a glance answers
               // the question the chips below only answer by counting.
-              Padding(
-                padding: EdgeInsets.only(top: 0.3.h),
+              Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 2.4.w, vertical: 0.3.h),
+                decoration: BoxDecoration(
+                  color: done == 0 ? Hp.fill : Hp.orangeBg,
+                  borderRadius: BorderRadius.circular(99),
+                ),
                 child: Text(
                   '$done/${sets.length}',
                   style: TextStyle(
                     fontSize: _kSetCount.sp,
-                    fontWeight: FontWeight.w700,
-                    color: done == 0 ? Ax.faint : Ax.muted,
+                    fontWeight: FontWeight.w800,
+                    color: done == 0 ? Hp.muted : Hp.orangeText,
                   ),
                 ),
               ),
@@ -553,55 +559,103 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
             Wrap(
               spacing: 2.w,
               runSpacing: 1.h,
-              children: sets.map<Widget>((raw) {
-                final st = raw as Map;
-                final reps = st['reps']?.toString() ?? '-';
-                final kgRaw = st['kg']?.toString() ?? '';
-                final skipped = st['skipped'] == true;
+              children: [
+                for (var k = 0; k < sets.length; k++)
+                  _setTile(k + 1, sets[k] as Map),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+  /// One set: its number, the weight lifted, and the reps.
+  ///
+  /// The weight is the headline. It used to be folded into a single orange
+  /// pill that only showed it when it was above zero, so most of the log read
+  /// as rep counts and the player couldn't see what they had lifted. Now
+  /// every done set says it outright — "وزن الجسم" when nothing was loaded,
+  /// rather than "0 kg", which would claim they lifted nothing.
+  ///
+  /// Skipped sets keep the same shape in grey, so a row of them still lines
+  /// up with the done ones and reads as "not done" rather than as an error.
+  Widget _setTile(int number, Map st) {
+    final skipped = st['skipped'] == true;
+    final reps = st['reps']?.toString().trim() ?? '';
+    final weight = double.tryParse(st['kg']?.toString() ?? '') ?? 0;
+    final unit = ref.read(weightUnitProvider);
 
-                // Bodyweight reads as reps, not as "× 0kg".
-                //
-                // A pull-up or a plank logs no weight, and printing zero says
-                // the player lifted nothing — which is both wrong and the
-                // most prominent thing on the chip. The number that means
-                // something is the rep count.
-                final weight = double.tryParse(kgRaw) ?? 0;
-                final label = skipped
-                    ? L.t('skipped', 'متخطّاة')
-                    : weight > 0
-                        ? '$reps × ${ref.read(weightUnitProvider).withUnit(weight)}'
-                        : '$reps ${L.t('reps', 'عدّة')}';
+    final String main;
+    final String? unitLabel;
+    if (skipped) {
+      main = L.t('Skipped', 'متخطّاة');
+      unitLabel = null;
+    } else if (weight > 0) {
+      main = unit.show(weight);
+      unitLabel = unit.word;
+    } else {
+      main = L.t('Bodyweight', 'وزن الجسم');
+      unitLabel = null;
+    }
 
-                return Container(
-                  padding:
-                      EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 0.8.h),
-                  decoration: BoxDecoration(
-                    // Skipped is an ABSENCE, not a failure.
-                    //
-                    // These were red-tinted, and an exercise where nothing was
-                    // logged came out as a row of red alerts — the page looked
-                    // like a list of errors rather than a record of a workout.
-                    // Grey says "nothing here" without accusing anyone.
-                    //
-                    // But grey was white-on-near-white with faint text, which
-                    // made "nothing here" nearly invisible on a card that is
-                    // itself a light fill. A filled chip in a darker neutral
-                    // stays quiet next to the orange and is still legible.
-                    color: skipped
-                        ? Ax.fill
-                        : Ax.orange,
-                    borderRadius: BorderRadius.circular(99),
+    return Container(
+      constraints: BoxConstraints(minWidth: 20.w),
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
+      decoration: BoxDecoration(
+        color: skipped ? Hp.fill : Hp.orangeBg,
+        borderRadius: BorderRadius.circular(3.w),
+        border: Border.all(
+          color: skipped ? Hp.line : Hp.orange.withValues(alpha: 0.18),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${L.t('Set', 'جولة')} $number',
+            style: TextStyle(
+              fontSize: 10.5.sp,
+              fontWeight: FontWeight.w700,
+              color: skipped ? Hp.faint : Hp.muted,
+            ),
+          ),
+          SizedBox(height: 0.3.h),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(
+                  text: main,
+                  style: TextStyle(
+                    fontSize: (skipped || unitLabel == null
+                            ? _kSetChip
+                            : _kSetWeight)
+                        .sp,
+                    fontWeight: FontWeight.w800,
+                    color: skipped ? Hp.muted : Hp.orangeText,
                   ),
-                  child: Text(
-                    label,
+                ),
+                if (unitLabel != null)
+                  TextSpan(
+                    text: ' $unitLabel',
                     style: TextStyle(
-                      fontSize: _kSetChip.sp,
+                      fontSize: 11.sp,
                       fontWeight: FontWeight.w700,
-                      color: skipped ? Ax.muted : Ax.onOrange,
+                      color: Hp.orangeText,
                     ),
                   ),
-                );
-              }).toList(),
+              ],
+            ),
+          ),
+          if (!skipped && reps.isNotEmpty) ...[
+            SizedBox(height: 0.2.h),
+            Text(
+              '× $reps ${L.t('reps', 'عدّة')}',
+              style: TextStyle(
+                fontSize: 11.5.sp,
+                fontWeight: FontWeight.w700,
+                color: Hp.inkSoft,
+              ),
             ),
           ],
         ],

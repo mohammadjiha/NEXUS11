@@ -105,6 +105,7 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
       carbs: oldMeal.carbs,
       fat: oldMeal.fat,
       foods: oldMeal.foods,
+      isEaten: oldMeal.isEaten,
     );
 
     // Create a new copy of the plan
@@ -128,38 +129,63 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
     await _saveToCache(updatedPlan);
   }
 
+  /// Ticks a meal as one — only used for a meal that came without a food
+  /// list. Meals with foods are ticked food by food ([toggleFoodEaten]).
   Future<void> toggleMealEaten(int mealIndex) async {
-    if (state.value == null) return;
-    final currentPlan = state.value!;
-    
-    // Toggle the specific meal
+    final currentPlan = state.value;
+    if (currentPlan == null) return;
     final updatedMeals = List<AIPlanMeal>.from(currentPlan.meals);
-    final oldMeal = updatedMeals[mealIndex];
-    updatedMeals[mealIndex] = AIPlanMeal(
-      icon: oldMeal.icon,
-      name: oldMeal.name,
-      time: oldMeal.time,
-      totalCalories: oldMeal.totalCalories,
-      protein: oldMeal.protein,
-      carbs: oldMeal.carbs,
-      fat: oldMeal.fat,
-      foods: oldMeal.foods,
-      isEaten: !oldMeal.isEaten,
+    final old = updatedMeals[mealIndex];
+    final eaten = !old.isEaten;
+    updatedMeals[mealIndex] = _copyMeal(
+      old,
+      foods: old.foods.map((f) => f.copyWith(isEaten: eaten)).toList(),
+      isEaten: eaten,
     );
+    await _commitMeals(currentPlan, updatedMeals);
+  }
 
-    // Recalculate current macros and calories based on all eaten meals
+  /// Ticks one food in a meal. The meal counts as eaten once all of its foods
+  /// are, which keeps older readers of `isEaten` meaningful.
+  Future<void> toggleFoodEaten(int mealIndex, int foodIndex) async {
+    final currentPlan = state.value;
+    if (currentPlan == null) return;
+    final updatedMeals = List<AIPlanMeal>.from(currentPlan.meals);
+    final old = updatedMeals[mealIndex];
+    if (foodIndex < 0 || foodIndex >= old.foods.length) return;
+    final foods = List<AIPlanFood>.from(old.foods);
+    foods[foodIndex] = foods[foodIndex].copyWith(isEaten: !foods[foodIndex].isEaten);
+    updatedMeals[mealIndex] = _copyMeal(
+      old,
+      foods: foods,
+      isEaten: foods.every((f) => f.isEaten),
+    );
+    await _commitMeals(currentPlan, updatedMeals);
+  }
+
+  AIPlanMeal _copyMeal(AIPlanMeal m, {required List<AIPlanFood> foods, required bool isEaten}) {
+    return AIPlanMeal(
+      icon: m.icon,
+      name: m.name,
+      time: m.time,
+      totalCalories: m.totalCalories,
+      protein: m.protein,
+      carbs: m.carbs,
+      fat: m.fat,
+      foods: foods,
+      isEaten: isEaten,
+    );
+  }
+
+  /// Recomputes the day's eaten macros from the ticked foods and saves.
+  Future<void> _commitMeals(AICoachPlan currentPlan, List<AIPlanMeal> updatedMeals) async {
     int currentProtein = 0;
     int currentCarbs = 0;
     int currentFat = 0;
-    int currentCalories = 0; // if we want to track current calories, but for now we track macros
-
     for (final m in updatedMeals) {
-      if (m.isEaten) {
-        currentProtein += m.protein;
-        currentCarbs += m.carbs;
-        currentFat += m.fat;
-        currentCalories += m.totalCalories; // We'll just leave this here in case
-      }
+      currentProtein += m.eatenProtein;
+      currentCarbs += m.eatenCarbs;
+      currentFat += m.eatenFat;
     }
 
     final updatedPlan = AICoachPlan(
@@ -244,4 +270,4 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
       await prefs.setString(_cacheKey(lang), jsonEncode(jsonPlan));
     } catch (_) {}
   }
-}
+}

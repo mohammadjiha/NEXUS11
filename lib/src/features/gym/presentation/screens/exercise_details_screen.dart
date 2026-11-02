@@ -16,7 +16,7 @@ import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.
 import '../../../../features/plan/providers/my_plan_provider.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../models/exercise_model.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 
 class ExerciseDetailsScreen extends ConsumerStatefulWidget {
   final ExerciseModel exercise;
@@ -58,7 +58,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   /// The soft warm tint the warning panel sits on. Derived from the palette's
   /// carbs amber rather than picked separately, so it belongs to the same
   /// family as everything else on the page.
-  static const _kWarnTint = Ax.warnBg;
+  static const _kWarnTint = Hp.warnBg;
 
   YoutubePlayerController? _ytController;
   bool _isWebViewSupported = false;
@@ -161,7 +161,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                           style: TextStyle(
                             fontSize: _kTitle.sp,
                             fontWeight: FontWeight.w800,
-                            color: Ax.ink,
+                            color: Hp.ink,
                             letterSpacing: -0.4,
                             height: 1.25,
                           ),
@@ -171,7 +171,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                           '$targetMuscle • ${'exercise_guide'.tr(context)}',
                           style: TextStyle(
                             fontSize: _kSubtitle.sp,
-                            color: Ax.muted,
+                            color: Hp.muted,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -268,7 +268,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
               ? AspectRatio(
                   aspectRatio: 16 / 9,
                   child: ColoredBox(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     child: _videoHero(context),
                   ),
                 )
@@ -277,7 +277,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                   width: double.infinity,
                   height: 28.h,
                   child: ColoredBox(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     child: _photoHero(context),
                   ),
                 ),
@@ -313,7 +313,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                 : Icons.favorite_border_rounded,
             // Red only once it means something. An always-red outline is
             // decoration; red on a filled heart is a state.
-            iconColor: isSaved ? Ax.danger : Ax.ink,
+            iconColor: isSaved ? Hp.danger : Hp.ink,
             onTap: () {
               ref.read(myPlanProvider.notifier).toggleFavorite(widget.exercise);
               setState(() {});
@@ -327,7 +327,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   Widget _barButton({
     required IconData icon,
     required VoidCallback onTap,
-    Color iconColor = Ax.ink,
+    Color iconColor = Hp.ink,
   }) {
     return Pressable(
       onTap: onTap,
@@ -335,7 +335,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         width: 11.w,
         height: 11.w,
         decoration: const BoxDecoration(
-          color: Ax.fill,
+          color: Hp.fill,
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
@@ -365,10 +365,10 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         // centred in whatever is left over.
         width: double.infinity,
         showVideoProgressIndicator: true,
-        progressIndicatorColor: Ax.orange,
+        progressIndicatorColor: Hp.orange,
         progressColors: const ProgressBarColors(
-          playedColor: Ax.orange,
-          handleColor: Ax.orange,
+          playedColor: Hp.orange,
+          handleColor: Hp.orange,
         ),
       );
     }
@@ -388,7 +388,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             ),
             fit: BoxFit.cover,
             errorBuilder: (context, error, stackTrace) => ColoredBox(
-              color: Ax.ink,
+              color: Hp.ink,
               child: Center(
                 child: Icon(
                   Icons.ondemand_video_rounded,
@@ -415,14 +415,14 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
               width: 16.w,
               height: 16.w,
               decoration: const BoxDecoration(
-                color: Ax.orange,
+                color: Hp.orange,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Icon(
                 Icons.play_arrow_rounded,
                 // Navy on orange (6:1); white was 2.8:1.
-                color: Ax.onOrange,
+                color: Hp.onOrange,
                 size: 26.sp,
               ),
             ),
@@ -502,8 +502,8 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
       padding: EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 0.85.h),
       decoration: BoxDecoration(
         color: accent
-            ? Ax.orange.withValues(alpha: 0.12)
-            : Ax.fill,
+            ? Hp.orange.withValues(alpha: 0.12)
+            : Hp.fill,
         borderRadius: BorderRadius.circular(99),
       ),
       child: Text(
@@ -511,7 +511,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         style: TextStyle(
           fontSize: _kChip.sp,
           fontWeight: FontWeight.w700,
-          color: accent ? Ax.orangeText : Ax.ink,
+          color: accent ? Hp.orangeText : Hp.ink,
         ),
       ),
     );
@@ -531,9 +531,9 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         width: double.infinity,
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
         decoration: BoxDecoration(
-          color: Ax.orangeBg,
+          color: Hp.orangeBg,
           borderRadius: BorderRadius.circular(4.w),
-          border: Border.all(color: Ax.orange.withValues(alpha: 0.25)),
+          border: Border.all(color: Hp.orange.withValues(alpha: 0.25)),
         ),
         child: Row(
           children: [
@@ -541,13 +541,13 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
               width: 10.w,
               height: 10.w,
               decoration: const BoxDecoration(
-                color: Ax.orange,
+                color: Hp.orange,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Icon(
                 Icons.videocam_rounded,
-                color: Ax.onOrange,
+                color: Hp.onOrange,
                 size: 17.sp,
               ),
             ),
@@ -557,7 +557,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                 // Inline: the Arabic table carries the English string.
                 L.t('Check your form with AI', 'افحص أداءك بالذكاء الاصطناعي'),
                 style: TextStyle(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   fontSize: _kButton.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -565,7 +565,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             ),
             Icon(
               Icons.chevron_left_rounded,
-              color: Ax.faint,
+              color: Hp.faint,
               size: 20.sp,
               // Points at the destination in both directions; the plain
               // chevron does not flip on its own.
@@ -615,7 +615,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   Widget _infoCard(String label, String value, {bool isFaded = false}) {
     return Container(
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(4.w),
       ),
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
@@ -628,7 +628,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             style: TextStyle(
               fontSize: _kCardLabel.sp,
               fontWeight: FontWeight.w600,
-              color: Ax.ink.withValues(alpha: 0.6),
+              color: Hp.ink.withValues(alpha: 0.6),
             ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -639,7 +639,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             style: TextStyle(
               fontSize: _kCardValue.sp,
               fontWeight: FontWeight.w800,
-              color: isFaded ? Ax.faint : Ax.ink,
+              color: isFaded ? Hp.faint : Hp.ink,
               letterSpacing: -0.2,
             ),
             maxLines: 1,
@@ -653,14 +653,14 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   Widget _sectionHeader(IconData icon, String label) {
     return Row(
       children: [
-        Icon(icon, size: 17.sp, color: Ax.ink),
+        Icon(icon, size: 17.sp, color: Hp.ink),
         SizedBox(width: 2.5.w),
         Text(
           label,
           style: TextStyle(
             fontSize: _kSection.sp,
             fontWeight: FontWeight.w800,
-            color: Ax.ink,
+            color: Hp.ink,
             letterSpacing: -0.2,
           ),
         ),
@@ -677,7 +677,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
               decoration: BoxDecoration(
-                color: Ax.fill,
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(4.w),
               ),
               child: Row(
@@ -689,11 +689,11 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                     width: 9.w,
                     height: 9.w,
                     decoration: BoxDecoration(
-                      color: Ax.orange,
+                      color: Hp.orange,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: Ax.orange.withValues(alpha: 0.3),
+                          color: Hp.orange.withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 3),
                         ),
@@ -705,7 +705,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.onOrange,
+                        color: Hp.onOrange,
                         height: 1.0,
                         leadingDistribution: TextLeadingDistribution.even,
                       ),
@@ -723,7 +723,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                       steps[i],
                       style: TextStyle(
                         fontSize: _kBody.sp,
-                        color: Ax.ink,
+                        color: Hp.ink,
                         height: 1.65,
                         // Was FontWeight.bold on every step — a whole
                         // paragraph in bold has no emphasis left to give.
@@ -753,7 +753,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             children: [
               Icon(
                 Icons.warning_amber_rounded,
-                color: Ax.warn,
+                color: Hp.warn,
                 size: 17.sp,
               ),
               SizedBox(width: 2.w),
@@ -762,7 +762,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                 style: TextStyle(
                   fontSize: _kSection.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.warn,
+                  color: Hp.warn,
                   letterSpacing: -0.2,
                 ),
               ),
@@ -800,7 +800,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
           // Green once it's done, brand while it's still an invitation. The
           // old screen kept the same red in both states, so the button looked
           // identical whether or not you'd already pressed it.
-          color: isSaved ? Ax.goodText : Ax.orange,
+          color: isSaved ? Hp.goodText : Hp.orange,
           borderRadius: BorderRadius.circular(99),
         ),
         child: Row(
@@ -809,7 +809,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             Icon(
               isSaved ? Icons.check_rounded : Icons.add_rounded,
               size: 19.sp,
-              color: isSaved ? Colors.white : Ax.onOrange,
+              color: isSaved ? Colors.white : Hp.onOrange,
             ),
             SizedBox(width: 2.5.w),
             Text(
@@ -819,7 +819,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
               style: TextStyle(
                 fontSize: _kButton.sp,
                 fontWeight: FontWeight.w800,
-                color: isSaved ? Colors.white : Ax.onOrange,
+                color: isSaved ? Colors.white : Hp.onOrange,
               ),
             ),
           ],

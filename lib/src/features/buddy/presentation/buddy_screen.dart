@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../coaching/presentation/screens/human_coach_chat_screen.dart';
@@ -115,7 +115,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             ),
             TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: Text(action, style: const TextStyle(color: Ax.danger)),
+              child: Text(action, style: const TextStyle(color: Hp.danger)),
             ),
           ],
         ),
@@ -221,10 +221,10 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
     final open = pairs.where((x) => x.open).toList();
     final canOnce = !open.any((x) => x.once);
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       appBar: AppBar(
-        backgroundColor: Ax.ground,
-        foregroundColor: Ax.ink,
+        backgroundColor: Hp.ground,
+        foregroundColor: Hp.ink,
         elevation: 0,
         title: Text(
           L.t('Workout buddy', 'رفيق الالتزام'),
@@ -289,7 +289,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
         ],
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+          ? const Center(child: CircularProgressIndicator(color: Hp.orange))
           : ListView(
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 6.h),
               children: [
@@ -326,7 +326,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
         for (final x in open)
           ChoiceChip(
             selected: x.id == shown.id,
-            selectedColor: Ax.orangeBg,
+            selectedColor: Hp.orangeBg,
             label: Text(
               '${x.nameOf(x.otherOf(me))} · ${x.once ? L.t('one-off', 'مرة وحدة') : L.t('buddy', 'دائم')}',
               style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800),
@@ -340,7 +340,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
   List<Widget> _none(BuddyPair? endedByOther, String me) => [
     if (endedByOther != null)
       _Card(
-        color: Ax.fill,
+        color: Hp.fill,
         child: Text(
           endedByOther.endedBy == 'checkin'
               ? (endedByOther.once
@@ -356,14 +356,14 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   'Your buddy link with ${endedByOther.nameOf(endedByOther.otherOf(me))} ended. You can invite someone else any time.',
                   'الربط مع ${endedByOther.nameOf(endedByOther.otherOf(me))} انتهى. بتقدر تدعي حدا تاني وقت ما بدك.',
                 ),
-          style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft, height: 1.45),
+          style: TextStyle(fontSize: 14.sp, color: Hp.inkSoft, height: 1.45),
         ),
       ),
     _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.handshake_rounded, size: 34.sp, color: Ax.orangeText),
+          Icon(Icons.handshake_rounded, size: 34.sp, color: Hp.orangeText),
           SizedBox(height: 1.h),
           Text(
             L.t('Train with a buddy', 'تمرّن مع رفيق'),
@@ -371,7 +371,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             style: TextStyle(
               fontSize: 19.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.8.h),
@@ -381,7 +381,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               'اختار لاعب من ناديك، لتمرين مشترك مرة وحدة أو كرفيق دائم. بتتفقوا على موعد، وبيوصلكم تذكير، وبتعدّوا المرات اللي تمرّنتوا فيها سوا. أوزانك وتمارينك بتضل إلك.',
             ),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.5),
+            style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.5),
           ),
           SizedBox(height: 2.h),
           FilledButton.icon(
@@ -390,18 +390,18 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 : () => _invite(canOngoing: true, canOnce: true),
             icon: const Icon(
               Icons.person_add_alt_1_rounded,
-              color: Ax.onOrange,
+              color: Hp.onOrange,
             ),
             label: Text(
               L.t('Invite a player you know', 'ادعُ لاعب بتعرفه'),
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.onOrange,
+                color: Hp.onOrange,
               ),
             ),
             style: FilledButton.styleFrom(
-              backgroundColor: Ax.orange,
+              backgroundColor: Hp.orange,
               padding: EdgeInsets.symmetric(vertical: 1.6.h),
             ),
           ),
@@ -438,7 +438,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                       '${p.nameOf(other)} بدّه: $what. بعدها بتختاروا وقت بيناسبكم.',
                     ),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft, height: 1.5),
+              style: TextStyle(fontSize: 14.sp, color: Hp.inkSoft, height: 1.5),
             ),
             SizedBox(height: 2.h),
             if (iInvited)
@@ -460,7 +460,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                         ok: L.t("You're in 🤝", 'تمام، صرتوا سوا 🤝'),
                       ),
                 style: FilledButton.styleFrom(
-                  backgroundColor: Ax.orange,
+                  backgroundColor: Hp.orange,
                   padding: EdgeInsets.symmetric(vertical: 1.5.h),
                 ),
                 child: Text(
@@ -468,7 +468,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.onOrange,
+                    color: Hp.onOrange,
                   ),
                 ),
               ),
@@ -508,32 +508,32 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             SizedBox(height: 0.4.h),
             Text(
               p.once
-                  ? L.t('One workout together 🗓️', 'تمرين مشترك مرة وحدة 🗓️')
-                  : L.t('Standing buddy 🤝', 'رفيق التزام دائم 🤝'),
+                  ? L.t('One workout together', 'تمرين مشترك مرة وحدة')
+                  : L.t('Standing buddy', 'رفيق التزام دائم'),
               style: TextStyle(
                 fontSize: 12.5.sp,
-                color: Ax.muted,
+                color: Hp.muted,
                 fontWeight: FontWeight.w700,
               ),
             ),
             if (p.badgeOn) ...[
               SizedBox(height: 0.8.h),
               _pill(
-                L.t('🏅 Active workout buddy', '🏅 رفيق تمرين نشط'),
-                Ax.goodBg,
-                Ax.goodText,
+                L.t('Active workout buddy', 'رفيق تمرين نشط'),
+                Hp.goodBg,
+                Hp.goodText,
               ),
             ],
             if (p.hideProgress[other] != true && p.doneToday(other, now)) ...[
               SizedBox(height: 0.8.h),
-              _pill(L.t('Trained today 💪', 'تمرّن اليوم 💪'), Ax.fill, Ax.ink),
+              _pill(L.t('Trained today', 'تمرّن اليوم'), Hp.fill, Hp.ink),
             ],
           ],
         ),
       ),
       if (paused)
         _Card(
-          color: Ax.fill,
+          color: Hp.fill,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -544,7 +544,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 ),
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: Ax.inkSoft,
+                  color: Hp.inkSoft,
                   height: 1.45,
                 ),
               ),
@@ -576,21 +576,21 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.ink,
+                  color: Hp.ink,
                 ),
               ),
               if (s.$2.isNotEmpty) ...[
                 SizedBox(height: 0.3.h),
                 Text(
                   s.$2,
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                 ),
               ],
               SizedBox(height: 0.8.h),
               Wrap(
                 spacing: 1.5.w,
                 runSpacing: 0.6.h,
-                children: [for (final e in s.$3) _pill(e, Ax.fill, Ax.inkSoft)],
+                children: [for (final e in s.$3) _pill(e, Hp.fill, Hp.inkSoft)],
               ),
             ],
           ),
@@ -630,7 +630,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
     final other = p.nameOf(p.otherOf(me));
     final once = p.checkInReason == 'once';
     return _Card(
-      color: Ax.orangeBg,
+      color: Hp.orangeBg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -653,7 +653,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.6.h),
@@ -663,7 +663,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               'جوابك خاص. إذا الاتنين قالوا «نكمّل» بتستمروا، وإذا لا، بتنتهي بهدوء وما حدا بيعرف مين اختار.',
             ),
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft, height: 1.5),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.inkSoft, height: 1.5),
           ),
           SizedBox(height: 1.4.h),
           FilledButton(
@@ -674,7 +674,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     ok: L.t('Saved — thanks', 'انحفظ جوابك'),
                   ),
             style: FilledButton.styleFrom(
-              backgroundColor: Ax.good,
+              backgroundColor: Hp.good,
               padding: EdgeInsets.symmetric(vertical: 1.4.h),
             ),
             child: Text(
@@ -738,7 +738,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.ink,
+                  color: Hp.ink,
                 ),
               ),
               SizedBox(height: 0.4.h),
@@ -759,14 +759,14 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                       ),
                 style: TextStyle(
                   fontSize: 12.5.sp,
-                  color: Ax.muted,
+                  color: Hp.muted,
                   height: 1.45,
                 ),
               ),
               SizedBox(height: 1.2.h),
               FilledButton(
                 onPressed: () => _schedule(p),
-                style: FilledButton.styleFrom(backgroundColor: Ax.ink),
+                style: FilledButton.styleFrom(backgroundColor: Hp.ink),
                 child: Text(
                   p.overlap.isNotEmpty
                       ? L.t('See the suggestion', 'شوف الاقتراح')
@@ -783,7 +783,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   'No fixed time? Train when it suits and say «we trained together» after.',
                   'ما في موعد ثابت؟ تمرّنوا وقت ما يزبط، وبعدها أكّدوا «تمرّنا سوا».',
                 ),
-                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
+                style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.4),
               ),
             ],
           ),
@@ -797,7 +797,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
       final mine = plan.by == me;
       out.add(
         _Card(
-          color: mine ? null : Ax.orangeBg,
+          color: mine ? null : Hp.orangeBg,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -814,7 +814,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w900,
-                  color: mine ? Ax.muted : Ax.orangeText,
+                  color: mine ? Hp.muted : Hp.orangeText,
                 ),
               ),
               SizedBox(height: 0.6.h),
@@ -823,7 +823,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.ink,
+                  color: Hp.ink,
                 ),
               ),
               SizedBox(height: 1.2.h),
@@ -838,7 +838,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                                 () => _repo.acceptPlan(p.id),
                                 ok: L.t('Agreed ✓', 'اتفقتوا ✓'),
                               ),
-                        style: FilledButton.styleFrom(backgroundColor: Ax.good),
+                        style: FilledButton.styleFrom(backgroundColor: Hp.good),
                         child: Text(
                           L.t('Agree ✓', 'موافق ✓'),
                           style: TextStyle(
@@ -885,7 +885,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
               ),
@@ -907,7 +907,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
     final s = p.sessionOn(day);
     if (s.counted) {
       return _Card(
-        color: Ax.goodBg,
+        color: Hp.goodBg,
         child: Text(
           L.t(
             'Counted: you trained together today 🤝',
@@ -917,7 +917,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w900,
-            color: Ax.goodText,
+            color: Hp.goodText,
           ),
         ),
       );
@@ -956,8 +956,8 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
         decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: a == 'coming'
-              ? Ax.goodOnHero
-              : (a == null ? Ax.onHeroMuted : Ax.orange),
+              ? Hp.goodOnHero
+              : (a == null ? Hp.onHeroMuted : Hp.orange),
         ),
       ),
       SizedBox(width: 1.4.w),
@@ -995,7 +995,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                         ? null
                         : () => _run(() => _repo.rsvp(p.id, key, value)),
                     style: FilledButton.styleFrom(
-                      backgroundColor: Ax.orange,
+                      backgroundColor: Hp.orange,
                       padding: EdgeInsets.symmetric(vertical: 1.3.h),
                     ),
                     child: Text(
@@ -1003,7 +1003,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.onOrange,
+                        color: Hp.onOrange,
                       ),
                     ),
                   )
@@ -1019,7 +1019,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                           ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.white,
-                      side: const BorderSide(color: Ax.heroRaised),
+                      side: const BorderSide(color: Hp.heroRaised),
                       padding: EdgeInsets.symmetric(vertical: 1.3.h),
                     ),
                     child: Text(
@@ -1036,7 +1036,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
       margin: EdgeInsets.only(bottom: 1.4.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
@@ -1052,7 +1052,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.onHeroMuted,
+                    color: Hp.onHeroMuted,
                   ),
                 ),
               ),
@@ -1063,7 +1063,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     vertical: 0.3.h,
                   ),
                   decoration: BoxDecoration(
-                    color: Ax.goodOnHero.withValues(alpha: 0.15),
+                    color: Hp.goodOnHero.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
@@ -1071,7 +1071,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.goodOnHero,
+                      color: Hp.goodOnHero,
                     ),
                   ),
                 ),
@@ -1139,7 +1139,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 'Each of you logs your own workout. Your weights are not shared.',
                 'كل واحد بيسجّل تمرينه من حسابه. أوزانك ما بتنشارك.',
               ),
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.onHeroMuted),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.onHeroMuted),
             ),
           Align(
             alignment: AlignmentDirectional.centerEnd,
@@ -1147,7 +1147,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               onPressed: () => _schedule(p),
               child: Text(
                 L.t('Change the time', 'غيّر الموعد'),
-                style: TextStyle(fontSize: 12.5.sp, color: Ax.onHeroMuted),
+                style: TextStyle(fontSize: 12.5.sp, color: Hp.onHeroMuted),
               ),
             ),
           ),
@@ -1161,7 +1161,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
     final key = buddyDayKey(day);
     final theirs = p.sessionOn(key).out[other];
     return _Card(
-      color: Ax.goodBg,
+      color: Hp.goodBg,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -1179,7 +1179,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           if (theirs == 'together') ...[
@@ -1190,7 +1190,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 '${p.nameOf(other)} أكّد إنكم تمرّنتوا سوا.',
               ),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.inkSoft),
             ),
           ],
           SizedBox(height: 1.2.h),
@@ -1202,7 +1202,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     ok: L.t('🤝', '🤝'),
                   ),
             style: FilledButton.styleFrom(
-              backgroundColor: Ax.good,
+              backgroundColor: Hp.good,
               padding: EdgeInsets.symmetric(vertical: 1.4.h),
             ),
             child: Text(
@@ -1238,7 +1238,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               '«I couldn\'t make it» reaches ${p.nameOf(other)} as «sorry, not this time 🙏» — no absence count, no blame.',
               '«ما قدرت أجي» بتوصل لـ ${p.nameOf(other)} كـ «اعتذر هالمرة 🙏» بس. بدون عدّاد غياب ولا لوم.',
             ),
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.inkSoft, height: 1.45),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.inkSoft, height: 1.45),
           ),
         ],
       ),
@@ -1284,13 +1284,13 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
               ),
               Text(
                 L.t('$left left today', 'باقيلك $left اليوم'),
-                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
               ),
             ],
           ),
@@ -1300,9 +1300,9 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               children: [
                 Text(
                   '${p.nameOf(other)}: ',
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                 ),
-                _pill(buddyCheerText(p.lastCheerKey), Ax.orangeBg, Ax.ink),
+                _pill(buddyCheerText(p.lastCheerKey), Hp.orangeBg, Hp.ink),
               ],
             ),
           ],
@@ -1342,14 +1342,14 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
               ),
               _pill(
                 L.t('$n of ${p.target}', '$n من ${p.target}'),
-                n >= p.target ? Ax.goodBg : Ax.orangeBg,
-                n >= p.target ? Ax.goodText : Ax.orangeText,
+                n >= p.target ? Hp.goodBg : Hp.orangeBg,
+                n >= p.target ? Hp.goodText : Hp.orangeText,
               ),
             ],
           ),
@@ -1359,7 +1359,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               'Train together ${_times(p.target)}',
               'نتمرّن سوا ${_times(p.target)}',
             ),
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
           ),
           SizedBox(height: 1.h),
           Row(
@@ -1372,7 +1372,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                       end: i == p.target - 1 ? 0 : 1.5.w,
                     ),
                     decoration: BoxDecoration(
-                      color: i < n ? Ax.good : Ax.fill,
+                      color: i < n ? Hp.good : Hp.fill,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -1386,7 +1386,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.goodText,
+                color: Hp.goodText,
               ),
             ),
           ],
@@ -1409,12 +1409,12 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               style: TextStyle(
                 fontSize: 19.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
             Text(
               small,
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
             ),
           ],
         ),
@@ -1457,7 +1457,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 0.3.h),
@@ -1473,7 +1473,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                         ),
                   style: TextStyle(
                     fontSize: 12.5.sp,
-                    color: Ax.muted,
+                    color: Hp.muted,
                     height: 1.4,
                   ),
                 ),
@@ -1482,7 +1482,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
           ),
           Switch(
             value: mine,
-            activeThumbColor: Ax.orange,
+            activeThumbColor: Hp.orange,
             onChanged: _busy
                 ? null
                 : (v) => _run(() => _repo.settings(p.id, shareHistory: v)),
@@ -1496,7 +1496,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
     margin: EdgeInsets.only(bottom: 1.4.h),
     padding: EdgeInsets.all(4.w),
     decoration: BoxDecoration(
-      color: Ax.hero,
+      color: Hp.hero,
       borderRadius: BorderRadius.circular(5.w),
     ),
     child: Column(
@@ -1519,7 +1519,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 12.5.sp,
-            color: Ax.onHeroMuted,
+            color: Hp.onHeroMuted,
             height: 1.45,
           ),
         ),
@@ -1531,13 +1531,13 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 onPressed: _busy
                     ? null
                     : () => _run(() => _repo.badge(p.id, show: true)),
-                style: FilledButton.styleFrom(backgroundColor: Ax.orange),
+                style: FilledButton.styleFrom(backgroundColor: Hp.orange),
                 child: Text(
                   L.t('Yes, show it', 'آه، أظهرها'),
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.onOrange,
+                    color: Hp.onOrange,
                   ),
                 ),
               ),
@@ -1550,7 +1550,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     : () => _run(() => _repo.badge(p.id, show: false)),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
-                  side: const BorderSide(color: Ax.heroRaised),
+                  side: const BorderSide(color: Hp.heroRaised),
                 ),
                 child: Text(L.t('Keep it ours', 'خليها إلنا')),
               ),
@@ -1569,7 +1569,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
       Future<void> Function(bool) set,
     ) => SwitchListTile(
       contentPadding: EdgeInsets.zero,
-      activeThumbColor: Ax.orange,
+      activeThumbColor: Hp.orange,
       title: Text(
         title,
         style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
@@ -1578,7 +1578,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
           ? null
           : Text(
               sub,
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
             ),
       value: value,
       onChanged: _busy ? null : (v) => _run(() => set(v)),
@@ -1672,7 +1672,7 @@ class _Card extends StatelessWidget {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(4.w),
         side: color == null
-            ? const BorderSide(color: Ax.line)
+            ? const BorderSide(color: Hp.line)
             : BorderSide.none,
       ),
       child: Padding(padding: EdgeInsets.all(4.w), child: child),
@@ -1702,7 +1702,7 @@ class _BuddyHeader extends ConsumerWidget {
           style: TextStyle(
             fontSize: 16.sp,
             fontWeight: FontWeight.w900,
-            color: Ax.ink,
+            color: Hp.ink,
           ),
         ),
       ],
@@ -1721,7 +1721,7 @@ class _PrivacyNote extends StatelessWidget {
         'Your buddy sees your first name, your answer to a session, the sessions you did together, and whether you trained today (you can hide it). Never your weights, measurements, plan, food, injuries or place — nor your whole week, only the times you both are free. There are no ratings. You can mute, pause, end, block or report any time.',
         'رفيقك بيشوف اسمك الأول، وردّك على الموعد، والمرات اللي تمرّنتوا فيها سوا، وإذا تمرّنت اليوم (وبتقدر تخبّيها). ما بيشوف أبداً أوزانك ولا قياساتك ولا خطتك ولا أكلك ولا إصاباتك ولا مكانك، ولا جدولك كامل، بس الأوقات اللي فاضيين فيها انتو التنين. ما في تقييم. بتقدر تكتم أو توقّف أو تنهي أو تحظر أو تبلّغ وقت ما بدك.',
       ),
-      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.5),
+      style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.5),
     ),
   );
 }
@@ -1759,9 +1759,9 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
           margin: EdgeInsets.only(bottom: 1.h),
           padding: EdgeInsets.all(3.w),
           decoration: BoxDecoration(
-            color: on ? Ax.orangeBg : Colors.white,
+            color: on ? Hp.orangeBg : Colors.white,
             borderRadius: BorderRadius.circular(4.w),
-            border: Border.all(color: on ? Ax.orange : Ax.line, width: 1.5),
+            border: Border.all(color: on ? Hp.orange : Hp.line, width: 1.5),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -1770,7 +1770,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                 on
                     ? Icons.radio_button_checked_rounded
                     : Icons.radio_button_off_rounded,
-                color: on ? Ax.orange : Ax.faint,
+                color: on ? Hp.orange : Hp.faint,
               ),
               SizedBox(width: 2.w),
               Text(icon, style: TextStyle(fontSize: 19.sp)),
@@ -1784,14 +1784,14 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                     Text(
                       sub,
                       style: TextStyle(
                         fontSize: 12.5.sp,
-                        color: Ax.muted,
+                        color: Hp.muted,
                         height: 1.4,
                       ),
                     ),
@@ -1829,7 +1829,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 1.2.h),
@@ -1838,7 +1838,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.muted,
+                    color: Hp.muted,
                   ),
                 ),
                 SizedBox(height: 0.6.h),
@@ -1869,7 +1869,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
                   SizedBox(height: 0.5.h),
@@ -1879,7 +1879,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                       for (final t in kBuddyTargets)
                         ChoiceChip(
                           selected: _target == t,
-                          selectedColor: Ax.orangeBg,
+                          selectedColor: Hp.orangeBg,
                           label: Text(
                             _BuddyScreenState._times(t),
                             style: TextStyle(
@@ -1902,7 +1902,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                     ),
                     prefixIcon: const Icon(Icons.search_rounded),
                     filled: true,
-                    fillColor: Ax.fill,
+                    fillColor: Hp.fill,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(3.w),
                       borderSide: BorderSide.none,
@@ -1915,7 +1915,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                     'They see your name and the kind of partnership only. Your weights and workouts stay yours.',
                     'بيشوف اسمك ونوع الشراكة بس. أوزانك وتمارينك بتضل إلك.',
                   ),
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                 ),
               ],
             ),
@@ -1924,7 +1924,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                 child: Padding(
                   padding: EdgeInsets.all(24),
                   child: Center(
-                    child: CircularProgressIndicator(color: Ax.orange),
+                    child: CircularProgressIndicator(color: Hp.orange),
                   ),
                 ),
               )

@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/buddy_repository.dart';
 import '../models/buddy_pair.dart';
@@ -90,7 +90,7 @@ class BuddyCard extends ConsumerWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(4.w),
-            border: Border.all(color: Ax.line),
+            border: Border.all(color: Hp.line),
           ),
           child: Row(
             children: [
@@ -98,12 +98,12 @@ class BuddyCard extends ConsumerWidget {
                 width: 11.w,
                 height: 11.w,
                 decoration: BoxDecoration(
-                  color: Ax.orangeBg,
+                  color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
                 child: Icon(
                   Icons.handshake_rounded,
-                  color: Ax.orangeText,
+                  color: Hp.orangeText,
                   size: 17.sp,
                 ),
               ),
@@ -117,7 +117,7 @@ class BuddyCard extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                     SizedBox(height: 0.2.h),
@@ -128,13 +128,13 @@ class BuddyCard extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w600,
-                        color: Ax.muted,
+                        color: Hp.muted,
                       ),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left_rounded, color: Ax.faint, size: 18.sp),
+              Icon(Icons.chevron_left_rounded, color: Hp.faint, size: 18.sp),
             ],
           ),
         ),

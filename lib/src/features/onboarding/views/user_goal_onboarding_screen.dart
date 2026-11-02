@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../controllers/goal_selection_provider.dart';
 
 class UserGoalOnboardingScreen extends ConsumerWidget {
@@ -225,7 +226,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(emoji, style: TextStyle(fontSize: 22.sp)),
+            AppGlyph.emoji(emoji, size: 24.sp, onDark: isSelected),
             SizedBox(height: 1.h),
             Text(
               title,
@@ -330,7 +331,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Text('🚀', style: TextStyle(fontSize: 18)),
+            const AppGlyph(PhosphorIconsDuotone.rocketLaunch, size: 20),
             SizedBox(width: 2.w),
             Text(
               'onboarding_complete_setup'.tr(context),
