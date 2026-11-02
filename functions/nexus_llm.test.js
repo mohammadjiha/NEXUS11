@@ -95,3 +95,23 @@ test("broken JSON, errors and disabled tasks fall back (null)", async () => {
   }, reply("x", 503));
   assert.equal(await n.tryComplete("nutrition_plan", [], {}, ON), null);
 });
+
+test("tryOwn: off without a URL, null on failure, text on success", async () => {
+  assert.equal(await n.tryOwn([{ role: "user", content: "q" }], {}, {}), null);
+  const realFetch = global.fetch;
+  try {
+    global.fetch = async () => ({ ok: false, status: 503, text: async () => "down" });
+    assert.equal(await n.tryOwn([{ role: "user", content: "q" }], {}, ON), null);
+    let sent;
+    global.fetch = async (_url, init) => {
+      sent = JSON.parse(init.body);
+      return { ok: true, json: async () => ({ choices: [{ message: { content: "4 أيام" } }] }) };
+    };
+    // On even when NEXUS_LLM_TASKS leaves chat out.
+    assert.equal(await n.tryOwn([{ role: "user", content: "q" }], { maxTokens: 160 },
+      { ...ON, NEXUS_LLM_TASKS: "workout_plan" }), "4 أيام");
+    assert.equal(sent.max_tokens, 160);
+  } finally {
+    global.fetch = realFetch;
+  }
+});

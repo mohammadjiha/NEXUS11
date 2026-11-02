@@ -2534,8 +2534,9 @@ exports.extractMenuDraft = functions
   });
 
 // ─── geminiChat ───────────────────────────────────────────────────────────────
-// Multi-turn chat. Input: { model?, systemInstruction?, history?: [{role,text}], message }
-// role must be "user" or "model".
+// Multi-turn chat. Input: { model?, systemInstruction?, history?: [{role,text}], message,
+// ownModelOnly? }. role must be "user" or "model". ownModelOnly: NEXUS's own
+// model or nothing ({ text: "" }), never Gemini.
 exports.geminiChat = functions
   .runWith({
     timeoutSeconds: 60,
@@ -2569,6 +2570,18 @@ exports.geminiChat = functions
     const body = { contents };
     const sys = data && data.systemInstruction ? String(data.systemInstruction) : "";
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
+
+    // ownModelOnly: a short in-app tip (the plan setup's «المدرب الذكي»
+    // card) that only NEXUS's own model writes. When the model is off or
+    // fails the reply is empty and the app keeps its built-in text: no
+    // Gemini call for a line the player may not even wait for.
+    if (data && data.ownModelOnly === true) {
+      const tip = await nexusLlm.tryOwn(
+        nexusLlm.toMessages({ system: sys, history, message }),
+        { maxTokens: 160, timeoutMs: 25000 }
+      );
+      return { text: tip || "", source: tip ? "nexus" : "none" };
+    }
 
     const own = await nexusLlm.tryComplete(
       nexusLlm.taskOfChat(sys, message),

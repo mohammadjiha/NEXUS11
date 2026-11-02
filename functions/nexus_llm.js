@@ -112,7 +112,7 @@ async function _idToken(audience) {
 }
 
 // One chat completion → the plain text. Throws on any failure.
-async function complete(messages, { jsonOnly = false, maxTokens = 2048 } = {}, env = process.env) {
+async function complete(messages, { jsonOnly = false, maxTokens = 2048, timeoutMs = 0 } = {}, env = process.env) {
   const base = String(env.NEXUS_LLM_URL || "").trim().replace(/\/+$/, "");
   if (!base) throw new Error("NEXUS_LLM_URL not set");
   const headers = { "Content-Type": "application/json" };
@@ -128,7 +128,8 @@ async function complete(messages, { jsonOnly = false, maxTokens = 2048 } = {}, e
   if (jsonOnly) body.response_format = { type: "json_object" };
 
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), Number(env.NEXUS_LLM_TIMEOUT_MS) || 55000);
+  const timer = setTimeout(() => ctrl.abort(),
+    Number(timeoutMs) || Number(env.NEXUS_LLM_TIMEOUT_MS) || 55000);
   try {
     const resp = await fetch(base + "/v1/chat/completions", {
       method: "POST", headers, body: JSON.stringify(body), signal: ctrl.signal,
@@ -160,4 +161,18 @@ async function tryComplete(task, messages, opts, env = process.env) {
   }
 }
 
-module.exports = { taskOfPrompt, taskOfChat, enabledTasks, isEnabledFor, toMessages, complete, tryComplete };
+// The model alone, for app text that has a built-in fallback (the plan
+// setup's coach tip): on whenever NEXUS_LLM_URL is set, whatever
+// NEXUS_LLM_TASKS says, since there is no Gemini answer to protect. null when
+// off or failed.
+async function tryOwn(messages, opts, env = process.env) {
+  if (!String(env.NEXUS_LLM_URL || "").trim()) return null;
+  try {
+    return await complete(messages, opts, env);
+  } catch (e) {
+    console.warn("[nexus-llm:own] no reply: " + (e.message || e));
+    return null;
+  }
+}
+
+module.exports = { taskOfPrompt, taskOfChat, enabledTasks, isEnabledFor, toMessages, complete, tryComplete, tryOwn };

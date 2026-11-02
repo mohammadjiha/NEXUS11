@@ -33,6 +33,11 @@ gcloud run services add-iam-policy-binding nexus-llm --region us-central1 \
 Turning it off: remove `NEXUS_LLM_URL` and redeploy the functions. Everything
 goes back to Gemini.
 
+The plan setup's coach tip («المدرب الذكي» on «كم يوم تتمرن في الأسبوع؟»)
+calls `geminiChat` with `ownModelOnly: true`: only this model writes it, on
+whenever `NEXUS_LLM_URL` is set (whatever `NEXUS_LLM_TASKS` says), with a
+25 s limit. When it is off or fails the app shows its built-in sentence.
+
 Speed (Qwen3.5-2B v4 q4_k_m, 10 held-out plans with the full setup prompt):
 32-44 s on 6 vCPU and still 31-52 s on 8 (`-t 8`), so the function gives
 the model 55 s before it asks Gemini and the app waits 70 s for a plan.

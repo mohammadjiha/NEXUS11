@@ -59,12 +59,15 @@ class GeminiProxy {
   }
 
   /// Multi-turn chat. Each [history] entry is
-  /// `{'role': 'user' | 'model', 'text': '...'}`.
+  /// `{'role': 'user' | 'model', 'text': '...'}`. [ownModelOnly] asks NEXUS's
+  /// own fine-tuned model alone: the reply is '' when it is off or fails, for
+  /// text the app already has a built-in fallback for.
   static Future<String> chat({
     required String message,
     String? systemInstruction,
     List<Map<String, String>> history = const [],
     String? model,
+    bool ownModelOnly = false,
   }) async {
     final callable = _functions.httpsCallable(
       'geminiChat',
@@ -77,6 +80,8 @@ class GeminiProxy {
           'systemInstruction': systemInstruction,
         'history': history,
         if (model != null && model.isNotEmpty) 'model': model,
+        // NEXUS's own model only, never Gemini: '' when it is off or fails.
+        if (ownModelOnly) 'ownModelOnly': true,
       });
       return _readText(res.data);
     } catch (e) {
