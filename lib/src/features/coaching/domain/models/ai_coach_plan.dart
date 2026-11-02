@@ -7,6 +7,10 @@ class AIPlanFood {
   final int fat;
   final int calories;
 
+  /// Ticked off by the player. Tracked per food so a player who ate the eggs
+  /// but skipped the bread logs exactly that, not the whole meal.
+  final bool isEaten;
+
   AIPlanFood({
     required this.emoji,
     required this.name,
@@ -15,9 +19,10 @@ class AIPlanFood {
     required this.carbs,
     required this.fat,
     required this.calories,
+    this.isEaten = false,
   });
 
-  factory AIPlanFood.fromJson(Map<String, dynamic> json) {
+  factory AIPlanFood.fromJson(Map<String, dynamic> json, {bool fallbackEaten = false}) {
     return AIPlanFood(
       emoji: json['emoji'] as String? ?? '🍽️',
       name: json['name'] as String? ?? '',
@@ -26,8 +31,31 @@ class AIPlanFood {
       carbs: (json['carbs'] as num?)?.toInt() ?? 0,
       fat: (json['fat'] as num?)?.toInt() ?? 0,
       calories: (json['calories'] as num?)?.toInt() ?? 0,
+      isEaten: json['isEaten'] as bool? ?? fallbackEaten,
     );
   }
+
+  AIPlanFood copyWith({bool? isEaten}) => AIPlanFood(
+        emoji: emoji,
+        name: name,
+        amount: amount,
+        protein: protein,
+        carbs: carbs,
+        fat: fat,
+        calories: calories,
+        isEaten: isEaten ?? this.isEaten,
+      );
+
+  Map<String, dynamic> toJson() => {
+        'emoji': emoji,
+        'name': name,
+        'amount': amount,
+        'protein': protein,
+        'carbs': carbs,
+        'fat': fat,
+        'calories': calories,
+        'isEaten': isEaten,
+      };
 
   String get macros => 'P:${protein}g · C:${carbs}g · F:${fat}g';
 }
@@ -56,6 +84,9 @@ class AIPlanMeal {
   });
 
   factory AIPlanMeal.fromJson(Map<String, dynamic> json) {
+    // Plans cached before foods had their own tick only stored the meal's.
+    // A meal saved as eaten carries that over to each of its foods.
+    final mealEaten = json['isEaten'] as bool? ?? false;
     return AIPlanMeal(
       icon: json['icon'] as String? ?? '🍱',
       name: json['name'] as String? ?? '',
@@ -65,10 +96,13 @@ class AIPlanMeal {
       carbs: (json['carbs'] as num?)?.toInt() ?? 0,
       fat: (json['fat'] as num?)?.toInt() ?? 0,
       foods: (json['foods'] as List<dynamic>?)
-              ?.map((e) => AIPlanFood.fromJson(e as Map<String, dynamic>))
+              ?.map((e) => AIPlanFood.fromJson(
+                    e as Map<String, dynamic>,
+                    fallbackEaten: mealEaten,
+                  ))
               .toList() ??
           [],
-      isEaten: json['isEaten'] as bool? ?? false,
+      isEaten: mealEaten,
     );
   }
 
@@ -81,18 +115,25 @@ class AIPlanMeal {
       'protein': protein,
       'carbs': carbs,
       'fat': fat,
-      'foods': foods.map((e) => {
-        'emoji': e.emoji,
-        'name': e.name,
-        'amount': e.amount,
-        'protein': e.protein,
-        'carbs': e.carbs,
-        'fat': e.fat,
-        'calories': e.calories,
-      }).toList(),
+      'foods': foods.map((e) => e.toJson()).toList(),
       'isEaten': isEaten,
     };
   }
+
+  /// What the player has actually eaten from this meal: the ticked foods, or
+  /// the whole meal when it has no food list and was ticked as one.
+  int get eatenCalories => foods.isEmpty
+      ? (isEaten ? totalCalories : 0)
+      : foods.where((f) => f.isEaten).fold(0, (a, f) => a + f.calories);
+  int get eatenProtein => foods.isEmpty
+      ? (isEaten ? protein : 0)
+      : foods.where((f) => f.isEaten).fold(0, (a, f) => a + f.protein);
+  int get eatenCarbs => foods.isEmpty
+      ? (isEaten ? carbs : 0)
+      : foods.where((f) => f.isEaten).fold(0, (a, f) => a + f.carbs);
+  int get eatenFat => foods.isEmpty
+      ? (isEaten ? fat : 0)
+      : foods.where((f) => f.isEaten).fold(0, (a, f) => a + f.fat);
 
   String get macros => '$totalCalories kcal · P:${protein}g · C:${carbs}g · F:${fat}g';
 }
