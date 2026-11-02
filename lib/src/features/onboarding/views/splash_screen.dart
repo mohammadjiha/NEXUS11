@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/utils/image_decode.dart';
 
 /// Brand orange, sampled from the design (#F97316).
@@ -79,7 +79,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Ax.ink,
+      backgroundColor: Hp.ink,
       // Plain navy, no glow — the same colour as the native launch screen
       // (flutter_native_splash in pubspec.yaml), so the hand-off shows no
       // seam.
@@ -136,7 +136,7 @@ class _SplashScreenState extends State<SplashScreen>
                     width: 12.w,
                     height: 3.5,
                     decoration: BoxDecoration(
-                      color: kBrandOrange,
+                      color: Hp.onHeroAccent,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -162,7 +162,7 @@ class _SplashScreenState extends State<SplashScreen>
                             TextSpan(
                               text: word.substring(0, 1),
                               style: const TextStyle(
-                                color: kBrandOrange,
+                                color: Hp.onHeroAccent,
                                 fontWeight: FontWeight.w900,
                               ),
                             ),
