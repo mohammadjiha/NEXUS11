@@ -9,7 +9,6 @@ import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../player/presentation/screens/player_dashboard_screen.dart'
     show bottomNavIndexProvider, todaysRoutineProvider;
 import '../../../player/providers/dashboard_providers.dart'
@@ -20,11 +19,13 @@ import '../../../smart_workout/presentation/screens/smart_workout_home_screen.da
 import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
+import '../../../../core/services/gemini_proxy_service.dart';
+import '../../services/ai_chat_store.dart';
 import '../../services/ai_coach_service.dart';
 import '../../services/chat_actions.dart';
 import '../../services/player_file.dart';
 import '../widgets/chat_attachments.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 
@@ -67,29 +68,85 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     }
   }
 
-  final List<Map<String, dynamic>> _messages = [
-    {
-      'type': 'date',
-      // Localised and numeric: was "Today · Sep 27" on an Arabic screen.
-      'text': '${L.t('Today', 'اليوم')} · \u2066${DateFormat('d/M').format(DateTime.now())}\u2069',
-    },
-  ];
+  /// The conversation. Kept on the phone (ai_chat_store.dart) after every
+  /// change, so leaving the chat and coming back shows it as it was.
+  final List<Map<String, dynamic>> _messages = [];
+
+  /// Whose conversation this is; null before sign-in (nothing is kept).
+  String? _uid;
+
+  static String _dayKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+
+  /// A date line for today. Its text is worked out when drawn (from 'day'),
+  /// so a conversation kept from yesterday says «أمس», not «اليوم».
+  static Map<String, dynamic> _todayDivider() =>
+      {'type': 'date', 'day': _dayKey(DateTime.now())};
 
   @override
   void initState() {
     super.initState();
+    // Wake NEXUS's own model now, while the player reads and types, so the
+    // first message doesn't also wait for the server's cold start.
+    GeminiProxy.warmUp();
+    AiChatStore.replyPending.addListener(_onPendingChanged);
     WidgetsBinding.instance.addPostFrameCallback((_) => _initChat());
   }
+
+  /// Set when this screen opened on a reply that an earlier, closed chat
+  /// screen is still waiting for.
+  bool _waitingForEarlier = false;
+
+  void _onPendingChanged() {
+    if (AiChatStore.replyPending.value || !_waitingForEarlier) return;
+    _waitingForEarlier = false;
+    _reloadKept();
+  }
+
+  /// Shows what is kept on the phone (the reply a closed screen wrote down).
+  Future<void> _reloadKept() async {
+    final uid = _uid;
+    if (uid == null) return;
+    final kept = await AiChatStore.load(uid);
+    if (!mounted) return;
+    setState(() {
+      _isTyping = false;
+      if (kept.isNotEmpty) {
+        _messages
+          ..clear()
+          ..addAll(kept);
+        _ensureTodayDivider();
+      }
+    });
+    _scrollToBottom();
+  }
+
+  /// A new day gets its own date line under the earlier talk.
+  void _ensureTodayDivider() {
+    final lastDay = _messages.lastWhere(
+      (m) => m['type'] == 'date',
+      orElse: () => const {},
+    )['day'];
+    if (lastDay != _dayKey(DateTime.now())) _messages.add(_todayDivider());
+  }
+
   @override
   void dispose() {
+    AiChatStore.replyPending.removeListener(_onPendingChanged);
     _controller.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
+  void _save() {
+    final uid = _uid;
+    if (uid != null) AiChatStore.save(uid, _messages);
+  }
 
-  Future<void> _initChat() async {
+  /// Builds the context sent with each message, then shows the kept
+  /// conversation, or a greeting when there is none (or [fresh]).
+  Future<void> _initChat({bool fresh = false}) async {
     try {
+      _uid = ref.read(authStateProvider).asData?.value?.uid;
       final name =
           ref.read(currentUserFirstNameProvider) ?? 'there'.tr(context);
       final metrics = ref.read(bodyMetricsProvider).value;
@@ -117,22 +174,58 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       _userContext = contextStr;
       _playerFile = buildPlayerFile(ref).catchError((Object _) => '');
 
-      setState(() {
-        _isInitializing = false;
-        _messages.add({
-          'type': 'bot',
-          'text': L.t(
-              'Good morning $name! 💪\n\nYour **Recovery Score is $recovery%** today. I\'m NEXUS AI, ready to help you crush your goals.\n\nWhat can I help you with?',
-              'صباح الخير $name! 💪\n\n**درجة تعافيك $recovery%** اليوم. أنا NEXUS AI، جاهز أساعدك تحقق أهدافك.\n\nكيف أقدر أساعدك؟'),
-          'time': DateFormat('h:mm a').format(DateTime.now()),
-          'chips': [
-            L.t('📋 Today\'s workout', '📋 تمرين اليوم'),
-            L.t('🍗 Nutrition', '🍗 التغذية'),
-            L.t('📊 Progress', '📊 التقدّم'),
-          ],
+      final uid = _uid;
+      final kept = (uid == null || fresh)
+          ? const <Map<String, dynamic>>[]
+          : await AiChatStore.load(uid);
+      final tone = uid == null ? null : await AiChatStore.loadTone(uid);
+      if (!mounted) return;
+      final hasTalk =
+          kept.any((m) => m['type'] == 'user' || m['type'] == 'bot');
+
+      if (hasTalk) {
+        setState(() {
+          if (tone != null) _tone = tone;
+          _messages
+            ..clear()
+            ..addAll(kept);
+          _ensureTodayDivider();
+          _isInitializing = false;
+          if (AiChatStore.replyPending.value) {
+            _isTyping = true;
+            _waitingForEarlier = true;
+          }
         });
+        _scrollToBottom(jump: true);
+        return;
+      }
+
+      final hour = DateTime.now().hour;
+      final hello = hour < 12
+          ? L.t('Good morning', 'صباح الخير')
+          : L.t(hour < 18 ? 'Good afternoon' : 'Good evening', 'مساء الخير');
+      setState(() {
+        if (tone != null) _tone = tone;
+        _isInitializing = false;
+        _messages
+          ..clear()
+          ..add(_todayDivider())
+          ..add({
+            'type': 'bot',
+            'text': L.t(
+                '$hello $name! 💪\n\nYour **Recovery Score is $recovery%** today. I\'m NEXUS AI, ready to help you crush your goals.\n\nWhat can I help you with?',
+                '$hello $name! 💪\n\n**درجة تعافيك $recovery%** اليوم. أنا NEXUS AI، جاهز أساعدك تحقق أهدافك.\n\nكيف أقدر أساعدك؟'),
+            'time': DateFormat('h:mm a').format(DateTime.now()),
+            'chips': [
+              L.t('📋 Today\'s workout', '📋 تمرين اليوم'),
+              L.t('🍗 Nutrition', '🍗 التغذية'),
+              L.t('📊 Progress', '📊 التقدّم'),
+            ],
+          });
       });
+      _save();
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = e.toString();
         _isInitializing = false;
@@ -174,26 +267,26 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   width: 11.w,
                   height: 11.w,
                   decoration: const BoxDecoration(
-                    color: Ax.orangeBg,
+                    color: Hp.orangeBg,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: Ax.orangeText, size: NxIconSize.sm),
+                  child: Icon(icon, color: Hp.orangeText, size: NxIconSize.sm),
                 ),
                 SizedBox(width: NxSpace.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(title, style: Ax.heading),
+                      Text(title, style: Hp.heading),
                       if (subtitle != null)
-                        Text(subtitle, style: Ax.caption),
+                        Text(subtitle, style: Hp.caption),
                     ],
                   ),
                 ),
                 Icon(
                   Icons.arrow_forward_ios_rounded,
                   size: NxIconSize.xs * 0.8,
-                  color: Ax.faint,
+                  color: Hp.faint,
                 ),
               ],
             ),
@@ -212,7 +305,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   width: 12.w,
                   height: 1.2.w,
                   decoration: BoxDecoration(
-                    color: Ax.line,
+                    color: Hp.line,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
@@ -261,12 +354,12 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     height: 12.w,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: Ax.fill,
+                      color: Hp.fill,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
                       'cancel'.tr(sheetCtx),
-                      style: Ax.heading.copyWith(color: Ax.inkSoft),
+                      style: Hp.heading.copyWith(color: Hp.inkSoft),
                     ),
                   ),
                 ),
@@ -317,6 +410,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   : null,
               onTap: () {
                 setState(() => _tone = key);
+                final uid = _uid;
+                if (uid != null) AiChatStore.saveTone(uid, key);
                 Navigator.pop(sheetCtx);
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(content: Text('ai_tone_changed'.tr(context))),
@@ -334,10 +429,10 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               SizedBox(height: 1.h),
               option('friendly', Icons.sentiment_satisfied_rounded,
-                  Ax.goodText),
+                  Hp.goodText),
               option('motivational', Icons.local_fire_department_rounded,
-                  Ax.orangeText),
-              option('strict', Icons.gavel_rounded, Ax.danger),
+                  Hp.orangeText),
+              option('strict', Icons.gavel_rounded, Hp.danger),
               SizedBox(height: 1.h),
             ],
           ),
@@ -348,19 +443,15 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 
   /// Clears the conversation and shows a fresh greeting.
   void _newChat() {
+    final uid = _uid;
+    if (uid != null) AiChatStore.clear(uid);
     setState(() {
-      _messages
-        ..clear()
-        ..add({
-          'type': 'date',
-          // Localised and numeric: was "Today · Sep 27" on an Arabic screen.
-      'text': '${L.t('Today', 'اليوم')} · \u2066${DateFormat('d/M').format(DateTime.now())}\u2069',
-        });
+      _messages.clear();
       _isTyping = false;
       _error = '';
       _isInitializing = true;
     });
-    _initChat();
+    _initChat(fresh: true);
   }
 
   Future<void> _sendMessage(String text) async {
@@ -390,6 +481,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       _isTyping = true;
     });
     _controller.clear();
+    _save();
     _scrollToBottom();
 
     // What the reply may ask the app to do (chat_actions.dart): open an
@@ -403,22 +495,45 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     final coachPlan =
         (prefs?.isCoach ?? false) || (prefs?.lockedByCoach ?? false);
 
+    // Read before the wait: the player may leave while the coach thinks.
+    final uid = _uid;
+    final sorry = 'sorry_could_not_process'.tr(context);
+    final aiService = ref.read(aiCoachServiceProvider);
+    final languageCode = ref.read(localeProvider).languageCode;
+    final actions = chatActionsBlock(
+      plan: canEdit ? ownPlanRoutines(ref) : const [],
+      canEdit: canEdit,
+      coachPlan: coachPlan,
+    );
+    AiChatStore.replyPending.value = true;
     try {
-      final aiService = ref.read(aiCoachServiceProvider);
       final playerFile = await (_playerFile ?? Future.value(''))
           .timeout(const Duration(seconds: 3), onTimeout: () => '');
       final reply = await aiService.sendChatMessage(
         userContext: _userContext! + playerFile + _toneDirective(),
-        history: history,
+        // A kept conversation can run long: the last 30 turns are plenty.
+        history: history.length > 30
+            ? history.sublist(history.length - 30)
+            : history,
         message: userMsg,
-        languageCode: ref.read(localeProvider).languageCode,
-        actions: chatActionsBlock(
-          plan: canEdit ? ownPlanRoutines(ref) : const [],
-          canEdit: canEdit,
-          coachPlan: coachPlan,
-        ),
+        languageCode: languageCode,
+        actions: actions,
       );
-      if (mounted) {
+      if (!mounted) {
+        // They left before the reply came: keep it as text, so it is there
+        // when they come back (the cards need this screen to work out).
+        final (shown, _) = splitChatAction(reply);
+        if (uid != null) {
+          _messages.add({
+            'type': 'bot',
+            'text': shown.isNotEmpty ? shown : sorry,
+            'time': DateFormat('h:mm a').format(DateTime.now()),
+          });
+          await AiChatStore.save(uid, _messages);
+        }
+        return;
+      }
+      {
         final (shown, action) = splitChatAction(reply);
         final body =
             shown.isNotEmpty ? shown : 'sorry_could_not_process'.tr(context);
@@ -470,6 +585,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             if (exercise == null && mentionsProgress(body)) 'score': true,
           });
         });
+        _save();
         _scrollToBottom();
       }
     } catch (e) {
@@ -485,13 +601,20 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         });
         _scrollToBottom();
       }
+    } finally {
+      AiChatStore.replyPending.value = false;
     }
   }
 
   /// Saves the swap the player confirmed on [msg]'s card.
   void _confirmSwap(Map<String, dynamic> msg) {
     final saved = applyPlanSwap(ref, msg['swap'] as PlanSwap);
-    setState(() => msg['swapState'] = saved ? 'done' : 'stale');
+    setState(() {
+      msg['swapState'] = saved ? 'done' : 'stale';
+      // Kept as a line under the reply: the card itself isn't stored.
+      if (saved) msg['note'] = L.t('Plan updated ✅', 'تم تعديل الخطة ✅');
+    });
+    _save();
     if (saved) {
       AppSnackbar.success(context, L.t('Plan updated ✅', 'تم تعديل الخطة ✅'));
     }
@@ -509,33 +632,45 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     Navigator.of(context).pop();
   }
 
-  void _scrollToBottom() {
+  void _scrollToBottom({bool jump = false}) {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (_scrollController.hasClients) {
-        _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 300),
-          curve: Curves.easeOut,
-        );
+      if (!_scrollController.hasClients) return;
+      if (jump) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+        return;
       }
+      _scrollController.animateTo(
+        _scrollController.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
     });
   }
+
+  // ─── Layout ────────────────────────────────────────────────────────────────
+  //
+  // The home colours (home_palette.dart): the page on #F8F9FC, the coach's
+  // bubbles white cards, the player's in indigo, navy text, and the app's
+  // mark on an indigo tile as the coach's face.
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Hp.ground,
       appBar: _buildAppBar(),
       body: _isInitializing
           ? const Center(
-              child: CircularProgressIndicator(color: kBrandOrange),
+              child: CircularProgressIndicator(color: Hp.orange),
             )
           : _error.isNotEmpty
           ? Center(
-              child: Text(
-                _error,
-                style: TextStyle(color: Colors.red, fontSize: 12.5.sp),
-                textAlign: TextAlign.center,
+              child: Padding(
+                padding: EdgeInsets.all(NxSpace.gutter),
+                child: Text(
+                  _error,
+                  style: Hp.body.copyWith(color: Hp.danger),
+                  textAlign: TextAlign.center,
+                ),
               ),
             )
           : Column(
@@ -543,65 +678,87 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 Expanded(
                   child: ListView.builder(
                     controller: _scrollController,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 4.w,
-                      vertical: 2.h,
-                    ),
+                    padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
                     itemCount: _messages.length + (_isTyping ? 1 : 0),
                     itemBuilder: (context, index) {
                       if (index == _messages.length && _isTyping) {
                         return _buildTypingIndicator();
                       }
                       final msg = _messages[index];
-                      if (msg['type'] == 'date') {
-                        return _buildDateDivider(msg['text']);
-                      }
+                      if (msg['type'] == 'date') return _buildDateDivider(msg);
                       if (msg['type'] == 'bot') return _buildBotMessage(msg);
                       if (msg['type'] == 'user') return _buildUserMessage(msg);
                       return const SizedBox.shrink();
                     },
                   ),
                 ),
-                _buildQuickActionsBar(),
-                _buildInputBar(context),
+                _buildComposer(context),
               ],
             ),
     );
   }
 
+  Widget _roundButton(IconData icon, VoidCallback onTap) {
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 10.w,
+        height: 10.w,
+        decoration: const BoxDecoration(
+          color: Hp.fill,
+          shape: BoxShape.circle,
+        ),
+        alignment: Alignment.center,
+        child: Icon(icon, color: Hp.ink, size: 18.sp),
+      ),
+    );
+  }
+
   PreferredSizeWidget _buildAppBar() {
+    final status = _isTyping
+        ? L.t('Typing…', 'يكتب الآن…')
+        : L.t('Online — always here for you', 'متصل — دائماً هنا لأجلك');
+    final statusColor = _isTyping ? Hp.orangeText : Hp.goodText;
+
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: Hp.surface,
+      surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
-      toolbarHeight: 8.h,
-      leadingWidth: 13.w,
+      toolbarHeight: 8.5.h,
+      leadingWidth: 14.w,
       leading: Center(
-        child: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: Container(
-            width: 10.w,
-            height: 10.w,
-            decoration: const BoxDecoration(
-              color: Ax.fill,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(
-              // Carries matchTextDirection and flips in Arabic. The old
-              // arrow_back_ios_new_rounded does NOT.
-              Icons.arrow_back_rounded,
-              color: Ax.ink,
-              size: 18.sp,
-            ),
-          ),
+        // Carries matchTextDirection and flips in Arabic. The old
+        // arrow_back_ios_new_rounded does NOT.
+        child: _roundButton(
+          Icons.arrow_back_rounded,
+          () => Navigator.pop(context),
         ),
       ),
       titleSpacing: 0,
       title: Row(
         children: [
-          _aiLogo(context, 10.5.w),
+          // The coach's face, with a green "online" dot on its corner.
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              _aiLogo(context, 11.w),
+              PositionedDirectional(
+                end: -0.4.w,
+                bottom: -0.4.w,
+                child: Container(
+                  width: 3.4.w,
+                  height: 3.4.w,
+                  decoration: BoxDecoration(
+                    color: Hp.good,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Hp.surface, width: 2),
+                  ),
+                ),
+              ),
+            ],
+          ),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
@@ -610,39 +767,29 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               children: [
                 Text(
                   'nexus_ai_coach'.tr(context),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                     letterSpacing: -0.3,
                   ),
                 ),
-                SizedBox(height: 0.1.h),
-                Row(
-                  children: [
-                    Container(
-                      width: 2.w,
-                      height: 2.w,
-                      decoration: const BoxDecoration(
-                        color: Ax.goodText,
-                        shape: BoxShape.circle,
-                      ),
+                SizedBox(height: 0.2.h),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: Text(
+                    status,
+                    key: ValueKey(_isTyping),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w700,
+                      color: statusColor,
                     ),
-                    SizedBox(width: 1.5.w),
-                    Flexible(
-                      child: Text(
-                        L.t('Online — always here for you',
-                            'متصل — دائماً هنا لأجلك'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Ax.goodText,
-                        ),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ],
             ),
@@ -652,50 +799,84 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       actions: [
         Padding(
           padding: EdgeInsetsDirectional.only(end: 3.w),
-          child: GestureDetector(
-            onTap: _showChatMenu,
-            child: Container(
-              width: 10.w,
-              height: 10.w,
-              decoration: const BoxDecoration(
-                color: Ax.fill,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Icon(Icons.tune_rounded,
-                  color: Ax.ink, size: 18.sp),
-            ),
-          ),
+          child: _roundButton(Icons.tune_rounded, _showChatMenu),
         ),
       ],
-      // The hairline under the header is gone. Nothing else in the redesign
-      // separates a header from its body with a rule.
+      // One soft line under the white header, so it sits above the grey page.
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Container(height: 1, color: Hp.line),
+      ),
     );
   }
 
-  Widget _buildDateDivider(String text) {
+  Widget _buildDateDivider(Map<String, dynamic> msg) {
+    // Localised and numeric: was "Today · Sep 27" on an Arabic screen.
+    var text = (msg['text'] ?? '').toString();
+    final day = DateTime.tryParse((msg['day'] ?? '').toString());
+    if (day != null) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final ago = today.difference(DateTime(day.year, day.month, day.day)).inDays;
+      final date = '⁦${DateFormat('d/M').format(day)}⁩';
+      text = switch (ago) {
+        0 => '${L.t('Today', 'اليوم')} · $date',
+        1 => '${L.t('Yesterday', 'أمس')} · $date',
+        _ => date,
+      };
+    }
     return Padding(
-      padding: EdgeInsets.symmetric(vertical: 2.h),
+      padding: EdgeInsets.symmetric(vertical: 1.6.h),
       child: Center(
-        child: Text(
-          text,
-          style: TextStyle(
-            fontSize: 14.sp,
-            fontWeight: FontWeight.w600,
-            color: Ax.muted,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
+          decoration: BoxDecoration(
+            color: Hp.surface,
+            borderRadius: BorderRadius.circular(99),
+            border: Border.all(color: Hp.line),
+          ),
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: Hp.muted,
+            ),
           ),
         ),
       ),
     );
   }
 
+  BorderRadius _bubbleRadius({required bool mine}) {
+    return BorderRadiusDirectional.only(
+      topStart: Radius.circular(mine ? 20 : 6),
+      topEnd: Radius.circular(mine ? 6 : 20),
+      bottomStart: const Radius.circular(20),
+      bottomEnd: const Radius.circular(20),
+    ).resolve(Directionality.of(context));
+  }
+
+  Widget _timeLabel(Object? time) {
+    return Text(
+      // Isolated LTR: "PM 6:34" read backwards in Arabic.
+      '⁦${time ?? ''}⁩',
+      style: TextStyle(
+        fontSize: 11.5.sp,
+        fontWeight: FontWeight.w600,
+        color: Hp.muted,
+      ),
+    );
+  }
+
   Widget _buildBotMessage(Map<String, dynamic> msg) {
-    final chips = msg['chips'] as List<String>?;
+    final chips = (msg['chips'] as List?)?.cast<String>();
 
     return Padding(
       padding: EdgeInsets.only(bottom: 2.h),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        // The face sits by the top of the reply, not under the chips.
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _aiLogo(context, 8.5.w),
           SizedBox(width: 2.w),
@@ -706,20 +887,20 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: 4.w,
-                    vertical: 1.6.h,
+                    vertical: 1.5.h,
                   ),
                   decoration: BoxDecoration(
-                    // Fill, no border. The page is white now, so a white
-                    // bubble with a hairline was a rectangle drawn on nothing.
-                    color: Ax.fill,
-                    borderRadius: const BorderRadiusDirectional.only(
-                      topStart: Radius.circular(6),
-                      topEnd: Radius.circular(20),
-                      bottomStart: Radius.circular(20),
-                      bottomEnd: Radius.circular(20),
-                    ).resolve(Directionality.of(context)),
+                    color: Hp.surface,
+                    borderRadius: _bubbleRadius(mine: false),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Hp.ink.withValues(alpha: 0.05),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
-                  child: _parseBoldText(msg['text']),
+                  child: _parseBoldText((msg['text'] ?? '').toString()),
                 ),
 
                 // Attachments, when the reply earned one.
@@ -735,21 +916,15 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   ),
                 if (msg['newPlan'] == true)
                   ChatNewPlanCard(onTap: _startNewPlan),
-                if (msg['note'] != null)
+                // A confirmed swap's note shows once the card is gone (a
+                // conversation brought back from the phone).
+                if (msg['note'] != null && msg['swap'] == null)
                   ChatActionNote(text: msg['note'] as String),
 
                 SizedBox(height: 0.6.h),
                 Padding(
                   padding: EdgeInsetsDirectional.only(start: 2.w),
-                  child: Text(
-                    // Isolated LTR: "PM 6:34" read backwards in Arabic.
-                    '\u2066${msg['time']}\u2069',
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Ax.faint,
-                    ),
-                  ),
+                  child: _timeLabel(msg['time']),
                 ),
                 if (chips != null && chips.isNotEmpty)
                   Padding(
@@ -757,17 +932,13 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     child: Wrap(
                       spacing: 2.w,
                       runSpacing: 1.h,
-                      children: chips
-                          .map(
-                            (c) => _buildChip(c, isPrimary: c.startsWith('+')),
-                          )
-                          .toList(),
+                      children: chips.map(_buildChip).toList(),
                     ),
                   ),
               ],
             ),
           ),
-          SizedBox(width: 15.w),
+          SizedBox(width: 12.w),
         ],
       ),
     );
@@ -777,33 +948,19 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     final parts = text.split('**');
     final spans = <TextSpan>[];
     for (int i = 0; i < parts.length; i++) {
-      if (i % 2 == 1) {
-        spans.add(
-          TextSpan(
-            text: parts[i],
-            style: TextStyle(
-              fontWeight: FontWeight.w900,
-              fontSize: 16.sp,
-              color: Ax.ink,
-              height: 1.6,
-            ),
+      spans.add(
+        TextSpan(
+          text: parts[i],
+          style: TextStyle(
+            // w500, not w400. Tajawal's regular is light enough that body
+            // text read as disabled.
+            fontWeight: i.isOdd ? FontWeight.w900 : FontWeight.w500,
+            fontSize: 16.sp,
+            color: Hp.ink,
+            height: 1.6,
           ),
-        );
-      } else {
-        spans.add(
-          TextSpan(
-            text: parts[i],
-            style: TextStyle(
-              // w500, not w400. Tajawal's regular is light enough that body
-              // text on a grey fill read as disabled.
-              fontWeight: FontWeight.w500,
-              fontSize: 16.sp,
-              color: Ax.ink,
-              height: 1.6,
-            ),
-          ),
-        );
-      }
+        ),
+      );
     }
     return RichText(text: TextSpan(children: spans));
   }
@@ -812,8 +969,6 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     return Padding(
       padding: EdgeInsets.only(bottom: 2.h),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           SizedBox(width: 15.w),
           Expanded(
@@ -823,27 +978,27 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 Container(
                   padding: EdgeInsets.symmetric(
                     horizontal: 4.w,
-                    vertical: 1.6.h,
+                    vertical: 1.5.h,
                   ),
                   decoration: BoxDecoration(
-                    // Ink, not the old #FA4D5E red — and not brand orange
-                    // either. Orange is what the app uses to speak; a dark
-                    // bubble against a light one is the clearer signal for
-                    // "this side is you", and it's what the reference does.
-                    color: Ax.ink,
-                    borderRadius: const BorderRadiusDirectional.only(
-                      topStart: Radius.circular(20),
-                      topEnd: Radius.circular(6),
-                      bottomStart: Radius.circular(20),
-                      bottomEnd: Radius.circular(20),
-                    ).resolve(Directionality.of(context)),
+                    // Indigo, the home screen's accent: "this side is you".
+                    // White on it is 6.3:1.
+                    color: Hp.orange,
+                    borderRadius: _bubbleRadius(mine: true),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Hp.orange.withValues(alpha: 0.22),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Text(
-                    msg['text'],
+                    (msg['text'] ?? '').toString(),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w600,
-                      color: Colors.white,
+                      color: Hp.onOrange,
                       height: 1.5,
                     ),
                   ),
@@ -851,15 +1006,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 SizedBox(height: 0.6.h),
                 Padding(
                   padding: EdgeInsetsDirectional.only(end: 2.w),
-                  child: Text(
-                    // Isolated LTR: "PM 6:34" read backwards in Arabic.
-                    '\u2066${msg['time']}\u2069',
-                    style: TextStyle(
-                      fontSize: 12.5.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Ax.faint,
-                    ),
-                  ),
+                  child: _timeLabel(msg['time']),
                 ),
               ],
             ),
@@ -873,48 +1020,50 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     return Padding(
       padding: EdgeInsets.only(bottom: 2.h),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _aiLogo(context, 8.5.w),
           SizedBox(width: 2.w),
           Container(
             padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
             decoration: BoxDecoration(
-              color: Ax.fill,
-              borderRadius: const BorderRadiusDirectional.only(
-                topStart: Radius.circular(6),
-                topEnd: Radius.circular(20),
-                bottomStart: Radius.circular(20),
-                bottomEnd: Radius.circular(20),
-              ).resolve(Directionality.of(context)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildDot(),
-                SizedBox(width: 1.w),
-                _buildDot(),
-                SizedBox(width: 1.w),
-                _buildDot(),
+              color: Hp.surface,
+              borderRadius: _bubbleRadius(mine: false),
+              boxShadow: [
+                BoxShadow(
+                  color: Hp.ink.withValues(alpha: 0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
               ],
             ),
+            child: _TypingDots(size: 1.6.w),
           ),
         ],
       ),
     );
   }
 
-  // AI avatar = the app logo on the SAME grey rounded square as the header
-  // buttons, so the whole header reads as one consistent set.
+  // The coach's face: the app's white mark on an indigo tile (the new
+  // colour), as on the plan setup's «المدرب الذكي» card.
   Widget _aiLogo(BuildContext context, double size) {
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        // The brand tile: navy with the white mark — the same tile as the app
-        // icon and the login screen, so the assistant speaks as the app.
-        color: Ax.hero,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF6366F1), Hp.orange],
+        ),
         borderRadius: BorderRadius.circular(size * 0.30),
+        boxShadow: [
+          BoxShadow(
+            color: Hp.orange.withValues(alpha: 0.25),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       padding: EdgeInsets.all(size * 0.24),
       child: Image.asset(
@@ -934,36 +1083,49 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     );
   }
 
-  Widget _buildDot() {
-    return Container(
-      width: 1.5.w,
-      height: 1.5.w,
-      decoration: const BoxDecoration(
-        color: Ax.line,
-        shape: BoxShape.circle,
-      ),
-    );
-  }
-
-  Widget _buildChip(String label, {bool isPrimary = false}) {
+  Widget _buildChip(String label) {
     return Pressable(
       onTap: () => _sendMessage(label),
       child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
-        // Outlined: a white chip on a white page had no edge at all, and
-        // the suggestions under the greeting read as loose text.
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.1.h),
         decoration: BoxDecoration(
-          color: isPrimary ? kBrandOrange : Colors.white,
+          color: Hp.orangeBg,
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: isPrimary ? kBrandOrange : Ax.line),
         ),
         child: Text(
           label,
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w800,
-            color: isPrimary ? Ax.onOrange : Ax.ink,
+            color: Hp.orangeText,
           ),
+        ),
+      ),
+    );
+  }
+
+  /// The bottom panel: quick questions over the message field.
+  Widget _buildComposer(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Hp.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Hp.ink.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _buildQuickActionsBar(),
+            _buildInputBar(context),
+          ],
         ),
       ),
     );
@@ -971,146 +1133,189 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 
   Widget _buildQuickActionsBar() {
     // Material icons instead of emoji (app rule: no emoji). Same labels are
-    // still what get sent to _sendMessage — logic unchanged.
+    // still what get sent to _sendMessage.
     final actions = [
-      {'icon': Icons.eco_rounded, 'label': L.t('Nutrition', 'التغذية')},
-      {
-        'icon': Icons.fitness_center_rounded,
-        'label': L.t('Today\'s workout', 'تمرين اليوم')
-      },
-      {'icon': Icons.show_chart_rounded, 'label': L.t('Progress', 'تقدّمي')},
-      {'icon': Icons.healing_rounded, 'label': L.t('Injury or pain', 'إصابة أو ألم')},
-      {'icon': Icons.videocam_outlined, 'label': L.t('Form check', 'فحص الأداء')},
+      (Icons.eco_rounded, L.t('Nutrition', 'التغذية')),
+      (Icons.fitness_center_rounded, L.t('Today\'s workout', 'تمرين اليوم')),
+      (Icons.show_chart_rounded, L.t('Progress', 'تقدّمي')),
+      (Icons.healing_rounded, L.t('Injury or pain', 'إصابة أو ألم')),
+      (Icons.videocam_outlined, L.t('Form check', 'فحص الأداء')),
     ];
 
-    return Container(
-      padding: EdgeInsets.only(top: 1.2.h, bottom: 0.4.h),
-      color: Colors.white,
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        padding: EdgeInsets.symmetric(horizontal: 4.w),
-        child: Row(
-          children: actions
-              .map(
-                (a) => Padding(
-                  padding: EdgeInsetsDirectional.only(end: 2.w),
-                  child: GestureDetector(
-                    onTap: () => _sendMessage(a['label']! as String),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 4.w,
-                        vertical: 1.2.h,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      padding: EdgeInsets.fromLTRB(4.w, 1.4.h, 4.w, 0.4.h),
+      child: Row(
+        children: [
+          for (final (icon, label) in actions)
+            Padding(
+              padding: EdgeInsetsDirectional.only(end: 2.w),
+              child: Pressable(
+                onTap: () => _sendMessage(label),
+                child: Container(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: 3.6.w,
+                    vertical: 1.h,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Hp.surface,
+                    borderRadius: BorderRadius.circular(99),
+                    border: Border.all(color: Hp.line),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(icon, size: 16.sp, color: Hp.orange),
+                      SizedBox(width: 1.6.w),
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 13.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Hp.ink,
+                        ),
                       ),
-                      decoration: BoxDecoration(
-                        color: Ax.fill,
-                        borderRadius: BorderRadius.circular(99),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(a['icon']! as IconData,
-                              size: 18.sp, color: Ax.orangeText),
-                          SizedBox(width: 1.8.w),
-                          Text(
-                            a['label']! as String,
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w800,
-                              color: Ax.ink,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
+                    ],
                   ),
                 ),
-              )
-              .toList(),
-        ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
   Widget _buildInputBar(BuildContext context) {
-    return SafeArea(
-      top: false,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(3.w, 1.h, 3.w, 1.4.h),
       child: Container(
-      padding: EdgeInsets.fromLTRB(3.w, 1.h, 3.w, 1.5.h),
-      decoration: const BoxDecoration(color: Colors.white),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          // Field with send button inside (trailing).
-          Expanded(
-            child: Container(
-              padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.2.w),
-              decoration: BoxDecoration(
-                color: Ax.fill,
-                borderRadius: BorderRadius.circular(99),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _controller,
-                      maxLines: 4,
-                      minLines: 1,
-                      decoration: InputDecoration(
-                        hintText: 'ask_your_ai_coach'.tr(context),
-                        hintStyle: TextStyle(
-                          color: Ax.faint,
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
-                        // MUST stay false. AppTheme's global
-                        // inputDecorationTheme sets `filled: true` with a
-                        // WHITE fillColor, which would paint a block over this
-                        // field's own pill.
-                        filled: false,
-                        border: InputBorder.none,
-                        focusedBorder: InputBorder.none,
-                        enabledBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
-                      ),
-                      style: TextStyle(
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w600,
-                        color: Ax.ink,
-                      ),
-                    ),
+        padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.2.w),
+        decoration: BoxDecoration(
+          color: Hp.fill,
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _controller,
+                maxLines: 4,
+                minLines: 1,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (t) => _sendMessage(t),
+                decoration: InputDecoration(
+                  hintText: 'ask_your_ai_coach'.tr(context),
+                  hintStyle: TextStyle(
+                    color: Hp.muted,
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w600,
                   ),
-                  SizedBox(width: 1.5.w),
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 0.9.h),
-                    child: GestureDetector(
-                      onTap: () => _sendMessage(_controller.text),
-                      child: Container(
-                        width: 12.w,
-                        height: 12.w,
-                        decoration: const BoxDecoration(
-                          // The reference's send button is blue; orange is the
-                          // brand, and blue appears nowhere else in the app.
-                          color: kBrandOrange,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          // Mirrors itself under an RTL Directionality —
-                          // send_rounded does not, and pointed left in Arabic.
-                          Icons.arrow_forward_rounded,
-                          // Navy on orange (6:1); white was 2.8:1.
-                          color: Ax.onOrange,
-                          size: 20.sp,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
+                  // MUST stay false. AppTheme's global inputDecorationTheme
+                  // sets `filled: true` with a WHITE fillColor, which would
+                  // paint a block over this field's own pill.
+                  filled: false,
+                  border: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
+                ),
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w600,
+                  color: Hp.ink,
+                ),
               ),
             ),
-          ),
-        ],
+            SizedBox(width: 1.5.w),
+            Padding(
+              padding: EdgeInsets.only(bottom: 0.7.h),
+              // Indigo when there is something to send, grey otherwise.
+              child: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: _controller,
+                builder: (context, value, _) {
+                  final ready = value.text.trim().isNotEmpty && !_isTyping;
+                  return Pressable(
+                    onTap: () => _sendMessage(_controller.text),
+                    child: AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 11.w,
+                      height: 11.w,
+                      decoration: BoxDecoration(
+                        color: ready ? Hp.orange : Hp.faint,
+                        shape: BoxShape.circle,
+                        boxShadow: ready ? Hp.orangeShadow : null,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        // Mirrors itself under an RTL Directionality —
+                        // send_rounded does not, and pointed left in Arabic.
+                        Icons.arrow_forward_rounded,
+                        color: Hp.onOrange,
+                        size: 19.sp,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+}
+
+/// Three indigo dots rising in turn while the coach writes.
+class _TypingDots extends StatefulWidget {
+  const _TypingDots({required this.size});
+
+  final double size;
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final still = MediaQuery.of(context).disableAnimations;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < 3; i++) ...[
+            if (i > 0) SizedBox(width: widget.size * 0.7),
+            Builder(builder: (context) {
+              // Each dot peaks a third of a beat after the one before.
+              final t = still ? 0.0 : ((_c.value - i * 0.18) % 1.0);
+              final lift = t < 0.4 ? (t < 0.2 ? t / 0.2 : (0.4 - t) / 0.2) : 0.0;
+              return Transform.translate(
+                offset: Offset(0, -lift * widget.size * 0.6),
+                child: Container(
+                  width: widget.size,
+                  height: widget.size,
+                  decoration: BoxDecoration(
+                    color: Hp.orange.withValues(alpha: 0.35 + 0.65 * lift),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              );
+            }),
+          ],
+        ],
       ),
     );
   }

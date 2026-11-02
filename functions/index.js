@@ -2533,6 +2533,19 @@ exports.extractMenuDraft = functions
     return { items: clean };
   });
 
+// ─── warmNexusLlm ─────────────────────────────────────────────────────────────
+// Called (without waiting) when the AI coach chat opens: wakes NEXUS's own
+// model on Cloud Run so the player's first message doesn't also wait for its
+// cold start. Does nothing when the model is off. Returns { warm: bool }.
+exports.warmNexusLlm = functions
+  .runWith({ timeoutSeconds: 60, memory: "256MB", enforceAppCheck: false })
+  .https.onCall(async (_data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    return { warm: await nexusLlm.warm() };
+  });
+
 // ─── geminiChat ───────────────────────────────────────────────────────────────
 // Multi-turn chat. Input: { model?, systemInstruction?, history?: [{role,text}], message }
 // role must be "user" or "model".

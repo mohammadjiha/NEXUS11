@@ -64,3 +64,9 @@ instances idle down (about 15 minutes): deploy again later.
 `--min-instances 0` costs nothing while idle, but the first request after a
 quiet spell also waits for the model to load. `--min-instances 1` keeps it
 warm at the price of one always-on instance.
+
+The AI coach chat wakes it as it opens (`warmNexusLlm`, a GET of `/health`,
+at most once every 4 minutes per phone), so with `--min-instances 0` the
+model is usually loaded by the time the player has typed their first
+message. The chat itself is kept on the phone, so going back to it doesn't
+ask the model anything.
