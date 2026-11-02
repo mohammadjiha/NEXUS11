@@ -599,9 +599,7 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
             AppGlyph(
-              L.isAr
-                  ? PhosphorIconsDuotone.caretLeft
-                  : PhosphorIconsDuotone.caretRight,
+              PhosphorIconsDuotone.caretRight,
               color: Hp.faint,
               size: NxIconSize.md,
             ),
@@ -1612,9 +1610,9 @@ class _HeroStatsState extends State<_HeroStats> {
 
     return Row(
       children: [
-        // chevron_left/right do not flip, so pick by direction.
+        // Carets mirror on their own in Arabic (AppGlyph).
         arrow(
-          L.isAr ? PhosphorIconsDuotone.caretRight : PhosphorIconsDuotone.caretLeft,
+          PhosphorIconsDuotone.caretLeft,
           _offset > 0,
           -1,
         ),
@@ -1658,7 +1656,7 @@ class _HeroStatsState extends State<_HeroStats> {
           ),
         ],
         arrow(
-          L.isAr ? PhosphorIconsDuotone.caretLeft : PhosphorIconsDuotone.caretRight,
+          PhosphorIconsDuotone.caretRight,
           _offset + 3 < stats.length,
           1,
         ),

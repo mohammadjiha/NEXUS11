@@ -373,8 +373,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 1.5.w),
                 child: AppGlyph(
-                  L.isAr ? PhosphorIconsDuotone.arrowLeft : PhosphorIconsDuotone.arrowRight,
-                  matchTextDirection: true,
+                  PhosphorIconsDuotone.arrowRight,
                   size: 12.sp,
                   color: Hp.faint,
                 ),
