@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/logout_loader.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/controllers/auth_controller.dart';
@@ -27,7 +27,7 @@ class TrialExpiredScreen extends ConsumerWidget {
 
     return AccountBlockLayout(
       icon: PhosphorIconsDuotone.hourglassLow,
-      accent: Ax.orange,
+      accent: Hp.orange,
       badge: 'تجربة NEXUS',
       title: 'انتهت تجربتك',
       message: 'توقفت ميزات التجربة، لكن حسابك وبياناتك باقية كما هي.',

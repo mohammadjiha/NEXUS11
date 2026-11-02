@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../auth/data/auth_repository.dart';
 import '../domain/trial_info.dart';
 
@@ -35,16 +35,16 @@ class TrialProfileCard extends ConsumerWidget {
       child: Container(
         margin: margin,
         padding: EdgeInsets.all(4.w),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            AppGlyph(PhosphorIconsDuotone.hourglassHigh, color: Ax.orangeText, size: 18.sp),
+            AppGlyph(PhosphorIconsDuotone.hourglassHigh, color: Hp.orangeText, size: 18.sp),
             SizedBox(width: 2.w),
             Text('تجربة NEXUS',
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
           ]),
           SizedBox(height: 1.h),
-          Text(line, style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft)),
+          Text(line, style: TextStyle(fontSize: 14.sp, color: Hp.inkSoft)),
           if (t.features.isNotEmpty) ...[
             SizedBox(height: 1.h),
             Wrap(spacing: 1.5.w, runSpacing: 0.8.h, children: [
@@ -52,12 +52,12 @@ class TrialProfileCard extends ConsumerWidget {
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.4.h),
                   decoration: BoxDecoration(
-                    color: Ax.orangeBg,
+                    color: Hp.orangeBg,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(TrialFeature.labels[f] ?? f,
                       style: TextStyle(
-                          fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.orangeText)),
+                          fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Hp.orangeText)),
                 ),
             ]),
           ],

@@ -6,7 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../data/trial_service.dart';
 import '../domain/trial_info.dart';
@@ -64,37 +64,37 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
     final (DuoIcon icon, Color color, String title, String body) = switch (status) {
       null => (
           PhosphorIconsDuotone.clipboardText,
-          Ax.muted,
+          Hp.muted,
           'ما في طلب تجربة',
           'تحقق رقمك، بس ما وصلنا طلب منك. اطلب تجربة NEXUS من هون.',
         ),
       TrialStatus.pending => (
           PhosphorIconsDuotone.envelopeOpen,
-          Ax.goodText,
+          Hp.goodText,
           'وصل طلبك بنجاح',
           'طلبك الآن بانتظار مراجعة فريق NEXUS. سنرسل لك إشعارًا عند الموافقة أو إذا احتجنا معلومات إضافية.',
         ),
       TrialStatus.needsInfo => (
           PhosphorIconsDuotone.question,
-          Ax.warn,
+          Hp.warn,
           'نحتاج معلومة منك',
           'فريق NEXUS عنده سؤال عن طلبك. ردّ عليه تحت ويرجع طلبك للمراجعة.',
         ),
       TrialStatus.approved || TrialStatus.active => (
           PhosphorIconsDuotone.confetti,
-          Ax.goodText,
+          Hp.goodText,
           'تمت الموافقة على تجربتك 🎉',
           'ادخل الآن وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.',
         ),
       TrialStatus.rejected => (
           PhosphorIconsDuotone.prohibit,
-          Ax.danger,
+          Hp.danger,
           'ما تمت الموافقة على طلبك',
           'شكرًا لاهتمامك بـ NEXUS. إذا انضميت لنادٍ يستعمل NEXUS، النادي بيفتحلك حساب.',
         ),
       _ => (
           PhosphorIconsDuotone.timer,
-          Ax.muted,
+          Hp.muted,
           'انتهت التجربة',
           'حسابك محفوظ. تواصل مع NEXUS أو انضم لنادٍ لتكمل.',
         ),
@@ -103,19 +103,19 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         body: SafeArea(
           child: async.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+              ? const Center(child: CircularProgressIndicator(color: Hp.orange))
               : ListView(
                   padding: EdgeInsets.fromLTRB(5.w, 4.h, 5.w, 4.h),
                   children: [
                     Text('طلب تجربة NEXUS',
                         style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.muted)),
+                            fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.muted)),
                     SizedBox(height: 2.h),
                     Container(
-                      decoration: Ax.card,
+                      decoration: Hp.card,
                       padding: EdgeInsets.all(5.w),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,11 +126,11 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                               style: TextStyle(
                                   fontSize: 19.sp,
                                   fontWeight: FontWeight.w900,
-                                  color: Ax.ink)),
+                                  color: Hp.ink)),
                           SizedBox(height: 1.h),
                           Text(body,
                               style: TextStyle(
-                                  fontSize: 14.sp, color: Ax.inkSoft, height: 1.6)),
+                                  fontSize: 14.sp, color: Hp.inkSoft, height: 1.6)),
                           if (status != null) ...[
                             SizedBox(height: 1.6.h),
                             _Pill(TrialStatus.label(status), color: color),
@@ -139,7 +139,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                               (r?['rejectReason'] as String? ?? '').isNotEmpty) ...[
                             SizedBox(height: 1.6.h),
                             Text('السبب: ${r!['rejectReason']}',
-                                style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft)),
+                                style: TextStyle(fontSize: 14.sp, color: Hp.inkSoft)),
                           ],
                         ],
                       ),
@@ -147,7 +147,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                     if (status == TrialStatus.needsInfo) ...[
                       SizedBox(height: 2.h),
                       Container(
-                        decoration: Ax.card,
+                        decoration: Hp.card,
                         padding: EdgeInsets.all(4.w),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -156,13 +156,13 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                                 style: TextStyle(
                                     fontSize: 12.5.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: Ax.muted)),
+                                    color: Hp.muted)),
                             SizedBox(height: 0.6.h),
                             Text('${r?['infoQuestion'] ?? ''}',
                                 style: TextStyle(
                                     fontSize: 14.sp,
                                     fontWeight: FontWeight.w700,
-                                    color: Ax.ink)),
+                                    color: Hp.ink)),
                             SizedBox(height: 1.5.h),
                             TextField(
                               controller: _answer,
@@ -172,7 +172,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                               decoration: InputDecoration(
                                 hintText: 'اكتب ردّك',
                                 filled: true,
-                                fillColor: Ax.fill,
+                                fillColor: Hp.fill,
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
                                   borderSide: BorderSide.none,
@@ -181,7 +181,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                             ),
                             SizedBox(height: 1.h),
                             FilledButton(
-                              style: FilledButton.styleFrom(backgroundColor: Ax.orange),
+                              style: FilledButton.styleFrom(backgroundColor: Hp.orange),
                               onPressed: _busy ? null : () => _sendAnswer('${r!['id']}'),
                               child: Text(_busy ? '...' : 'أرسل الرد',
                                   style: TextStyle(
@@ -195,7 +195,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                       SizedBox(height: 2.h),
                       FilledButton(
                         style: FilledButton.styleFrom(
-                          backgroundColor: Ax.orange,
+                          backgroundColor: Hp.orange,
                           padding: EdgeInsets.symmetric(vertical: 1.6.h),
                         ),
                         onPressed: () => context.go('/trial_request'),

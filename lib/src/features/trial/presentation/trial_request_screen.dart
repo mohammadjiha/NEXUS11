@@ -8,7 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/utils/otp_rate_limiter.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/widgets/otp_code_boxes.dart';
@@ -287,176 +287,181 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: Ax.ground,
-        body: Column(children: [
-          _header(),
-          Expanded(
-            child: SingleChildScrollView(
-              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-              padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 4.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: EdgeInsets.fromLTRB(4.5.w, 2.6.h, 4.5.w, 2.6.h),
-                    decoration: Ax.card,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _otpStep ? _otpFields() : _formFields(),
-                    ),
-                  ),
-                  if (!_otpStep) ...[
-                    SizedBox(height: 2.h),
-                    Row(children: [
-                      AppGlyph(PhosphorIconsDuotone.lock, size: 14.sp, color: Ax.muted),
-                      SizedBox(width: 1.5.w),
-                      Expanded(
-                        child: Text(
-                          'بنبعتلك رمز SMS للتأكد إن الرقم إلك. ما في أسئلة صحية بهالمرحلة.',
-                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.5),
-                        ),
-                      ),
-                    ]),
-                  ],
-                ],
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: Column(children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(6.w, 1.h, 6.w, 0),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: _CircleBack(onTap: _back),
               ),
             ),
-          ),
-        ]),
+            Expanded(
+              child: SingleChildScrollView(
+                keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                padding: EdgeInsets.fromLTRB(6.w, 3.h, 6.w, 2.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _intro(),
+                    SizedBox(height: 3.5.h),
+                    ...(_otpStep ? _otpFields() : _formFields()),
+                  ],
+                ),
+              ),
+            ),
+            // The action stays in reach above the keyboard, as on the
+            // gym-code screen.
+            Padding(
+              padding: EdgeInsets.fromLTRB(6.w, 1.h, 6.w, 2.h),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                _primaryButton(
+                  _otpStep ? 'تحقق وأرسل الطلب' : 'تحقق من رقمي',
+                  _otpStep ? _verify : () => _send(),
+                ),
+                if (!_otpStep) ...[
+                  SizedBox(height: 1.4.h),
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    AppGlyph(PhosphorIconsDuotone.shieldCheck, size: 14.sp, color: Hp.muted),
+                    SizedBox(width: 1.5.w),
+                    Flexible(
+                      child: Text(
+                        'بنبعتلك رمز SMS للتأكد إن الرقم إلك. ما في أسئلة صحية بهالمرحلة.',
+                        style: TextStyle(fontSize: 12.sp, color: Hp.muted, height: 1.5),
+                      ),
+                    ),
+                  ]),
+                ] else
+                  TextButton(
+                    onPressed: _busy ? null : _back,
+                    child: Text('تعديل الرقم',
+                        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Hp.muted)),
+                  ),
+              ]),
+            ),
+          ]),
+        ),
       ),
     );
   }
 
-  Widget _header() => Container(
-        width: double.infinity,
-        decoration: const BoxDecoration(
-          color: Ax.hero,
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-        ),
-        child: SafeArea(
-          bottom: false,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(5.w, 1.2.h, 5.w, 3.h),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              // arrow_back carries matchTextDirection — Flutter mirrors it
-              // for Arabic. Do not swap it manually.
-              GestureDetector(
-                onTap: _back,
-                child: Container(
-                  width: 11.w,
-                  height: 11.w,
+  /// Step bar, step label, title and one line of why — the same opening as
+  /// the gym-code and sign-in screens.
+  Widget _intro() => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            for (var i = 0; i < 2; i++) ...[
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  height: 0.45.h,
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Colors.white, size: 15.sp),
-                ),
-              ),
-              SizedBox(height: 2.2.h),
-              Text('طلب تجربة NEXUS',
-                  style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 24.sp,
-                      fontWeight: FontWeight.w900,
-                      height: 1.2)),
-              SizedBox(height: 0.8.h),
-              Text(
-                _otpStep
-                    ? 'خطوة أخيرة: أكّد رقمك ويوصل طلبك لفريق NEXUS.'
-                    : 'عبّي معلوماتك وتحقق من رقمك. فريق NEXUS بيراجع طلبك وبيرد عليك.',
-                style: TextStyle(color: Ax.onHeroMuted, fontSize: 14.sp, height: 1.55),
-              ),
-              SizedBox(height: 2.2.h),
-              Row(children: [
-                _StepDot(number: 1, label: 'معلوماتك', active: !_otpStep, done: _otpStep),
-                Expanded(
-                  child: Container(
-                    height: 2,
-                    margin: EdgeInsets.symmetric(horizontal: 2.5.w),
-                    color: _otpStep ? Ax.orange : Colors.white.withValues(alpha: 0.18),
+                    color: i <= (_otpStep ? 1 : 0) ? Hp.orange : Hp.line,
+                    borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-                _StepDot(number: 2, label: 'التحقق', active: _otpStep, done: false),
-              ]),
-            ]),
+              ),
+              if (i == 0) SizedBox(width: 1.5.w),
+            ],
+          ]),
+          SizedBox(height: 1.6.h),
+          Text(
+            _otpStep ? 'خطوة 2 من 2 · التحقق' : 'خطوة 1 من 2 · معلوماتك',
+            style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w800,
+                color: Hp.orangeText,
+                letterSpacing: 0.3),
           ),
-        ),
+          SizedBox(height: 1.2.h),
+          Text(
+            _otpStep ? 'أدخل رمز التحقق' : 'طلب تجربة NEXUS',
+            style: TextStyle(
+                fontSize: 26.sp,
+                fontWeight: FontWeight.w800,
+                color: Hp.ink,
+                height: 1.25,
+                letterSpacing: -0.3),
+          ),
+          SizedBox(height: 1.h),
+          if (_otpStep)
+            // The number is its own bold run, isolated left to right, so
+            // bidi keeps its "+" in front.
+            Text.rich(
+              TextSpan(
+                text: 'بعتنالك رمز من ٦ أرقام على ',
+                children: [
+                  TextSpan(
+                    text: '\u2066${normalizePhone(_phone.text)}\u2069',
+                    style: const TextStyle(fontWeight: FontWeight.w800, color: Hp.ink),
+                  ),
+                ],
+              ),
+              style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.6),
+            )
+          else
+            Text(
+              'عبّي معلوماتك وتحقق من رقمك. فريق NEXUS بيراجع طلبك وبيرد عليك.',
+              style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.6),
+            ),
+        ],
       );
 
   List<Widget> _formFields() => [
         _label('الاسم'),
         _field(_name, hint: 'اسمك الكامل', icon: PhosphorIconsDuotone.user),
-        SizedBox(height: 2.h),
+        SizedBox(height: 2.2.h),
         _label('رقم الهاتف'),
         _field(_phone,
             hint: '07X XXX XXXX',
             icon: PhosphorIconsDuotone.phone,
             keyboard: TextInputType.phone,
             ltr: true),
-        SizedBox(height: 2.h),
+        SizedBox(height: 2.2.h),
         _label('المدينة', optional: true),
         _field(_city, hint: 'مثلاً عمّان', icon: PhosphorIconsDuotone.mapPin),
-        SizedBox(height: 2.4.h),
-        _label('هدفك من التطبيق'),
-        Wrap(
-          spacing: 2.w,
-          runSpacing: 1.1.h,
-          children: [
-            for (final e in kTrialGoals.entries)
-              _GoalChip(
-                label: e.value,
-                selected: _goal == e.key,
-                onTap: () => setState(() {
-                  _goal = e.key;
-                  if (_error == 'اختر هدفك من التطبيق') _error = null;
-                }),
-              ),
-          ],
-        ),
+        SizedBox(height: 3.h),
+        _label('شو هدفك من التطبيق؟'),
+        LayoutBuilder(builder: (context, c) {
+          final w = (c.maxWidth - 2.5.w) / 2;
+          return Wrap(
+            spacing: 2.5.w,
+            runSpacing: 1.2.h,
+            children: [
+              for (final e in kTrialGoals.entries)
+                SizedBox(
+                  width: w,
+                  child: _GoalTile(
+                    label: e.value,
+                    icon: _goalIcons[e.key] ?? PhosphorIconsDuotone.target,
+                    selected: _goal == e.key,
+                    onTap: () => setState(() {
+                      _goal = e.key;
+                      if (_error == 'اختر هدفك من التطبيق') _error = null;
+                    }),
+                  ),
+                ),
+            ],
+          );
+        }),
         if (_goal == 'other') ...[
           SizedBox(height: 1.4.h),
           _field(_goalNote, hint: 'احكيلنا باختصار', icon: PhosphorIconsDuotone.notePencil),
         ],
         if (_error != null) ...[SizedBox(height: 2.h), _errorBanner()],
-        SizedBox(height: 2.6.h),
-        _primaryButton('تحقق من رقمي', () => _send()),
       ];
 
+  static const _goalIcons = <String, DuoIcon>{
+    'fitness': PhosphorIconsDuotone.personSimpleRun,
+    'strength': PhosphorIconsDuotone.lightning,
+    'muscle_gain': PhosphorIconsDuotone.barbell,
+    'fat_loss': PhosphorIconsDuotone.fire,
+    'other': PhosphorIconsDuotone.dotsThreeCircle,
+  };
+
   List<Widget> _otpFields() => [
-        Center(
-          child: Container(
-            width: 16.w,
-            height: 16.w,
-            decoration: BoxDecoration(
-              color: Ax.orangeBg,
-              borderRadius: BorderRadius.circular(4.5.w),
-              border: Border.all(color: Ax.orange.withValues(alpha: 0.18)),
-            ),
-            alignment: Alignment.center,
-            child: AppGlyph(PhosphorIconsDuotone.chatCircleText, size: 22.sp, color: Ax.orangeText),
-          ),
-        ),
-        SizedBox(height: 1.8.h),
-        Text('أدخل رمز التحقق',
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
-        SizedBox(height: 0.8.h),
-        // The number is its own bold run, isolated left to right, so bidi
-        // keeps its "+" in front.
-        Text.rich(
-          TextSpan(
-            text: 'بعتنالك رمز من ٦ أرقام على ',
-            children: [
-              TextSpan(
-                text: '\u2066${normalizePhone(_phone.text)}\u2069',
-                style: const TextStyle(fontWeight: FontWeight.w800, color: Ax.ink),
-              ),
-            ],
-          ),
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.6),
-        ),
-        SizedBox(height: 3.h),
         OtpCodeBoxes(
           controller: _code,
           focusNode: _codeFocus,
@@ -465,79 +470,74 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
           },
         ),
         if (_error != null) ...[SizedBox(height: 2.h), _errorBanner()],
-        SizedBox(height: 1.6.h),
+        SizedBox(height: 2.h),
         Center(
           child: _resendIn > 0
               ? Padding(
                   padding: EdgeInsets.symmetric(vertical: 1.2.h),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    AppGlyph(PhosphorIconsDuotone.clock, size: 15.sp, color: Ax.muted),
+                    AppGlyph(PhosphorIconsDuotone.clock, size: 15.sp, color: Hp.muted),
                     SizedBox(width: 1.5.w),
                     Text('إعادة الإرسال بعد $_resendIn ثانية',
                         style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w600, color: Ax.muted)),
+                            fontSize: 14.sp, fontWeight: FontWeight.w600, color: Hp.muted)),
                   ]),
                 )
               : TextButton.icon(
                   onPressed: _busy ? null : () => _send(resend: true),
-                  icon: AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 17.sp, color: Ax.orangeText),
+                  icon: AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 17.sp, color: Hp.orangeText),
                   label: Text('ابعت الرمز مرة ثانية',
                       style: TextStyle(
-                          fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.orangeText)),
+                          fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.orangeText)),
                 ),
-        ),
-        SizedBox(height: 1.6.h),
-        _primaryButton('تحقق وأرسل الطلب', _verify),
-        SizedBox(height: 0.6.h),
-        TextButton(
-          onPressed: _busy ? null : _back,
-          child: Text('تعديل الرقم',
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
         ),
       ];
 
   Widget _primaryButton(String text, VoidCallback onPressed) => DecoratedBox(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(99),
-          boxShadow: _busy ? null : Ax.orangeShadow,
+          boxShadow: _busy ? null : Hp.orangeShadow,
         ),
-        child: ElevatedButton(
-          onPressed: _busy ? null : onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: Ax.orange,
-            disabledBackgroundColor: Ax.fill,
-            elevation: 0,
-            padding: EdgeInsets.symmetric(vertical: 2.1.h),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: _busy ? null : onPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Hp.orange,
+              disabledBackgroundColor: Hp.orange.withValues(alpha: 0.85),
+              elevation: 0,
+              padding: EdgeInsets.symmetric(vertical: 2.1.h),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+            ),
+            child: _busy
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Hp.onOrange),
+                  )
+                : Text(text,
+                    style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w800,
+                        // White on indigo is 6.3:1.
+                        color: Hp.onOrange)),
           ),
-          child: _busy
-              ? const SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(strokeWidth: 2.5, color: Ax.ink),
-                )
-              : Text(text,
-                  style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w800,
-                      // Navy: white on this orange is 2.8:1.
-                      color: Ax.onOrange)),
         ),
       );
 
   Widget _errorBanner() => Container(
         padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
         decoration: BoxDecoration(
-          color: Ax.dangerBg,
+          color: Hp.dangerBg,
           borderRadius: BorderRadius.circular(3.w),
         ),
         child: Row(children: [
-          AppGlyph(PhosphorIconsDuotone.warningCircle, size: 16.sp, color: Ax.danger),
+          AppGlyph(PhosphorIconsDuotone.warningCircle, size: 16.sp, color: Hp.danger),
           SizedBox(width: 2.w),
           Expanded(
             child: Text(_error!,
                 style: TextStyle(
-                    color: Ax.danger,
+                    color: Hp.danger,
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
                     height: 1.45)),
@@ -546,34 +546,38 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
       );
 
   Widget _label(String text, {bool optional = false}) => Padding(
-        padding: EdgeInsets.only(bottom: 0.9.h),
+        padding: EdgeInsets.only(bottom: 1.h),
         child: Row(children: [
           Text(text,
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.inkSoft)),
+              style: TextStyle(
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Hp.inkSoft,
+                  letterSpacing: 0.3)),
           if (optional) ...[
             SizedBox(width: 1.5.w),
             Text('اختياري',
-                style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Ax.faint)),
+                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: Hp.muted)),
           ],
         ]),
       );
 
   InputDecoration _decoration(String hint, DuoIcon icon) {
     OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: BorderSide(color: c, width: w),
         );
     return InputDecoration(
       counterText: '',
       hintText: hint,
-      hintStyle: TextStyle(color: Ax.faint, fontSize: 14.sp, fontWeight: FontWeight.w500),
-      prefixIcon: AppGlyph(icon, color: Ax.muted, size: 18.sp),
+      hintStyle: TextStyle(color: Hp.faint, fontSize: 14.sp, fontWeight: FontWeight.w500),
+      prefixIcon: AppGlyph(icon, color: Hp.muted, size: 18.sp),
       filled: true,
-      fillColor: Ax.fill,
+      fillColor: Hp.fill,
       contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.9.h),
-      border: border(Colors.transparent, 1),
-      enabledBorder: border(Colors.transparent, 1),
-      focusedBorder: border(Ax.orange, 1.6),
+      border: border(Hp.line, 1),
+      enabledBorder: border(Hp.line, 1),
+      focusedBorder: border(Hp.orange, 1.6),
     );
   }
 
@@ -590,67 +594,51 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
         textDirection: ltr ? TextDirection.ltr : null,
         textAlign: ltr ? TextAlign.right : TextAlign.start,
         maxLength: 60,
-        cursorColor: Ax.orange,
-        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Ax.ink),
+        cursorColor: Hp.orange,
+        style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Hp.ink),
         decoration: _decoration(hint, icon),
       );
 }
 
-/// One of the two steps in the header: filled orange while it is the current
-/// step, a check once it is done, a faint ring otherwise.
-class _StepDot extends StatelessWidget {
-  const _StepDot({
-    required this.number,
-    required this.label,
-    required this.active,
-    required this.done,
-  });
-
-  final int number;
-  final String label;
-  final bool active;
-  final bool done;
+class _CircleBack extends StatelessWidget {
+  const _CircleBack({required this.onTap});
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final on = active || done;
-    return Row(mainAxisSize: MainAxisSize.min, children: [
-      Container(
-        width: 7.w,
-        height: 7.w,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: on ? Ax.orange : Colors.transparent,
-          border: Border.all(
-            color: on ? Ax.orange : Colors.white.withValues(alpha: 0.3),
-            width: 1.5,
+    return SizedBox(
+      width: 12.w,
+      height: 12.w,
+      child: Material(
+        color: Hp.fill,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: AppGlyph(
+            PhosphorIconsDuotone.arrowLeft,
+            matchTextDirection: true,
+            size: 16.sp,
+            color: Hp.ink,
           ),
         ),
-        child: done
-            ? AppGlyph(PhosphorIconsDuotone.check, size: 13.sp, color: Ax.onOrange)
-            : Text('$number',
-                style: TextStyle(
-                    fontSize: 12.5.sp,
-                    fontWeight: FontWeight.w900,
-                    color: on ? Ax.onOrange : Ax.onHeroMuted)),
       ),
-      SizedBox(width: 2.w),
-      Text(label,
-          style: TextStyle(
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w800,
-              color: active ? Colors.white : Ax.onHeroMuted)),
-    ]);
+    );
   }
 }
 
-/// A goal the person picks: a quiet pill until chosen, then orange with a
-/// check, so the choice reads at a glance.
-class _GoalChip extends StatelessWidget {
-  const _GoalChip({required this.label, required this.selected, required this.onTap});
+/// A goal the person picks: an icon tile, quiet until chosen, then indigo
+/// with a check so the choice reads at a glance.
+class _GoalTile extends StatelessWidget {
+  const _GoalTile({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
+  final DuoIcon icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -660,25 +648,27 @@ class _GoalChip extends StatelessWidget {
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 160),
-        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.1.h),
+        padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         decoration: BoxDecoration(
-          color: selected ? Ax.orangeBg : Ax.surface,
-          borderRadius: BorderRadius.circular(99),
+          color: selected ? Hp.orangeBg : Hp.surface,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: selected ? Ax.orange : Ax.line,
+            color: selected ? Hp.orange : Hp.line,
             width: selected ? 1.6 : 1.2,
           ),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          if (selected) ...[
-            AppGlyph(PhosphorIconsDuotone.check, size: 14.sp, color: Ax.orangeText),
-            SizedBox(width: 1.2.w),
-          ],
-          Text(label,
-              style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-                  color: selected ? Ax.orangeText : Ax.inkSoft)),
+        child: Row(children: [
+          AppGlyph(icon, size: 18.sp, color: selected ? Hp.orange : Hp.muted),
+          SizedBox(width: 2.w),
+          Expanded(
+            child: Text(label,
+                style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                    color: selected ? Hp.orangeText : Hp.inkSoft)),
+          ),
+          if (selected)
+            AppGlyph(PhosphorIconsDuotone.checkCircle, size: 15.sp, color: Hp.orange),
         ]),
       ),
     );
