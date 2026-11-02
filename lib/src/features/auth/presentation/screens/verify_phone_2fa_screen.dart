@@ -8,14 +8,13 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/router/app_router.dart'
     show completeLogin2FA, getAuthRole;
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/otp_code_boxes.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
     show authRepositoryProvider, currentUserModelProvider;
@@ -341,12 +340,12 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
           style: TextStyle(
             fontSize: 17.sp,
             fontWeight: FontWeight.w900,
-            color: Ax.ink,
+            color: Hp.ink,
           ),
         ),
         content: Text(
           'otp_abort_body'.tr(ctx),
-          style: TextStyle(fontSize: 14.sp, height: 1.55, color: Ax.inkSoft),
+          style: TextStyle(fontSize: 14.sp, height: 1.55, color: Hp.inkSoft),
         ),
         actions: [
           TextButton(
@@ -356,7 +355,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.muted,
+                color: Hp.muted,
               ),
             ),
           ),
@@ -367,7 +366,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.orangeText,
+                color: Hp.orangeText,
               ),
             ),
           ),
@@ -444,7 +443,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           width: 11.w,
                           height: 11.w,
                           decoration: const BoxDecoration(
-                            color: Ax.fill,
+                            color: Hp.fill,
                             shape: BoxShape.circle,
                           ),
                           // arrow_back carries matchTextDirection — Flutter
@@ -452,7 +451,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           child: AppGlyph(
                             PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                             size: 15.sp,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                       ),
@@ -463,17 +462,17 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                         width: 18.w,
                         height: 18.w,
                         decoration: BoxDecoration(
-                          color: Ax.orangeBg,
+                          color: Hp.orangeBg,
                           borderRadius: BorderRadius.circular(5.w),
                           border: Border.all(
-                            color: kBrandOrange.withValues(alpha: 0.18),
+                            color: Hp.orange.withValues(alpha: 0.18),
                           ),
                         ),
                         alignment: Alignment.center,
                         child: AppGlyph(
                           PhosphorIconsDuotone.shieldCheck,
                           size: 26.sp,
-                          color: Ax.orangeText,
+                          color: Hp.orangeText,
                         ),
                       ),
                       SizedBox(height: 2.5.h),
@@ -484,7 +483,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                         style: TextStyle(
                           fontSize: 26.sp,
                           fontWeight: FontWeight.w900,
-                          color: Ax.ink,
+                          color: Hp.ink,
                           height: 1.2,
                           letterSpacing: -0.3,
                         ),
@@ -502,7 +501,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                 text: '\u2066$_phone\u2069',
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  color: Ax.ink,
+                                  color: Hp.ink,
                                 ),
                               ),
                             ],
@@ -510,7 +509,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w500,
-                            color: Ax.muted,
+                            color: Hp.muted,
                             height: 1.6,
                           ),
                         )
@@ -520,7 +519,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w500,
-                            color: Ax.muted,
+                            color: Hp.muted,
                             height: 1.6,
                           ),
                         ),
@@ -530,7 +529,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                       if (_isLoading && !_otpSent)
                         const Center(
                           child: CircularProgressIndicator(
-                            color: kBrandOrange,
+                            color: Hp.orange,
                           ),
                         )
                       else ...[
@@ -550,7 +549,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                               vertical: 1.2.h,
                             ),
                             decoration: BoxDecoration(
-                              color: Ax.dangerBg,
+                              color: Hp.dangerBg,
                               borderRadius: BorderRadius.circular(3.w),
                             ),
                             child: Row(
@@ -558,7 +557,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                 AppGlyph(
                                   PhosphorIconsDuotone.warningCircle,
                                   size: 16.sp,
-                                  color: Ax.danger,
+                                  color: Hp.danger,
                                 ),
                                 SizedBox(width: 2.w),
                                 Expanded(
@@ -566,7 +565,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                     _error!,
                                     style: TextStyle(
                                       fontSize: 13.sp,
-                                      color: Ax.danger,
+                                      color: Hp.danger,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
@@ -585,7 +584,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                     AppGlyph(
                                       PhosphorIconsDuotone.clock,
                                       size: 15.sp,
-                                      color: Ax.muted,
+                                      color: Hp.muted,
                                     ),
                                     SizedBox(width: 1.5.w),
                                     Text(
@@ -596,7 +595,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                       style: TextStyle(
                                         fontSize: 13.5.sp,
                                         fontWeight: FontWeight.w600,
-                                        color: Ax.muted,
+                                        color: Hp.muted,
                                       ),
                                     ),
                                   ],
@@ -608,14 +607,14 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                   icon: AppGlyph(
                                     PhosphorIconsDuotone.arrowClockwise,
                                     size: 17.sp,
-                                    color: Ax.orangeText,
+                                    color: Hp.orangeText,
                                   ),
                                   label: Text(
                                     'otp_resend_code'.tr(context),
                                     style: TextStyle(
                                       fontSize: 14.sp,
                                       fontWeight: FontWeight.w800,
-                                      color: Ax.orangeText,
+                                      color: Hp.orangeText,
                                     ),
                                   ),
                                 ),
@@ -626,15 +625,15 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                         DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(99),
-                            boxShadow: _isLoading ? null : Ax.orangeShadow,
+                            boxShadow: _isLoading ? null : Hp.orangeShadow,
                           ),
                           child: SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
                               onPressed: _isLoading ? null : _verifyOtp,
                               style: ElevatedButton.styleFrom(
-                                backgroundColor: kBrandOrange,
-                                disabledBackgroundColor: Ax.fill,
+                                backgroundColor: Hp.orange,
+                                disabledBackgroundColor: Hp.fill,
                                 padding: EdgeInsets.symmetric(vertical: 2.3.h),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(99),
@@ -646,7 +645,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                       width: 22,
                                       height: 22,
                                       child: CircularProgressIndicator(
-                                        color: Ax.ink,
+                                        color: Hp.onOrange,
                                         strokeWidth: 2.5,
                                       ),
                                     )
@@ -655,8 +654,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                       style: TextStyle(
                                         fontSize: 17.sp,
                                         fontWeight: FontWeight.w800,
-                                        // Navy: white on this orange is 2.8:1.
-                                        color: Ax.onOrange,
+                                        // White on indigo is 6.3:1.
+                                        color: Hp.onOrange,
                                       ),
                                     ),
                             ),
@@ -677,7 +676,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w700,
-                                color: Ax.muted,
+                                color: Hp.muted,
                               ),
                             ),
                           ),

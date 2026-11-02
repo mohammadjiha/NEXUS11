@@ -7,7 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/terms_version.dart';
@@ -83,14 +83,14 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         body: Column(
           children: [
             // ── Pinned navy header ────────────────────────────────────────
             Container(
               width: double.infinity,
               decoration: BoxDecoration(
-                color: Ax.hero,
+                color: Hp.hero,
                 borderRadius: BorderRadius.vertical(bottom: Radius.circular(7.w)),
               ),
               child: SafeArea(
@@ -104,9 +104,9 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                         width: 15.w,
                         height: 15.w,
                         decoration: BoxDecoration(
-                          color: Ax.orange,
+                          color: Hp.orange,
                           borderRadius: BorderRadius.circular(4.5.w),
-                          boxShadow: Ax.orangeShadow,
+                          boxShadow: Hp.orangeShadow,
                         ),
                         child: AppGlyph(PhosphorIconsDuotone.shieldCheck,
                             color: Colors.white, size: 8.w),
@@ -127,7 +127,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                             'Before you continue, please review and accept the following. You only need to do this once.',
                             'قبل المتابعة، الرجاء الاطّلاع والموافقة على التالي. تحتاج تعملها مرة واحدة فقط.'),
                         style: TextStyle(
-                          color: Ax.onHeroMuted,
+                          color: Hp.onHeroMuted,
                           fontSize: 14.5.sp,
                           height: 1.5,
                         ),
@@ -148,14 +148,14 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                     child: Text(
                       L.t('Read before agreeing', 'اقرأ قبل الموافقة'),
                       style: TextStyle(
-                        color: Ax.inkSoft,
+                        color: Hp.inkSoft,
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
                   Container(
-                    decoration: Ax.card,
+                    decoration: Hp.card,
                     clipBehavior: Clip.antiAlias,
                     child: Column(
                       children: [
@@ -165,14 +165,14 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                           hint: L.t('How NEXUS may be used', 'قواعد استخدام التطبيق'),
                           onTap: () => _openUrl('https://nexusjo.fit/terms'),
                         ),
-                        const Divider(height: 1, color: Ax.line, indent: 16, endIndent: 16),
+                        const Divider(height: 1, color: Hp.line, indent: 16, endIndent: 16),
                         _linkRow(
                           icon: PhosphorIconsDuotone.shieldWarning,
                           label: L.t('Privacy Policy', 'سياسة الخصوصية'),
                           hint: L.t('What we keep and why', 'شو منحفظ من بياناتك وليش'),
                           onTap: () => _openUrl('https://nexusjo.fit/privacy'),
                         ),
-                        const Divider(height: 1, color: Ax.line, indent: 16, endIndent: 16),
+                        const Divider(height: 1, color: Hp.line, indent: 16, endIndent: 16),
                         _linkRow(
                           icon: PhosphorIconsDuotone.copyright,
                           label: L.t('Copyright', 'حقوق النشر'),
@@ -192,10 +192,10 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                       duration: const Duration(milliseconds: 200),
                       padding: EdgeInsets.all(4.w),
                       decoration: BoxDecoration(
-                        color: _agreed ? Ax.orangeBg : Ax.surface,
+                        color: _agreed ? Hp.orangeBg : Hp.surface,
                         borderRadius: BorderRadius.circular(4.w),
                         border: Border.all(
-                          color: _agreed ? Ax.orange : Ax.line,
+                          color: _agreed ? Hp.orange : Hp.line,
                           width: _agreed ? 1.6 : 1,
                         ),
                       ),
@@ -207,10 +207,10 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                             width: 7.w,
                             height: 7.w,
                             decoration: BoxDecoration(
-                              color: _agreed ? Ax.orange : Ax.surface,
+                              color: _agreed ? Hp.orange : Hp.surface,
                               borderRadius: BorderRadius.circular(2.w),
                               border: Border.all(
-                                  color: _agreed ? Ax.orange : Ax.faint, width: 1.8),
+                                  color: _agreed ? Hp.orange : Hp.faint, width: 1.8),
                             ),
                             child: _agreed
                                 ? AppGlyph(PhosphorIconsDuotone.check,
@@ -224,7 +224,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                                   'I have read and agree to the Terms of Use, Privacy Policy and Copyright.',
                                   'قرأت وأوافق على شروط الاستخدام وسياسة الخصوصية وحقوق النشر.'),
                               style: TextStyle(
-                                color: Ax.ink,
+                                color: Hp.ink,
                                 fontSize: 14.5.sp,
                                 height: 1.5,
                                 fontWeight: FontWeight.w700,
@@ -252,10 +252,10 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                       child: ElevatedButton(
                         onPressed: (!_agreed || _saving) ? null : _accept,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Ax.orange,
-                          disabledBackgroundColor: Ax.fill,
+                          backgroundColor: Hp.orange,
+                          disabledBackgroundColor: Hp.fill,
                           foregroundColor: Colors.white,
-                          disabledForegroundColor: Ax.faint,
+                          disabledForegroundColor: Hp.faint,
                           elevation: 0,
                           shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(4.w)),
@@ -279,7 +279,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                       child: Text(
                         L.t('Decline and sign out', 'رفض وتسجيل الخروج'),
                         style: TextStyle(
-                          color: Ax.muted,
+                          color: Hp.muted,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w700,
                         ),
@@ -313,10 +313,10 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                 width: 11.w,
                 height: 11.w,
                 decoration: BoxDecoration(
-                  color: Ax.orangeBg,
+                  color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: AppGlyph(icon, color: Ax.orangeText, size: 6.w),
+                child: AppGlyph(icon, color: Hp.orangeText, size: 6.w),
               ),
               SizedBox(width: 3.5.w),
               Expanded(
@@ -325,16 +325,16 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                   children: [
                     Text(label,
                         style: TextStyle(
-                            color: Ax.ink,
+                            color: Hp.ink,
                             fontSize: 15.5.sp,
                             fontWeight: FontWeight.w800)),
                     SizedBox(height: 0.2.h),
                     Text(hint,
-                        style: TextStyle(color: Ax.muted, fontSize: 13.sp)),
+                        style: TextStyle(color: Hp.muted, fontSize: 13.sp)),
                   ],
                 ),
               ),
-              AppGlyph(PhosphorIconsDuotone.arrowSquareOut, color: Ax.muted, size: 5.w),
+              AppGlyph(PhosphorIconsDuotone.arrowSquareOut, color: Hp.muted, size: 5.w),
             ],
           ),
         ),

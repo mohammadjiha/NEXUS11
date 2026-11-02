@@ -7,7 +7,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart' show NxMotion;
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/router/app_router.dart'
@@ -15,7 +15,6 @@ import '../../../../core/router/app_router.dart'
 import '../../../../core/utils/firebase_auth_error_mapper.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/utils/role_utils.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
     show AccountLockedException, WrongCredentialsException;
@@ -202,7 +201,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             style: TextStyle(
               fontSize: _tLabel.sp,
               fontWeight: FontWeight.w700,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
         ),
@@ -211,17 +210,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           duration: _motion(NxMotion.fast),
           curve: NxMotion.standard,
           decoration: BoxDecoration(
-            color: isOk || hasError ? Ax.surface : Ax.fill,
+            color: isOk || hasError ? Hp.surface : Hp.fill,
             borderRadius: BorderRadius.circular(3.5.w),
             border: Border.all(
-              // Valid and focused are both kBrandOrange — the field only
+              // Valid and focused are both Hp.orange — the field only
               // ever lights up in one colour, and it is the brand's. A field
               // left empty on submit takes the danger colour instead.
               color: hasError
-                  ? Ax.danger
+                  ? Hp.danger
                   : isOk || isFocusedBlue
-                  ? kBrandOrange
-                  : Ax.line,
+                  ? Hp.orange
+                  : Hp.line,
               width: hasError || isOk || isFocusedBlue ? 1.5 : 1,
             ),
           ),
@@ -231,7 +230,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               if (prefixIcon != null) ...[
                 AppGlyph(
                   prefixIcon,
-                  color: prefixIconColor ?? Ax.muted,
+                  color: prefixIconColor ?? Hp.muted,
                   size: 18,
                 ),
                 SizedBox(width: 2.5.w),
@@ -254,13 +253,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: TextStyle(
                     fontSize: _tField.sp,
                     fontWeight: FontWeight.w600,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
-                  cursorColor: kBrandOrange,
+                  cursorColor: Hp.orange,
                   decoration: InputDecoration(
                     hintText: hint,
                     hintStyle: TextStyle(
-                      color: Ax.faint,
+                      color: Hp.faint,
                       fontSize: _tField.sp,
                       fontWeight: FontWeight.w500,
                     ),
@@ -283,7 +282,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               if (isOk && !isPassword)
                 const AppGlyph(
                   PhosphorIconsDuotone.checkCircle,
-                  color: Ax.orangeText,
+                  color: Hp.orangeText,
                   size: 20,
                 ),
               if (isPassword)
@@ -303,7 +302,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     obscureText
                         ? PhosphorIconsDuotone.eyeSlash
                         : PhosphorIconsDuotone.eye,
-                    color: Ax.muted,
+                    color: Hp.muted,
                     size: 20,
                   ),
                 ),
@@ -435,7 +434,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       width: 12.w,
                       height: 12.w,
                       decoration: const BoxDecoration(
-                        color: Ax.fill,
+                        color: Hp.fill,
                         shape: BoxShape.circle,
                       ),
                       // arrow_back carries matchTextDirection — Flutter mirrors
@@ -443,7 +442,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       child: AppGlyph(
                         PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                         size: 16.sp,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                   ),
@@ -459,11 +458,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     // The brand tile: navy with the white mark, the same as
                     // the app icon.
                     decoration: BoxDecoration(
-                      color: Ax.hero,
+                      color: Hp.hero,
                       borderRadius: BorderRadius.circular(6.w),
                       boxShadow: [
                         BoxShadow(
-                          color: Ax.hero.withValues(alpha: 0.30),
+                          color: Hp.hero.withValues(alpha: 0.30),
                           blurRadius: 24,
                           offset: const Offset(0, 10),
                         ),
@@ -491,7 +490,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: TextStyle(
                     fontSize: _tTitle.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: Hp.ink,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -502,7 +501,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: TextStyle(
                     fontSize: _sTitle.sp,
                     fontWeight: FontWeight.w500,
-                    color: Ax.muted,
+                    color: Hp.muted,
                     height: 1.5,
                   ),
                 ),
@@ -520,7 +519,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   keyboardType: TextInputType.emailAddress,
                   // Orange once valid, matching the border and the check mark
                   // beside it — one signal, one colour.
-                  prefixIconColor: _isEmailOk ? Ax.orangeText : Ax.muted,
+                  prefixIconColor: _isEmailOk ? Hp.orangeText : Hp.muted,
                 ),
 
                 SizedBox(height: 2.h),
@@ -539,7 +538,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       .read(loginPasswordVisibilityProvider.notifier)
                       .toggle(),
                   prefixIcon: PhosphorIconsDuotone.lock,
-                  prefixIconColor: _isPasswordOk ? Ax.orangeText : Ax.muted,
+                  prefixIconColor: _isPasswordOk ? Hp.orangeText : Hp.muted,
                 ),
 
                 SizedBox(height: 1.h),
@@ -560,13 +559,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 setState(() => _rememberMe = val);
                               }
                             },
-                            activeColor: kBrandOrange,
-                            checkColor: Ax.onOrange,
+                            activeColor: Hp.orange,
+                            checkColor: Hp.onOrange,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(4),
                             ),
                             side: const BorderSide(
-                              color: Ax.faint,
+                              color: Hp.faint,
                               width: 1.5,
                             ),
                           ),
@@ -577,7 +576,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           style: TextStyle(
                             fontSize: _tMeta.sp,
                             fontWeight: FontWeight.w600,
-                            color: Ax.inkSoft,
+                            color: Hp.inkSoft,
                           ),
                         ),
                       ],
@@ -590,7 +589,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? null
                           : () => _showForgotPasswordDialog(context),
                       style: TextButton.styleFrom(
-                        foregroundColor: Ax.ink,
+                        foregroundColor: Hp.ink,
                         padding: EdgeInsets.symmetric(horizontal: 2.w),
                         minimumSize: const Size(44, 44),
                       ),
@@ -600,7 +599,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           fontSize: _tMeta.sp,
                           fontWeight: FontWeight.w700,
                           decoration: TextDecoration.underline,
-                          decorationColor: Ax.faint,
+                          decorationColor: Hp.faint,
                         ),
                       ),
                     ),
@@ -626,7 +625,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 vertical: 1.2.h,
                               ),
                               decoration: BoxDecoration(
-                                color: Ax.dangerBg,
+                                color: Hp.dangerBg,
                                 borderRadius: BorderRadius.circular(3.w),
                               ),
                               child: Row(
@@ -634,7 +633,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 children: [
                                   const AppGlyph(
                                     PhosphorIconsDuotone.warningCircle,
-                                    color: Ax.danger,
+                                    color: Hp.danger,
                                     size: 20,
                                   ),
                                   SizedBox(width: 2.5.w),
@@ -644,7 +643,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       style: TextStyle(
                                         fontSize: _tMeta.sp,
                                         fontWeight: FontWeight.w600,
-                                        color: Ax.danger,
+                                        color: Hp.danger,
                                         height: 1.4,
                                       ),
                                     ),
@@ -659,8 +658,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 SizedBox(height: 3.h),
 
                 // ── زر تسجيل الدخول ──
-                // Navy on the orange, not white: white on this orange is
-                // 2.8:1, navy is 6.0:1. The button scales down a touch the
+                // White on the indigo (6.3:1). The button scales down a touch the
                 // moment a finger lands, so the tap is felt before the
                 // network answers, and says what it is doing while it waits.
                 Listener(
@@ -676,19 +674,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: DecoratedBox(
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(99),
-                        boxShadow: isLoading ? null : Ax.orangeShadow,
+                        boxShadow: isLoading ? null : Hp.orangeShadow,
                       ),
                       child: FilledButton(
                         onPressed: isLoading ? null : () => _submit(context),
                         style: FilledButton.styleFrom(
-                          backgroundColor: kBrandOrange,
-                          foregroundColor: Ax.onOrange,
-                          // Still orange while busy — a grey button would
+                          backgroundColor: Hp.orange,
+                          foregroundColor: Hp.onOrange,
+                          // Still indigo while busy — a grey button would
                           // read as "not allowed", not "working on it".
-                          disabledBackgroundColor: kBrandOrange.withValues(
+                          disabledBackgroundColor: Hp.orange.withValues(
                             alpha: 0.85,
                           ),
-                          disabledForegroundColor: Ax.onOrange,
+                          disabledForegroundColor: Hp.onOrange,
                           minimumSize: Size(double.infinity, 6.5.h),
                           shape: const StadiumBorder(),
                           elevation: 0,
@@ -704,7 +702,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                       width: 20,
                                       height: 20,
                                       child: CircularProgressIndicator(
-                                        color: Ax.onOrange,
+                                        color: Hp.onOrange,
                                         strokeWidth: 2.5,
                                       ),
                                     ),
@@ -747,7 +745,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: TextStyle(
                         fontSize: _tMeta.sp,
                         fontWeight: FontWeight.w500,
-                        color: Ax.muted,
+                        color: Hp.muted,
                       ),
                     ),
                     TextButton(
@@ -755,7 +753,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           ? null
                           : () => context.push('/trial_request'),
                       style: TextButton.styleFrom(
-                        foregroundColor: Ax.orangeText,
+                        foregroundColor: Hp.orangeText,
                         padding: EdgeInsets.symmetric(horizontal: 1.5.w),
                         minimumSize: const Size(44, 44),
                       ),
