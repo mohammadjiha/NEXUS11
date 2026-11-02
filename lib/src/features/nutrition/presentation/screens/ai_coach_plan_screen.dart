@@ -144,7 +144,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   return Center(child: Text('unable_generate_plan'.tr(context), style: TextStyle(fontSize: 12.5.sp)));
                 }
                 return SingleChildScrollView(
-                  padding: EdgeInsets.only(bottom: 14.h),
+                  padding: EdgeInsets.only(bottom: 24.h),
                   child: Column(
                     children: [
                       _buildAiBox(plan.summary, context),
@@ -198,23 +198,19 @@ class AiCoachPlanScreen extends ConsumerWidget {
               right: 0,
               bottom: 0,
               child: Container(
-                // Lift the button clear of the phone's navigation/gesture bar
-                // by adding the system bottom inset to the padding.
-                padding: EdgeInsets.fromLTRB(
-                  4.w,
-                  3.h,
-                  4.w,
-                  2.5.h + MediaQuery.of(context).viewPadding.bottom,
-                ),
+                // Lifts the button clear of the app's floating nav bar, which
+                // sits over this screen — at 2.5.h it slid under the bar.
+                // Same 11.h as the daily meal plan's button.
+                padding: EdgeInsets.fromLTRB(4.w, 3.h, 4.w, 11.h),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.bottomCenter,
                     end: Alignment.topCenter,
                     colors: [
-                      Hp.fill,
-                      Hp.fill.withValues(alpha: 0.0),
+                      Hp.ground,
+                      Hp.ground.withValues(alpha: 0.0),
                     ],
-                    stops: const [0.68, 1.0],
+                    stops: const [0.75, 1.0],
                   ),
                 ),
                 child: ElevatedButton(
