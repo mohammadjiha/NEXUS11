@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/services/maintenance_gate.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
@@ -34,7 +35,7 @@ class MaintenanceScreen extends ConsumerWidget {
                   color: Color(0x15FF9500),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.construction_rounded,
+                child: AppGlyph(PhosphorIconsDuotone.hammer,
                     size: 14.w, color: const Color(0xFFFF9500)),
               ),
               SizedBox(height: 4.h),

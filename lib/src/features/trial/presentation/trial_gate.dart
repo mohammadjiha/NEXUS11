@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../support/support_chat.dart';
@@ -56,7 +57,7 @@ class TrialLockedView extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: 8.w),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.lock_outline_rounded, color: Ax.muted, size: 34.sp),
+              AppGlyph(PhosphorIconsDuotone.lock, color: Ax.muted, size: 34.sp),
               SizedBox(height: 2.h),
               Text('مش ضمن تجربتك',
                   style: TextStyle(
@@ -69,7 +70,7 @@ class TrialLockedView extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const SupportChatScreen())),
-                icon: const Icon(Icons.support_agent_rounded),
+                icon: const AppGlyph(PhosphorIconsDuotone.headset),
                 label: const Text('تواصل مع NEXUS'),
               ),
             ]),

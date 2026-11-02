@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
@@ -70,7 +71,7 @@ class ExcludedExercisesSheet extends ConsumerWidget {
         );
 
     Widget row({
-      required IconData icon,
+      required DuoIcon icon,
       required Color tint,
       required String title,
       required String sub,
@@ -85,7 +86,7 @@ class ExcludedExercisesSheet extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Icon(icon, size: 17.sp, color: tint),
+              AppGlyph(icon, size: 17.sp, color: tint),
               SizedBox(width: 3.w),
               Expanded(
                 child: Column(
@@ -170,7 +171,7 @@ class ExcludedExercisesSheet extends ConsumerWidget {
                   children: [
                     for (final r in regions)
                       row(
-                        icon: Icons.healing_rounded,
+                        icon: PhosphorIconsDuotone.bandaids,
                         tint: Ax.danger,
                         title: L.t('Resting: ${r.region.en}',
                             'راحة: ${r.region.ar}'),
@@ -182,10 +183,10 @@ class ExcludedExercisesSheet extends ConsumerWidget {
                     for (final e in excluded)
                       row(
                         icon: e.reason == ExcludeReason.missing
-                            ? Icons.store_mall_directory_outlined
+                            ? PhosphorIconsDuotone.storefront
                             : e.reason == ExcludeReason.pain
-                                ? Icons.healing_rounded
-                                : Icons.remove_circle_outline_rounded,
+                                ? PhosphorIconsDuotone.bandaids
+                                : PhosphorIconsDuotone.minusCircle,
                         tint: e.reason == ExcludeReason.pain
                             ? Ax.danger
                             : Ax.muted,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
 
@@ -92,8 +93,8 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                   color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(3.5.w),
                 ),
-                child: Icon(
-                  Icons.fitness_center_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.barbell,
                   color: Hp.orangeText,
                   size: 17.sp,
                 ),
@@ -214,7 +215,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                   ),
                 ),
                 _stepButton(
-                  Icons.remove_rounded,
+                  PhosphorIconsDuotone.minus,
                   () => setState(() => targetWeight = (targetWeight - step).clamp(0, 2000).toDouble()),
                 ),
                 SizedBox(
@@ -230,7 +231,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                   ),
                 ),
                 _stepButton(
-                  Icons.add_rounded,
+                  PhosphorIconsDuotone.plus,
                   () => setState(() => targetWeight += step),
                   primary: true,
                 ),
@@ -329,7 +330,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
     );
   }
 
-  Widget _stepButton(IconData icon, VoidCallback onTap, {bool primary = false}) {
+  Widget _stepButton(DuoIcon icon, VoidCallback onTap, {bool primary = false}) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
@@ -339,7 +340,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
           color: primary ? Hp.orange : Hp.fill,
           shape: BoxShape.circle,
         ),
-        child: Icon(
+        child: AppGlyph(
           icon,
           size: 18.sp,
           color: primary ? Hp.onOrange : Hp.ink,

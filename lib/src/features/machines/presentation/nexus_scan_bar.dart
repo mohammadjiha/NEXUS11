@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/design/nexus_tokens.dart';
 import '../../../core/widgets/app_snackbar.dart';
@@ -72,8 +73,8 @@ class NexusScanBar extends ConsumerWidget {
         color: Ax.orangeBg,
         shape: BoxShape.circle,
       ),
-      child: Icon(
-        Icons.qr_code_scanner_rounded,
+      child: AppGlyph(
+        PhosphorIconsDuotone.scan,
         color: Ax.orangeText,
         size: tile ? NxIconSize.sm : NxIconSize.md,
       ),
@@ -91,16 +92,16 @@ class NexusScanBar extends ConsumerWidget {
                   color: Ax.fill,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.search_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.magnifyingGlass,
                   color: Ax.ink,
                   size: NxIconSize.xs,
                 ),
               ),
             ),
           )
-        : Icon(
-            Icons.arrow_forward_ios_rounded,
+        : AppGlyph(
+            PhosphorIconsDuotone.caretRight, matchTextDirection: true,
             size: NxIconSize.xs * 0.8,
             color: Ax.muted,
           );

@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
@@ -209,7 +210,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                         if (steps.isNotEmpty) ...[
                           SizedBox(height: 3.2.h),
                           _sectionHeader(
-                            Icons.format_list_numbered_rounded,
+                            PhosphorIconsDuotone.listNumbers,
                             'steps'.tr(context),
                           ),
                           SizedBox(height: 1.8.h),
@@ -303,14 +304,14 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
       child: Row(
         children: [
           _barButton(
-            icon: Icons.arrow_back_rounded,
+            icon: PhosphorIconsDuotone.arrowLeft,
             onTap: () => context.pop(),
           ),
           const Spacer(),
           _barButton(
             icon: isSaved
-                ? Icons.favorite_rounded
-                : Icons.favorite_border_rounded,
+                ? PhosphorIconsDuotone.heart
+                : PhosphorIconsDuotone.heart,
             // Red only once it means something. An always-red outline is
             // decoration; red on a filled heart is a state.
             iconColor: isSaved ? Hp.danger : Hp.ink,
@@ -325,7 +326,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
   }
 
   Widget _barButton({
-    required IconData icon,
+    required DuoIcon icon,
     required VoidCallback onTap,
     Color iconColor = Hp.ink,
   }) {
@@ -339,7 +340,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: Icon(icon, color: iconColor, size: 18.sp),
+        child: AppGlyph(icon, color: iconColor, size: 18.sp),
       ),
     );
   }
@@ -390,8 +391,8 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
             errorBuilder: (context, error, stackTrace) => ColoredBox(
               color: Hp.ink,
               child: Center(
-                child: Icon(
-                  Icons.ondemand_video_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.monitorPlay,
                   color: Colors.white.withValues(alpha: 0.2),
                   size: 40.sp,
                 ),
@@ -419,8 +420,8 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(
-                Icons.play_arrow_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.play,
                 // Navy on orange (6:1); white was 2.8:1.
                 color: Hp.onOrange,
                 size: 26.sp,
@@ -437,8 +438,8 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.ondemand_video_rounded,
+          AppGlyph(
+            PhosphorIconsDuotone.monitorPlay,
             color: Colors.white.withValues(alpha: 0.35),
             size: 30.sp,
           ),
@@ -468,7 +469,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.open_in_new_rounded, size: 15.sp,
+                  AppGlyph(PhosphorIconsDuotone.arrowSquareOut, size: 15.sp,
                       color: Colors.white),
                   SizedBox(width: 2.w),
                   Text(
@@ -545,8 +546,8 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(
-                Icons.videocam_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.videoCamera,
                 color: Hp.onOrange,
                 size: 17.sp,
               ),
@@ -563,15 +564,12 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
                 ),
               ),
             ),
-            Icon(
-              Icons.chevron_left_rounded,
+            AppGlyph(
+              // Points at the destination (the trailing edge) in both
+              // directions.
+              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
               color: Hp.faint,
               size: 20.sp,
-              // Points at the destination in both directions; the plain
-              // chevron does not flip on its own.
-              textDirection: Directionality.of(context) == TextDirection.rtl
-                  ? TextDirection.ltr
-                  : TextDirection.rtl,
             ),
           ],
         ),
@@ -650,10 +648,10 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
     );
   }
 
-  Widget _sectionHeader(IconData icon, String label) {
+  Widget _sectionHeader(DuoIcon icon, String label) {
     return Row(
       children: [
-        Icon(icon, size: 17.sp, color: Hp.ink),
+        AppGlyph(icon, size: 17.sp, color: Hp.ink),
         SizedBox(width: 2.5.w),
         Text(
           label,
@@ -751,8 +749,8 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.warning_amber_rounded,
+              AppGlyph(
+                PhosphorIconsDuotone.warning,
                 color: Hp.warn,
                 size: 17.sp,
               ),
@@ -806,8 +804,8 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              isSaved ? Icons.check_rounded : Icons.add_rounded,
+            AppGlyph(
+              isSaved ? PhosphorIconsDuotone.check : PhosphorIconsDuotone.plus,
               size: 19.sp,
               color: isSaved ? Colors.white : Hp.onOrange,
             ),

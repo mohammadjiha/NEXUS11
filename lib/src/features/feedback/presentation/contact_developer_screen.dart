@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/pressable.dart';
@@ -79,8 +80,8 @@ class ContactDeveloperScreen extends StatelessWidget {
                             shape: BoxShape.circle,
                           ),
                           // Mirrors itself under RTL.
-                          child: Icon(
-                            Icons.arrow_back_rounded,
+                          child: AppGlyph(
+                            PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                             size: 16.sp,
                             color: Colors.white,
                           ),
@@ -115,8 +116,8 @@ class ContactDeveloperScreen extends StatelessWidget {
                       ],
                     ),
                     // Navy on the orange: white on #F97316 is 2.8:1.
-                    child: Icon(
-                      Icons.support_agent_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.headset,
                       color: Ax.onOrange,
                       size: 11.w,
                     ),
@@ -154,7 +155,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                   _contactCard(
                     context,
                     isAr: isAr,
-                    icon: Icons.chat_rounded,
+                    icon: PhosphorIconsDuotone.chatCircleDots,
                     // WhatsApp's own green, the deep shade that holds up as
                     // an icon on its light tint.
                     color: const Color(0xFF128C7E),
@@ -169,7 +170,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                   _contactCard(
                     context,
                     isAr: isAr,
-                    icon: Icons.phone_rounded,
+                    icon: PhosphorIconsDuotone.phone,
                     color: Ax.orangeText,
                     ground: Ax.orangeBg,
                     label: L.t('Call', 'اتصال'),
@@ -179,7 +180,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                   _contactCard(
                     context,
                     isAr: isAr,
-                    icon: Icons.email_rounded,
+                    icon: PhosphorIconsDuotone.envelope,
                     color: Ax.blueText,
                     ground: Ax.blueBg,
                     label: L.t('Email', 'البريد الإلكتروني'),
@@ -192,7 +193,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                   _contactCard(
                     context,
                     isAr: isAr,
-                    icon: Icons.language_rounded,
+                    icon: PhosphorIconsDuotone.globe,
                     color: Ax.ink,
                     ground: Ax.fill,
                     label: L.t('Website', 'الموقع الإلكتروني'),
@@ -211,7 +212,7 @@ class ContactDeveloperScreen extends StatelessWidget {
   Widget _contactCard(
     BuildContext context, {
     required bool isAr,
-    required IconData icon,
+    required DuoIcon icon,
     required Color color,
     required Color ground,
     required String label,
@@ -240,7 +241,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                   color: ground,
                   borderRadius: BorderRadius.circular(3.8.w),
                 ),
-                child: Icon(icon, color: color, size: 19.sp),
+                child: AppGlyph(icon, color: color, size: 19.sp),
               ),
               SizedBox(width: 3.8.w),
               Expanded(
@@ -282,8 +283,8 @@ class ContactDeveloperScreen extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 // Mirrors itself under RTL, unlike arrow_forward_ios.
-                child: Icon(
-                  Icons.chevron_right_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.caretRight, matchTextDirection: true,
                   color: Ax.inkSoft,
                   size: 16.sp,
                 ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../providers/split_setup_provider.dart';
@@ -36,7 +37,7 @@ class TemporaryModesRow extends ConsumerWidget {
     // Ramadan mode only in Ramadan: outside it the button is greyed and
     // says when the next one starts.
     final inRamadan = ramadanAround(now) != null;
-    Widget pill(IconData icon, String label, bool on, VoidCallback onTap,
+    Widget pill(DuoIcon icon, String label, bool on, VoidCallback onTap,
             {bool enabled = true}) =>
         Expanded(
           child: GestureDetector(
@@ -52,7 +53,7 @@ class TemporaryModesRow extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon,
+                    AppGlyph(icon,
                         size: 13.sp, color: on ? Hp.blueText : Hp.inkSoft),
                     SizedBox(width: 1.2.w),
                     Text(
@@ -79,14 +80,14 @@ class TemporaryModesRow extends ConsumerWidget {
         SizedBox(height: 0.8.h),
         Row(
           children: [
-            pill(Icons.sick_rounded, L.t('Sick', 'مريض'), setup.sickOn(now),
+            pill(PhosphorIconsDuotone.thermometer, L.t('Sick', 'مريض'), setup.sickOn(now),
                 () => _show(context, const _SickSheet())),
             SizedBox(width: 2.w),
-            pill(Icons.luggage_rounded, L.t('Travelling', 'مسافر'),
+            pill(PhosphorIconsDuotone.suitcase, L.t('Travelling', 'مسافر'),
                 setup.travelOn(now), () => _show(context, const _TravelSheet())),
             SizedBox(width: 2.w),
             pill(
-              Icons.nightlight_round,
+              PhosphorIconsDuotone.moon,
               L.t('Ramadan', 'رمضان'),
               setup.ramadanOn(now),
               () {

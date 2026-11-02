@@ -176,7 +176,7 @@ class PlanSuggestionsPanel extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const AppGlyph(PhosphorIconsDuotone.lightbulb, size: 20),
+              const AppGlyph(PhosphorIconsDuotone.lightbulb, size: 20, color: AppGlyphs.brand),
               SizedBox(width: 1.5.w),
               Text(
                 coachView
@@ -252,37 +252,37 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
 
   PlanSuggestion get s => widget.suggestion;
 
-  (String, Color, Color, IconData) _badge() {
+  (String, Color, Color, DuoIcon) _badge() {
     switch (s.kind) {
       case 'weight_up':
         return (L.t('Heavier', 'رفع الوزن'), Ax.goodText, Ax.goodBg,
-            Icons.trending_up_rounded);
+            PhosphorIconsDuotone.trendUp);
       case 'volume_up':
         return (L.t('One more set', 'جولة زيادة'), Ax.goodText, Ax.goodBg,
-            Icons.add_circle_outline_rounded);
+            PhosphorIconsDuotone.plusCircle);
       case 'weight_down':
         return (L.t('Lighter', 'تخفيف الوزن'), Ax.blueText, Ax.blueBg,
-            Icons.trending_down_rounded);
+            PhosphorIconsDuotone.trendDown);
       case 'reps_down':
         return (L.t('Fewer reps', 'تكرار أقل'), Ax.blueText, Ax.blueBg,
-            Icons.trending_down_rounded);
+            PhosphorIconsDuotone.trendDown);
       case 'deload':
         return (L.t('Lighter week', 'أسبوع أخف'), Ax.warn, Ax.warnBg,
-            Icons.autorenew_rounded);
+            PhosphorIconsDuotone.arrowsClockwise);
       case 'pain':
         return (L.t('Pain reported', 'ألم'), Ax.danger, Ax.dangerBg,
-            Icons.healing_rounded);
+            PhosphorIconsDuotone.bandaids);
       case 'muscle_volume_up':
         return (L.t('A bit more volume', 'حجم أكثر شوي'), Ax.goodText,
-            Ax.goodBg, Icons.add_circle_outline_rounded);
+            Ax.goodBg, PhosphorIconsDuotone.plusCircle);
       case 'muscle_swap':
         return (L.t('Swap an exercise', 'تبديل تمرين'), Ax.blueText, Ax.blueBg,
-            Icons.swap_horiz_rounded);
+            PhosphorIconsDuotone.arrowsLeftRight);
       case 'muscle_lighten':
         return (L.t('Lighter week', 'أسبوع أخف'), Ax.warn, Ax.warnBg,
-            Icons.spa_rounded);
+            PhosphorIconsDuotone.flowerLotus);
       default:
-        return (s.kind, Ax.inkSoft, Ax.fill, Icons.tune_rounded);
+        return (s.kind, Ax.inkSoft, Ax.fill, PhosphorIconsDuotone.slidersHorizontal);
     }
   }
 
@@ -663,7 +663,7 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: 13.sp, color: fg),
+                    AppGlyph(icon, size: 13.sp, color: fg),
                     SizedBox(width: 1.2.w),
                     Text(
                       label,
@@ -712,9 +712,9 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
                       ),
                     ),
                   ),
-                  Icon(
+                  AppGlyph(
                     // Mirrors itself under RTL: points from "now" to "next".
-                    Icons.arrow_forward_rounded,
+                    PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                     size: 15.sp,
                     color: Ax.orangeText,
                   ),

@@ -180,8 +180,8 @@ class CommunityScreen extends ConsumerWidget {
                     ),
                     backgroundColor: Hp.orange,
                     elevation: 0,
-                    child: Icon(
-                      Icons.edit_note_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.notePencil,
                       color: Hp.onOrange,
                       size: 24.sp,
                     ),
@@ -210,7 +210,7 @@ class CommunityScreen extends ConsumerWidget {
           backgroundColor: Hp.orange,
           elevation: 0,
           // White on indigo (6.3:1).
-          child: Icon(Icons.add_rounded, color: Hp.onOrange, size: 22.sp),
+          child: AppGlyph(PhosphorIconsDuotone.plus, color: Hp.onOrange, size: 22.sp),
         ),
       ),
     ),
@@ -295,8 +295,8 @@ class CommunityScreen extends ConsumerWidget {
               color: Hp.heroRaised,
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.groups_rounded,
+            child: AppGlyph(
+              PhosphorIconsDuotone.usersThree,
               color: Hp.orange,
               size: NxIconSize.md,
             ),
@@ -306,7 +306,7 @@ class CommunityScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildIconButton(IconData icon) {
+  Widget _buildIconButton(DuoIcon icon) {
     return Container(
       width: 10.w,
       height: 10.w,
@@ -315,7 +315,7 @@ class CommunityScreen extends ConsumerWidget {
         shape: BoxShape.circle,
         border: Border.all(color: Hp.line),
       ),
-      child: Icon(icon, size: 16.sp, color: Hp.ink),
+      child: AppGlyph(icon, size: 16.sp, color: Hp.ink),
     );
   }
 
@@ -457,8 +457,8 @@ class CommunityScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        Icons.forum_rounded,
+                      AppGlyph(
+                        PhosphorIconsDuotone.chats,
                         size: 40.sp,
                         color: Hp.line,
                       ),
@@ -632,8 +632,8 @@ class CommunityScreen extends ConsumerWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.emoji_events_outlined,
+                  AppGlyph(
+                    PhosphorIconsDuotone.trophy,
                     size: 42.sp,
                     color: Hp.line,
                   ),
@@ -682,8 +682,8 @@ class CommunityScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(
-                        Icons.emoji_events_rounded,
+                      AppGlyph(
+                        PhosphorIconsDuotone.trophy,
                         size: 18.sp,
                         color: Hp.orangeText,
                       ),
@@ -942,10 +942,10 @@ class CommunityScreen extends ConsumerWidget {
                                 ),
                               ),
                               SizedBox(width: 1.w),
-                              Icon(
+                              AppGlyph(
                                 isStrength
-                                    ? Icons.fitness_center_rounded
-                                    : Icons.emoji_events_rounded,
+                                    ? PhosphorIconsDuotone.barbell
+                                    : PhosphorIconsDuotone.trophy,
                                 size: 13.sp,
                                 color: isStrength
                                     ? Hp.orangeText
@@ -1140,8 +1140,8 @@ class CommunityScreen extends ConsumerWidget {
                 ),
                 if (post.userId == currentUserId)
                   PopupMenuButton<String>(
-                    icon: Icon(
-                      Icons.more_horiz_rounded,
+                    icon: AppGlyph(
+                      PhosphorIconsDuotone.dotsThree,
                       color: Hp.muted,
                       size: 18.sp,
                     ),
@@ -1168,8 +1168,8 @@ class CommunityScreen extends ConsumerWidget {
                   )
                 else
                   PopupMenuButton<String>(
-                    icon: Icon(
-                      Icons.more_horiz_rounded,
+                    icon: AppGlyph(
+                      PhosphorIconsDuotone.dotsThree,
                       color: Hp.muted,
                       size: 18.sp,
                     ),
@@ -1223,9 +1223,9 @@ class CommunityScreen extends ConsumerWidget {
               runSpacing: 0.6.h,
               children: [
                 if (post.isPinned)
-                  _postBadge(Icons.push_pin_rounded, L.t('Pinned', 'مثبّت')),
+                  _postBadge(PhosphorIconsDuotone.pushPin, L.t('Pinned', 'مثبّت')),
                 if (post.isPrivate)
-                  _postBadge(Icons.lock_rounded, L.t('Only you', 'أنت فقط')),
+                  _postBadge(PhosphorIconsDuotone.lock, L.t('Only you', 'أنت فقط')),
                 _postBadge(null, _postCategoryLabel(post.category)),
               ],
             ),
@@ -1277,8 +1277,8 @@ class CommunityScreen extends ConsumerWidget {
               children: [
                 _buildActionButton(
                   icon: isLiked
-                      ? Icons.favorite_rounded
-                      : Icons.favorite_outline_rounded,
+                      ? PhosphorIconsDuotone.heart
+                      : PhosphorIconsDuotone.heart,
                   color: isLiked
                       ? Hp.danger
                       : Hp.ink,
@@ -1304,7 +1304,7 @@ class CommunityScreen extends ConsumerWidget {
                 ),
                 SizedBox(width: 4.w),
                 _buildActionButton(
-                  icon: Icons.chat_bubble_outline_rounded,
+                  icon: PhosphorIconsDuotone.chatCircle,
                   count: post.commentsCount.toString(),
                   onTap: () {
                     _showCommentsBottomSheet(context, ref, post);
@@ -1325,7 +1325,7 @@ class CommunityScreen extends ConsumerWidget {
   ///
   /// [icon] null for the category, which needs no glyph — the word is the
   /// whole content, and an icon per category would be ten more decisions.
-  Widget _postBadge(IconData? icon, String label) {
+  Widget _postBadge(DuoIcon? icon, String label) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.4.h),
       decoration: BoxDecoration(
@@ -1336,7 +1336,7 @@ class CommunityScreen extends ConsumerWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 11.sp, color: Hp.orangeText),
+            AppGlyph(icon, size: 11.sp, color: Hp.orangeText),
             SizedBox(width: 1.2.w),
           ],
           Text(
@@ -1439,8 +1439,8 @@ class CommunityScreen extends ConsumerWidget {
                       child: Row(
                         children: [
                           if (mine) ...[
-                            Icon(
-                              Icons.check_circle_rounded,
+                            AppGlyph(
+                              PhosphorIconsDuotone.checkCircle,
                               size: 16.sp,
                               color: Hp.orangeText,
                             ),
@@ -1613,7 +1613,7 @@ class CommunityScreen extends ConsumerWidget {
   }
 
   Widget _buildActionButton({
-    required IconData icon,
+    required DuoIcon icon,
     required String count,
     required VoidCallback onTap,
     Color color = Hp.ink,
@@ -1622,7 +1622,7 @@ class CommunityScreen extends ConsumerWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Icon(icon, size: 20.sp, color: color),
+          AppGlyph(icon, size: 20.sp, color: color),
           if (count.isNotEmpty) ...[
             SizedBox(width: 1.5.w),
             Text(
@@ -1732,7 +1732,7 @@ class CommunityScreen extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
-                        icon: Icon(Icons.close_rounded, size: 20.sp),
+                        icon: AppGlyph(PhosphorIconsDuotone.x, size: 20.sp),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -1927,7 +1927,7 @@ class CommunityScreen extends ConsumerWidget {
                         ),
                       ),
                       IconButton(
-                        icon: Icon(Icons.close_rounded, size: 20.sp),
+                        icon: AppGlyph(PhosphorIconsDuotone.x, size: 20.sp),
                         onPressed: () => Navigator.pop(ctx),
                       ),
                     ],
@@ -2478,8 +2478,8 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                             color: Hp.fill,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
-                            Icons.close_rounded,
+                          child: AppGlyph(
+                            PhosphorIconsDuotone.x,
                             size: NxIconSize.sm,
                             color: Hp.ink,
                           ),
@@ -2630,7 +2630,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                               if (comment.userId == myUid)
                                 PopupMenuButton<String>(
                                   padding: EdgeInsets.zero,
-                                  icon: Icon(Icons.more_horiz_rounded,
+                                  icon: AppGlyph(PhosphorIconsDuotone.dotsThree,
                                       size: 16.sp,
                                       color: Hp.muted),
                                   onSelected: (v) {
@@ -2662,7 +2662,7 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                               else
                                 PopupMenuButton<String>(
                                   padding: EdgeInsets.zero,
-                                  icon: Icon(Icons.more_horiz_rounded,
+                                  icon: AppGlyph(PhosphorIconsDuotone.dotsThree,
                                       size: 16.sp,
                                       color: Hp.muted),
                                   onSelected: (v) {
@@ -2801,8 +2801,8 @@ class _CommentsSheetState extends ConsumerState<_CommentsSheet> {
                             color: Hp.orange,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
-                            Icons.send_rounded,
+                          child: AppGlyph(
+                            PhosphorIconsDuotone.paperPlaneRight, matchTextDirection: true,
                             size: NxIconSize.sm,
                             color: Hp.onOrange,
                           ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../smart_workout/presentation/widgets/exercise_feedback_sheet.dart';
 import '../../domain/models/ai_coach_report.dart';
@@ -45,8 +46,8 @@ class AICoachReportScreen extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                             alignment: Alignment.center,
-                            child: Icon(
-                              Icons.arrow_back,
+                            child: AppGlyph(
+                              PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                               color: Colors.white,
                               size: 14.sp,
                             ),
@@ -77,8 +78,8 @@ class AICoachReportScreen extends StatelessWidget {
                             ],
                           ),
                         ),
-                        Icon(
-                          Icons.ios_share,
+                        AppGlyph(
+                          PhosphorIconsDuotone.export,
                           color: Colors.white.withValues(alpha: 0.5),
                           size: 16.sp,
                         ),
@@ -216,8 +217,8 @@ class AICoachReportScreen extends StatelessWidget {
                               borderRadius: BorderRadius.circular(2.w),
                             ),
                             alignment: Alignment.center,
-                            child: Icon(
-                              Icons.smart_toy_rounded,
+                            child: AppGlyph(
+                              PhosphorIconsDuotone.robot,
                               color: Colors.white,
                               size: 14.sp,
                             ),
@@ -290,8 +291,8 @@ class AICoachReportScreen extends StatelessWidget {
                                 color: Colors.white.withValues(alpha: 0.2),
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(
-                                Icons.autorenew_rounded,
+                              child: AppGlyph(
+                                PhosphorIconsDuotone.arrowsClockwise,
                                 color: Colors.white,
                                 size: 16.sp,
                               ),
@@ -323,8 +324,8 @@ class AICoachReportScreen extends StatelessWidget {
                                 ],
                               ),
                             ),
-                            Icon(
-                              Icons.arrow_forward_ios_rounded,
+                            AppGlyph(
+                              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
                               color: Colors.white.withValues(alpha: 0.5),
                               size: 12.sp,
                             ),
@@ -358,8 +359,8 @@ class AICoachReportScreen extends StatelessWidget {
                               );
                             }
                           },
-                          icon: Icon(
-                            Icons.swap_horiz,
+                          icon: AppGlyph(
+                            PhosphorIconsDuotone.arrowsLeftRight,
                             color: Ax.blueText,
                             size: 14.sp,
                           ),
@@ -436,8 +437,8 @@ class AICoachReportScreen extends StatelessWidget {
                                           ),
                                         ),
                                         alignment: Alignment.center,
-                                        child: Icon(
-                                          Icons.check,
+                                        child: AppGlyph(
+                                          PhosphorIconsDuotone.check,
                                           color: Ax.good,
                                           size: 16.sp,
                                         ),
@@ -531,10 +532,10 @@ class AICoachReportScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
+                  child: AppGlyph(
                     isCritical
-                        ? Icons.warning_rounded
-                        : Icons.info_outline_rounded,
+                        ? PhosphorIconsDuotone.warning
+                        : PhosphorIconsDuotone.info,
                     color: iconColor,
                     size: 14.sp,
                   ),
@@ -599,8 +600,8 @@ class AICoachReportScreen extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              Icon(
-                                Icons.lightbulb_outline,
+                              AppGlyph(
+                                PhosphorIconsDuotone.lightbulb,
                                 color: Ax.goodText,
                                 size: 16.sp,
                               ),

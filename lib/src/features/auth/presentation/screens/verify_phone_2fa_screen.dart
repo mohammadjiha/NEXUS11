@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/router/app_router.dart'
     show completeLogin2FA, getAuthRole;
@@ -448,8 +449,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           ),
                           // arrow_back carries matchTextDirection — Flutter
                           // mirrors it for Arabic. Do not swap it manually.
-                          child: Icon(
-                            Icons.arrow_back_rounded,
+                          child: AppGlyph(
+                            PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                             size: 15.sp,
                             color: Ax.ink,
                           ),
@@ -469,8 +470,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(
-                          Icons.verified_user_rounded,
+                        child: AppGlyph(
+                          PhosphorIconsDuotone.shieldCheck,
                           size: 26.sp,
                           color: Ax.orangeText,
                         ),
@@ -554,8 +555,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                             ),
                             child: Row(
                               children: [
-                                Icon(
-                                  Icons.error_outline_rounded,
+                                AppGlyph(
+                                  PhosphorIconsDuotone.warningCircle,
                                   size: 16.sp,
                                   color: Ax.danger,
                                 ),
@@ -581,8 +582,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                               ? Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    Icon(
-                                      Icons.schedule_rounded,
+                                    AppGlyph(
+                                      PhosphorIconsDuotone.clock,
                                       size: 15.sp,
                                       color: Ax.muted,
                                     ),
@@ -604,8 +605,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                                   onPressed: _isLoading
                                       ? null
                                       : () => _sendOtp(isResend: true),
-                                  icon: Icon(
-                                    Icons.refresh_rounded,
+                                  icon: AppGlyph(
+                                    PhosphorIconsDuotone.arrowClockwise,
                                     size: 17.sp,
                                     color: Ax.orangeText,
                                   ),

@@ -4,6 +4,7 @@ import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -43,7 +44,7 @@ class NexusShopScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      child: Icon(Icons.arrow_back_rounded,
+                      child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                           size: 16.sp, color: Ax.ink),
                     ),
                   ),
@@ -79,7 +80,7 @@ class NexusShopScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
-                      child: Icon(Icons.receipt_long_rounded,
+                      child: AppGlyph(PhosphorIconsDuotone.receipt,
                           size: 17.sp, color: Ax.ink),
                     ),
                   ),
@@ -101,7 +102,7 @@ class NexusShopScreen extends ConsumerWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.storefront_rounded,
+                            AppGlyph(PhosphorIconsDuotone.storefront,
                                 size: 42.sp, color: Ax.faint),
                             SizedBox(height: 2.h),
                             Text(
@@ -184,10 +185,10 @@ class _ProductCard extends StatelessWidget {
                             image: netImage(product.primaryImage,
                                 cacheWidth: 600),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Icon(
-                                Icons.image_not_supported_rounded,
+                            errorBuilder: (_, _, _) => AppGlyph(
+                                PhosphorIconsDuotone.imageBroken,
                                 color: Ax.faint, size: 26.sp))
-                        : Icon(Icons.shopping_bag_rounded,
+                        : AppGlyph(PhosphorIconsDuotone.shoppingBag,
                             color: Ax.faint, size: 30.sp),
                   ),
                   if (product.hasDiscount)
@@ -347,10 +348,10 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                         ? Image(
                             image: netImage(p.primaryImage, cacheWidth: 900),
                             fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => Icon(
-                                Icons.image_not_supported_rounded,
+                            errorBuilder: (_, _, _) => AppGlyph(
+                                PhosphorIconsDuotone.imageBroken,
                                 color: Ax.faint, size: 32.sp))
-                        : Icon(Icons.shopping_bag_rounded,
+                        : AppGlyph(PhosphorIconsDuotone.shoppingBag,
                             color: Ax.faint, size: 36.sp),
                   ),
                 ),
@@ -463,7 +464,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                       ),
                       child: Row(
                         children: [
-                          _qtyBtn(Icons.remove_rounded,
+                          _qtyBtn(PhosphorIconsDuotone.minus,
                               onTap: _quantity > 1
                                   ? () => setState(() => _quantity--)
                                   : null),
@@ -479,7 +480,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                               ),
                             ),
                           ),
-                          _qtyBtn(Icons.add_rounded,
+                          _qtyBtn(PhosphorIconsDuotone.plus,
                               onTap: _quantity < maxQty
                                   ? () => setState(() => _quantity++)
                                   : null),
@@ -579,12 +580,12 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
     );
   }
 
-  Widget _qtyBtn(IconData icon, {VoidCallback? onTap}) {
+  Widget _qtyBtn(DuoIcon icon, {VoidCallback? onTap}) {
     return GestureDetector(
       onTap: onTap,
       child: Padding(
         padding: EdgeInsets.all(2.2.w),
-        child: Icon(icon,
+        child: AppGlyph(icon,
             size: 15.sp,
             color: onTap == null
                 ? Ax.faint

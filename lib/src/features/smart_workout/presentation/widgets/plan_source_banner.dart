@@ -81,7 +81,7 @@ class PlanSourceBanner extends ConsumerWidget {
                 color: Colors.white.withValues(alpha: 0.12),
                 borderRadius: BorderRadius.circular(2.5.w),
               ),
-              child: Icon(Icons.lock_rounded, color: Colors.white, size: 16.sp),
+              child: AppGlyph(PhosphorIconsDuotone.lock, color: Colors.white, size: 16.sp),
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -194,6 +194,7 @@ class PlanSourceBanner extends ConsumerWidget {
                 ? PhosphorIconsDuotone.chalkboardTeacher
                 : PhosphorIconsDuotone.barbell,
             size: 20,
+            color: Hp.orange,
           ),
           SizedBox(width: 2.5.w),
           Expanded(

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
 import 'device_lock_service.dart';
@@ -141,11 +142,11 @@ class _RequestCardState extends State<_RequestCard> {
               style: Ax.caption,
             ),
           SizedBox(height: 1.2.h),
-          _row(Icons.smartphone_rounded, L.t('Now on', 'حالياً على'),
+          _row(PhosphorIconsDuotone.deviceMobile, L.t('Now on', 'حالياً على'),
               _deviceLabel(u['boundDevice'],
                   fallbackId: u['boundDeviceId'] as String? ?? '')),
           SizedBox(height: 0.6.h),
-          _row(Icons.phone_iphone_rounded, L.t('Wants', 'بدّه'),
+          _row(PhosphorIconsDuotone.deviceMobile, L.t('Wants', 'بدّه'),
               _deviceLabel(u['pendingDevice'],
                   fallbackId: u['pendingDeviceId'] as String? ?? ''),
               color: Ax.blueText),
@@ -173,7 +174,7 @@ class _RequestCardState extends State<_RequestCard> {
           Row(children: [
             TextButton.icon(
               onPressed: () => showDeviceHistorySheet(context, uid, _personName(u)),
-              icon: const Icon(Icons.history_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.clockCounterClockwise),
               label: Text(L.t('History', 'السجل')),
             ),
             const Spacer(),
@@ -191,9 +192,9 @@ class _RequestCardState extends State<_RequestCard> {
     );
   }
 
-  Widget _row(IconData icon, String label, String value, {Color? color}) {
+  Widget _row(DuoIcon icon, String label, String value, {Color? color}) {
     return Row(children: [
-      Icon(icon, size: 15.sp, color: color ?? Ax.muted),
+      AppGlyph(icon, size: 15.sp, color: color ?? Ax.muted),
       SizedBox(width: 2.w),
       Text('$label: ', style: Ax.caption),
       Expanded(
@@ -287,14 +288,14 @@ Widget _eventTile(Map<String, dynamic> e) {
   final from = (e['fromDeviceName'] as String? ?? '').trim();
   final by = (e['byName'] as String? ?? '').trim();
   final (icon, color, title) = switch (type) {
-    'bound' => (Icons.link_rounded, Ax.goodText, L.t('First phone bound', 'انربط أول جهاز')),
-    'transferred' => (Icons.sms_rounded, Ax.blueText, L.t('Moved by the player (SMS)', 'نقله اللاعب (بكود SMS)')),
-    'recovered' => (Icons.lock_reset_rounded, Ax.blueText, L.t('Moved with a password reset', 'انتقل مع استرجاع كلمة السر')),
-    'requested' => (Icons.how_to_reg_rounded, Ax.warn, L.t('Asked for approval', 'طلب موافقة')),
-    'approved' => (Icons.check_circle_rounded, Ax.goodText, L.t('Approved', 'انقبل')),
-    'rejected' => (Icons.cancel_rounded, Ax.danger, L.t('Rejected', 'انرفض')),
-    'reset' => (Icons.link_off_rounded, Ax.danger, L.t('Unbound', 'انفكّ الربط')),
-    _ => (Icons.smartphone_rounded, Ax.muted, type),
+    'bound' => (PhosphorIconsDuotone.link, Ax.goodText, L.t('First phone bound', 'انربط أول جهاز')),
+    'transferred' => (PhosphorIconsDuotone.chatCircleText, Ax.blueText, L.t('Moved by the player (SMS)', 'نقله اللاعب (بكود SMS)')),
+    'recovered' => (PhosphorIconsDuotone.lockOpen, Ax.blueText, L.t('Moved with a password reset', 'انتقل مع استرجاع كلمة السر')),
+    'requested' => (PhosphorIconsDuotone.userCheck, Ax.warn, L.t('Asked for approval', 'طلب موافقة')),
+    'approved' => (PhosphorIconsDuotone.checkCircle, Ax.goodText, L.t('Approved', 'انقبل')),
+    'rejected' => (PhosphorIconsDuotone.xCircle, Ax.danger, L.t('Rejected', 'انرفض')),
+    'reset' => (PhosphorIconsDuotone.linkBreak, Ax.danger, L.t('Unbound', 'انفكّ الربط')),
+    _ => (PhosphorIconsDuotone.deviceMobile, Ax.muted, type),
   };
   final details = [
     if (device.isNotEmpty) device,
@@ -306,7 +307,7 @@ Widget _eventTile(Map<String, dynamic> e) {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, color: color, size: 17.sp),
+        AppGlyph(icon, color: color, size: 17.sp),
         SizedBox(width: 3.w),
         Expanded(
           child: Column(

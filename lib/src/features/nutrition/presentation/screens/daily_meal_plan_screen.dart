@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/app_glyph.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/reminder_defaults.dart';
@@ -496,7 +497,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                 },
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(end: 1.5.w),
-                  child: _roundAction(Icons.restaurant_menu_rounded),
+                  child: _roundAction(PhosphorIconsDuotone.forkKnife),
                 ),
               ),
             // The "change diet plan" action lived here, as a fifth icon in a
@@ -515,7 +516,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
               onTap: () => Navigator.pushNamed(context, '/supplements'),
               child: Padding(
                 padding: EdgeInsetsDirectional.only(end: 1.5.w),
-                child: _roundAction(Icons.medication_rounded),
+                child: _roundAction(PhosphorIconsDuotone.pill),
               ),
             ),
             GestureDetector(
@@ -524,7 +525,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
               },
               child: Padding(
                 padding: EdgeInsetsDirectional.only(end: 1.5.w),
-                child: _roundAction(Icons.tune_rounded),
+                child: _roundAction(PhosphorIconsDuotone.slidersHorizontal),
               ),
             ),
             GestureDetector(
@@ -538,7 +539,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
               },
               child: Padding(
                 padding: EdgeInsetsDirectional.only(end: 4.w),
-                child: _roundAction(Icons.calendar_month_rounded),
+                child: _roundAction(PhosphorIconsDuotone.calendar),
               ),
             ),
             // The share action was here — it built a "I've eaten X of Y kcal"
@@ -658,20 +659,20 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
   /// A Material icon per meal slot. Mirrors the one in build_my_own_screen,
   /// so the same meal carries the same mark while you build the plan and
   /// while you eat it.
-  IconData _mealIcon(String name) {
+  DuoIcon _mealIcon(String name) {
     final lower = name.toLowerCase();
-    if (lower.contains('break')) return Icons.wb_twilight_rounded;
-    if (lower.contains('lunch')) return Icons.wb_sunny_rounded;
-    if (lower.contains('din')) return Icons.nightlight_round;
-    if (lower.contains('snack')) return Icons.cookie_rounded;
-    if (lower.contains('pre')) return Icons.bolt_rounded;
-    if (lower.contains('sleep')) return Icons.bedtime_rounded;
-    return Icons.restaurant_rounded;
+    if (lower.contains('break')) return PhosphorIconsDuotone.sunHorizon;
+    if (lower.contains('lunch')) return PhosphorIconsDuotone.sun;
+    if (lower.contains('din')) return PhosphorIconsDuotone.moon;
+    if (lower.contains('snack')) return PhosphorIconsDuotone.cookie;
+    if (lower.contains('pre')) return PhosphorIconsDuotone.lightning;
+    if (lower.contains('sleep')) return PhosphorIconsDuotone.moon;
+    return PhosphorIconsDuotone.forkKnife;
   }
 
   /// Circular action button on the page fill — the same one the coach-plan,
   /// supplements and food-search screens use.
-  Widget _roundAction(IconData icon) {
+  Widget _roundAction(DuoIcon icon) {
     return Container(
       width: 10.w,
       height: 10.w,
@@ -681,7 +682,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
         boxShadow: Hp.cardShadow,
       ),
       alignment: Alignment.center,
-      child: Icon(icon, size: 15.sp, color: Hp.ink),
+      child: AppGlyph(icon, size: 15.sp, color: Hp.ink),
     );
   }
 
@@ -952,7 +953,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
+                  child: AppGlyph(
                     _mealIcon(meal.mealName),
                     size: 18.sp,
                     color: Hp.orangeText,
@@ -1023,8 +1024,8 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.alarm_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.alarm,
                           size: 13.sp,
                           color: _mealTimes.containsKey(meal.mealName)
                               ? Hp.orange
@@ -1156,8 +1157,8 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
                       ),
                       alignment: Alignment.center,
                       child: isChecked
-                          ? Icon(
-                              Icons.check_rounded,
+                          ? AppGlyph(
+                              PhosphorIconsDuotone.check,
                               color: Colors.white,
                               size: 4.8.w,
                             )

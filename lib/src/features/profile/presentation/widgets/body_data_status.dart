@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/body_data.dart';
@@ -46,7 +47,7 @@ class BodyDataStatusPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(missing ? Icons.error_outline_rounded : Icons.schedule_rounded,
+          AppGlyph(missing ? PhosphorIconsDuotone.warningCircle : PhosphorIconsDuotone.clock,
               size: 11.5.sp, color: fg),
           SizedBox(width: 1.w),
           Text(text,

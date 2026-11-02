@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
@@ -186,7 +187,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
             ),
           ),
           Row(children: [
-            Icon(share ? Icons.visibility_rounded : Icons.lock_rounded,
+            AppGlyph(share ? PhosphorIconsDuotone.eye : PhosphorIconsDuotone.lock,
                 size: 16.sp, color: share ? Hp.blueText : Hp.goodText),
             SizedBox(width: 2.w),
             Expanded(

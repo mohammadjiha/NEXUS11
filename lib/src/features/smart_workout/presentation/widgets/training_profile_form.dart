@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -807,10 +808,10 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(
+                  AppGlyph(
                     holds
-                        ? Icons.health_and_safety_rounded
-                        : Icons.healing_rounded,
+                        ? PhosphorIconsDuotone.firstAidKit
+                        : PhosphorIconsDuotone.bandaids,
                     color: holds ? Hp.warn : Hp.blueText,
                     size: 18.sp,
                   ),
@@ -988,7 +989,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
                 SizedBox(width: 1.w),
                 GestureDetector(
                   onTap: () => onRemove(n),
-                  child: Icon(Icons.close_rounded, size: 15.sp, color: Hp.muted),
+                  child: AppGlyph(PhosphorIconsDuotone.x, size: 15.sp, color: Hp.muted),
                 ),
               ],
             ),
@@ -1004,7 +1005,7 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.add_rounded, size: 15.sp, color: Hp.orangeText),
+                AppGlyph(PhosphorIconsDuotone.plus, size: 15.sp, color: Hp.orangeText),
                 SizedBox(width: 1.w),
                 Text(
                   L.t('Add', 'أضف'),
@@ -1110,7 +1111,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
               onChanged: (v) => setState(() => _query = v),
               decoration: InputDecoration(
                 hintText: L.t('Search exercises', 'دوّر على تمرين'),
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),
                 filled: true,
                 fillColor: Hp.fill,
                 border: OutlineInputBorder(
@@ -1329,7 +1330,7 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
     _complete = q.loaded && q.complete;
     final mode = widget.mode;
 
-    final (String headTitle, String headBody, Color fg, Color bg, IconData icon) =
+    final (String headTitle, String headBody, Color fg, Color bg, DuoIcon icon) =
         switch (mode) {
       QuestionnaireMode.missing => (
           L.t('Only what is missing', 'بس الناقص'),
@@ -1337,7 +1338,7 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
               'اللي جاوبته محفوظ — ما رح نرجّعك من الأول.'),
           Hp.orangeText,
           Hp.orangeBg,
-          Icons.playlist_add_check_rounded,
+          PhosphorIconsDuotone.listChecks,
         ),
       QuestionnaireMode.review => q.review == QReview.pain
           ? (
@@ -1348,7 +1349,7 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
               ),
               Hp.warn,
               Hp.warnBg,
-              Icons.healing_rounded,
+              PhosphorIconsDuotone.bandaids,
             )
           : (
               L.t('Is it all still right?', 'كله لسا صح؟'),
@@ -1358,7 +1359,7 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
               ),
               Hp.blueText,
               Hp.blueBg,
-              Icons.fact_check_rounded,
+              PhosphorIconsDuotone.listChecks,
             ),
       QuestionnaireMode.edit => q.complete
           ? (
@@ -1367,14 +1368,14 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
                   'خطتك بتنبني من هالأجوبة.'),
               Hp.goodText,
               Hp.goodBg,
-              Icons.check_circle_rounded,
+              PhosphorIconsDuotone.checkCircle,
             )
           : (
               L.t('Plan data missing', 'بيانات الخطة ناقصة'),
               L.t('Missing: ${q.missingText}', 'ناقص: ${q.missingText}'),
               Hp.orangeText,
               Hp.orangeBg,
-              Icons.error_outline_rounded,
+              PhosphorIconsDuotone.warningCircle,
             ),
     };
 
@@ -1406,7 +1407,7 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icon, color: fg, size: 18.sp),
+                  AppGlyph(icon, color: fg, size: 18.sp),
                   SizedBox(width: 3.w),
                   Expanded(
                     child: Column(

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/resources_repository.dart';
@@ -26,14 +27,14 @@ class ResourcesTab extends ConsumerWidget {
       // Shows the reason. A silent empty list here would be indistinguishable
       // from "nothing published yet", and the two need different fixes.
       error: (e, _) => _Message(
-        icon: Icons.cloud_off_rounded,
+        icon: PhosphorIconsDuotone.cloudSlash,
         title: L.t("Couldn't load resources", 'تعذّر تحميل المواد'),
         body: '$e',
       ),
       data: (all) {
         if (all.isEmpty) {
           return _Message(
-            icon: Icons.auto_stories_rounded,
+            icon: PhosphorIconsDuotone.bookOpen,
             title: L.t('Nothing published yet', 'لا توجد مواد منشورة بعد'),
             body: L.t(
               'Articles and workshops will appear here.',
@@ -97,7 +98,7 @@ class ResourcesTab extends ConsumerWidget {
               Padding(
                 padding: EdgeInsets.only(top: 6.h),
                 child: _Message(
-                  icon: Icons.filter_alt_off_rounded,
+                  icon: PhosphorIconsDuotone.funnelSimple,
                   title: L.t('Nothing in this category', 'لا شيء في هذا القسم'),
                   body: L.t('Try another one.', 'جرّب قسماً آخر.'),
                 ),
@@ -147,7 +148,7 @@ class ResourcesTab extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(
+                  AppGlyph(
                     _iconFor(type),
                     size: 15.sp,
                     color: on ? Colors.white : Hp.inkSoft,
@@ -171,12 +172,12 @@ class ResourcesTab extends ConsumerWidget {
   }
 }
 
-IconData _iconFor(ResourceType t) => switch (t) {
-  ResourceType.article => Icons.article_rounded,
-  ResourceType.workshop => Icons.groups_rounded,
-  ResourceType.tip => Icons.lightbulb_rounded,
-  ResourceType.video => Icons.play_circle_fill_rounded,
-  ResourceType.course => Icons.school_rounded,
+DuoIcon _iconFor(ResourceType t) => switch (t) {
+  ResourceType.article => PhosphorIconsDuotone.article,
+  ResourceType.workshop => PhosphorIconsDuotone.usersThree,
+  ResourceType.tip => PhosphorIconsDuotone.lightbulb,
+  ResourceType.video => PhosphorIconsDuotone.playCircle,
+  ResourceType.course => PhosphorIconsDuotone.graduationCap,
 };
 
 String _labelFor(ResourceType t, BuildContext context) => switch (t) {
@@ -218,7 +219,7 @@ class ResourceCover extends StatelessWidget {
       width: double.infinity,
       color: Hp.orange.withValues(alpha: 0.10),
       alignment: Alignment.center,
-      child: Icon(
+      child: AppGlyph(
         _iconFor(item.type),
         size: 26.sp,
         color: Hp.orange.withValues(alpha: 0.55),
@@ -312,9 +313,9 @@ class _FeaturedCard extends StatelessWidget {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
+                    child: AppGlyph(
                       // Mirrors itself under an RTL Directionality.
-                      Icons.arrow_forward_rounded,
+                      PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                       // White on indigo (6.3:1).
                       color: Hp.onOrange,
                       size: 16.sp,
@@ -469,7 +470,7 @@ class _MetaRow extends StatelessWidget {
     return Row(
       children: [
         if (item.readMinutes > 0) ...[
-          Icon(Icons.schedule_rounded, size: 12.sp, color: Hp.muted),
+          AppGlyph(PhosphorIconsDuotone.clock, size: 12.sp, color: Hp.muted),
           SizedBox(width: 1.2.w),
           Text(
             L.t('${item.readMinutes} min', '${item.readMinutes} د'),
@@ -481,7 +482,7 @@ class _MetaRow extends StatelessWidget {
           ),
           SizedBox(width: 3.w),
         ],
-        Icon(Icons.favorite_rounded, size: 12.sp, color: Hp.danger),
+        AppGlyph(PhosphorIconsDuotone.heart, size: 12.sp, color: Hp.danger),
         SizedBox(width: 1.2.w),
         Text(
           '${item.likesCount}',
@@ -527,7 +528,7 @@ class _Tag extends StatelessWidget {
 
 class _Message extends StatelessWidget {
   const _Message({required this.icon, required this.title, required this.body});
-  final IconData icon;
+  final DuoIcon icon;
   final String title;
   final String body;
 
@@ -547,7 +548,7 @@ class _Message extends StatelessWidget {
                 borderRadius: BorderRadius.circular(6.w),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 28.sp, color: Hp.faint),
+              child: AppGlyph(icon, size: 28.sp, color: Hp.faint),
             ),
             SizedBox(height: 2.5.h),
             Text(

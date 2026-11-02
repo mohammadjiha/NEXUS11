@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/exercise_prefs_provider.dart';
@@ -89,7 +90,7 @@ class _Step extends StatelessWidget {
 }
 
 Widget _option(
-  IconData icon,
+  DuoIcon icon,
   String label, {
   required VoidCallback onTap,
   String? hint,
@@ -108,7 +109,7 @@ Widget _option(
           ),
           child: Row(
             children: [
-              Icon(icon, size: 19.sp, color: Hp.orangeText),
+              AppGlyph(icon, size: 19.sp, color: Hp.orangeText),
               SizedBox(width: 3.w),
               Expanded(
                 child: Column(
@@ -270,9 +271,9 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
           footer: _skip(),
           children: [
             for (final (i, icon, en, ar) in [
-              (0, Icons.bedtime_rounded, 'Well', 'منيح'),
-              (1, Icons.bedtime_outlined, 'A bit short', 'قليل شوي'),
-              (2, Icons.bedtime_off_rounded, 'Badly', 'سيء'),
+              (0, PhosphorIconsDuotone.moon, 'Well', 'منيح'),
+              (1, PhosphorIconsDuotone.moon, 'A bit short', 'قليل شوي'),
+              (2, PhosphorIconsDuotone.moon, 'Badly', 'سيء'),
             ])
               _option(icon, L.t(en, ar), onTap: () {
                 _sleep = i;
@@ -287,9 +288,9 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
           footer: _skip(),
           children: [
             for (final (i, icon, en, ar) in [
-              (0, Icons.bolt_rounded, 'High', 'عالية'),
-              (1, Icons.battery_5_bar_rounded, 'Normal', 'عادية'),
-              (2, Icons.battery_1_bar_rounded, 'Drained', 'تعبان'),
+              (0, PhosphorIconsDuotone.lightning, 'High', 'عالية'),
+              (1, PhosphorIconsDuotone.batteryHigh, 'Normal', 'عادية'),
+              (2, PhosphorIconsDuotone.batteryLow, 'Drained', 'تعبان'),
             ])
               _option(icon, L.t(en, ar), onTap: () {
                 _energy = i;
@@ -303,22 +304,22 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
           step: '3/3',
           footer: _skip(),
           children: [
-            _option(Icons.sentiment_satisfied_rounded,
+            _option(PhosphorIconsDuotone.smiley,
                 L.t('Fresh', 'مرتاحة'), onTap: () {
               _soreness = 0;
               _finish();
             }),
-            _option(Icons.sentiment_neutral_rounded,
+            _option(PhosphorIconsDuotone.smileyMeh,
                 L.t('A little stiff', 'شد خفيف'), onTap: () {
               _soreness = 1;
               _finish();
             }),
-            _option(Icons.sentiment_dissatisfied_rounded,
+            _option(PhosphorIconsDuotone.smileySad,
                 L.t('Very sore', 'شد قوي'), onTap: () {
               _soreness = 2;
               _finish();
             }),
-            _option(Icons.healing_rounded, L.t('Something hurts', 'في شي بيوجعني'),
+            _option(PhosphorIconsDuotone.bandaids, L.t('Something hurts', 'في شي بيوجعني'),
                 hint: L.t('Pain, not soreness', 'وجع، مش شد عضل'), onTap: () {
               _soreness = 1;
               _pain = true;
@@ -364,17 +365,17 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
           subtitle: lines.join('\n\n'),
           children: [
             if (lighterOffered)
-              _option(Icons.trending_down_rounded,
+              _option(PhosphorIconsDuotone.trendDown,
                   L.t('Yes, lighter today', 'إيه، خففها اليوم'),
                   primary: true,
                   onTap: () => _done(ReadinessChoice.lighter)),
             if (r.verdict == ReadinessVerdict.rest || r.pain)
-              _option(Icons.hotel_rounded, L.t('Rest today', 'ارتاح اليوم'),
+              _option(PhosphorIconsDuotone.bed, L.t('Rest today', 'ارتاح اليوم'),
                   hint: L.t('The workout waits for your next day',
                       'التمرين بيستناك لليوم الجاي'),
                   onTap: () => _done(ReadinessChoice.rest)),
             _option(
-              Icons.play_arrow_rounded,
+              PhosphorIconsDuotone.play,
               r.pain && !lighterOffered
                   ? L.t('Start', 'بلّش')
                   : L.t('No, as planned', 'لا، متل ما هي'),
@@ -438,10 +439,10 @@ class _ComebackSheetState extends State<_ComebackSheet> {
           step: '1/2',
           children: [
             for (final (id, icon, en, ar) in [
-              ('busy', Icons.work_history_rounded, 'Busy / travelling',
+              ('busy', PhosphorIconsDuotone.briefcase, 'Busy / travelling',
                   'انشغلت أو سافرت'),
-              ('sick', Icons.sick_rounded, 'I was sick', 'كنت مريض'),
-              ('injury', Icons.healing_rounded, 'An injury', 'إصابة'),
+              ('sick', PhosphorIconsDuotone.thermometer, 'I was sick', 'كنت مريض'),
+              ('injury', PhosphorIconsDuotone.bandaids, 'An injury', 'إصابة'),
             ])
               _option(icon, L.t(en, ar), onTap: () {
                 _reason = id;
@@ -454,20 +455,20 @@ class _ComebackSheetState extends State<_ComebackSheet> {
           title: L.t('How do you feel now?', 'كيف حاسس حالك هلّق؟'),
           step: '2/2',
           children: [
-            _option(Icons.sentiment_satisfied_rounded,
+            _option(PhosphorIconsDuotone.smiley,
                 L.t('Fine, ready', 'تمام، جاهز'),
                 onTap: () => Navigator.pop(
                     context,
                     ComebackAnswer(
                         reason: _reason, tired: false, pain: false))),
-            _option(Icons.battery_3_bar_rounded, L.t('A bit tired', 'تعبان شوي'),
+            _option(PhosphorIconsDuotone.batteryMedium, L.t('A bit tired', 'تعبان شوي'),
                 hint: L.t('The way back starts a notch lighter',
                     'الرجعة بتبلّش أخف بدرجة'),
                 onTap: () => Navigator.pop(
                     context,
                     ComebackAnswer(
                         reason: _reason, tired: true, pain: false))),
-            _option(Icons.healing_rounded,
+            _option(PhosphorIconsDuotone.bandaids,
                 L.t('Something still hurts', 'لسا في شي بيوجعني'),
                 hint: L.t('Your coach looks at it', 'مدربك بيراجعها'),
                 onTap: () => setState(() => _step = 2)),

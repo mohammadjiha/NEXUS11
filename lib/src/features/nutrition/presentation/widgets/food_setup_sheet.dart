@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/food_model.dart';
@@ -361,7 +362,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
     required VoidCallback onPlus,
     required ValueChanged<double> onTyped,
   }) {
-    Widget btn(IconData icon, VoidCallback onTap) => GestureDetector(
+    Widget btn(DuoIcon icon, VoidCallback onTap) => GestureDetector(
       onTap: onTap,
       child: Container(
         width: 8.w,
@@ -370,13 +371,13 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
           color: Hp.fill,
           borderRadius: BorderRadius.circular(2.w),
         ),
-        child: Icon(icon, size: 16.sp, color: Hp.ink),
+        child: AppGlyph(icon, size: 16.sp, color: Hp.ink),
       ),
     );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        btn(Icons.remove_rounded, onMinus),
+        btn(PhosphorIconsDuotone.minus, onMinus),
         SizedBox(
           width: 16.w,
           child: TextField(
@@ -399,7 +400,7 @@ class _FoodSetupSheetState extends ConsumerState<_FoodSetupSheet> {
             },
           ),
         ),
-        btn(Icons.add_rounded, onPlus),
+        btn(PhosphorIconsDuotone.plus, onPlus),
       ],
     );
   }

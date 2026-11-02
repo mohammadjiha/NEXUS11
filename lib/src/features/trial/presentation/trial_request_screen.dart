@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/utils/otp_rate_limiter.dart';
 import '../../../core/utils/phone_utils.dart';
@@ -307,7 +308,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                   if (!_otpStep) ...[
                     SizedBox(height: 2.h),
                     Row(children: [
-                      Icon(Icons.lock_outline_rounded, size: 14.sp, color: Ax.muted),
+                      AppGlyph(PhosphorIconsDuotone.lock, size: 14.sp, color: Ax.muted),
                       SizedBox(width: 1.5.w),
                       Expanded(
                         child: Text(
@@ -348,7 +349,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                     color: Colors.white.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 15.sp),
+                  child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Colors.white, size: 15.sp),
                 ),
               ),
               SizedBox(height: 2.2.h),
@@ -384,17 +385,17 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
 
   List<Widget> _formFields() => [
         _label('الاسم'),
-        _field(_name, hint: 'اسمك الكامل', icon: Icons.person_rounded),
+        _field(_name, hint: 'اسمك الكامل', icon: PhosphorIconsDuotone.user),
         SizedBox(height: 2.h),
         _label('رقم الهاتف'),
         _field(_phone,
             hint: '07X XXX XXXX',
-            icon: Icons.phone_rounded,
+            icon: PhosphorIconsDuotone.phone,
             keyboard: TextInputType.phone,
             ltr: true),
         SizedBox(height: 2.h),
         _label('المدينة', optional: true),
-        _field(_city, hint: 'مثلاً عمّان', icon: Icons.location_on_rounded),
+        _field(_city, hint: 'مثلاً عمّان', icon: PhosphorIconsDuotone.mapPin),
         SizedBox(height: 2.4.h),
         _label('هدفك من التطبيق'),
         Wrap(
@@ -414,7 +415,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
         ),
         if (_goal == 'other') ...[
           SizedBox(height: 1.4.h),
-          _field(_goalNote, hint: 'احكيلنا باختصار', icon: Icons.edit_note_rounded),
+          _field(_goalNote, hint: 'احكيلنا باختصار', icon: PhosphorIconsDuotone.notePencil),
         ],
         if (_error != null) ...[SizedBox(height: 2.h), _errorBanner()],
         SizedBox(height: 2.6.h),
@@ -432,7 +433,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
               border: Border.all(color: Ax.orange.withValues(alpha: 0.18)),
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.sms_rounded, size: 22.sp, color: Ax.orangeText),
+            child: AppGlyph(PhosphorIconsDuotone.chatCircleText, size: 22.sp, color: Ax.orangeText),
           ),
         ),
         SizedBox(height: 1.8.h),
@@ -470,7 +471,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
               ? Padding(
                   padding: EdgeInsets.symmetric(vertical: 1.2.h),
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.schedule_rounded, size: 15.sp, color: Ax.muted),
+                    AppGlyph(PhosphorIconsDuotone.clock, size: 15.sp, color: Ax.muted),
                     SizedBox(width: 1.5.w),
                     Text('إعادة الإرسال بعد $_resendIn ثانية',
                         style: TextStyle(
@@ -479,7 +480,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                 )
               : TextButton.icon(
                   onPressed: _busy ? null : () => _send(resend: true),
-                  icon: Icon(Icons.refresh_rounded, size: 17.sp, color: Ax.orangeText),
+                  icon: AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 17.sp, color: Ax.orangeText),
                   label: Text('ابعت الرمز مرة ثانية',
                       style: TextStyle(
                           fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.orangeText)),
@@ -531,7 +532,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
           borderRadius: BorderRadius.circular(3.w),
         ),
         child: Row(children: [
-          Icon(Icons.error_outline_rounded, size: 16.sp, color: Ax.danger),
+          AppGlyph(PhosphorIconsDuotone.warningCircle, size: 16.sp, color: Ax.danger),
           SizedBox(width: 2.w),
           Expanded(
             child: Text(_error!,
@@ -557,7 +558,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
         ]),
       );
 
-  InputDecoration _decoration(String hint, IconData icon) {
+  InputDecoration _decoration(String hint, DuoIcon icon) {
     OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: c, width: w),
@@ -566,7 +567,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
       counterText: '',
       hintText: hint,
       hintStyle: TextStyle(color: Ax.faint, fontSize: 14.sp, fontWeight: FontWeight.w500),
-      prefixIcon: Icon(icon, color: Ax.muted, size: 18.sp),
+      prefixIcon: AppGlyph(icon, color: Ax.muted, size: 18.sp),
       filled: true,
       fillColor: Ax.fill,
       contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.9.h),
@@ -579,7 +580,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
   Widget _field(
     TextEditingController controller, {
     required String hint,
-    required IconData icon,
+    required DuoIcon icon,
     TextInputType keyboard = TextInputType.text,
     bool ltr = false,
   }) =>
@@ -627,7 +628,7 @@ class _StepDot extends StatelessWidget {
           ),
         ),
         child: done
-            ? Icon(Icons.check_rounded, size: 13.sp, color: Ax.onOrange)
+            ? AppGlyph(PhosphorIconsDuotone.check, size: 13.sp, color: Ax.onOrange)
             : Text('$number',
                 style: TextStyle(
                     fontSize: 12.5.sp,
@@ -670,7 +671,7 @@ class _GoalChip extends StatelessWidget {
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (selected) ...[
-            Icon(Icons.check_rounded, size: 14.sp, color: Ax.orangeText),
+            AppGlyph(PhosphorIconsDuotone.check, size: 14.sp, color: Ax.orangeText),
             SizedBox(width: 1.2.w),
           ],
           Text(label,

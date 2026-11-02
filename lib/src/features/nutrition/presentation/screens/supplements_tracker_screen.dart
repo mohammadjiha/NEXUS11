@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -80,7 +81,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
           child: _roundButton(
             // Carries matchTextDirection and flips in Arabic. The old
             // arrow_back_ios_new_rounded does NOT and pointed the wrong way.
-            Icons.arrow_back_rounded,
+            PhosphorIconsDuotone.arrowLeft,
             () => widget.navigatorKey.currentState!.pop(),
           ),
         ),
@@ -95,7 +96,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
         ),
         centerTitle: true,
         actions: [
-          _roundButton(Icons.add_rounded, () => _showAddEditSheet()),
+          _roundButton(PhosphorIconsDuotone.plus, () => _showAddEditSheet()),
           SizedBox(width: 4.w),
         ],
       ),
@@ -153,10 +154,10 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
+                          child: AppGlyph(
                             allDone
-                                ? Icons.check_circle_rounded
-                                : Icons.medication_liquid_rounded,
+                                ? PhosphorIconsDuotone.checkCircle
+                                : PhosphorIconsDuotone.pill,
                             color: allDone ? _kGreen : kBrandOrange,
                             size: 20.sp,
                           ),
@@ -221,7 +222,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
   }
 
   /// Circular icon button on the page fill.
-  Widget _roundButton(IconData icon, VoidCallback onTap) {
+  Widget _roundButton(DuoIcon icon, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -230,7 +231,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
         height: 11.w,
         decoration: const BoxDecoration(color: _kFill, shape: BoxShape.circle),
         alignment: Alignment.center,
-        child: Icon(icon, size: 17.sp, color: _kInk),
+        child: AppGlyph(icon, size: 17.sp, color: _kInk),
       ),
     );
   }
@@ -252,8 +253,8 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
                 borderRadius: BorderRadius.circular(7.w),
               ),
               alignment: Alignment.center,
-              child: Icon(
-                Icons.medication_liquid_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.pill,
                 size: 32.sp,
                 color: NexusPalette.faint,
               ),
@@ -400,8 +401,8 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.notifications_active_rounded,
+                          AppGlyph(
+                            PhosphorIconsDuotone.bellRinging,
                             size: 12.sp,
                             color: kBrandOrange,
                           ),
@@ -446,7 +447,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
               ),
               alignment: Alignment.center,
               child: isDone
-                  ? Icon(Icons.check_rounded, color: Colors.white, size: 15.sp)
+                  ? AppGlyph(PhosphorIconsDuotone.check, color: Colors.white, size: 15.sp)
                   : null,
             ),
           ],
@@ -559,7 +560,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                       widget.onDelete!();
                       Navigator.pop(context);
                     },
-                    child: Icon(Icons.delete_outline_rounded, color: NexusPalette.bad, size: 20.sp),
+                    child: AppGlyph(PhosphorIconsDuotone.trash, color: NexusPalette.bad, size: 20.sp),
                   ),
               ],
             ),
@@ -677,7 +678,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                   SizedBox(width: 2.w),
                   IconButton(
                     onPressed: () => setState(() => _reminderTime = null),
-                    icon: Icon(Icons.clear_rounded, color: NexusPalette.bad, size: 20.sp),
+                    icon: AppGlyph(PhosphorIconsDuotone.x, color: NexusPalette.bad, size: 20.sp),
                     tooltip: 'clear'.tr(context),
                   ),
                 ]

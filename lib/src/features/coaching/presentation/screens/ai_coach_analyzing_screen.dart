@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../providers/ai_coach_provider.dart';
 import 'ai_coach_report_screen.dart';
@@ -75,8 +76,8 @@ class _AICoachAnalyzingScreenState
                   ),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.smart_toy_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.robot,
                   color: Ax.blueText,
                   size: 10.sp * 2.5,
                 ),
@@ -132,21 +133,21 @@ class _AICoachAnalyzingScreenState
 
               SizedBox(height: 5.h),
               _buildStepRow(
-                Icons.check,
+                PhosphorIconsDuotone.check,
                 'video_uploaded_successfully'.tr(context),
                 Ax.good,
                 state.progress > 0.1,
               ),
               SizedBox(height: 1.h),
               _buildStepRow(
-                Icons.check,
+                PhosphorIconsDuotone.check,
                 'pose_landmarks_extracted'.tr(context),
                 Ax.good,
                 state.progress >= 0.3,
               ),
               SizedBox(height: 1.h),
               _buildStepRow(
-                Icons.hourglass_empty,
+                PhosphorIconsDuotone.hourglass,
                 'gemini_vision_analyzing_form'.tr(context),
                 Ax.blueText,
                 state.progress >= 0.6,
@@ -181,8 +182,8 @@ class _AICoachAnalyzingScreenState
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.error_outline_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.warningCircle,
                   color: Ax.danger,
                   size: 10.sp * 2.5,
                 ),
@@ -232,7 +233,7 @@ class _AICoachAnalyzingScreenState
                         .read(aiCoachProvider.notifier)
                         .analyzeVideo(widget.videoPath, widget.exerciseName);
                   },
-                  icon: const Icon(Icons.refresh_rounded, color: Ax.onOrange),
+                  icon: const AppGlyph(PhosphorIconsDuotone.arrowClockwise, color: Ax.onOrange),
                   label: Text(
                     'retry'.tr(context),
                     style: TextStyle(
@@ -284,7 +285,7 @@ class _AICoachAnalyzingScreenState
     );
   }
 
-  Widget _buildStepRow(IconData icon, String text, Color color, bool isActive) {
+  Widget _buildStepRow(DuoIcon icon, String text, Color color, bool isActive) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       decoration: BoxDecoration(
@@ -293,7 +294,7 @@ class _AICoachAnalyzingScreenState
       ),
       child: Row(
         children: [
-          Icon(
+          AppGlyph(
             icon,
             color: isActive ? color : Colors.white.withValues(alpha: 0.2),
             size: 18.sp,

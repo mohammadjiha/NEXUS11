@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/widgets/app_snackbar.dart';
 import 'spotter_service.dart';
 import '../../core/design/nexus_athletic.dart';
@@ -206,7 +207,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
         actions: [
           IconButton(
             tooltip: L.t('Paste a location', 'الصق موقع'),
-            icon: const Icon(Icons.link_rounded),
+            icon: const AppGlyph(PhosphorIconsDuotone.link),
             onPressed: _pasteLink,
           ),
         ],
@@ -252,8 +253,8 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                                   width: 44,
                                   height: 44,
                                   alignment: Alignment.topCenter,
-                                  child: const Icon(
-                                    Icons.location_on_rounded,
+                                  child: const AppGlyph(
+                                    PhosphorIconsDuotone.mapPin,
                                     color: _navy,
                                     size: 44,
                                   ),
@@ -301,7 +302,7 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
                           backgroundColor: Colors.white,
                           foregroundColor: _navy,
                           onPressed: _useMyLocation,
-                          child: const Icon(Icons.my_location_rounded),
+                          child: const AppGlyph(PhosphorIconsDuotone.crosshair),
                         ),
                       ),
                     ],

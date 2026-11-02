@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/theme/nexus_palette.dart';
@@ -241,8 +242,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       color: Hp.orangeBg,
                       borderRadius: BorderRadius.circular(3.5.w),
                     ),
-                    child: Icon(
-                      Icons.warning_amber_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.warning,
                       color: Hp.orange,
                       size: 20.sp,
                     ),
@@ -845,15 +846,15 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   /// elsewhere in the app stay; these were ours to fix.
   ///
   /// Same matching, same order, same fallback.
-  IconData _getMealIcon(String name) {
+  DuoIcon _getMealIcon(String name) {
     final lower = name.toLowerCase();
-    if (lower.contains('break')) return Icons.wb_twilight_rounded;
-    if (lower.contains('lunch')) return Icons.wb_sunny_rounded;
-    if (lower.contains('din')) return Icons.nightlight_round;
-    if (lower.contains('snack')) return Icons.cookie_rounded;
-    if (lower.contains('pre')) return Icons.bolt_rounded;
-    if (lower.contains('sleep')) return Icons.bedtime_rounded;
-    return Icons.restaurant_rounded;
+    if (lower.contains('break')) return PhosphorIconsDuotone.sunHorizon;
+    if (lower.contains('lunch')) return PhosphorIconsDuotone.sun;
+    if (lower.contains('din')) return PhosphorIconsDuotone.moon;
+    if (lower.contains('snack')) return PhosphorIconsDuotone.cookie;
+    if (lower.contains('pre')) return PhosphorIconsDuotone.lightning;
+    if (lower.contains('sleep')) return PhosphorIconsDuotone.moon;
+    return PhosphorIconsDuotone.forkKnife;
   }
 
   // ============== WIDGETS ==============
@@ -886,8 +887,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   padding: EdgeInsetsDirectional.only(
                     end: 1.w,
                   ), // Adjust to perfectly center the iOS back arrow
-                  child: Icon(
-                    Icons.arrow_back_ios_new_rounded,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
                     size: 20.sp,
                     color: _kInk,
                   ),
@@ -940,8 +941,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.tune_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.slidersHorizontal,
                   size: 20.sp,
                   color: _kInk,
                 ),
@@ -1038,7 +1039,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               ),
             ),
             SizedBox(width: 2.w),
-            Icon(Icons.arrow_forward_rounded, color: Hp.onOrange, size: 19.sp),
+            AppGlyph(PhosphorIconsDuotone.arrowRight, matchTextDirection: true, color: Hp.onOrange, size: 19.sp),
           ],
         ),
       ),
@@ -1170,7 +1171,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               ),
               alignment: Alignment.center,
               child: isSel
-                  ? Icon(Icons.check_rounded, size: 4.8.w, color: Hp.onOrange)
+                  ? AppGlyph(PhosphorIconsDuotone.check, size: 4.8.w, color: Hp.onOrange)
                   : null,
             ),
           ],
@@ -1248,8 +1249,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                         ),
                         _buildGoalCard(
                           'maint',
-                          Icon(
-                            Icons.balance_rounded,
+                          AppGlyph(
+                            PhosphorIconsDuotone.scales,
                             size: 24.sp,
                             color: NexusPalette.scoreHigh,
                           ),
@@ -1337,8 +1338,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                           onTap: onInfoTap,
                           child: Padding(
                             padding: EdgeInsetsDirectional.only(start: 2.w),
-                            child: Icon(
-                              Icons.info_outline_rounded,
+                            child: AppGlyph(
+                              PhosphorIconsDuotone.info,
                               size: 17.sp,
                               color: Hp.orangeText,
                             ),
@@ -1477,7 +1478,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   }
 
   /// One −50 / +50 kcal tap target on the orange calorie card.
-  Widget _kcalStepper(IconData icon, VoidCallback onTap) {
+  Widget _kcalStepper(DuoIcon icon, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       // opaque, so the whole circle responds and not just the glyph.
@@ -1490,7 +1491,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: Icon(icon, color: Hp.onOrange, size: 19.sp),
+        child: AppGlyph(icon, color: Hp.onOrange, size: 19.sp),
       ),
     );
   }
@@ -1577,7 +1578,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       ),
                     ),
                     _kcalStepper(
-                      Icons.remove_rounded,
+                      PhosphorIconsDuotone.minus,
                       () {
                         if (_targetKcal > 500) {
                           _scaleMacrosToNewKcal(_targetKcal - 50);
@@ -1586,7 +1587,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     ),
                     SizedBox(width: 2.5.w),
                     _kcalStepper(
-                      Icons.add_rounded,
+                      PhosphorIconsDuotone.plus,
                       () => _scaleMacrosToNewKcal(_targetKcal + 50),
                     ),
                   ],
@@ -1957,7 +1958,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   // Weight-in-grams control: − / editable grams / +. The player types the
   // weight; kcal + protein/carbs/fat are computed from it automatically.
   Widget _buildWeightRow(String mealName, int idx, FoodModel f) {
-    Widget btn(IconData icon, VoidCallback onTap) => GestureDetector(
+    Widget btn(DuoIcon icon, VoidCallback onTap) => GestureDetector(
       onTap: onTap,
       child: Container(
         width: 8.w,
@@ -1967,7 +1968,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           borderRadius: BorderRadius.circular(2.w),
         ),
         alignment: Alignment.center,
-        child: Icon(icon, size: 16.sp, color: _kInk),
+        child: AppGlyph(icon, size: 16.sp, color: _kInk),
       ),
     );
 
@@ -1983,7 +1984,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
           ),
         ),
         const Spacer(),
-        btn(Icons.remove_rounded, () => _setGrams(mealName, idx, grams - 5)),
+        btn(PhosphorIconsDuotone.minus, () => _setGrams(mealName, idx, grams - 5)),
         GestureDetector(
           onTap: () => _editWeightDialog(mealName, idx, f),
           child: Container(
@@ -2006,7 +2007,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
             ),
           ),
         ),
-        btn(Icons.add_rounded, () => _setGrams(mealName, idx, grams + 5)),
+        btn(PhosphorIconsDuotone.plus, () => _setGrams(mealName, idx, grams + 5)),
       ],
     );
   }
@@ -2042,7 +2043,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
+                  child: AppGlyph(
                     _getMealIcon(mealName),
                     size: 18.sp,
                     // Orange once the meal has food in it, grey while empty —
@@ -2106,8 +2107,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.schedule_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.clock,
                           size: 12.sp,
                           color: Hp.muted,
                         ),
@@ -2139,8 +2140,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                   },
                   child: Padding(
                     padding: EdgeInsets.all(2.w),
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.x,
                       size: 15.sp,
                       color: Hp.muted,
                     ),
@@ -2226,8 +2227,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                             },
                             child: Padding(
                               padding: EdgeInsets.all(2.w),
-                              child: Icon(
-                                Icons.close_rounded,
+                              child: AppGlyph(
+                                PhosphorIconsDuotone.x,
                                 color: Hp.line,
                                 size: 14.sp,
                               ),
@@ -2262,7 +2263,7 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.add_rounded, color: Hp.orange, size: 16.sp),
+                    AppGlyph(PhosphorIconsDuotone.plus, color: Hp.orange, size: 16.sp),
                     SizedBox(width: 1.8.w),
                     Text(
                       'add_food'.tr(context),
@@ -2318,8 +2319,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(
-                            Icons.add,
+                          AppGlyph(
+                            PhosphorIconsDuotone.plus,
                             color: Hp.orangeText,
                             size: 18.sp,
                           ),
@@ -2383,8 +2384,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
               color: Hp.good.withValues(alpha: 0.12),
             ),
             alignment: Alignment.center,
-            child: Icon(
-              Icons.check_rounded,
+            child: AppGlyph(
+              PhosphorIconsDuotone.check,
               color: Hp.good,
               size: 34.sp,
             ),
@@ -2944,7 +2945,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
         ),
       ),
       trailing: selected
-          ? Icon(Icons.check_rounded,
+          ? AppGlyph(PhosphorIconsDuotone.check,
               color: Hp.orangeText, size: 18.sp)
           : null,
       onTap: () {
@@ -3017,8 +3018,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.x,
                       size: 17.sp,
                       color: _kInk,
                     ),
@@ -3056,8 +3057,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.tune_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.slidersHorizontal,
                       size: 16.sp,
                       color: _sortOption == _PickerSort.none
                           ? _kInk
@@ -3101,8 +3102,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.qr_code_scanner_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.scan,
                       size: 16.sp,
                       color: _kInk,
                     ),
@@ -3147,8 +3148,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.document_scanner_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.scan,
                       size: 16.sp,
                       color: _kInk,
                     ),
@@ -3169,8 +3170,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.search_rounded,
+                AppGlyph(
+                  PhosphorIconsDuotone.magnifyingGlass,
                   color: Hp.muted,
                   size: 20.sp,
                 ),
@@ -3236,7 +3237,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.edit_note_rounded,
+                    AppGlyph(PhosphorIconsDuotone.notePencil,
                         size: 17.sp, color: Hp.orangeText),
                     SizedBox(width: 2.w),
                     Text(
@@ -3268,8 +3269,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                             borderRadius: BorderRadius.circular(6.w),
                           ),
                           alignment: Alignment.center,
-                          child: Icon(
-                            Icons.search_off_rounded,
+                          child: AppGlyph(
+                            PhosphorIconsDuotone.magnifyingGlass,
                             size: 28.sp,
                             color: Hp.faint,
                           ),
@@ -3306,7 +3307,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(Icons.edit_note_rounded,
+                                AppGlyph(PhosphorIconsDuotone.notePencil,
                                     color: Hp.onOrange, size: 17.sp),
                                 SizedBox(width: 2.w),
                                 Text(
@@ -3351,19 +3352,19 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       // no-emoji rule.
                       final Color scoreColor;
                       final Color scoreBg;
-                      final IconData scoreIcon;
+                      final DuoIcon scoreIcon;
                       if (food.gymScore >= 9.0) {
                         scoreColor = NexusPalette.scoreHigh;
                         scoreBg = NexusPalette.scoreHighBg;
-                        scoreIcon = Icons.emoji_events_rounded;
+                        scoreIcon = PhosphorIconsDuotone.trophy;
                       } else if (food.gymScore >= 7.0) {
                         scoreColor = NexusPalette.scoreMid;
                         scoreBg = NexusPalette.scoreMidBg;
-                        scoreIcon = Icons.check_rounded;
+                        scoreIcon = PhosphorIconsDuotone.check;
                       } else {
                         scoreColor = NexusPalette.scoreLow;
                         scoreBg = NexusPalette.scoreLowBg;
-                        scoreIcon = Icons.close_rounded;
+                        scoreIcon = PhosphorIconsDuotone.x;
                       }
 
                       // Same subtitle logic as the food-search page: lead with
@@ -3521,8 +3522,8 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                                 ),
                                               ),
                                               SizedBox(width: 1.2.w),
-                                              Icon(
-                                                Icons.check_rounded,
+                                              AppGlyph(
+                                                PhosphorIconsDuotone.check,
                                                 color: Hp.good,
                                                 size: 15.sp,
                                               ),
@@ -3551,7 +3552,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                                                 ),
                                               ),
                                               SizedBox(width: 1.2.w),
-                                              Icon(scoreIcon,
+                                              AppGlyph(scoreIcon,
                                                   size: 13.sp,
                                                   color: scoreColor),
                                             ],

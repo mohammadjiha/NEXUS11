@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../design/nexus_athletic.dart';
 import '../services/notification_service.dart';
+import '../design/app_glyph.dart';
 
 /// "Notifications are off on this phone" — with the one button that fixes it.
 ///
@@ -61,7 +62,7 @@ class _PushPermissionBannerState extends State<PushPermissionBanner>
       ),
       child: Row(
         children: [
-          Icon(Icons.notifications_off_rounded, color: Ax.warn, size: 20.sp),
+          AppGlyph(PhosphorIconsDuotone.bellSlash, color: Ax.warn, size: 20.sp),
           SizedBox(width: 3.w),
           Expanded(
             child: Text(

@@ -90,8 +90,8 @@ class AchievementsSummaryCard extends ConsumerWidget {
                   SizedBox(height: NxSpace.sm),
                   Row(
                     children: [
-                      Icon(
-                        Icons.arrow_forward_rounded,
+                      AppGlyph(
+                        PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                         size: NxIconSize.sm,
                         color: Ax.ink,
                       ),

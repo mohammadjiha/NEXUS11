@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
@@ -143,8 +144,8 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                     color: Hp.orange,
                     borderRadius: BorderRadius.circular(3.5.w),
                   ),
-                  child: Icon(
-                    Icons.play_arrow_rounded,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.play,
                     size: 20.sp,
                     // White on indigo: 6.3:1.
                     color: Hp.onOrange,
@@ -190,8 +191,8 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                       shape: BoxShape.circle,
                       boxShadow: Hp.cardShadow,
                     ),
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.x,
                       size: 16.sp,
                       color: Hp.ink,
                     ),
@@ -307,8 +308,8 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                                     ),
                                                   ],
                                                 ),
-                                                child: Icon(
-                                                  Icons.play_arrow_rounded,
+                                                child: AppGlyph(
+                                                  PhosphorIconsDuotone.play,
                                                   color: Hp.onOrange,
                                                   size: 28.sp,
                                                 ),
@@ -342,8 +343,8 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                   child: Column(
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     children: [
-                                      Icon(
-                                        Icons.ondemand_video_rounded,
+                                      AppGlyph(
+                                        PhosphorIconsDuotone.monitorPlay,
                                         color: Colors.white54,
                                         size: 30.sp,
                                       ),
@@ -367,7 +368,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                             await launchUrl(url);
                                           }
                                         },
-                                        icon: const Icon(Icons.open_in_browser),
+                                        icon: const AppGlyph(PhosphorIconsDuotone.arrowSquareOut),
                                         label: Text(
                                           'watch_in_browser'.tr(context),
                                           style: const TextStyle(
@@ -421,7 +422,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                               );
                             }
                           },
-                          icon: Icon(Icons.open_in_new_rounded, size: 15.sp),
+                          icon: AppGlyph(PhosphorIconsDuotone.arrowSquareOut, size: 15.sp),
                           label: Text(
                             'watch_in_browser'.tr(context),
                             style: TextStyle(
@@ -454,8 +455,8 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                     color: Hp.orangeBg,
                                     borderRadius: BorderRadius.circular(2.8.w),
                                   ),
-                                  child: Icon(
-                                    Icons.lightbulb_rounded,
+                                  child: AppGlyph(
+                                    PhosphorIconsDuotone.lightbulb,
                                     size: 15.sp,
                                     color: Hp.orangeText,
                                   ),
@@ -524,7 +525,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
               shape: BoxShape.circle,
               boxShadow: Hp.cardShadow,
             ),
-            child: Icon(Icons.search_off_rounded, size: 26.sp, color: Hp.orangeText),
+            child: AppGlyph(PhosphorIconsDuotone.magnifyingGlass, size: 26.sp, color: Hp.orangeText),
           ),
           SizedBox(height: 2.h),
           Text(
@@ -558,7 +559,7 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
               shape: BoxShape.circle,
               boxShadow: Hp.cardShadow,
             ),
-            child: Icon(Icons.videocam_off_rounded, size: 26.sp, color: Hp.orangeText),
+            child: AppGlyph(PhosphorIconsDuotone.videoCameraSlash, size: 26.sp, color: Hp.orangeText),
           ),
           SizedBox(height: 2.h),
           Text(

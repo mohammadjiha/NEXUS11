@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
@@ -63,8 +64,8 @@ class RoutineOverviewScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(3.w),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.fitness_center_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.barbell,
                       color: const Color(0xFF1C1C1E),
                       size: 20.sp,
                     ),

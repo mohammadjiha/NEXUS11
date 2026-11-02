@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/services/device_id_service.dart';
 import '../../core/widgets/logout_loader.dart';
@@ -117,7 +118,7 @@ class _DeviceLockedScreenState extends ConsumerState<DeviceLockedScreen> {
         (_doc['deviceRequestDeviceId'] as String? ?? '') == _localId;
 
     return AccountBlockLayout(
-      icon: Icons.phonelink_lock_rounded,
+      icon: PhosphorIconsDuotone.deviceMobile,
       accent: const Color(0xFFFFC46B),
       badge: L.t('This phone', 'هالجهاز'),
       title: L.t('Your account is linked to another phone',
@@ -133,17 +134,17 @@ class _DeviceLockedScreenState extends ConsumerState<DeviceLockedScreen> {
       actions: _actions(s, pendingHere, rejectedHere),
       steps: [
         AccountBlockStep(
-          Icons.send_rounded,
+          PhosphorIconsDuotone.paperPlaneRight,
           L.t('Send a request to NEXUS to change the phone.',
               'ابعت طلب لـ NEXUS لتغيير الجهاز.'),
         ),
         AccountBlockStep(
-          Icons.how_to_reg_rounded,
+          PhosphorIconsDuotone.userCheck,
           L.t('NEXUS reviews it, and you get a notification with the answer.',
               'NEXUS بيراجع الطلب، وبيوصلك إشعار بالجواب.'),
         ),
         AccountBlockStep(
-          Icons.lock_open_rounded,
+          PhosphorIconsDuotone.lockOpen,
           L.t(
             'Once approved, the app opens here by itself and the old phone is signed out.',
             'أول ما ينقبل، التطبيق بيفتح هون لحاله، والجهاز القديم بيطلع من الحساب.',
@@ -175,7 +176,7 @@ class _DeviceLockedScreenState extends ConsumerState<DeviceLockedScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (pendingHere) ...[
-            Icon(Icons.hourglass_top_rounded, color: Ax.blueText, size: 26.sp),
+            AppGlyph(PhosphorIconsDuotone.hourglassHigh, color: Ax.blueText, size: 26.sp),
             SizedBox(height: 1.h),
             Text(
               L.t('Your request is with NEXUS',
@@ -214,7 +215,7 @@ class _DeviceLockedScreenState extends ConsumerState<DeviceLockedScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.send_rounded, color: Ax.onOrange),
+                  : const AppGlyph(PhosphorIconsDuotone.paperPlaneRight, matchTextDirection: true, color: Ax.onOrange),
               label: Text(
                 L.t('Send a request to NEXUS to change the phone',
                     'ابعت طلب لـ NEXUS لتغيير الجهاز'),

@@ -642,7 +642,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
           if (onEditExercises != null)
             _buildOptionTile(
               context,
-              icon: Icons.tune_rounded,
+              icon: PhosphorIconsDuotone.slidersHorizontal,
               title: Localizations.localeOf(context).languageCode == 'ar'
                   ? 'عدّل التمارين بالكامل'
                   : 'Edit exercises',
@@ -653,28 +653,28 @@ class RoutineEditBottomSheet extends StatelessWidget {
             ),
           _buildOptionTile(
             context,
-            icon: Icons.timer_outlined,
+            icon: PhosphorIconsDuotone.timer,
             title: 'short_on_time'.tr(context),
             subtitle: 'trim_workout_not_skip'.tr(context),
             onTap: onAdjustTime,
           ),
           _buildOptionTile(
             context,
-            icon: Icons.battery_charging_full_outlined,
+            icon: PhosphorIconsDuotone.batteryCharging,
             title: 'adjust_intensity'.tr(context),
             subtitle: 'make_easier_or_harder_today'.tr(context),
             onTap: onAdjustIntensity,
           ),
           _buildOptionTile(
             context,
-            icon: Icons.track_changes_outlined,
+            icon: PhosphorIconsDuotone.target,
             title: 'change_target_muscle'.tr(context),
             subtitle: 'train_different_muscle_group'.tr(context),
             onTap: onChangeMuscle,
           ),
           _buildOptionTile(
             context,
-            icon: Icons.restart_alt_rounded,
+            icon: PhosphorIconsDuotone.arrowCounterClockwise,
             title: Localizations.localeOf(context).languageCode == 'ar'
                 ? 'إعادة بناء الجدول'
                 : 'Rebuild my plan',
@@ -691,7 +691,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
 
   Widget _buildOptionTile(
     BuildContext context, {
-    required IconData icon,
+    required DuoIcon icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
@@ -714,7 +714,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 color: const Color(0xFFF5F5F7),
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Icon(icon, color: const Color(0xFF1C1C1E), size: 18.sp),
+              child: AppGlyph(icon, color: const Color(0xFF1C1C1E), size: 18.sp),
             ),
             SizedBox(width: 4.w),
             Expanded(
@@ -740,8 +740,8 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
               color: const Color(0xFFC7C7CC),
               size: 20.sp,
             ),

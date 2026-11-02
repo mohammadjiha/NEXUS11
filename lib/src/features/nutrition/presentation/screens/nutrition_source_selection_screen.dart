@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/app_glyph.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/pro_features_provider.dart';
@@ -285,10 +286,10 @@ class _NutritionSourceSelectionScreenState
                               ),
                             ),
                             SizedBox(width: NxSpace.xs),
-                            Icon(
+                            AppGlyph(
                               // matchTextDirection: points the right way in
                               // Arabic.
-                              Icons.arrow_forward_rounded,
+                              PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                               color: Hp.onOrange,
                               size: NxIconSize.md,
                             ),
@@ -371,8 +372,8 @@ class _NutritionSourceSelectionScreenState
               color: Hp.heroRaised,
               shape: BoxShape.circle,
             ),
-            child: Icon(
-              Icons.restaurant_rounded,
+            child: AppGlyph(
+              PhosphorIconsDuotone.forkKnife,
               color: Hp.orange,
               size: NxIconSize.md,
             ),
@@ -440,7 +441,7 @@ class _NutritionSourceSelectionScreenState
       border: Border.all(color: selected ? Hp.orange : Hp.faint, width: 2),
     ),
     child: selected
-        ? Icon(Icons.check_rounded, color: Hp.onOrange, size: 14.sp)
+        ? AppGlyph(PhosphorIconsDuotone.check, color: Hp.onOrange, size: 14.sp)
         : null,
   );
 
@@ -538,7 +539,7 @@ class _NutritionSourceSelectionScreenState
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.lock_rounded, size: 11.sp, color: Hp.orange),
+        AppGlyph(PhosphorIconsDuotone.lock, size: 11.sp, color: Hp.orange),
         SizedBox(width: 1.w),
         Text(
           'PRO',
@@ -661,8 +662,8 @@ class _NutritionSourceSelectionScreenState
                 ],
               ),
             ),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
               size: NxIconSize.xs * 0.8,
               color: Hp.muted,
             ),

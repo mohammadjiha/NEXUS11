@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../data/body_data.dart';
@@ -213,12 +214,12 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
           style: TextStyle(fontSize: 13.5.sp, color: Hp.muted, height: 1.5),
         ),
         SizedBox(height: 1.8.h),
-        _fact(Icons.monitor_weight_outlined, L.t('Weight', 'الوزن'),
+        _fact(PhosphorIconsDuotone.scales, L.t('Weight', 'الوزن'),
             '${_num(m.weight)} ${L.t('kg', 'كغ')}'),
-        _fact(Icons.height_rounded, L.t('Height', 'الطول'),
+        _fact(PhosphorIconsDuotone.ruler, L.t('Height', 'الطول'),
             '${_num(m.height)} ${L.t('cm', 'سم')}'),
-        _fact(Icons.flag_outlined, L.t('Goal', 'الهدف'), bodyGoalLabel(m.goal)),
-        _fact(Icons.fitness_center_rounded, L.t('Level', 'المستوى'),
+        _fact(PhosphorIconsDuotone.flag, L.t('Goal', 'الهدف'), bodyGoalLabel(m.goal)),
+        _fact(PhosphorIconsDuotone.barbell, L.t('Level', 'المستوى'),
             bodyLevelLabel(m.experienceLevel)),
         if (_error != null) _errorText(),
         SizedBox(height: 2.h),
@@ -228,13 +229,13 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
             _saving ? null : () => setState(() => _editing = true)),
       ];
 
-  Widget _fact(IconData icon, String label, String value) => Container(
+  Widget _fact(DuoIcon icon, String label, String value) => Container(
         margin: EdgeInsets.only(bottom: 1.h),
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.4.h),
         decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(3.5.w)),
         child: Row(
           children: [
-            Icon(icon, size: 16.sp, color: Hp.orangeText),
+            AppGlyph(icon, size: 16.sp, color: Hp.orangeText),
             SizedBox(width: 3.w),
             Text(label, style: TextStyle(fontSize: 14.sp, color: Hp.inkSoft)),
             const Spacer(),
@@ -302,7 +303,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
             decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(3.w)),
             child: Row(
               children: [
-                Icon(Icons.cake_outlined, size: 16.sp, color: Hp.muted),
+                AppGlyph(PhosphorIconsDuotone.cake, size: 16.sp, color: Hp.muted),
                 SizedBox(width: 3.w),
                 Text(
                   _birth == null

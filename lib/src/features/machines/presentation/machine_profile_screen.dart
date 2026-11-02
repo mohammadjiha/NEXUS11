@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/utils/subscription_action.dart';
 import '../../../core/widgets/app_snackbar.dart';
@@ -413,7 +414,7 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
               padding: EdgeInsets.only(top: 1.h),
               child: OutlinedButton.icon(
                 onPressed: () => _openVideo(video),
-                icon: const Icon(Icons.play_circle_outline_rounded),
+                icon: const AppGlyph(PhosphorIconsDuotone.playCircle),
                 label: Text(L.t('Watch how', 'شوف الفيديو'),
                     style: TextStyle(
                         fontSize: 13.5.sp, fontWeight: FontWeight.w800)),
@@ -448,7 +449,7 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
                       ),
                       leading: IconButton(
                         tooltip: L.t('Watch', 'شوف التمرين'),
-                        icon: const Icon(Icons.play_circle_outline_rounded),
+                        icon: const AppGlyph(PhosphorIconsDuotone.playCircle),
                         onPressed: () => (m.detailOf(e)?.videoUrl ?? '')
                                 .isNotEmpty
                             ? MachineExerciseScreen.open(context, m, e,
@@ -523,7 +524,7 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
                 Expanded(
                   child: OutlinedButton.icon(
                     onPressed: () => setState(() => _showOthers = true),
-                    icon: const Icon(Icons.hourglass_top_rounded),
+                    icon: const AppGlyph(PhosphorIconsDuotone.hourglassHigh),
                     label: Text(L.t("It's busy", 'الجهاز مشغول'),
                         style: TextStyle(
                             fontSize: 13.sp, fontWeight: FontWeight.w800)),
@@ -533,7 +534,7 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: _report,
-                  icon: const Icon(Icons.build_circle_outlined),
+                  icon: const AppGlyph(PhosphorIconsDuotone.wrench),
                   label: Text(L.t('Something is broken', 'فيه عطل'),
                       style: TextStyle(
                           fontSize: 13.sp, fontWeight: FontWeight.w800)),

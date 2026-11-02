@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../user/data/user_repository.dart';
@@ -410,8 +411,8 @@ class _CircleBack extends StatelessWidget {
           onTap: onTap,
           // arrow_back carries matchTextDirection, so Flutter mirrors it for
           // Arabic on its own. Do not swap it manually as well.
-          child: Icon(
-            Icons.arrow_back_rounded,
+          child: AppGlyph(
+            PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
             size: 16.sp,
             color: Ax.ink,
           ),

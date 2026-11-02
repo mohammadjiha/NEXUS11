@@ -12,6 +12,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/src/features/auth/presentation/screens/login_screen.dart';
 
 import '../../helpers/test_helpers.dart';
+import 'package:nexus/src/core/design/app_glyph.dart';
+
+/// Finds the [AppGlyph] showing [icon].
+Finder findGlyph(DuoIcon icon) =>
+    find.byWidgetPredicate((w) => w is AppGlyph && w.icon == icon);
 
 void main() {
   group('LoginScreen — form validation', () {
@@ -80,7 +85,7 @@ void main() {
       await tester.pump();
 
       // The visibility-off icon indicates the field is obscured.
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.eyeSlash), findsOneWidget);
     });
 
     testWidgets('tapping toggle twice restores obscured state', (tester) async {
@@ -89,17 +94,17 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pump();
 
-      final toggle = find.byIcon(Icons.visibility_off_outlined);
+      final toggle = findGlyph(PhosphorIconsDuotone.eyeSlash);
 
       // Tap once → visible
       await tester.tap(toggle);
       await tester.pump();
-      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.eye), findsOneWidget);
 
       // Tap again → hidden
-      await tester.tap(find.byIcon(Icons.visibility_outlined));
+      await tester.tap(findGlyph(PhosphorIconsDuotone.eye));
       await tester.pump();
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.eyeSlash), findsOneWidget);
     });
 
     testWidgets('Sign In button tap with empty fields stays on LoginScreen',

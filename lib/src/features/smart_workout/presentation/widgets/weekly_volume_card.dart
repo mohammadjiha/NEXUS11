@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/weekly_volume_provider.dart';
@@ -73,7 +74,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
             onTap: () => setState(() => _open = !_open),
             child: Row(
               children: [
-                Icon(Icons.bar_chart_rounded,
+                AppGlyph(PhosphorIconsDuotone.chartBar,
                     size: 17.sp, color: Hp.orangeText),
                 SizedBox(width: 2.4.w),
                 Expanded(
@@ -97,10 +98,10 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                   ),
                 ),
                 SizedBox(width: 1.w),
-                Icon(
+                AppGlyph(
                   _open
-                      ? Icons.expand_less_rounded
-                      : Icons.expand_more_rounded,
+                      ? PhosphorIconsDuotone.caretUp
+                      : PhosphorIconsDuotone.caretDown,
                   color: Hp.faint,
                   size: 18.sp,
                 ),

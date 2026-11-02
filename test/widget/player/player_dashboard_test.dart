@@ -19,6 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../helpers/test_helpers.dart';
+import 'package:nexus/src/core/design/app_glyph.dart';
 
 UserModel _player({
   DateTime? subscriptionEnd,
@@ -88,6 +89,10 @@ Widget _wrap(SharedPreferences prefs, UserModel user) {
   );
 }
 
+/// Finds the [AppGlyph] showing [icon].
+Finder findGlyph(DuoIcon icon) =>
+    find.byWidgetPredicate((w) => w is AppGlyph && w.icon == icon);
+
 void main() {
   late SharedPreferences prefs;
 
@@ -116,14 +121,14 @@ void main() {
       // 7 day-cells each contain a day-initial + date; assert via the fire icon
       // card existing and at least 7 small date texts is fragile — instead
       // assert the streak number equals days since subscriptionStart + 1 ≥ 1.
-      expect(find.byIcon(Icons.local_fire_department_rounded), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.fire), findsOneWidget);
     });
 
     testWidgets('no admin shortcut for player role', (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.admin_panel_settings_rounded), findsNothing);
+      expect(findGlyph(PhosphorIconsDuotone.shieldCheck), findsNothing);
     });
 
     testWidgets(
@@ -134,7 +139,7 @@ void main() {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player(role: 'coach')));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.admin_panel_settings_rounded), findsNothing);
+      expect(findGlyph(PhosphorIconsDuotone.shieldCheck), findsNothing);
     });
 
     testWidgets('admin shortcut visible for admin-level roles (owner/admin/gym_admin)',
@@ -142,7 +147,7 @@ void main() {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player(role: 'owner')));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.admin_panel_settings_rounded), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.shieldCheck), findsOneWidget);
     });
   });
 
@@ -213,7 +218,7 @@ void main() {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player(amountRemaining: 150)));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.payments_outlined), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.money), findsOneWidget);
       expect(find.textContaining('outstanding balance'), findsOneWidget);
     });
 
@@ -221,7 +226,7 @@ void main() {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.payments_outlined), findsNothing);
+      expect(findGlyph(PhosphorIconsDuotone.money), findsNothing);
     });
 
     testWidgets(

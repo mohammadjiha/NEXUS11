@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -145,7 +146,7 @@ class TrainingCheckCards extends ConsumerWidget {
       children: [
         if (sick)
           _CheckCard(
-            icon: Icons.sick_rounded,
+            icon: PhosphorIconsDuotone.thermometer,
             tone: _Tone.warn,
             title: L.t('You are sick — rest', 'إنت مريض — ارتاح'),
             body: L.t(
@@ -157,7 +158,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (askBack)
           _CheckCard(
-            icon: Icons.waving_hand_rounded,
+            icon: PhosphorIconsDuotone.handWaving,
             tone: _Tone.blue,
             title: L.t('Back after a break?', 'راجع بعد انقطاع؟'),
             body: L.t(
@@ -170,8 +171,8 @@ class TrainingCheckCards extends ConsumerWidget {
         if (comeback != null && !sick && !askBack)
           _CheckCard(
             icon: comeback.fromSick
-                ? Icons.healing_rounded
-                : Icons.waving_hand_rounded,
+                ? PhosphorIconsDuotone.bandaids
+                : PhosphorIconsDuotone.handWaving,
             tone: _Tone.blue,
             title: comeback.fromSick
                 ? L.t('A lighter week after being sick',
@@ -192,7 +193,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (offerDownBreak)
           _CheckCard(
-            icon: Icons.south_rounded,
+            icon: PhosphorIconsDuotone.arrowDown,
             tone: _Tone.orange,
             title: L.t('Start one block at an easier level?',
                 'نبلّش دورة بمستوى أسهل؟'),
@@ -207,7 +208,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (offerDownHeavy)
           _CheckCard(
-            icon: Icons.tune_rounded,
+            icon: PhosphorIconsDuotone.slidersHorizontal,
             tone: _Tone.orange,
             title: L.t('Is the plan too much?', 'الخطة تقيلة عليك؟'),
             body: L.t(
@@ -222,7 +223,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (offerRestore)
           _CheckCard(
-            icon: Icons.north_rounded,
+            icon: PhosphorIconsDuotone.arrowUp,
             tone: _Tone.orange,
             title: L.t(
                 'Back to ${_levelName(st.levelBefore)}?',
@@ -238,7 +239,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (travel)
           _CheckCard(
-            icon: Icons.luggage_rounded,
+            icon: PhosphorIconsDuotone.suitcase,
             tone: _Tone.blue,
             title: L.t('Travel plan until ${until(st.travelUntil!)}',
                 'خطة سفر لحد ${until(st.travelUntil!)}'),
@@ -251,7 +252,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (ramadan)
           _CheckCard(
-            icon: Icons.nightlight_round,
+            icon: PhosphorIconsDuotone.moon,
             tone: _Tone.blue,
             title: L.t('Ramadan mode until ${until(st.ramadanUntil!)}',
                 'وضع رمضان لحد ${until(st.ramadanUntil!)}'),
@@ -264,7 +265,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (qMissing)
           _CheckCard(
-            icon: Icons.assignment_rounded,
+            icon: PhosphorIconsDuotone.clipboardText,
             tone: _Tone.orange,
             title: L.t('Complete your training questionnaire',
                 'كمّل استبيانك التدريبي'),
@@ -278,7 +279,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (qPain)
           _CheckCard(
-            icon: Icons.healing_rounded,
+            icon: PhosphorIconsDuotone.bandaids,
             tone: _Tone.warn,
             title: L.t('You reported pain — ${q.painArea}',
                 'سجّلت ألم — ${q.painArea}'),
@@ -296,7 +297,7 @@ class TrainingCheckCards extends ConsumerWidget {
         if (ownPlan && !onHold && injuries.isNotEmpty)
           if (injuryBetter)
             _CheckCard(
-              icon: Icons.trending_up_rounded,
+              icon: PhosphorIconsDuotone.trendUp,
               tone: _Tone.orange,
               title: L.t('Your injury is better two weeks running',
                   'إصابتك أحسن أسبوعين ورا بعض'),
@@ -309,7 +310,7 @@ class TrainingCheckCards extends ConsumerWidget {
             )
           else if (injuryWorse)
             _CheckCard(
-              icon: Icons.local_hospital_rounded,
+              icon: PhosphorIconsDuotone.firstAid,
               tone: _Tone.warn,
               title: L.t('Your injury got worse — see a doctor',
                   'إصابتك أسوأ — راجع دكتور'),
@@ -322,7 +323,7 @@ class TrainingCheckCards extends ConsumerWidget {
             )
           else
             _CheckCard(
-              icon: Icons.healing_rounded,
+              icon: PhosphorIconsDuotone.bandaids,
               tone: _Tone.blue,
               title: L.t('Training around your injury',
                   'خطتك ماشية حوالين إصابتك'),
@@ -335,7 +336,7 @@ class TrainingCheckCards extends ConsumerWidget {
             ),
         if (ownPlan && returning.isNotEmpty && returnUntil != null)
           _CheckCard(
-            icon: Icons.replay_rounded,
+            icon: PhosphorIconsDuotone.arrowCounterClockwise,
             tone: _Tone.blue,
             title: L.t('Coming back gradually', 'رجوع تدريجي'),
             body: L.t(
@@ -349,7 +350,7 @@ class TrainingCheckCards extends ConsumerWidget {
         // the area was asked): the player lifts it — no coach needed.
         if (ownPlan && onHold && (health?.holdsForAreaOnly ?? false))
           _CheckCard(
-            icon: Icons.healing_rounded,
+            icon: PhosphorIconsDuotone.bandaids,
             tone: _Tone.orange,
             title: L.t('Where is your injury?', 'حدّد وين إصابتك'),
             body: L.t(
@@ -361,7 +362,7 @@ class TrainingCheckCards extends ConsumerWidget {
           )
         else if (ownPlan && onHold)
           _CheckCard(
-            icon: Icons.health_and_safety_rounded,
+            icon: PhosphorIconsDuotone.firstAidKit,
             tone: _Tone.warn,
             title: L.t('Your plan is a draft — waiting for your coach',
                 'خطتك مسودة — بانتظار مدربك'),
@@ -374,7 +375,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (cycleBlock != null)
           _CheckCard(
-            icon: Icons.flag_circle_rounded,
+            icon: PhosphorIconsDuotone.flag,
             tone: _Tone.orange,
             title: L.t('Block ${cycleBlock + 1} is ending — review it',
                 'الدورة ${cycleBlock + 1} خلصت تقريباً — راجعها'),
@@ -387,7 +388,7 @@ class TrainingCheckCards extends ConsumerWidget {
           ),
         if (reviewWeek != null)
           _CheckCard(
-            icon: Icons.event_available_rounded,
+            icon: PhosphorIconsDuotone.calendarCheck,
             tone: _Tone.blue,
             title: L.t('How was your week?', 'كيف كان أسبوعك؟'),
             body: L.t(
@@ -616,7 +617,7 @@ class _CheckCard extends StatelessWidget {
     this.onSecondary,
   });
 
-  final IconData icon;
+  final DuoIcon icon;
   final _Tone tone;
   final String title;
   final String body;
@@ -656,7 +657,7 @@ class _CheckCard extends StatelessWidget {
               color: Colors.white,
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, size: 15.sp, color: fg),
+            child: AppGlyph(icon, size: 15.sp, color: fg),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -913,7 +914,7 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
             ),
             child: Row(
               children: [
-                Icon(Icons.insights_rounded, size: 17.sp, color: Hp.orangeText),
+                AppGlyph(PhosphorIconsDuotone.chartLineUp, size: 17.sp, color: Hp.orangeText),
                 SizedBox(width: 2.6.w),
                 Expanded(
                   child: Text(

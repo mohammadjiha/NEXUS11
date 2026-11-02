@@ -24,6 +24,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/router/app_router.dart'
     show completeRequiredPasswordChange, isLogin2FAPending;
 
@@ -134,7 +135,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.logout, color: Color(0xFF1C1C1E)),
+            icon: const AppGlyph(PhosphorIconsDuotone.signOut, color: Color(0xFF1C1C1E)),
             onPressed: () async {
               await FirebaseAuth.instance.signOut();
             },
@@ -162,8 +163,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(
-                        Icons.lock_outline_rounded,
+                      AppGlyph(
+                        PhosphorIconsDuotone.lock,
                         color: const Color(0xFF0A64B0),
                         size: 18.sp,
                       ),
@@ -207,10 +208,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       borderSide: BorderSide.none,
                     ),
                     suffixIcon: IconButton(
-                      icon: Icon(
+                      icon: AppGlyph(
                         _obscureNew
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                            ? PhosphorIconsDuotone.eyeSlash
+                            : PhosphorIconsDuotone.eye,
                         color: const Color(0xFF8E8E93),
                       ),
                       onPressed: () =>
@@ -253,10 +254,10 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                       borderSide: BorderSide.none,
                     ),
                     suffixIcon: IconButton(
-                      icon: Icon(
+                      icon: AppGlyph(
                         _obscureConfirm
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                            ? PhosphorIconsDuotone.eyeSlash
+                            : PhosphorIconsDuotone.eye,
                         color: const Color(0xFF8E8E93),
                       ),
                       onPressed: () =>

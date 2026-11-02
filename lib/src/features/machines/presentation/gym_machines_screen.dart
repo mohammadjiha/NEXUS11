@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../admin/data/admin_repository.dart';
@@ -55,7 +56,7 @@ class MachinePhoto extends StatelessWidget {
       height: size,
       color: Ax.fill,
       alignment: Alignment.center,
-      child: Icon(Icons.fitness_center_rounded,
+      child: AppGlyph(PhosphorIconsDuotone.barbell,
           color: Ax.muted, size: size * 0.45),
     );
     return ClipRRect(
@@ -107,7 +108,7 @@ class GymMachinesScreen extends ConsumerWidget {
           if (canManage && machines.isNotEmpty)
             IconButton(
               tooltip: L.t('Print all stickers', 'اطبع كل الملصقات'),
-              icon: const Icon(Icons.print_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.printer),
               onPressed: () =>
                   printMachineStickers(machines, gymName: gymName),
             ),
@@ -119,7 +120,7 @@ class GymMachinesScreen extends ConsumerWidget {
               onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                 builder: (_) => const MachineEditScreen(),
               )),
-              icon: const Icon(Icons.add_rounded, color: Ax.onOrange),
+              icon: const AppGlyph(PhosphorIconsDuotone.plus, color: Ax.onOrange),
               label: Text(
                 L.t('Add a machine', 'أضف جهاز'),
                 style: TextStyle(
@@ -225,7 +226,7 @@ class _ReportsCard extends ConsumerWidget {
                       ),
                     ),
                     PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert_rounded),
+                      icon: const AppGlyph(PhosphorIconsDuotone.dotsThreeVertical),
                       onSelected: (v) async {
                         final me =
                             ref.read(currentUserModelProvider).asData?.value;
@@ -439,7 +440,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
             SizedBox(height: 1.h),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.add_circle_outline_rounded,
+              leading: const AppGlyph(PhosphorIconsDuotone.plusCircle,
                   color: Ax.orangeText),
               title: Text(
                   L.t('A machine not on this list', 'جهاز مش موجود بالقائمة'),
@@ -737,10 +738,10 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
       );
 
   Widget _photoSection() {
-    Widget button(IconData icon, String label, ImageSource source) => Expanded(
+    Widget button(DuoIcon icon, String label, ImageSource source) => Expanded(
           child: OutlinedButton.icon(
             onPressed: _uploadingPhoto ? null : () => _pickPhoto(source),
-            icon: Icon(icon, size: 5.w),
+            icon: AppGlyph(icon, size: 5.w),
             label: Text(label,
                 style:
                     TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800)),
@@ -769,7 +770,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
                 IconButton(
                   tooltip: L.t('Remove the photo', 'شيل الصورة'),
                   onPressed: () => setState(() => _photo = ''),
-                  icon: const Icon(Icons.delete_outline_rounded,
+                  icon: const AppGlyph(PhosphorIconsDuotone.trash,
                       color: Ax.danger),
                 ),
             ],
@@ -805,10 +806,10 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
           SizedBox(height: 1.h),
           Row(
             children: [
-              button(Icons.photo_camera_rounded, L.t('Take a photo', 'صوّر'),
+              button(PhosphorIconsDuotone.camera, L.t('Take a photo', 'صوّر'),
                   ImageSource.camera),
               SizedBox(width: 2.w),
-              button(Icons.photo_library_rounded,
+              button(PhosphorIconsDuotone.images,
                   L.t('From gallery', 'من المعرض'), ImageSource.gallery),
             ],
           ),
@@ -844,7 +845,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
           if (widget.machine != null)
             IconButton(
               tooltip: L.t('Delete', 'احذف'),
-              icon: const Icon(Icons.delete_outline_rounded, color: Ax.danger),
+              icon: const AppGlyph(PhosphorIconsDuotone.trash, color: Ax.danger),
               onPressed: _delete,
             ),
         ],
@@ -869,7 +870,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
                     ? L.t('Not on the list — added by you', 'مش بالقائمة — ضفته إنت')
                     : L.t('From the NEXUS library', 'من مكتبة NEXUS'),
                 style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
-            trailing: const Icon(Icons.chevron_left_rounded),
+            trailing: const AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true),
             onTap: _pickType,
           ),
           SizedBox(height: 1.6.h),
@@ -945,10 +946,10 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
                     borderRadius: BorderRadius.circular(3.w),
                     side: const BorderSide(color: Ax.line),
                   ),
-                  leading: Icon(
+                  leading: AppGlyph(
                     (d?.videoUrl ?? '').isNotEmpty
-                        ? Icons.videocam_rounded
-                        : Icons.videocam_outlined,
+                        ? PhosphorIconsDuotone.videoCamera
+                        : PhosphorIconsDuotone.videoCamera,
                     color: set ? Ax.orangeText : Ax.faint,
                   ),
                   title: Text(shown,
@@ -958,7 +959,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
                       style: TextStyle(
                           fontSize: 12.sp,
                           color: set ? Ax.goodText : Ax.muted)),
-                  trailing: const Icon(Icons.chevron_left_rounded),
+                  trailing: const AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true),
                   onTap: () => _editDetail(n, shown),
                 ),
               );
@@ -991,7 +992,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
             OutlinedButton.icon(
               onPressed: () =>
                   printMachineStickers([_current()], gymName: gymName),
-              icon: const Icon(Icons.qr_code_2_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.qrCode),
               label: Text(L.t('Print the QR sticker', 'اطبع ملصق الـQR'),
                   style: TextStyle(
                       fontSize: 14.sp, fontWeight: FontWeight.w800)),
@@ -1002,7 +1003,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
             ),
             TextButton.icon(
               onPressed: _newCode,
-              icon: const Icon(Icons.autorenew_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.arrowsClockwise),
               label: Text(
                 L.t('Sticker damaged or copied? Issue a new QR',
                     'الملصق تلف أو انكشف؟ أصدر QR جديد'),
@@ -1043,7 +1044,7 @@ class GymMachinesTile extends ConsumerWidget {
                 color: Ax.fill,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Icon(Icons.qr_code_2_rounded,
+              child: AppGlyph(PhosphorIconsDuotone.qrCode,
                   color: Ax.orangeText, size: 16.sp),
             ),
             SizedBox(width: 3.w),
@@ -1074,7 +1075,7 @@ class GymMachinesTile extends ConsumerWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_left_rounded, color: Ax.faint, size: 18.sp),
+            AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, color: Ax.faint, size: 18.sp),
           ],
         ),
       ),

@@ -117,8 +117,8 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
         color: on ? Hp.goodBg : Hp.fill,
         shape: BoxShape.circle,
       ),
-      child: Icon(
-        Icons.back_hand_rounded,
+      child: AppGlyph(
+        PhosphorIconsDuotone.hand,
         size: 16.sp,
         color: on ? Hp.goodText : Hp.muted,
       ),
@@ -169,7 +169,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
       tooltip: L.t('Spotting chats', 'محادثات المساندة'),
       onPressed: () => context.push('/spot_chats'),
       visualDensity: widget.tile ? VisualDensity.compact : null,
-      icon: Icon(Icons.forum_rounded, color: Hp.inkSoft, size: 19.sp),
+      icon: AppGlyph(PhosphorIconsDuotone.chats, color: Hp.inkSoft, size: 19.sp),
     );
     final toggle = _busy
         ? SizedBox(
@@ -616,10 +616,10 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
   );
 
   Widget _btn(String label, VoidCallback? onTap,
-      {bool primary = true, IconData? icon}) {
+      {bool primary = true, DuoIcon? icon}) {
     return ElevatedButton.icon(
       onPressed: onTap,
-      icon: icon == null ? const SizedBox.shrink() : Icon(icon, size: 16.sp),
+      icon: icon == null ? const SizedBox.shrink() : AppGlyph(icon, size: 16.sp),
       label: Text(
         label,
         style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900),
@@ -688,7 +688,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
         SizedBox(height: 1.4.h),
         Row(
           children: [
-            Icon(Icons.timer_outlined, size: 15.sp, color: Hp.muted),
+            AppGlyph(PhosphorIconsDuotone.timer, size: 15.sp, color: Hp.muted),
             SizedBox(width: 1.5.w),
             Text(
               '⁦${_mmss(left)}⁩ ${L.t('left', 'باقي')}',
@@ -715,7 +715,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
                 ? L.t('Checking you are in the gym…', 'عم نتأكد إنك بالنادي…')
                 : L.t('I\'m coming', 'أنا جاي'),
             _busy ? null : _accept,
-            icon: Icons.back_hand_rounded,
+            icon: PhosphorIconsDuotone.hand,
           ),
       ]);
     } else if (r.status == 'accepted' || r.status == 'done') {
@@ -734,7 +734,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
                 ? L.t('Open the chat (archived)', 'افتح المحادثة (مؤرشفة)')
                 : L.t('Open the chat', 'افتح المحادثة'),
             _openChat,
-            icon: Icons.chat_bubble_rounded,
+            icon: PhosphorIconsDuotone.chatCircle,
           ),
           SizedBox(height: 1.h),
           Text(
@@ -853,7 +853,7 @@ class GymLocationTile extends StatelessWidget {
         width: 10.w,
         height: 10.w,
         decoration: BoxDecoration(color: Hp.blueBg, borderRadius: BorderRadius.circular(12)),
-        child: const Icon(Icons.location_on_rounded, color: Hp.blueText),
+        child: const AppGlyph(PhosphorIconsDuotone.mapPin, color: Hp.blueText),
       ),
       title: Text(
         L.t('Gym location (spot requests)', 'موقع النادي (طلبات المساندة)'),
@@ -868,7 +868,7 @@ class GymLocationTile extends StatelessWidget {
             'حدّده على الخريطة — اللاعب لازم يكون جوّا الدائرة'),
         style: TextStyle(color: Hp.muted, fontSize: 12.5.sp),
       ),
-      trailing: const Icon(Icons.chevron_right_rounded, color: Hp.faint),
+      trailing: const AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, color: Hp.faint),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => GymLocationPickerScreen(gymId: gymId),

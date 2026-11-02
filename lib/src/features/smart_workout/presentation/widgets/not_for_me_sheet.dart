@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../services/exercise_alternatives.dart';
@@ -93,7 +94,7 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
   /// Picked "it hurts": the sheet asks where before closing.
   bool _askingWhere = false;
 
-  Widget _option(IconData icon, NotForMe r, {String? hint}) => Padding(
+  Widget _option(DuoIcon icon, NotForMe r, {String? hint}) => Padding(
         padding: EdgeInsets.only(bottom: 1.h),
         child: InkWell(
           borderRadius: BorderRadius.circular(3.5.w),
@@ -108,7 +109,7 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
             ),
             child: Row(
               children: [
-                Icon(icon, size: 19.sp, color: Hp.orangeText),
+                AppGlyph(icon, size: 19.sp, color: Hp.orangeText),
                 SizedBox(width: 3.w),
                 Expanded(
                   child: Column(
@@ -202,14 +203,14 @@ class _NotForMeSheetState extends State<_NotForMeSheet> {
             ),
           ] else ...[
             if (widget.allowToday)
-              _option(Icons.today_rounded, NotForMe.today,
+              _option(PhosphorIconsDuotone.calendarCheck, NotForMe.today,
                   hint: L.t('Your plan stays as it is', 'خطتك بتضل متل ما هي')),
-            _option(Icons.store_mall_directory_outlined, NotForMe.missing),
-            _option(Icons.healing_rounded, NotForMe.pain),
-            _option(Icons.trending_down_rounded, NotForMe.hard,
+            _option(PhosphorIconsDuotone.storefront, NotForMe.missing),
+            _option(PhosphorIconsDuotone.bandaids, NotForMe.pain),
+            _option(PhosphorIconsDuotone.trendDown, NotForMe.hard,
                 hint: L.t('An easier one for the same muscle',
                     'تمرين أسهل لنفس العضلة')),
-            _option(Icons.thumb_down_alt_outlined, NotForMe.dislike),
+            _option(PhosphorIconsDuotone.thumbsDown, NotForMe.dislike),
             SizedBox(height: 0.6.h),
             Text(
               permanentNote,

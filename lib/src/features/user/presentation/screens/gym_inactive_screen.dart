@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 
@@ -28,8 +29,8 @@ class GymInactiveScreen extends ConsumerWidget {
                   color: Color(0xffff950015),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.fitness_center_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.barbell,
                   size: 14.w,
                   color: const Color(0xFFFF9500),
                 ),

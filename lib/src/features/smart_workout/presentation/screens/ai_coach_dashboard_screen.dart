@@ -146,7 +146,7 @@ class _AiCoachDashboardScreenState
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.error_outline_rounded, size: 10.w, color: const Color(0xFFFF3B30)),
+                        AppGlyph(PhosphorIconsDuotone.warningCircle, size: 10.w, color: const Color(0xFFFF3B30)),
                         SizedBox(height: 1.h),
                         Text(
                           '${'error'.tr(context)}: $err',
@@ -161,7 +161,7 @@ class _AiCoachDashboardScreenState
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          icon: const AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 18),
                           label: Text('retry'.tr(context), style: TextStyle(fontSize: 13.sp)),
                         ),
                       ],
@@ -228,8 +228,8 @@ class _AiCoachDashboardScreenState
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    Icon(
-                      Icons.notifications_none_rounded,
+                    AppGlyph(
+                      PhosphorIconsDuotone.bell,
                       color: const Color(0xFF1C1C1E),
                       size: 16.sp,
                     ),
@@ -342,8 +342,8 @@ class _AiCoachDashboardScreenState
             ),
             child: Row(
               children: [
-                Icon(
-                  Icons.directions_walk_rounded,
+                AppGlyph(
+                  PhosphorIconsDuotone.personSimpleWalk,
                   color: const Color(0xFF007AFF),
                   size: 24.sp,
                 ),
@@ -713,8 +713,8 @@ class _AiCoachDashboardScreenState
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(
-                                Icons.play_arrow_rounded,
+                              AppGlyph(
+                                PhosphorIconsDuotone.play,
                                 color: Colors.white,
                                 size: 18.sp,
                               ),
@@ -744,8 +744,8 @@ class _AiCoachDashboardScreenState
                             borderRadius: BorderRadius.circular(3.5.w),
                             border: Border.all(color: const Color(0xFFE5E5EA)),
                           ),
-                          child: Icon(
-                            Icons.edit_outlined,
+                          child: AppGlyph(
+                            PhosphorIconsDuotone.pencilSimple,
                             color: const Color(0xFF1C1C1E),
                             size: 16.sp,
                           ),
@@ -871,7 +871,7 @@ class _AiCoachDashboardScreenState
               borderRadius: BorderRadius.circular(4.w),
             ),
             alignment: Alignment.center,
-            child: AppGlyph(PhosphorIconsDuotone.flowerLotus, size: 22.sp),
+            child: AppGlyph(PhosphorIconsDuotone.flowerLotus, size: 22.sp, color: AppGlyphs.brand),
           ),
           SizedBox(width: 3.5.w),
           Expanded(

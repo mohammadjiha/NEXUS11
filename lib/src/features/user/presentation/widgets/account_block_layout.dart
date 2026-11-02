@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -17,7 +18,7 @@ import '../../../support/support_chat.dart';
 class AccountBlockStep {
   const AccountBlockStep(this.icon, this.text);
 
-  final IconData icon;
+  final DuoIcon icon;
   final String text;
 }
 
@@ -51,7 +52,7 @@ class AccountBlockLayout extends ConsumerWidget {
 
   /// The status glyph on the hero, and its colour (light enough to read on
   /// navy).
-  final IconData icon;
+  final DuoIcon icon;
   final Color accent;
 
   /// The small pill on the hero naming what the status is about.
@@ -217,7 +218,7 @@ class AccountBlockLayout extends ConsumerWidget {
                   color: accent.withValues(alpha: 0.16),
                   borderRadius: NxRadius.mdAll,
                 ),
-                child: Icon(icon, color: accent, size: NxIconSize.md),
+                child: AppGlyph(icon, color: accent, size: NxIconSize.md),
               ),
               const Spacer(),
               Container(
@@ -323,8 +324,8 @@ class AccountBlockLayout extends ConsumerWidget {
                         color: Ax.warn.withValues(alpha: 0.12),
                         borderRadius: NxRadius.mdAll,
                       ),
-                      child: Icon(
-                        Icons.payments_outlined,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.money,
                         color: Ax.warn,
                         size: NxIconSize.sm,
                       ),
@@ -443,7 +444,7 @@ class AccountBlockLayout extends ConsumerWidget {
         );
 
     final support = _contactTile(
-      icon: Icons.support_agent_rounded,
+      icon: PhosphorIconsDuotone.headset,
       title: L.t('Live support', 'الدعم المباشر'),
       subtitle: L.t('The NEXUS team', 'فريق نكسس'),
       onTap: openSupport,
@@ -457,7 +458,7 @@ class AccountBlockLayout extends ConsumerWidget {
         children: [
           Expanded(
             child: _contactTile(
-              icon: Icons.chat_bubble_rounded,
+              icon: PhosphorIconsDuotone.chatCircle,
               title: L.t('Message your coach', 'راسل مدربك'),
               subtitle:
                   coachName.isNotEmpty ? coachName : L.t('Chat', 'محادثة'),
@@ -475,7 +476,7 @@ class AccountBlockLayout extends ConsumerWidget {
   /// One contact option. The primary one is NEXUS orange with navy text
   /// (white on this orange measures 2.8:1); the other a white card.
   Widget _contactTile({
-    required IconData icon,
+    required DuoIcon icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
@@ -504,7 +505,7 @@ class AccountBlockLayout extends ConsumerWidget {
                     : Ax.orangeBg,
                 borderRadius: NxRadius.mdAll,
               ),
-              child: Icon(
+              child: AppGlyph(
                 icon,
                 color: primary ? Ax.ink : Ax.orangeText,
                 size: NxIconSize.sm,
@@ -555,7 +556,7 @@ class AccountBlockLayout extends ConsumerWidget {
                       color: Ax.fill,
                       borderRadius: NxRadius.mdAll,
                     ),
-                    child: Icon(
+                    child: AppGlyph(
                       steps[i].icon,
                       color: Ax.inkSoft,
                       size: NxIconSize.sm,
@@ -599,7 +600,7 @@ class AccountBlockLayout extends ConsumerWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.logout_rounded, color: Ax.inkSoft, size: NxIconSize.sm),
+              AppGlyph(PhosphorIconsDuotone.signOut, color: Ax.inkSoft, size: NxIconSize.sm),
               SizedBox(width: NxSpace.xs),
               Text(
                 'logout'.tr(context),
@@ -631,7 +632,7 @@ String accountBlockDate(DateTime d, bool isAr) {
 class AccountBlockChip extends StatelessWidget {
   const AccountBlockChip({super.key, required this.icon, required this.text});
 
-  final IconData icon;
+  final DuoIcon icon;
   final String text;
 
   @override
@@ -648,7 +649,7 @@ class AccountBlockChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, color: Ax.onHeroMuted, size: NxIconSize.xs),
+          AppGlyph(icon, color: Ax.onHeroMuted, size: NxIconSize.xs),
           SizedBox(width: NxSpace.xs),
           Flexible(
             child: Text(

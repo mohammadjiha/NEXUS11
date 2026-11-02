@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../providers/payment_provider.dart';
 import 'payment_checkout_step.dart';
@@ -92,8 +93,8 @@ class _PaymentScreenState extends ConsumerState<PaymentScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: Ax.line),
               ),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
                 size: 14.sp,
                 color: Ax.ink,
               ),
@@ -167,7 +168,7 @@ class _PlanPickerStep extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.bolt_rounded, color: Ax.blueText, size: 14.sp),
+              AppGlyph(PhosphorIconsDuotone.lightning, color: Ax.blueText, size: 14.sp),
               SizedBox(width: 1.w),
               Text(
                 'payment_nexus_premium'.tr(context),
@@ -381,8 +382,8 @@ class _PlanPickerStep extends ConsumerWidget {
             ),
             alignment: Alignment.center,
             child: active
-                ? Icon(Icons.check, color: activeColor, size: 13.sp)
-                : Icon(Icons.close, color: inactiveColor, size: 10.sp),
+                ? AppGlyph(PhosphorIconsDuotone.check, color: activeColor, size: 13.sp)
+                : AppGlyph(PhosphorIconsDuotone.x, color: inactiveColor, size: 10.sp),
           ),
           SizedBox(width: 2.w),
           Text(
@@ -491,7 +492,7 @@ class _PlanPickerStep extends ConsumerWidget {
                           border: Border.all(color: isSel ? Colors.transparent : titleColor.withValues(alpha: 0.3), width: 2),
                         ),
                         child: isSel
-                            ? Icon(Icons.circle, color: planType == PlanType.pro || planType == PlanType.elite ? Ax.ink : Colors.white, size: 8.sp)
+                            ? AppGlyph(PhosphorIconsDuotone.circle, color: planType == PlanType.pro || planType == PlanType.elite ? Ax.ink : Colors.white, size: 8.sp)
                             : null,
                       ),
                     ],

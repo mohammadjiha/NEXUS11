@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -45,25 +46,25 @@ String _factsLine(BodyMetrics m, SplitSetupData s, bool coachPlan) {
 
 /// The same facts as [_factsLine], one chip each, with an icon that says
 /// what the number is so it needs no label.
-List<(IconData, String)> _factItems(
+List<(DuoIcon, String)> _factItems(
     BodyMetrics m, SplitSetupData s, bool coachPlan) {
   String n(double v) => v % 1 == 0 ? v.toInt().toString() : v.toStringAsFixed(1);
   return [
     if (m.weight > 0)
-      (Icons.monitor_weight_outlined, '${n(m.weight)} ${L.t('kg', 'كغ')}'),
+      (PhosphorIconsDuotone.scales, '${n(m.weight)} ${L.t('kg', 'كغ')}'),
     if (m.height > 0)
-      (Icons.height_rounded, '${n(m.height)} ${L.t('cm', 'سم')}'),
+      (PhosphorIconsDuotone.ruler, '${n(m.height)} ${L.t('cm', 'سم')}'),
     if (canonicalBodyGoal(m.goal).isNotEmpty)
-      (Icons.flag_outlined, bodyGoalLabel(m.goal)),
+      (PhosphorIconsDuotone.flag, bodyGoalLabel(m.goal)),
     if (!coachPlan && s.daysPerWeek > 0)
       (
-        Icons.calendar_today_outlined,
+        PhosphorIconsDuotone.calendarBlank,
         L.t('${s.daysPerWeek} days a week', '${s.daysPerWeek} أيام بالأسبوع'),
       ),
     if (!coachPlan)
       s.trainingPlace == 'home'
-          ? (Icons.home_outlined, L.t('Home', 'بالبيت'))
-          : (Icons.fitness_center_rounded, L.t('Gym', 'بالنادي')),
+          ? (PhosphorIconsDuotone.house, L.t('Home', 'بالبيت'))
+          : (PhosphorIconsDuotone.barbell, L.t('Gym', 'بالنادي')),
   ];
 }
 
@@ -198,7 +199,7 @@ class _InviteSheet extends StatelessWidget {
                 color: Ax.orangeBg,
                 shape: BoxShape.circle,
               ),
-              child: Icon(Icons.assignment_rounded,
+              child: AppGlyph(PhosphorIconsDuotone.clipboardText,
                   color: Ax.orangeText, size: 24.sp),
             ),
           ),
@@ -308,7 +309,7 @@ class PlanQuestionnaireHomeCard extends ConsumerWidget {
 
     final String title;
     final String text;
-    final IconData icon;
+    final DuoIcon icon;
     final Color fg;
     final Color bg;
     final QuestionnaireMode mode;
@@ -318,7 +319,7 @@ class PlanQuestionnaireHomeCard extends ConsumerWidget {
       title = L.t('Complete your training questionnaire', 'كمّل استبيانك التدريبي');
       text = L.t('Missing: ${q.missingText}. Your plan is built from it.',
           'ناقص: ${q.missingText}. خطتك بتنبني منه.');
-      icon = Icons.assignment_rounded;
+      icon = PhosphorIconsDuotone.clipboardText;
       fg = Ax.orangeText;
       bg = Ax.orangeBg;
       mode = QuestionnaireMode.missing;
@@ -328,7 +329,7 @@ class PlanQuestionnaireHomeCard extends ConsumerWidget {
       text = L.t(
           'If it is an injury, update your health check so your coach looks first.',
           'إذا إصابة، حدّث فحصك الصحي عشان مدربك يراجع أول.');
-      icon = Icons.healing_rounded;
+      icon = PhosphorIconsDuotone.bandaids;
       fg = Ax.warn;
       bg = Ax.warnBg;
       mode = QuestionnaireMode.review;
@@ -340,7 +341,7 @@ class PlanQuestionnaireHomeCard extends ConsumerWidget {
       text = facts.isEmpty
           ? questionnaireUpdatedText(q.updatedAt)
           : '${questionnaireUpdatedText(q.updatedAt)} — $facts';
-      icon = Icons.fact_check_rounded;
+      icon = PhosphorIconsDuotone.listChecks;
       fg = Ax.blueText;
       bg = Ax.blueBg;
       mode = QuestionnaireMode.review;
@@ -362,7 +363,7 @@ class PlanQuestionnaireHomeCard extends ConsumerWidget {
                 width: 11.w,
                 height: 11.w,
                 decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-                child: Icon(icon, color: fg, size: 17.sp),
+                child: AppGlyph(icon, color: fg, size: 17.sp),
               ),
               SizedBox(width: 3.w),
               Expanded(
@@ -464,14 +465,14 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
     final body = ref.watch(bodyMetricsProvider).asData?.value ?? const BodyMetrics();
     final setup = ref.watch(splitSetupDataProvider).asData?.value ?? SplitSetupData();
 
-    final (String pill, Color fg, Color bg, IconData icon) = !q.complete
+    final (String pill, Color fg, Color bg, DuoIcon icon) = !q.complete
         ? (L.t('Plan data missing', 'بيانات الخطة ناقصة'), Ax.orangeText,
-            Ax.orangeBg, Icons.error_outline_rounded)
+            Ax.orangeBg, PhosphorIconsDuotone.warningCircle)
         : q.review != QReview.none
             ? (L.t('Worth a look', 'بدها مراجعة'), Ax.warn, Ax.warnBg,
-                Icons.schedule_rounded)
+                PhosphorIconsDuotone.clock)
             : (L.t('Complete', 'مكتمل'), Ax.goodText, Ax.goodBg,
-                Icons.check_circle_rounded);
+                PhosphorIconsDuotone.checkCircle);
     final facts = _factItems(body, setup, q.coachPlan);
 
     return Container(
@@ -493,7 +494,7 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
                   color: Ax.orangeBg,
                   borderRadius: NxRadius.mdAll,
                 ),
-                child: Icon(Icons.assignment_ind_rounded,
+                child: AppGlyph(PhosphorIconsDuotone.identificationBadge,
                     color: Ax.orange, size: NxIconSize.md),
               ),
               SizedBox(width: NxSpace.sm),
@@ -524,7 +525,7 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, size: NxIconSize.xs, color: fg),
+                    AppGlyph(icon, size: NxIconSize.xs, color: fg),
                     SizedBox(width: NxSpace.xxs),
                     Text(
                       pill,
@@ -557,7 +558,7 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(factIcon, size: NxIconSize.sm, color: Ax.muted),
+                        AppGlyph(factIcon, size: NxIconSize.sm, color: Ax.muted),
                         SizedBox(width: NxSpace.xxs),
                         Text(
                           text,
@@ -614,7 +615,7 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
                           Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.edit_outlined,
+                              AppGlyph(PhosphorIconsDuotone.pencilSimple,
                                   size: NxIconSize.sm, color: Ax.ink),
                               SizedBox(width: NxSpace.xs),
                               Text(
@@ -627,10 +628,10 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
                           ),
                           if (q.complete)
                             // chevron_left/right do not flip.
-                            Icon(
+                            AppGlyph(
                                 L.isAr
-                                    ? Icons.chevron_left_rounded
-                                    : Icons.chevron_right_rounded,
+                                    ? PhosphorIconsDuotone.caretLeft
+                                    : PhosphorIconsDuotone.caretRight,
                                 size: NxIconSize.md,
                                 color: Ax.muted),
                         ],
@@ -683,8 +684,8 @@ class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              Icon(
-                due ? Icons.schedule_rounded : Icons.assignment_turned_in_rounded,
+              AppGlyph(
+                due ? PhosphorIconsDuotone.clock : PhosphorIconsDuotone.clipboardText,
                 size: 17.sp,
                 color: due ? Ax.warn : Ax.goodText,
               ),

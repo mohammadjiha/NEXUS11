@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
@@ -56,7 +57,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
             Text('scan_food_title'.tr(context), style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
             SizedBox(height: 2.h),
             ListTile(
-              leading: const Icon(Icons.camera_alt_rounded, color: Ax.ink),
+              leading: const AppGlyph(PhosphorIconsDuotone.camera, color: Ax.ink),
               title: Text('take_photo'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(context);
@@ -64,7 +65,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_rounded, color: Ax.ink),
+              leading: const AppGlyph(PhosphorIconsDuotone.images, color: Ax.ink),
               title: Text('choose_from_gallery'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
               onTap: () {
                 Navigator.pop(context);
@@ -105,7 +106,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
         elevation: 0,
         leading: GestureDetector(
           onTap: () => Navigator.pop(context),
-          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: Ax.ink),
+          child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, size: 16.sp, color: Ax.ink),
         ),
         title: Text(
           'ai_food_scanner_title'.tr(context),
@@ -133,7 +134,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.add_a_photo_rounded, size: 30.sp, color: Ax.muted),
+                          AppGlyph(PhosphorIconsDuotone.camera, size: 30.sp, color: Ax.muted),
                           SizedBox(height: 2.h),
                           Text('tap_to_scan'.tr(context), style: TextStyle(fontSize: 14.sp, color: Ax.muted, fontWeight: FontWeight.w600)),
                         ],
@@ -251,7 +252,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.error_outline_rounded, size: 10.w, color: Ax.danger),
+                        AppGlyph(PhosphorIconsDuotone.warningCircle, size: 10.w, color: Ax.danger),
                         SizedBox(height: 1.5.h),
                         Text(
                           // Only ever show a curated message. Printing the raw
@@ -277,7 +278,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
-                          icon: const Icon(Icons.refresh_rounded, size: 18),
+                          icon: const AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 18),
                           label: Text('retry'.tr(context), style: TextStyle(fontSize: 12.5.sp)),
                         ),
                       ],

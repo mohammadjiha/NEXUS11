@@ -29,6 +29,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import 'helpers/test_helpers.dart';
+import 'package:nexus/src/core/design/app_glyph.dart';
+
+/// Finds the [AppGlyph] showing [icon].
+Finder findGlyph(DuoIcon icon) =>
+    find.byWidgetPredicate((w) => w is AppGlyph && w.icon == icon);
 
 void main() {
   // ── 1. Onboarding / splash screen ─────────────────────────────────────────
@@ -121,7 +126,7 @@ void main() {
       await tester.pump();
 
       // Uses visibility_off_outlined (not _rounded) — eye-off = obscured by default
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.eyeSlash), findsOneWidget);
     });
   });
 
@@ -157,7 +162,7 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pump();
 
-      expect(find.byIcon(Icons.block_rounded), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.prohibit), findsOneWidget);
       expect(find.text('Account Suspended'), findsOneWidget);
     });
 

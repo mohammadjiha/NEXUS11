@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
@@ -264,8 +265,8 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
           borderRadius: BorderRadius.circular(2.w),
         ),
         child: mine
-            ? Icon(
-                both ? Icons.done_all_rounded : Icons.check_rounded,
+            ? AppGlyph(
+                both ? PhosphorIconsDuotone.checks : PhosphorIconsDuotone.check,
                 size: 13.sp,
                 color: both ? Colors.white : Hp.blue,
               )

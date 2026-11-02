@@ -171,7 +171,7 @@ class CoachJourneyCard extends ConsumerWidget {
                         color: _wa,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(Icons.phone_iphone_rounded,
+                      child: AppGlyph(PhosphorIconsDuotone.deviceMobile,
                           size: 15.sp, color: Colors.white),
                     ),
                   ),

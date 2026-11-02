@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -39,7 +40,7 @@ class MyShopOrdersScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: Icon(Icons.arrow_back_ios_new_rounded,
+                      child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
                           size: 16.sp, color: Ax.ink),
                     ),
                   ),
@@ -69,7 +70,7 @@ class MyShopOrdersScreen extends StatelessWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.receipt_long_rounded,
+                          AppGlyph(PhosphorIconsDuotone.receipt,
                               size: 42.sp, color: Ax.faint),
                           SizedBox(height: 2.h),
                           Text(
@@ -157,10 +158,10 @@ class _OrderCardState extends State<_OrderCard> {
                       ? Image(
                           image: netImage(order.productImage, cacheWidth: 300),
                           fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const Icon(
-                              Icons.shopping_bag_rounded,
+                          errorBuilder: (_, _, _) => const AppGlyph(
+                              PhosphorIconsDuotone.shoppingBag,
                               color: Ax.faint))
-                      : const Icon(Icons.shopping_bag_rounded,
+                      : const AppGlyph(PhosphorIconsDuotone.shoppingBag,
                           color: Ax.faint),
                 ),
               ),
@@ -216,7 +217,7 @@ class _OrderCardState extends State<_OrderCard> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.location_on_rounded, size: 13.sp, color: Ax.muted),
+                AppGlyph(PhosphorIconsDuotone.mapPin, size: 13.sp, color: Ax.muted),
                 SizedBox(width: 1.w),
                 Expanded(
                   child: Text(
@@ -231,7 +232,7 @@ class _OrderCardState extends State<_OrderCard> {
             SizedBox(height: 1.2.h),
             Row(
               children: [
-                Icon(Icons.hourglass_top_rounded, size: 13.sp, color: Ax.muted),
+                AppGlyph(PhosphorIconsDuotone.hourglassHigh, size: 13.sp, color: Ax.muted),
                 SizedBox(width: 1.w),
                 Text('shop_cancel_under_review'.tr(context),
                     style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, fontWeight: FontWeight.w600)),

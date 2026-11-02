@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../nutrition/data/water_repository.dart';
 import '../widgets/metric_detail_scaffold.dart';
 
@@ -103,7 +104,7 @@ class WaterDetailScreen extends ConsumerWidget {
 
     return MetricDetailScaffold(
       title: L.t('Hydration', 'الماء'),
-      icon: Icons.water_drop_rounded,
+      icon: PhosphorIconsDuotone.drop,
       iconColor: _blue,
       value: '$current',
       unit: mlUnit,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/buddy_repository.dart';
@@ -101,8 +102,8 @@ class BuddyCard extends ConsumerWidget {
                   color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: Icon(
-                  Icons.handshake_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.handshake,
                   color: Hp.orangeText,
                   size: 17.sp,
                 ),
@@ -134,7 +135,7 @@ class BuddyCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              Icon(Icons.chevron_left_rounded, color: Hp.faint, size: 18.sp),
+              AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, color: Hp.faint, size: 18.sp),
             ],
           ),
         ),

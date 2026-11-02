@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
@@ -85,7 +86,7 @@ class MirrorHomeScreen extends ConsumerWidget {
           width: 22.w,
           height: 22.w,
           decoration: const BoxDecoration(color: Hp.orangeBg, shape: BoxShape.circle),
-          child: Icon(Icons.photo_camera_front_rounded, color: Hp.orangeText, size: 32.sp),
+          child: AppGlyph(PhosphorIconsDuotone.camera, color: Hp.orangeText, size: 32.sp),
         ),
         SizedBox(height: 2.h),
         Text(coachView ? L.t('No shared photos', 'ما في صور مشاركة') : L.t('Start your mirror', 'ابدأ مرآتك'),
@@ -108,7 +109,7 @@ class MirrorHomeScreen extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(vertical: 1.8.h),
               ),
               onPressed: () => _capture(context, const []),
-              icon: const Icon(Icons.photo_camera_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.camera),
               label: Text(L.t('Take your first photo', 'صوّر أول صورة'),
                   style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900)),
             ),
@@ -141,13 +142,13 @@ class MirrorHomeScreen extends ConsumerWidget {
                 boxShadow: Hp.orangeShadow,
               ),
               child: Row(children: [
-                Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 22.sp),
+                AppGlyph(PhosphorIconsDuotone.camera, color: Colors.white, size: 22.sp),
                 SizedBox(width: 3.w),
                 Expanded(
                   child: Text(L.t('Add this week\'s photo', 'أضف صورة هالأسبوع'),
                       style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w900)),
                 ),
-                Icon(L.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+                AppGlyph(L.isAr ? PhosphorIconsDuotone.caretLeft : PhosphorIconsDuotone.caretRight,
                     color: Colors.white, size: 20.sp),
               ]),
             ),
@@ -169,7 +170,7 @@ class MirrorHomeScreen extends ConsumerWidget {
               child: Row(children: [
                 _thumb(first, 20.w),
                 SizedBox(width: 2.w),
-                Icon(Icons.arrow_back_rounded, color: Hp.onHeroAccent, size: 18.sp),
+                AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Hp.onHeroAccent, size: 18.sp),
                 SizedBox(width: 2.w),
                 _thumb(photos.last, 20.w),
                 SizedBox(width: 3.w),
@@ -282,7 +283,7 @@ class MirrorHomeScreen extends ConsumerWidget {
             const Divider(),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.delete_forever_rounded, color: Hp.danger),
+              leading: const AppGlyph(PhosphorIconsDuotone.trash, color: Hp.danger),
               title: Text(L.t('Delete all my photos', 'احذف كل صوري'),
                   style: TextStyle(fontSize: 14.sp, color: Hp.danger, fontWeight: FontWeight.w800)),
               subtitle: Text(L.t('Permanent — cannot be undone', 'نهائي — ما بترجع'), style: TextStyle(fontSize: 12.5.sp)),
@@ -341,7 +342,7 @@ class _Header extends StatelessWidget {
       child: Row(children: [
         IconButton(
           // arrow_back mirrors itself in Arabic (points right = back).
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Colors.white),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         Expanded(
@@ -356,7 +357,7 @@ class _Header extends StatelessWidget {
         ),
         if (onSettings != null)
           IconButton(
-            icon: const Icon(Icons.lock_person_rounded, color: Colors.white),
+            icon: const AppGlyph(PhosphorIconsDuotone.lockKey, color: Colors.white),
             tooltip: L.t('Privacy', 'الخصوصية'),
             onPressed: onSettings,
           ),
@@ -399,7 +400,7 @@ class _PhotoScreen extends StatelessWidget {
           if (all.length > 1)
             IconButton(
               tooltip: L.t('Compare', 'قارن'),
-              icon: const Icon(Icons.compare_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.columns),
               onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
                 builder: (_) => MirrorCompareScreen(uid: owner, photos: all, after: photo),
               )),
@@ -407,7 +408,7 @@ class _PhotoScreen extends StatelessWidget {
           if (canDelete)
             IconButton(
               tooltip: L.t('Delete', 'احذف'),
-              icon: const Icon(Icons.delete_outline_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.trash),
               onPressed: () async {
                 final ok = await showDialog<bool>(
                   context: context,

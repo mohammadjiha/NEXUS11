@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/workout_history_provider.dart';
 import '../../../../core/design/home_palette.dart';
@@ -291,7 +292,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               alignment: Alignment.center,
               // arrow_back_rounded carries matchTextDirection, so it points
               // the right way in Arabic without being flipped by hand.
-              child: Icon(Icons.arrow_back_rounded,
+              child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                   color: Colors.white, size: 18.sp),
             ),
           ),
@@ -379,8 +380,8 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.history_rounded,
+          AppGlyph(
+            PhosphorIconsDuotone.clockCounterClockwise,
             size: 40.sp,
             color: Hp.faint,
           ),
@@ -436,10 +437,10 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               borderRadius: BorderRadius.circular(3.4.w),
             ),
             alignment: Alignment.center,
-            child: Icon(
+            child: AppGlyph(
               s.isFromCoach
-                  ? Icons.support_agent_rounded
-                  : Icons.fitness_center_rounded,
+                  ? PhosphorIconsDuotone.headset
+                  : PhosphorIconsDuotone.barbell,
               color: s.isFromCoach ? Hp.orangeText : Hp.onOrange,
               size: 17.sp,
             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
@@ -305,7 +306,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                     onPressed: _busy
                         ? null
                         : () => _invite(canOngoing: false, canOnce: true),
-                    icon: const Icon(Icons.event_available_rounded),
+                    icon: const AppGlyph(PhosphorIconsDuotone.calendarCheck),
                     label: Text(
                       L.t(
                         'Invite someone for a one-off workout',
@@ -363,7 +364,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(Icons.handshake_rounded, size: 34.sp, color: Hp.orangeText),
+          AppGlyph(PhosphorIconsDuotone.handshake, size: 34.sp, color: Hp.orangeText),
           SizedBox(height: 1.h),
           Text(
             L.t('Train with a buddy', 'تمرّن مع رفيق'),
@@ -388,8 +389,8 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             onPressed: _busy
                 ? null
                 : () => _invite(canOngoing: true, canOnce: true),
-            icon: const Icon(
-              Icons.person_add_alt_1_rounded,
+            icon: const AppGlyph(
+              PhosphorIconsDuotone.userPlus,
               color: Hp.onOrange,
             ),
             label: Text(
@@ -934,7 +935,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                   'انبعت، وبتنحسب لما ${p.nameOf(p.otherOf(me))} يأكد كمان.',
                 ),
               ),
-        icon: const Icon(Icons.handshake_outlined),
+        icon: const AppGlyph(PhosphorIconsDuotone.handshake),
         label: Text(L.t('We trained together today', 'تمرّنا سوا اليوم')),
       ),
     );
@@ -1320,7 +1321,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
                 ),
               ),
             ),
-            icon: const Icon(Icons.chat_bubble_outline_rounded),
+            icon: const AppGlyph(PhosphorIconsDuotone.chatCircle),
             label: Text(L.t('Private message', 'رسالة خاصة')),
           ),
         ],
@@ -1622,7 +1623,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
               L.t('My free times', 'أوقاتي المتاحة'),
               style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
             ),
-            trailing: const Icon(Icons.chevron_left_rounded),
+            trailing: const AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true),
             onTap: () => _schedule(p),
           ),
           if (!p.once)
@@ -1766,10 +1767,10 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
+              AppGlyph(
                 on
-                    ? Icons.radio_button_checked_rounded
-                    : Icons.radio_button_off_rounded,
+                    ? PhosphorIconsDuotone.radioButton
+                    : PhosphorIconsDuotone.circle,
                 color: on ? Hp.orange : Hp.faint,
               ),
               SizedBox(width: 2.w),
@@ -1900,7 +1901,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                       'Search players of your gym',
                       'دوّر على لاعب من ناديك',
                     ),
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),
                     filled: true,
                     fillColor: Hp.fill,
                     border: OutlineInputBorder(

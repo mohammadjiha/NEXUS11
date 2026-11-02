@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../domain/library_rules.dart';
 
@@ -55,7 +56,7 @@ class LibFormScaffold extends StatelessWidget {
                   Row(children: [
                     IconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back_rounded,
+                      icon: const AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                           color: Colors.white),
                     ),
                     const Spacer(),
@@ -262,7 +263,7 @@ class LibPicker extends FormField<String> {
                   isEmpty: current.isEmpty,
                   decoration: _decoration(label).copyWith(
                     errorText: state.errorText,
-                    suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+                    suffixIcon: const AppGlyph(PhosphorIconsDuotone.caretDown),
                   ),
                   child: Text(
                     current.isEmpty ? '' : current.first.label(L.isAr),
@@ -320,7 +321,7 @@ class _OptionSheet extends StatelessWidget {
                             style: TextStyle(fontSize: 12.sp, color: Hp.muted))
                         : null,
                     trailing: o.key == selected
-                        ? const Icon(Icons.check_rounded, color: Hp.orangeText)
+                        ? const AppGlyph(PhosphorIconsDuotone.check, color: Hp.orangeText)
                         : null,
                     onTap: () => Navigator.of(context).pop(o.key),
                   ),
@@ -429,7 +430,7 @@ class LibStepsEditor extends StatelessWidget {
                     controllers.removeAt(i).dispose();
                     onChanged();
                   },
-                  icon: const Icon(Icons.remove_circle_outline_rounded,
+                  icon: const AppGlyph(PhosphorIconsDuotone.minusCircle,
                       color: Hp.muted),
                 ),
             ],
@@ -442,7 +443,7 @@ class LibStepsEditor extends StatelessWidget {
                 controllers.add(TextEditingController());
                 onChanged();
               },
-              icon: const Icon(Icons.add_rounded, color: Hp.orangeText),
+              icon: const AppGlyph(PhosphorIconsDuotone.plus, color: Hp.orangeText),
               label: Text(
                 L.t('Add a step', 'أضف خطوة'),
                 style: TextStyle(

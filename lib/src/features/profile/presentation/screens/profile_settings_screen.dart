@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
@@ -96,10 +97,10 @@ class ProfileSettingsScreen extends ConsumerWidget {
                 boxShadow: Hp.cardShadow,
               ),
               alignment: Alignment.center,
-              child: Icon(
+              child: AppGlyph(
                 // Carries matchTextDirection and flips in Arabic. The old
                 // arrow_back_ios_new_rounded does NOT.
-                Icons.arrow_back_rounded,
+                PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                 size: 15.sp,
                 color: _primary,
               ),
@@ -196,8 +197,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: Icon(
-                    Icons.edit_rounded,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.pencilSimple,
                     color: Hp.orangeText,
                     size: 15.sp,
                   ),
@@ -251,14 +252,14 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildGroupTitle('account'.tr(context)),
           _buildSettingsGroup([
             _buildSettingsRow(
-              icon: Icons.person_outline,
+              icon: PhosphorIconsDuotone.user,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: 'edit_profile'.tr(context),
               onTap: () => _showEditProfileSheet(context, ref),
             ),
             _buildSettingsRow(
-              icon: Icons.store_mall_directory_outlined,
+              icon: PhosphorIconsDuotone.storefront,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: 'my_gym'.tr(context),
@@ -271,7 +272,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildGroupTitle('profile_data'.tr(context)),
           _buildSettingsGroup([
             _buildSettingsRow(
-              icon: Icons.cake_outlined,
+              icon: PhosphorIconsDuotone.cake,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: 'age'.tr(context),
@@ -280,7 +281,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   : '${metrics.age} ${'years_short'.tr(context)}',
             ),
             _buildSettingsRow(
-              icon: Icons.flag_outlined,
+              icon: PhosphorIconsDuotone.flag,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: 'goal'.tr(context),
@@ -289,21 +290,21 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   : bodyGoalLabel(metrics.goal),
             ),
             _buildSettingsRow(
-              icon: Icons.fitness_center_outlined,
+              icon: PhosphorIconsDuotone.barbell,
               bg: Hp.fill,
               iconColor: Hp.goodText,
               label: 'experience_level'.tr(context),
               val: bodyLevelLabel(metrics.experienceLevel),
             ),
             _buildSettingsRow(
-              icon: Icons.wc_outlined,
+              icon: PhosphorIconsDuotone.genderIntersex,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: 'gender'.tr(context),
               val: _displayChoice(context, metrics.gender),
             ),
             _buildSettingsRow(
-              icon: Icons.phone_iphone_outlined,
+              icon: PhosphorIconsDuotone.deviceMobile,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: 'phone'.tr(context),
@@ -314,7 +315,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
             // the once it matters). The meal market warns before ordering a
             // dish that mentions one.
             _buildSettingsRow(
-              icon: Icons.no_food_outlined,
+              icon: PhosphorIconsDuotone.forkKnife,
               bg: Hp.fill,
               iconColor: Hp.danger,
               label: L.t('Food allergies', 'الحساسية من الأكل'),
@@ -324,14 +325,14 @@ class ProfileSettingsScreen extends ConsumerWidget {
               onTap: () => _AllergiesSheet.show(context, userModel?.allergies ?? ''),
             ),
             _buildSettingsRow(
-              icon: Icons.badge_outlined,
+              icon: PhosphorIconsDuotone.identificationCard,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: 'role'.tr(context),
               val: userModel?.role?.tr(context) ?? 'not_set'.tr(context),
             ),
             _buildSettingsRow(
-              icon: Icons.verified_user_outlined,
+              icon: PhosphorIconsDuotone.shieldCheck,
               bg: Hp.fill,
               iconColor: Hp.goodText,
               label: 'email_verified'.tr(context),
@@ -343,7 +344,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           _buildGroupTitle('app_settings'.tr(context)),
           _buildSettingsGroup([
             _buildSettingsRow(
-              icon: Icons.language_rounded,
+              icon: PhosphorIconsDuotone.globe,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: 'settings_language'.tr(context),
@@ -357,7 +358,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
             // Training weights in kg or lb — shown and typed in this unit,
             // always saved in kg. The same switch sits on the workout screen.
             _buildSettingsRow(
-              icon: Icons.fitness_center_rounded,
+              icon: PhosphorIconsDuotone.barbell,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: L.t('Training weight unit', 'وحدة أوزان التمارين'),
@@ -370,7 +371,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               final n = (prefs?.excluded.length ?? 0) +
                   (prefs?.activeRegions(DateTime.now()).length ?? 0);
               return _buildSettingsRow(
-                icon: Icons.block_rounded,
+                icon: PhosphorIconsDuotone.prohibit,
                 bg: Hp.fill,
                 iconColor: Hp.orange,
                 label: L.t('Taken out of my plan', 'تمارين شلتها من خطتي'),
@@ -379,7 +380,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               );
             }),
             _buildSettingsRow(
-              icon: Icons.favorite_rounded,
+              icon: PhosphorIconsDuotone.heart,
               bg: Hp.fill,
               iconColor: Hp.faint,
               label: 'favorites'.tr(context),
@@ -390,7 +391,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
             Builder(builder: (context) {
               final reminder = ref.watch(dailyReminderProvider);
               return _buildSettingsRow(
-                icon: Icons.notifications_active_outlined,
+                icon: PhosphorIconsDuotone.bellRinging,
                 bg: Hp.fill,
                 iconColor: Hp.orange,
                 label: 'daily_reminder'.tr(context),
@@ -408,7 +409,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
             Consumer(builder: (context, ref, _) {
               final enabled = ref.watch(autoRemindersEnabledProvider);
               return _buildSettingsRow(
-                icon: Icons.alarm_on_rounded,
+                icon: PhosphorIconsDuotone.alarm,
                 bg: Hp.fill,
                 iconColor: Hp.goodText,
                 label: L.t('Automatic reminders', 'التذكيرات التلقائية'),
@@ -421,35 +422,35 @@ class ProfileSettingsScreen extends ConsumerWidget {
               );
             }),
             _buildSettingsRow(
-              icon: Icons.explore_rounded,
+              icon: PhosphorIconsDuotone.compass,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: L.t('NEXUS tour', 'جولة NEXUS'),
               onTap: () => startTour(context, ref),
             ),
             _buildSettingsRow(
-              icon: Icons.support_agent_rounded,
+              icon: PhosphorIconsDuotone.headset,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: L.t('Contact the Developer', 'تواصل مع المطوّر'),
               onTap: () => context.push('/contact_developer'),
             ),
             _buildSettingsRow(
-              icon: Icons.forum_rounded,
+              icon: PhosphorIconsDuotone.chats,
               bg: Hp.fill,
               iconColor: Hp.blueText,
               label: L.t('Live support chat', 'محادثة مباشرة مع الدعم'),
               onTap: () => context.push('/support_chat'),
             ),
             _buildSettingsRow(
-              icon: Icons.feedback_outlined,
+              icon: PhosphorIconsDuotone.chatCenteredText,
               bg: Hp.fill,
               iconColor: Hp.danger,
               label: L.t('Feedback & Support', 'الملاحظات والدعم'),
               onTap: () => context.push('/feedback'),
             ),
             _buildSettingsRow(
-              icon: Icons.playlist_add_rounded,
+              icon: PhosphorIconsDuotone.plus,
               bg: Hp.fill,
               iconColor: Hp.goodText,
               label: L.t('Suggest an exercise or food', 'اقترح تمرين أو طعام'),
@@ -460,14 +461,14 @@ class ProfileSettingsScreen extends ConsumerWidget {
           // ── Legal (required by App Store / Google Play) ──────────────────
           _buildSettingsGroup([
             _buildSettingsRow(
-              icon: Icons.privacy_tip_rounded,
+              icon: PhosphorIconsDuotone.shieldWarning,
               bg: Hp.fill,
               iconColor: Hp.goodText,
               label: L.t('Privacy Policy', 'سياسة الخصوصية'),
               onTap: () => _openUrl(context, 'https://nexusjo.fit/privacy'),
             ),
             _buildSettingsRow(
-              icon: Icons.description_rounded,
+              icon: PhosphorIconsDuotone.fileText,
               bg: Hp.fill,
               iconColor: Hp.orange,
               label: L.t('Terms of Use', 'شروط الاستخدام'),
@@ -477,7 +478,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           SizedBox(height: 1.h),
           _buildSettingsGroup([
             _buildSettingsRow(
-              icon: Icons.logout_rounded,
+              icon: PhosphorIconsDuotone.signOut,
               bg: Hp.fill,
               iconColor: Hp.danger,
               label: 'logout'.tr(context),
@@ -493,7 +494,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           SizedBox(height: 1.h),
           _buildSettingsGroup([
             _buildSettingsRow(
-              icon: Icons.delete_forever_rounded,
+              icon: PhosphorIconsDuotone.trash,
               bg: Hp.fill,
               iconColor: Hp.danger,
               label: 'delete_account'.tr(context),
@@ -609,19 +610,19 @@ class ProfileSettingsScreen extends ConsumerWidget {
     // expired case used #E53935 while the rest of this screen said #FF3B30
     // for the same idea.
     final Color statusColor;
-    final IconData statusIcon;
+    final DuoIcon statusIcon;
     final String statusText;
     if (!hasSub) {
       statusColor = Hp.muted;
-      statusIcon = Icons.remove_circle_outline_rounded;
+      statusIcon = PhosphorIconsDuotone.minusCircle;
       statusText = 'sub_card_none'.tr(context);
     } else if (expired) {
       statusColor = Hp.danger;
-      statusIcon = Icons.error_outline_rounded;
+      statusIcon = PhosphorIconsDuotone.warningCircle;
       statusText = 'sub_card_expired'.tr(context);
     } else {
       statusColor = Hp.goodText;
-      statusIcon = Icons.check_circle_rounded;
+      statusIcon = PhosphorIconsDuotone.checkCircle;
       statusText = 'sub_card_active'.tr(context);
     }
 
@@ -672,7 +673,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(statusIcon, size: 13.sp, color: statusColor),
+                AppGlyph(statusIcon, size: 13.sp, color: statusColor),
                 SizedBox(width: 1.4.w),
                 Text(
                   statusText,
@@ -763,7 +764,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
   }
 
   Widget _buildSettingsRow({
-    required IconData icon,
+    required DuoIcon icon,
     required Color bg,
     required Color iconColor,
     required String label,
@@ -819,7 +820,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(3.w),
                           ),
                           child: Center(
-                            child: Icon(
+                            child: AppGlyph(
                               icon,
                               color: isDanger
                                   ? Hp.danger
@@ -829,7 +830,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           ),
                         )
                       : Center(
-                          child: Icon(
+                          child: AppGlyph(
                             icon,
                             color: Hp.faint,
                             size: 16.sp,
@@ -885,11 +886,11 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   trailing
                 else if (onTap != null && !isDanger) ...[
                   SizedBox(width: 2.w),
-                  Icon(
+                  AppGlyph(
                     // chevron_right_rounded does NOT carry
                     // matchTextDirection — it pointed right in Arabic, into
                     // the row instead of out of it.
-                    Icons.arrow_forward_ios_rounded,
+                    PhosphorIconsDuotone.caretRight, matchTextDirection: true,
                     // Was Hp.line, which is the hairline colour —
                     // it read as a scratch, not as a direction.
                     color: Hp.muted,
@@ -946,7 +947,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               ),
               SizedBox(height: 2.5.h),
               ListTile(
-                leading: const Icon(Icons.access_time_rounded, color: _primary),
+                leading: const AppGlyph(PhosphorIconsDuotone.clock, color: _primary),
                 title: Text(
                   'daily_reminder_choose_time'.tr(context),
                   style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
@@ -971,7 +972,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
               if (current != null) ...[
                 const Divider(color: _bg),
                 ListTile(
-                  leading: const Icon(Icons.notifications_off_outlined, color: Hp.danger),
+                  leading: const AppGlyph(PhosphorIconsDuotone.bellSlash, color: Hp.danger),
                   title: Text(
                     'daily_reminder_turn_off'.tr(context),
                     style: TextStyle(
@@ -1036,7 +1037,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 trailing: ref.watch(localeProvider).languageCode == 'en'
-                    ? const Icon(Icons.check, color: Hp.goodText)
+                    ? const AppGlyph(PhosphorIconsDuotone.check, color: Hp.goodText)
                     : null,
                 onTap: () {
                   ref
@@ -1055,7 +1056,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                   ),
                 ),
                 trailing: ref.watch(localeProvider).languageCode == 'ar'
-                    ? const Icon(Icons.check, color: Hp.goodText)
+                    ? const AppGlyph(PhosphorIconsDuotone.check, color: Hp.goodText)
                     : null,
                 onTap: () {
                   ref
@@ -1263,19 +1264,19 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           _buildTextInput(
                             'first_name'.tr(context),
                             firstNameCtrl,
-                            prefixIcon: Icons.person_outline_rounded,
+                            prefixIcon: PhosphorIconsDuotone.user,
                           ),
                           SizedBox(height: 1.5.h),
                           _buildTextInput(
                             'last_name'.tr(context),
                             lastNameCtrl,
-                            prefixIcon: Icons.badge_outlined,
+                            prefixIcon: PhosphorIconsDuotone.identificationCard,
                           ),
                           SizedBox(height: 1.5.h),
                           _buildTextInput(
                             'phone'.tr(context),
                             phoneCtrl,
-                            prefixIcon: Icons.phone_outlined,
+                            prefixIcon: PhosphorIconsDuotone.phone,
                             keyboardType: TextInputType.phone,
                             onChanged: (_) => setState(() {
                               phoneVerified = !phoneChanged();
@@ -1301,7 +1302,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                                               strokeWidth: 2,
                                             ),
                                           )
-                                        : const Icon(Icons.sms_outlined),
+                                        : const AppGlyph(PhosphorIconsDuotone.chatCircleText),
                                     label: Text('send_otp'.tr(context)),
                                   ),
                                 ),
@@ -1411,7 +1412,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                             'birth_date_req'.tr(context),
                             birthDateCtrl,
                             readOnly: true,
-                            suffixIcon: Icons.calendar_month_outlined,
+                            suffixIcon: PhosphorIconsDuotone.calendar,
                             onTap: () async {
                               final existing = DateTime.tryParse(
                                 birthDateCtrl.text,
@@ -1674,8 +1675,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
         DropdownButtonFormField<String>(
           initialValue: value,
           isExpanded: true,
-          icon: Icon(
-            Icons.keyboard_arrow_down_rounded,
+          icon: AppGlyph(
+            PhosphorIconsDuotone.caretDown,
             color: _secondary,
             size: 18.sp,
           ),
@@ -1720,8 +1721,8 @@ class ProfileSettingsScreen extends ConsumerWidget {
     TextInputType? keyboardType,
     bool readOnly = false,
     VoidCallback? onTap,
-    IconData? suffixIcon,
-    IconData? prefixIcon,
+    DuoIcon? suffixIcon,
+    DuoIcon? prefixIcon,
     ValueChanged<String>? onChanged,
   }) {
     return Builder(
@@ -1777,12 +1778,12 @@ class ProfileSettingsScreen extends ConsumerWidget {
                           start: 4.w,
                           end: 2.5.w,
                         ),
-                        child: Icon(prefixIcon, color: _secondary, size: 17.sp),
+                        child: AppGlyph(prefixIcon, color: _secondary, size: 17.sp),
                       ),
                 prefixIconConstraints: const BoxConstraints(),
                 suffixIcon: suffixIcon == null
                     ? null
-                    : Icon(suffixIcon, color: _secondary, size: 17.sp),
+                    : AppGlyph(suffixIcon, color: _secondary, size: 17.sp),
               ),
             ),
           ],

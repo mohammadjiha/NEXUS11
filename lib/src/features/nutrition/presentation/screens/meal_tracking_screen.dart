@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -36,7 +37,7 @@ class MealTrackingScreen extends ConsumerWidget {
         shadowColor: const Color(0x1A000000),
         leading: GestureDetector(
           onTap: () => Navigator.pop(context),
-          child: Icon(Icons.arrow_back_ios_new_rounded,
+          child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
               size: 20.sp, color: Ax.ink),
         ),
         title: Column(
@@ -230,7 +231,7 @@ class _MealTrackCard extends ConsumerWidget {
                         SizedBox(height: 0.3.h),
                         Row(
                           children: [
-                            Icon(Icons.access_time_rounded,
+                            AppGlyph(PhosphorIconsDuotone.clock,
                                 size: 13.sp,
                                 color: Ax.muted),
                             SizedBox(width: 1.w),
@@ -279,7 +280,7 @@ class _MealTrackCard extends ConsumerWidget {
                       shape: BoxShape.circle,
                     ),
                     child: isCompleted
-                        ? Icon(Icons.check_rounded,
+                        ? AppGlyph(PhosphorIconsDuotone.check,
                             color: Colors.white, size: 18.sp)
                         : null,
                   ),

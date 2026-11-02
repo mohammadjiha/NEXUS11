@@ -109,7 +109,7 @@ class _CheckoutStepState extends ConsumerState<CheckoutStep> {
                 decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(3.5.w), border: Border.all(color: Ax.line)),
                 child: Row(
                   children: [
-                    Icon(Icons.local_offer_outlined, color: Ax.muted, size: 14.sp),
+                    AppGlyph(PhosphorIconsDuotone.tag, color: Ax.muted, size: 14.sp),
                     SizedBox(width: 2.w),
                     Expanded(
                       child: TextField(
@@ -152,11 +152,11 @@ class _CheckoutStepState extends ConsumerState<CheckoutStep> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  _secBadge(Icons.lock_outline, 'payment_ssl'.tr(context)),
+                  _secBadge(PhosphorIconsDuotone.lock, 'payment_ssl'.tr(context)),
                   SizedBox(width: 2.w),
-                  _secBadge(Icons.verified_user_outlined, 'payment_pci'.tr(context)),
+                  _secBadge(PhosphorIconsDuotone.shieldCheck, 'payment_pci'.tr(context)),
                   SizedBox(width: 2.w),
-                  _secBadge(Icons.restore, 'payment_cancel_anytime'.tr(context)),
+                  _secBadge(PhosphorIconsDuotone.clockCounterClockwise, 'payment_cancel_anytime'.tr(context)),
                 ],
               ),
 
@@ -217,7 +217,7 @@ class _CheckoutStepState extends ConsumerState<CheckoutStep> {
                 color: isSel ? Ax.ink : Colors.transparent,
                 border: Border.all(color: isSel ? Ax.ink : Ax.faint, width: 2),
               ),
-              child: isSel ? Icon(Icons.circle, color: Colors.white, size: 8.sp) : null,
+              child: isSel ? AppGlyph(PhosphorIconsDuotone.circle, color: Colors.white, size: 8.sp) : null,
             ),
           ],
         ),
@@ -302,13 +302,13 @@ class _CheckoutStepState extends ConsumerState<CheckoutStep> {
     );
   }
 
-  Widget _secBadge(IconData icon, String text) {
+  Widget _secBadge(DuoIcon icon, String text) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(2.5.w), border: Border.all(color: Ax.line)),
       child: Row(
         children: [
-          Icon(icon, color: Ax.good, size: 12.sp),
+          AppGlyph(icon, color: Ax.good, size: 12.sp),
           SizedBox(width: 1.w),
           Text(text, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Ax.muted)),
         ],
@@ -347,7 +347,7 @@ class _CheckoutStepState extends ConsumerState<CheckoutStep> {
               : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.lock, color: Colors.white, size: 14.sp),
+                    AppGlyph(PhosphorIconsDuotone.lock, color: Colors.white, size: 14.sp),
                     SizedBox(width: 2.w),
                     Text('${'payment_pay_btn'.tr(context)} $total ${'payment_with'.tr(context)} $pmName', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Colors.white)),
                   ],

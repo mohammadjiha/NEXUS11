@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -264,7 +265,7 @@ class GymTrainingScreen extends ConsumerWidget {
                       SizedBox(height: 0.6.h),
                       OutlinedButton.icon(
                         onPressed: all.isEmpty ? null : () => addOrEdit(),
-                        icon: const Icon(Icons.add_rounded),
+                        icon: const AppGlyph(PhosphorIconsDuotone.plus),
                         label: Text(
                           L.t('Add equipment', 'ضيف جهاز'),
                           style: TextStyle(
@@ -315,7 +316,7 @@ class GymTrainingScreen extends ConsumerWidget {
                       SizedBox(height: 0.8.h),
                       OutlinedButton.icon(
                         onPressed: all.isEmpty ? null : () => edit(null),
-                        icon: const Icon(Icons.add_link_rounded),
+                        icon: const AppGlyph(PhosphorIconsDuotone.link),
                         label: Text(
                           L.t('Link an exercise', 'اربط تمرين ببدائل'),
                           style: TextStyle(
@@ -475,7 +476,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
               decoration: InputDecoration(
                 hintText: L.t('Search any exercise…', 'دوّر على أي تمرين…'),
                 hintStyle: TextStyle(fontSize: 13.sp, color: Ax.faint),
-                prefixIcon: const Icon(Icons.search_rounded, color: Ax.muted),
+                prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Ax.muted),
                 filled: true,
                 fillColor: Ax.fill,
                 contentPadding: EdgeInsets.symmetric(vertical: 1.2.h),
@@ -580,7 +581,7 @@ class GymTrainingTile extends ConsumerWidget {
                 color: Ax.fill,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Icon(Icons.fitness_center_rounded,
+              child: AppGlyph(PhosphorIconsDuotone.barbell,
                   color: Ax.orangeText, size: 16.sp),
             ),
             SizedBox(width: 3.w),
@@ -615,7 +616,7 @@ class GymTrainingTile extends ConsumerWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_left_rounded, color: Ax.faint, size: 18.sp),
+            AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, color: Ax.faint, size: 18.sp),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+import '../../core/design/app_glyph.dart';
 import 'commission_service.dart';
 import '../../core/design/nexus_athletic.dart';
 
@@ -44,7 +45,7 @@ Future<bool> showCommissionPaymentDialog({
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: const Row(
         children: [
-          Icon(Icons.payment, color: Ax.orangeText),
+          AppGlyph(PhosphorIconsDuotone.creditCard, color: Ax.orangeText),
           SizedBox(width: 8),
           Text('تأكيد الدفع',
               style: TextStyle(color: Ax.ink, fontWeight: FontWeight.bold)),
@@ -149,7 +150,7 @@ Future<bool> showBulkCommissionPaymentDialog({
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: const Row(
         children: [
-          Icon(Icons.group_add, color: Ax.orangeText),
+          AppGlyph(PhosphorIconsDuotone.userPlus, color: Ax.orangeText),
           SizedBox(width: 8),
           Text('عمولة الاستيراد',
               style: TextStyle(color: Ax.ink, fontWeight: FontWeight.bold)),

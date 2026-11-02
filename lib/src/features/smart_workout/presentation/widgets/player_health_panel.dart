@@ -153,7 +153,7 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
           if (situation.isNotEmpty) ...[
             Row(
               children: [
-                Icon(Icons.event_note_rounded, size: 17.sp, color: Ax.blueText),
+                AppGlyph(PhosphorIconsDuotone.calendarBlank, size: 17.sp, color: Ax.blueText),
                 SizedBox(width: 2.4.w),
                 Expanded(
                   child: Text(
@@ -342,8 +342,8 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
     return [
       Row(
         children: [
-          Icon(
-            Icons.health_and_safety_rounded,
+          AppGlyph(
+            PhosphorIconsDuotone.firstAidKit,
             size: 17.sp,
             color: hs.flagged ? Ax.warn : Ax.goodText,
           ),
@@ -575,8 +575,8 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
     return [
       Row(
         children: [
-          Icon(
-            Icons.event_available_rounded,
+          AppGlyph(
+            PhosphorIconsDuotone.calendarCheck,
             size: 17.sp,
             color: r.fatigue ? Ax.warn : Ax.blueText,
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/design/app_glyph.dart';
 import 'feedback_screen.dart';
 
 /// Small floating action button that opens the app-wide feedback / support
@@ -21,7 +22,7 @@ class FeedbackFab extends StatelessWidget {
       onPressed: () => Navigator.of(context, rootNavigator: true).push(
         MaterialPageRoute(builder: (_) => const FeedbackScreen()),
       ),
-      child: const Icon(Icons.support_agent_rounded, size: 22),
+      child: const AppGlyph(PhosphorIconsDuotone.headset),
     );
   }
 }

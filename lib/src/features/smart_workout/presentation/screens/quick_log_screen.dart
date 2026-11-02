@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -79,84 +80,84 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
     {
       'name': 'Chest',
       'count': 24,
-      'icon': Icons.fitness_center_rounded,
+      'icon': PhosphorIconsDuotone.barbell,
       'color': const Color(0xFF0A64B0),
       'bg': const Color(0xFFE8F5FF),
     },
     {
       'name': 'Back',
       'count': 31,
-      'icon': Icons.panorama_wide_angle_rounded,
+      'icon': PhosphorIconsDuotone.frameCorners,
       'color': const Color(0xFF0A64B0),
       'bg': const Color(0xFFEBF5FF),
     },
     {
       'name': 'Shoulders',
       'count': 18,
-      'icon': Icons.sports_gymnastics_rounded,
+      'icon': PhosphorIconsDuotone.personSimpleTaiChi,
       'color': const Color(0xFF1A7A30),
       'bg': const Color(0xFFE8FFF0),
     },
     {
       'name': 'Biceps',
       'count': 14,
-      'icon': Icons.sports_martial_arts_rounded,
+      'icon': PhosphorIconsDuotone.boxingGlove,
       'color': const Color(0xFFC05A0A),
       'bg': const Color(0xFFFFF0E8),
     },
     {
       'name': 'Triceps',
       'count': 16,
-      'icon': Icons.sports_handball_rounded,
+      'icon': PhosphorIconsDuotone.personSimpleThrow,
       'color': const Color(0xFF7A4D0A),
       'bg': const Color(0xFFFFF8E8),
     },
     {
       'name': 'Legs',
       'count': 28,
-      'icon': Icons.directions_run_rounded,
+      'icon': PhosphorIconsDuotone.personSimpleRun,
       'color': const Color(0xFF7A4D0A),
       'bg': const Color(0xFFFFF8E8),
     },
     {
       'name': 'Traps',
       'count': 10,
-      'icon': Icons.accessibility_new_rounded,
+      'icon': PhosphorIconsDuotone.personArmsSpread,
       'color': const Color(0xFF5B3FBF),
       'bg': const Color(0xFFF0EEFF),
     },
     {
       'name': 'Cardio',
       'count': 15,
-      'icon': Icons.directions_bike_rounded,
+      'icon': PhosphorIconsDuotone.bicycle,
       'color': const Color(0xFFE53935),
       'bg': const Color(0xFFFFEBEE),
     },
     {
       'name': 'Full Body Fat Loss',
       'count': 20,
-      'icon': Icons.local_fire_department_rounded,
+      'icon': PhosphorIconsDuotone.fire,
       'color': const Color(0xFFFF9800),
       'bg': const Color(0xFFFFF3E0),
     },
     {
       'name': 'Abs',
       'count': 22,
-      'icon': Icons.grid_view_rounded,
+      'icon': PhosphorIconsDuotone.squaresFour,
       'color': const Color(0xFF5B3FBF),
       'bg': const Color(0xFFF0EEFF),
     },
     {
       'name': 'Glutes',
       'count': 18,
-      'icon': Icons.accessibility_new_rounded,
+      'icon': PhosphorIconsDuotone.personArmsSpread,
       'color': const Color(0xFFC05A0A),
       'bg': const Color(0xFFFFF0E8),
     },
     {
       'name': 'Forearms',
       'count': 0,
-      'icon': Icons.back_hand_rounded,
+      'icon': PhosphorIconsDuotone.hand,
       'color': const Color(0xFF0A64B0),
       'bg': const Color(0xFFE8F5FF),
     },
@@ -600,8 +601,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      Icons.play_arrow_rounded,
+                    AppGlyph(
+                      PhosphorIconsDuotone.play,
                       color: Colors.white,
                       size: 18.sp,
                     ),
@@ -641,8 +642,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: const Color(0xFFE5E5EA)),
               ),
-              child: Icon(
-                Icons.arrow_back_ios_new_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
                 size: 12.sp,
                 color: const Color(0xFF1C1C1E),
               ),
@@ -667,8 +668,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: const Color(0xFFE5E5EA)),
               ),
-              child: Icon(
-                Icons.more_horiz_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.dotsThree,
                 size: 14.sp,
                 color: const Color(0xFF1C1C1E),
               ),
@@ -753,8 +754,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                       color: m['bg'] as Color?,
                       borderRadius: BorderRadius.circular(2.5.w),
                     ),
-                    child: Icon(
-                      m['icon'] as IconData?,
+                    child: AppGlyph(
+                      m['icon'] as DuoIcon?,
                       color: (m['color'] as Color).withValues(alpha: 0.5),
                       size: 16.sp,
                     ),
@@ -803,8 +804,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                       ),
                     ),
                     child: isSel
-                        ? Icon(
-                            Icons.check_rounded,
+                        ? AppGlyph(
+                            PhosphorIconsDuotone.check,
                             color: Colors.white,
                             size: 14.sp,
                           )
@@ -834,8 +835,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
       ),
       child: Row(
         children: [
-          Icon(
-            done ? Icons.check_circle_rounded : Icons.info_rounded,
+          AppGlyph(
+            done ? PhosphorIconsDuotone.checkCircle : PhosphorIconsDuotone.info,
             size: 16.sp,
             color: done ? const Color(0xFF1A7A30) : const Color(0xFFB37400),
           ),
@@ -971,8 +972,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.add_rounded,
+                      AppGlyph(
+                        PhosphorIconsDuotone.plus,
                         color: Colors.white,
                         size: 14.sp,
                       ),
@@ -1049,8 +1050,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                       : const Color(0xFFF5F5F7),
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: Icon(
-                  Icons.fitness_center_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.barbell,
                   color: isSelected ? Colors.white : const Color(0xFF8E8E93),
                   size: 18.sp,
                 ),
@@ -1089,15 +1090,15 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                   color: Color(0xFF007AFF),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.check_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.check,
                   color: Colors.white,
                   size: 14.sp,
                 ),
               )
             else
-              Icon(
-                Icons.circle_outlined,
+              AppGlyph(
+                PhosphorIconsDuotone.circle,
                 color: const Color(0xFFD1D1D6),
                 size: 18.sp,
               ),
@@ -1126,8 +1127,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
               color: const Color(0xFF34C759),
               borderRadius: BorderRadius.circular(3.w),
             ),
-            child: const Icon(
-              Icons.fitness_center_rounded,
+            child: const AppGlyph(
+              PhosphorIconsDuotone.barbell,
               color: Colors.white,
             ),
           ),
@@ -1163,8 +1164,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
             onTap: () => setState(
               () => _manualExercises[mg]?.removeAt(index),
             ),
-            child: Icon(
-              Icons.close_rounded,
+            child: AppGlyph(
+              PhosphorIconsDuotone.x,
               color: const Color(0xFF8E8E93),
               size: 18.sp,
             ),
@@ -1323,8 +1324,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                     : const Color(0xFFD1D1D6),
                 borderRadius: BorderRadius.circular(2.w),
               ),
-              child: Icon(
-                Icons.bookmark_add_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.bookmarkSimple,
                 color: Colors.white,
                 size: 16.sp,
               ),
@@ -1364,8 +1365,8 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
               color: hasExercises
                   ? const Color(0xFF007AFF)
                   : const Color(0xFFD1D1D6),

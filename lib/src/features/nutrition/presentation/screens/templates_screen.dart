@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
@@ -89,7 +90,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
         scrolledUnderElevation: 0,
         leading: GestureDetector(
           onTap: () => widget.navigatorKey.currentState!.pop(),
-          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: Ax.ink),
+          child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, size: 16.sp, color: Ax.ink),
         ),
         title: Text(
           'ready_templates'.tr(context),
@@ -108,14 +109,14 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
             },
             child: Padding(
               padding: EdgeInsetsDirectional.only(end: 3.w),
-              child: Icon(Icons.settings_rounded, size: 20.sp, color: Ax.ink),
+              child: AppGlyph(PhosphorIconsDuotone.gear, size: 20.sp, color: Ax.ink),
             ),
           ),
           GestureDetector(
             onTap: () => _showFilterBottomSheet(context),
             child: Padding(
               padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(Icons.tune_rounded, size: 20.sp, color: Ax.ink),
+              child: AppGlyph(PhosphorIconsDuotone.slidersHorizontal, size: 20.sp, color: Ax.ink),
             ),
           ),
         ],
@@ -223,7 +224,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.check_rounded, color: Ax.onOrange, size: 16.sp),
+                        AppGlyph(PhosphorIconsDuotone.check, color: Ax.onOrange, size: 16.sp),
                         SizedBox(width: 2.w),
                         Flexible(
                           child: Text(
@@ -319,7 +320,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                         border: Border.all(color: isSelected ? Ax.ink : Ax.faint, width: 1.5),
                       ),
                       alignment: Alignment.center,
-                      child: isSelected ? Icon(Icons.circle, color: Colors.white, size: 2.w) : null,
+                      child: isSelected ? AppGlyph(PhosphorIconsDuotone.circle, color: Colors.white, size: 2.w) : null,
                     ),
                   ],
                 ),
@@ -398,10 +399,10 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
           fit: BoxFit.contain);
     }
     if (g.contains('maintain')) {
-      return Icon(Icons.balance_rounded,
+      return AppGlyph(PhosphorIconsDuotone.scales,
           size: 6.w, color: Ax.goodText);
     }
-    return Icon(Icons.restaurant_rounded,
+    return AppGlyph(PhosphorIconsDuotone.forkKnife,
         size: 6.w, color: Ax.muted);
   }
 

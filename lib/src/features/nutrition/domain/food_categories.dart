@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import 'models/food_model.dart';
 
 /// One main browse section of the food library. [key] matches the
@@ -9,7 +10,7 @@ class FoodCategory {
   final String key;
   final String en;
   final String ar;
-  final IconData icon;
+  final DuoIcon icon;
 
   const FoodCategory(this.key, this.en, this.ar, this.icon);
 
@@ -47,77 +48,77 @@ class FoodCategories {
       'grains',
       'Grains & starches',
       'الحبوب والنشويات',
-      Icons.rice_bowl_rounded,
+      PhosphorIconsDuotone.bowlFood,
     ),
     FoodCategory(
       'bread',
       'Bread & bakery',
       'الخبز والمخبوزات',
-      Icons.bakery_dining_rounded,
+      PhosphorIconsDuotone.bread,
     ),
     FoodCategory(
       'meat',
       'Meat & poultry',
       'اللحوم والدواجن',
-      Icons.kebab_dining_rounded,
+      PhosphorIconsDuotone.bowlFood,
     ),
     FoodCategory(
       'seafood',
       'Fish & seafood',
       'السمك والمأكولات البحرية',
-      Icons.set_meal_rounded,
+      PhosphorIconsDuotone.bowlFood,
     ),
-    FoodCategory('eggs', 'Eggs', 'البيض', Icons.egg_rounded),
+    FoodCategory('eggs', 'Eggs', 'البيض', PhosphorIconsDuotone.egg),
     FoodCategory(
       'legumes',
       'Legumes & plant protein',
       'البقوليات والبروتين النباتي',
-      Icons.grass_rounded,
+      PhosphorIconsDuotone.plant,
     ),
     FoodCategory(
       'dairy',
       'Dairy',
       'الألبان ومشتقاتها',
-      Icons.water_drop_rounded,
+      PhosphorIconsDuotone.drop,
     ),
-    FoodCategory('vegetables', 'Vegetables', 'الخضار', Icons.eco_rounded),
-    FoodCategory('fruits', 'Fruits', 'الفواكه', Icons.apple_rounded),
+    FoodCategory('vegetables', 'Vegetables', 'الخضار', PhosphorIconsDuotone.leaf),
+    FoodCategory('fruits', 'Fruits', 'الفواكه', PhosphorIconsDuotone.appleLogo),
     FoodCategory(
       'nuts_fats',
       'Nuts, seeds & fats',
       'المكسرات والبذور والدهون',
-      Icons.spa_rounded,
+      PhosphorIconsDuotone.flowerLotus,
     ),
     FoodCategory(
       'dishes',
       'Dishes & meals',
       'الأطباق والوجبات المركبة',
-      Icons.dinner_dining_rounded,
+      PhosphorIconsDuotone.forkKnife,
     ),
     FoodCategory(
       'fastfood',
       'Fast food & restaurants',
       'الوجبات السريعة والمطاعم',
-      Icons.fastfood_rounded,
+      PhosphorIconsDuotone.hamburger,
     ),
     FoodCategory(
       'sweets',
       'Sweets & snacks',
       'الحلويات والسناكات',
-      Icons.cake_rounded,
+      PhosphorIconsDuotone.cake,
     ),
-    FoodCategory('drinks', 'Drinks', 'المشروبات', Icons.local_cafe_rounded),
+    FoodCategory('drinks', 'Drinks', 'المشروبات', PhosphorIconsDuotone.coffee),
     FoodCategory(
       'sauces',
       'Sauces & extras',
       'الصلصات والإضافات',
-      Icons.soup_kitchen_rounded,
+      PhosphorIconsDuotone.cookingPot,
     ),
     FoodCategory(
       'packaged',
       'Packaged & ready',
       'الأطعمة المعلّبة والمغلفة',
-      Icons.inventory_2_rounded,
+      PhosphorIconsDuotone.package,
     ),
   ];
 

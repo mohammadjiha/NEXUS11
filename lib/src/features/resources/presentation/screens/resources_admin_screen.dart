@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
@@ -32,7 +33,7 @@ class ResourcesAdminScreen extends ConsumerWidget {
           context,
           MaterialPageRoute(builder: (_) => const ResourceEditorScreen()),
         ),
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
+        icon: const AppGlyph(PhosphorIconsDuotone.plus, color: Colors.white),
         label: Text(
           L.t('New', 'جديدة'),
           style: TextStyle(
@@ -60,8 +61,8 @@ class ResourcesAdminScreen extends ConsumerWidget {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
-                        Icons.arrow_back_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                         size: 15.sp,
                         color: NexusPalette.ink,
                       ),
@@ -196,8 +197,8 @@ class ResourcesAdminScreen extends ConsumerWidget {
             // Delete is a menu item, not a swipe: a swipe on a list where the
             // row itself opens an editor is too easy to trigger by accident.
             PopupMenuButton<String>(
-              icon: Icon(
-                Icons.more_horiz_rounded,
+              icon: AppGlyph(
+                PhosphorIconsDuotone.dotsThree,
                 color: NexusPalette.muted,
                 size: 18.sp,
               ),

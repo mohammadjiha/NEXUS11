@@ -3,6 +3,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/services/force_update_service.dart';
 
 /// Mandatory update wall. Shown whenever the installed app version is below
@@ -40,8 +41,8 @@ class ForceUpdateScreen extends StatelessWidget {
                     color: Color(0xff007aff15),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    Icons.system_update_rounded,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.deviceMobile,
                     size: 14.w,
                     color: const Color(0xFF007AFF),
                   ),

@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../utils/phone_utils.dart';
 import 'app_snackbar.dart';
+import '../design/app_glyph.dart';
 
 /// Opens WhatsApp on a chat with one player, with the message already typed.
 ///
@@ -155,8 +156,8 @@ class WhatsAppDuesButton extends StatelessWidget {
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: Icon(
-            Icons.chat_rounded,
+          child: AppGlyph(
+            PhosphorIconsDuotone.chatCircleDots,
             size: compact ? 14.sp : 16.sp,
             color: _kWhatsAppGreen,
           ),

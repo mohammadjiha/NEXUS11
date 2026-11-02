@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -216,7 +217,7 @@ class _CycleReviewSheetState extends ConsumerState<_CycleReviewSheet> {
                   MaterialPageRoute<void>(
                       builder: (_) => const TrainingProfileScreen()),
                 ),
-                icon: const Icon(Icons.event_rounded),
+                icon: const AppGlyph(PhosphorIconsDuotone.calendarBlank),
                 label: Text(L.t('Change your free days', 'عدّل أيامك الفاضية')),
               ),
             ),

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/app_glyph.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/pro_features_provider.dart';
@@ -287,8 +288,8 @@ class HubScreen extends ConsumerWidget {
                           color: Ax.heroRaised,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          Icons.grid_view_rounded,
+                        child: AppGlyph(
+                          PhosphorIconsDuotone.squaresFour,
                           color: Ax.orange,
                           size: NxIconSize.md,
                         ),
@@ -374,8 +375,8 @@ class HubScreen extends ConsumerWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
-                          Icons.lock_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.lock,
                           size: 12.sp,
                           color: Ax.onOrange,
                         ),
@@ -484,8 +485,8 @@ class HubScreen extends ConsumerWidget {
               ),
             ),
             // arrow_forward_ios carries matchTextDirection — mirrors in RTL.
-            Icon(
-              Icons.arrow_forward_ios_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
               color: Ax.muted,
               size: NxIconSize.xs * 0.8,
             ),

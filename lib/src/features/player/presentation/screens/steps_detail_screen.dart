@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
@@ -135,7 +136,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               alignment: Alignment.center,
               // arrow_back_rounded carries matchTextDirection, so it points the
               // right way under RTL without being flipped by hand.
-              child: Icon(Icons.arrow_back_rounded, size: 15.sp, color: kMdInk),
+              child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, size: 15.sp, color: kMdInk),
             ),
           ),
           Expanded(
@@ -191,8 +192,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                 borderRadius: BorderRadius.circular(9.w),
               ),
               alignment: Alignment.center,
-              child: Icon(
-                Icons.directions_walk_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.personSimpleWalk,
                 size: 30.sp,
                 color: kMdInk,
               ),
@@ -256,7 +257,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
       children: [
         Expanded(
           child: _tile(
-            icon: Icons.local_fire_department_rounded,
+            icon: PhosphorIconsDuotone.fire,
             color: kBrandOrange,
             value: kcal,
             label: L.t('kcal', 'سعرة'),
@@ -265,7 +266,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
         SizedBox(width: 3.w),
         Expanded(
           child: _tile(
-            icon: Icons.place_rounded,
+            icon: PhosphorIconsDuotone.mapPin,
             color: kMdMuted,
             value: e.km != null ? e.km!.toStringAsFixed(1) : '--',
             label: L.t('kilometer', 'كيلومتر'),
@@ -274,7 +275,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
         SizedBox(width: 3.w),
         Expanded(
           child: _tile(
-            icon: Icons.schedule_rounded,
+            icon: PhosphorIconsDuotone.clock,
             color: _kTimeBlue,
             value: e.minutes?.toString() ?? '--',
             label: L.t('minute', 'دقيقة'),
@@ -285,7 +286,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
   }
 
   Widget _tile({
-    required IconData icon,
+    required DuoIcon icon,
     required Color color,
     required String value,
     required String label,
@@ -302,7 +303,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
             borderRadius: BorderRadius.circular(4.w),
           ),
           alignment: Alignment.center,
-          child: Icon(
+          child: AppGlyph(
             icon,
             size: 17.sp,
             color: color == kBrandOrange ? Ax.orangeText : color,
@@ -393,7 +394,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
       child: Column(
         children: [
           _settingRow(
-            icon: Icons.flag_rounded,
+            icon: PhosphorIconsDuotone.flag,
             title: L.t('Daily goal', 'هدفك اليومي'),
             subtitle: L.t(
               '${_grouped(cfg.goal)} steps',
@@ -413,7 +414,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
           if (StepBackground.available) ...[
             divider(),
             _settingRow(
-              icon: Icons.notifications_active_rounded,
+              icon: PhosphorIconsDuotone.bellRinging,
               title: L.t('Count with the app closed', 'العدّ والتطبيق مسكّر'),
               subtitle: Platform.isAndroid
                   ? L.t(
@@ -447,7 +448,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
           ],
           divider(),
           _settingRow(
-            icon: Icons.campaign_rounded,
+            icon: PhosphorIconsDuotone.megaphone,
             title: L.t('Walking alerts', 'تنبيهات المشي'),
             subtitle: L.t(
               'Halfway, goal reached, 8 pm reminder, sitting too long',
@@ -465,7 +466,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
   }
 
   Widget _settingRow({
-    required IconData icon,
+    required DuoIcon icon,
     required String title,
     required String subtitle,
     required Widget trailing,
@@ -485,7 +486,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                 borderRadius: BorderRadius.circular(3.w),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 15.sp, color: kMdInk),
+              child: AppGlyph(icon, size: 15.sp, color: kMdInk),
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -538,7 +539,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
             () => value = (value + by).clamp(kMinStepGoal, kMaxStepGoal),
           );
 
-          Widget round(IconData icon, VoidCallback onTap) => Pressable(
+          Widget round(DuoIcon icon, VoidCallback onTap) => Pressable(
             onTap: onTap,
             child: Container(
               width: 12.w,
@@ -548,7 +549,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 18.sp, color: kMdInk),
+              child: AppGlyph(icon, size: 18.sp, color: kMdInk),
             ),
           );
 
@@ -573,7 +574,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      round(Icons.remove_rounded, () => bump(-500)),
+                      round(PhosphorIconsDuotone.minus, () => bump(-500)),
                       SizedBox(width: 6.w),
                       Text(
                         _grouped(value),
@@ -585,7 +586,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                         ),
                       ),
                       SizedBox(width: 6.w),
-                      round(Icons.add_rounded, () => bump(500)),
+                      round(PhosphorIconsDuotone.plus, () => bump(500)),
                     ],
                   ),
                   SizedBox(height: 2.4.h),
@@ -884,7 +885,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.bar_chart_rounded, size: 24.sp, color: kBrandOrange),
+              AppGlyph(PhosphorIconsDuotone.chartBar, size: 24.sp, color: kBrandOrange),
               SizedBox(height: 1.2.h),
               Text(
                 L.t('No history yet', 'لا يوجد سجلّ بعد'),

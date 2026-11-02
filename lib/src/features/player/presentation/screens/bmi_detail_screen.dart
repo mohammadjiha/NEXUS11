@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
@@ -40,7 +41,7 @@ class BmiDetailScreen extends ConsumerWidget {
 
     return MetricDetailScaffold(
       title: L.t('BMI Index', 'مؤشر الكتلة'),
-      icon: Icons.monitor_weight_rounded,
+      icon: PhosphorIconsDuotone.scales,
       iconColor: Ax.orangeText,
       value: bmi > 0 ? bmi.toStringAsFixed(1) : '--',
       // BMI has no unit; the "pt" that was here read as "points".
@@ -83,7 +84,7 @@ class BmiDetailScreen extends ConsumerWidget {
         // ── Calendar ─────────────────────────────────────────────────────────
         if (history.isEmpty)
           MetricEmptyState(
-            icon: Icons.calendar_month_rounded,
+            icon: PhosphorIconsDuotone.calendar,
             title: L.t('No history yet', 'لا سجلّ بعد'),
             body: L.t(
               'Every time your weight is updated, that day is added here. Your '
@@ -157,7 +158,7 @@ class BmiDetailScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.info_outline_rounded, size: 16.sp, color: kMdInk),
+              AppGlyph(PhosphorIconsDuotone.info, size: 16.sp, color: kMdInk),
               SizedBox(width: 2.w),
               Text(
                 L.t('What is this number?', 'ما هو هذا الرقم؟'),
@@ -309,8 +310,8 @@ class BmiDetailScreen extends ConsumerWidget {
             GestureDetector(
               onTap: onEdit,
               behavior: HitTestBehavior.opaque,
-              child: Icon(
-                Icons.edit_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.pencilSimple,
                 size: 14.sp,
                 color: Ax.orangeText,
               ),
@@ -618,7 +619,7 @@ class _LogWeightButton extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_rounded, color: Ax.onOrange, size: 18.sp),
+            AppGlyph(PhosphorIconsDuotone.plus, color: Ax.onOrange, size: 18.sp),
             SizedBox(width: 2.5.w),
             Text(
               L.t("Log today's weight", 'سجّل وزن اليوم'),

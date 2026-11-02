@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/pinned_header.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -70,8 +71,8 @@ class FavoritesScreen extends ConsumerWidget {
               ),
               // arrow_back_rounded mirrors under RTL; the old
               // arrow_back_ios_new pointed forward in Arabic.
-              child: Icon(
-                Icons.arrow_back_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                 size: 16.sp,
                 color: Colors.white,
               ),
@@ -111,8 +112,8 @@ class FavoritesScreen extends ConsumerWidget {
               color: Ax.orange,
               borderRadius: BorderRadius.circular(3.5.w),
             ),
-            child: Icon(
-              Icons.favorite_rounded,
+            child: AppGlyph(
+              PhosphorIconsDuotone.heart,
               size: 17.sp,
               color: Ax.onOrange,
             ),
@@ -144,8 +145,8 @@ class FavoritesScreen extends ConsumerWidget {
                   shape: BoxShape.circle,
                   boxShadow: Ax.cardShadow,
                 ),
-                child: Icon(
-                  Icons.favorite_border_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.heart,
                   size: 30.sp,
                   color: Ax.orangeText,
                 ),
@@ -209,8 +210,8 @@ class FavoritesScreen extends ConsumerWidget {
                       color: Ax.blueBg,
                       borderRadius: BorderRadius.circular(2.8.w),
                     ),
-                    child: Icon(
-                      Icons.accessibility_new_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.personArmsSpread,
                       color: Ax.blueText,
                       size: 16.sp,
                     ),
@@ -288,8 +289,8 @@ class FavoritesScreen extends ConsumerWidget {
                 color: Ax.orangeBg,
                 borderRadius: BorderRadius.circular(4.w),
               ),
-              child: Icon(
-                Icons.fitness_center_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.barbell,
                 color: Ax.orangeText,
                 size: 19.sp,
               ),
@@ -337,8 +338,8 @@ class FavoritesScreen extends ConsumerWidget {
                   color: Ax.dangerBg,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  Icons.favorite_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.heart,
                   color: Ax.danger,
                   size: 17.sp,
                 ),

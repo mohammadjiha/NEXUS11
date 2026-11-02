@@ -6,6 +6,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/resources_repository.dart';
@@ -59,7 +60,7 @@ class ResourceDetailScreen extends ConsumerWidget {
             child: Padding(
               padding: EdgeInsets.all(4.w),
               child: _RoundButton(
-                icon: Icons.arrow_back_rounded,
+                icon: PhosphorIconsDuotone.arrowLeft,
                 onTap: () => Navigator.pop(context),
               ),
             ),
@@ -130,7 +131,7 @@ class ResourceDetailScreen extends ConsumerWidget {
                 top: topInset + 1.h,
                 start: 4.w,
                 child: _RoundButton(
-                  icon: Icons.arrow_back_rounded,
+                  icon: PhosphorIconsDuotone.arrowLeft,
                   onTap: () => Navigator.pop(context),
                   onImage: true,
                 ),
@@ -240,8 +241,8 @@ class ResourceDetailScreen extends ConsumerWidget {
           onTap: onLike,
           child: Row(
             children: [
-              Icon(
-                liked ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+              AppGlyph(
+                liked ? PhosphorIconsDuotone.heart : PhosphorIconsDuotone.heart,
                 size: 15.sp,
                 color: liked ? Hp.danger : Hp.muted,
               ),
@@ -259,7 +260,7 @@ class ResourceDetailScreen extends ConsumerWidget {
         ),
         if (item.readMinutes > 0) ...[
           SizedBox(width: 4.w),
-          Icon(Icons.schedule_rounded, size: 14.sp, color: Hp.muted),
+          AppGlyph(PhosphorIconsDuotone.clock, size: 14.sp, color: Hp.muted),
           SizedBox(width: 1.4.w),
           Text(
             L.t('${item.readMinutes} min read', 'قراءة ${item.readMinutes} د'),
@@ -309,8 +310,8 @@ class ResourceDetailScreen extends ConsumerWidget {
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
             child: item.authorPhotoUrl.isEmpty
-                ? Icon(
-                    Icons.person_rounded,
+                ? AppGlyph(
+                    PhosphorIconsDuotone.user,
                     size: 20.sp,
                     color: Hp.orangeText,
                   )
@@ -319,8 +320,8 @@ class ResourceDetailScreen extends ConsumerWidget {
                     fit: BoxFit.cover,
                     width: 12.w,
                     height: 12.w,
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.person_rounded,
+                    errorBuilder: (_, _, _) => AppGlyph(
+                      PhosphorIconsDuotone.user,
                       size: 20.sp,
                       color: Hp.orangeText,
                     ),
@@ -370,7 +371,7 @@ class _RoundButton extends StatelessWidget {
     this.onImage = false,
   });
 
-  final IconData icon;
+  final DuoIcon icon;
   final VoidCallback onTap;
   final bool onImage;
 
@@ -390,7 +391,7 @@ class _RoundButton extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: Icon(
+        child: AppGlyph(
           icon,
           size: 17.sp,
           color: onImage ? Colors.white : Hp.ink,

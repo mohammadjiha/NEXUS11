@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../providers/dashboard_providers.dart';
@@ -32,7 +33,7 @@ class MetricDetailScaffold extends StatelessWidget {
   });
 
   final String title;
-  final IconData icon;
+  final DuoIcon icon;
   final Color iconColor;
 
   /// The headline number, already formatted.
@@ -66,8 +67,8 @@ class MetricDetailScaffold extends StatelessWidget {
                         boxShadow: Ax.cardShadow,
                       ),
                       // Mirrors itself under an RTL Directionality.
-                      child: Icon(
-                        Icons.arrow_back_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                         size: 15.sp,
                         color: kMdInk,
                       ),
@@ -103,7 +104,7 @@ class MetricDetailScaffold extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(icon, size: 20.sp, color: iconColor),
+                        AppGlyph(icon, size: 20.sp, color: iconColor),
                         SizedBox(width: 2.w),
                         Flexible(
                           child: FittedBox(
@@ -246,7 +247,7 @@ class MetricEmptyState extends StatelessWidget {
     required this.body,
   });
 
-  final IconData icon;
+  final DuoIcon icon;
   final String title;
   final String body;
 
@@ -269,7 +270,7 @@ class MetricEmptyState extends StatelessWidget {
               shape: BoxShape.circle,
               boxShadow: Ax.cardShadow,
             ),
-            child: Icon(icon, size: 22.sp, color: Ax.orangeText),
+            child: AppGlyph(icon, size: 22.sp, color: Ax.orangeText),
           ),
           SizedBox(height: 1.4.h),
           Text(

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -133,7 +134,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           child: _roundButton(
             // Carries matchTextDirection, so it flips in Arabic. The old
             // arrow_back_ios_new_rounded does NOT, and pointed the wrong way.
-            Icons.arrow_back_rounded,
+            PhosphorIconsDuotone.arrowLeft,
             () => widget.navigatorKey.currentState!.pop(),
           ),
         ),
@@ -144,7 +145,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
         centerTitle: true,
         actions: [
           _roundButton(
-            Icons.tune_rounded,
+            PhosphorIconsDuotone.slidersHorizontal,
             () => NutritionSettingsSheet.show(
               context,
               widget.navigatorKey.currentState!,
@@ -156,9 +157,9 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           SizedBox(width: 2.w),
           // ── Chat with coach ─────────────────────────────────────────
           if (coachUid.isNotEmpty)
-            _roundButton(Icons.chat_bubble_rounded, openChat)
+            _roundButton(PhosphorIconsDuotone.chatCircle, openChat)
           else
-            _roundButton(Icons.chat_bubble_rounded, null),
+            _roundButton(PhosphorIconsDuotone.chatCircle, null),
           SizedBox(width: 4.w),
         ],
       ),
@@ -181,7 +182,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
 
   /// Circular icon button on the page fill — the same one the metric detail
   /// screens use for their back arrow.
-  Widget _roundButton(IconData icon, VoidCallback? onTap) {
+  Widget _roundButton(DuoIcon icon, VoidCallback? onTap) {
     final enabled = onTap != null;
     return Pressable(
       onTap: onTap,
@@ -194,7 +195,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           boxShadow: enabled ? Hp.cardShadow : const [],
         ),
         alignment: Alignment.center,
-        child: Icon(
+        child: AppGlyph(
           icon,
           size: NxIconSize.sm,
           color: enabled ? _kInk : Hp.faint,
@@ -227,8 +228,8 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                 boxShadow: Hp.cardShadow,
               ),
               alignment: Alignment.center,
-              child: Icon(
-                Icons.restaurant_menu_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.forkKnife,
                 size: NxIconSize.lg,
                 color: Hp.orangeText,
               ),
@@ -263,8 +264,8 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
-                        Icons.chat_bubble_rounded,
+                      AppGlyph(
+                        PhosphorIconsDuotone.chatCircle,
                         size: NxIconSize.sm,
                         color: Hp.onOrange,
                       ),
@@ -343,8 +344,8 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.check_circle_outline_rounded,
+                  AppGlyph(
+                    PhosphorIconsDuotone.checkCircle,
                     color: Hp.onOrange,
                     size: 18.sp,
                   ),
@@ -399,8 +400,8 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.person_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.user,
                   size: 24.sp,
                   color: Hp.orangeText,
                 ),
@@ -603,7 +604,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
             children: [
               // An orange quote mark makes it read as the coach speaking
               // rather than as one more grey block of body text.
-              Icon(Icons.format_quote_rounded, size: 17.sp, color: Hp.orangeText),
+              AppGlyph(PhosphorIconsDuotone.quotes, size: 17.sp, color: Hp.orangeText),
               SizedBox(width: 1.5.w),
               Expanded(
                 child: Text(
@@ -796,8 +797,8 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
                         shape: BoxShape.circle,
                       ),
                       child: isCompleted
-                          ? Icon(
-                              Icons.check_rounded,
+                          ? AppGlyph(
+                              PhosphorIconsDuotone.check,
                               color: Colors.white,
                               size: 14.sp,
                             )

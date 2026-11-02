@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
@@ -118,7 +119,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                 shape: BoxShape.circle,
                 boxShadow: Ax.cardShadow,
               ),
-              child: Icon(Icons.watch_rounded, size: 30.sp, color: Ax.blue),
+              child: AppGlyph(PhosphorIconsDuotone.watch, size: 30.sp, color: Ax.blue),
             ),
             SizedBox(height: 2.h),
             Text(
@@ -161,8 +162,8 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(
-                          connected ? Icons.check_rounded : Icons.favorite_rounded,
+                        child: AppGlyph(
+                          connected ? PhosphorIconsDuotone.check : PhosphorIconsDuotone.heart,
                           color: Colors.white,
                           size: 22.sp,
                         ),
@@ -268,7 +269,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
                     SizedBox(height: 1.2.h),
                     OutlinedButton.icon(
                       onPressed: _installHealthConnect,
-                      icon: Icon(Icons.download_rounded, size: 16.sp, color: Ax.ink),
+                      icon: AppGlyph(PhosphorIconsDuotone.downloadSimple, size: 16.sp, color: Ax.ink),
                       label: Text(
                         'wearables_hc_install'.tr(context),
                         style: TextStyle(

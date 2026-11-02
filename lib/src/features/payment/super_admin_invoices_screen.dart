@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
 import 'invoice_pdf_generator.dart';
@@ -184,7 +185,7 @@ class _SuperAdminInvoicesScreenState
       decoration: InputDecoration(
         hintText: 'Search…',
         hintStyle: const TextStyle(color: Ax.muted),
-        prefixIcon: const Icon(Icons.search, color: Ax.muted),
+        prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Ax.muted),
         filled: true,
         fillColor: _card,
         border: OutlineInputBorder(
@@ -293,7 +294,7 @@ class _SuperAdminInvoicesScreenState
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Row(children: [
-                    const Icon(Icons.sports_gymnastics,
+                    const AppGlyph(PhosphorIconsDuotone.personSimpleTaiChi,
                         color: _cyan, size: 16),
                     const SizedBox(width: 8),
                     Text(gName,
@@ -389,7 +390,7 @@ class _SuperAdminInvoicesScreenState
           ],
         ),
         trailing: IconButton(
-          icon: const Icon(Icons.picture_as_pdf, color: _cyan, size: 20),
+          icon: const AppGlyph(PhosphorIconsDuotone.filePdf, color: _cyan, size: 20),
           tooltip: 'Print invoice',
           onPressed: () => printCommissionInvoice(inv),
         ),
