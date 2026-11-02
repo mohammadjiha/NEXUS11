@@ -5,7 +5,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../auth/data/auth_repository.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// Club 360 — where the club gains or loses: money, members, renewals, how
 /// the plans are used, what each coach does, and what members buy.
@@ -25,15 +26,15 @@ class Club360Screen extends ConsumerStatefulWidget {
 
 class _Club360ScreenState extends ConsumerState<Club360Screen> {
   // The admin area's own dark palette.
-  static const _bg = Ax.ground;
+  static const _bg = Hp.ground;
   static const _card = Colors.white;
-  static const _raised = Ax.fill;
-  static const _muted = Ax.muted;
-  static const _green = Ax.goodText;
-  static const _red = Ax.danger;
-  static const _amber = Ax.orangeText;
-  static const _blue = Ax.blueText;
-  static const _orange = Color(0xFFF97316);
+  static const _raised = Hp.fill;
+  static const _muted = Hp.muted;
+  static const _green = Hp.goodText;
+  static const _red = Hp.danger;
+  static const _amber = Hp.orangeText;
+  static const _blue = Hp.blueText;
+  static const _orange = Hp.orange;
 
   String _period = 'month';
   final Map<String, Future<Map<String, dynamic>>> _cache = {};
@@ -72,11 +73,11 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         backgroundColor: _bg,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        iconTheme: const IconThemeData(color: Ax.ink),
+        iconTheme: const IconThemeData(color: Hp.ink),
         title: Text(
           'Club 360',
           style: TextStyle(
-            color: Ax.ink,
+            color: Hp.ink,
             fontSize: 18.sp,
             fontWeight: FontWeight.w800,
           ),
@@ -84,7 +85,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         actions: [
           if (gymId != null)
             IconButton(
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.arrowClockwise),
               onPressed: () {
                 _load(gymId, _period, force: true);
                 setState(() {});
@@ -160,7 +161,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             child: Text(
               label,
               style: TextStyle(
-                color: on ? const Color(0xFF0B1B3F) : Ax.inkSoft,
+                color: on ? Hp.ink : Hp.inkSoft,
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
               ),
@@ -256,7 +257,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               null,
               null,
               rate == null
-                  ? Ax.ink
+                  ? Hp.ink
                   : rate >= 0.7
                   ? _green
                   : rate >= 0.4
@@ -274,7 +275,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         // ── Money at risk ───────────────────────────────────────────────
         _section(
           L.t('Money at risk', 'فلوس بخطر'),
-          Icons.warning_amber_rounded,
+          PhosphorIconsDuotone.warning,
           _amber,
           Column(
             children: [
@@ -283,7 +284,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 '${_money(_n(money, 'overdueTotal'))} ${L.t('JD', 'د.أ')}',
                 sub: L.t('${_n(money, 'overdueCount')} members',
                     '${_n(money, 'overdueCount')} عضو'),
-                color: _n(money, 'overdueTotal') > 0 ? _red : Ax.ink,
+                color: _n(money, 'overdueTotal') > 0 ? _red : Hp.ink,
               ),
               _line(
                 L.t('…of which subscription already ended',
@@ -291,12 +292,12 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 '${_money(_n(money, 'overdueExpiredTotal'))} ${L.t('JD', 'د.أ')}',
                 sub: L.t('${_n(money, 'overdueExpiredCount')} members',
                     '${_n(money, 'overdueExpiredCount')} عضو'),
-                color: _n(money, 'overdueExpiredTotal') > 0 ? _red : Ax.ink,
+                color: _n(money, 'overdueExpiredTotal') > 0 ? _red : Hp.ink,
               ),
               _line(
                 L.t('Subscriptions ending in 7 days', 'اشتراكات بتخلص خلال 7 أيام'),
                 '${_n(ren, 'endingSoon')}',
-                color: _n(ren, 'endingSoon') > 0 ? _amber : Ax.ink,
+                color: _n(ren, 'endingSoon') > 0 ? _amber : Hp.ink,
                 last: true,
               ),
             ],
@@ -306,7 +307,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         // ── Sign-ups trend ──────────────────────────────────────────────
         _section(
           L.t('Sign-ups · last 12 weeks', 'التسجيل · آخر 12 أسبوع'),
-          Icons.trending_up_rounded,
+          PhosphorIconsDuotone.trendUp,
           _blue,
           _bars(((members['signupsWeekly'] as List?) ?? const [])
               .map((e) => (e as num).toInt())
@@ -316,7 +317,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         // ── Plans ───────────────────────────────────────────────────────
         _section(
           L.t('How the plans are used', 'استخدام الخطط'),
-          Icons.fitness_center_rounded,
+          PhosphorIconsDuotone.barbell,
           _orange,
           _plans(plans, _n(members, 'total').toInt()),
         ),
@@ -324,7 +325,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         // ── Coaches ─────────────────────────────────────────────────────
         _section(
           L.t('Coaches', 'المدربين'),
-          Icons.sports_rounded,
+          PhosphorIconsDuotone.chalkboardTeacher,
           _green,
           _coaches(coaches, d['trackingSince'] as String?,
               (d['unassigned'] as num?)?.toInt() ?? 0),
@@ -333,7 +334,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         // ── Members' orders ─────────────────────────────────────────────
         _section(
           L.t('What members bought', 'مشتريات الأعضاء'),
-          Icons.shopping_bag_rounded,
+          PhosphorIconsDuotone.shoppingBag,
           _blue,
           Column(
             children: [
@@ -434,7 +435,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             if (foot != null)
               Text(
                 foot,
-                style: TextStyle(color: Ax.inkSoft, fontSize: 12.5.sp),
+                style: TextStyle(color: Hp.inkSoft, fontSize: 12.5.sp),
               ),
           ],
         ),
@@ -442,7 +443,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
     );
   }
 
-  Widget _section(String title, IconData icon, Color c, Widget child) {
+  Widget _section(String title, DuoIcon icon, Color c, Widget child) {
     return Container(
       margin: EdgeInsets.only(bottom: 1.6.h),
       padding: EdgeInsets.all(4.w),
@@ -455,12 +456,12 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
         children: [
           Row(
             children: [
-              Icon(icon, color: c, size: 16.sp),
+              AppGlyph(icon, color: c, size: 16.sp),
               SizedBox(width: 2.w),
               Text(
                 title,
                 style: TextStyle(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -475,7 +476,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
   }
 
   Widget _line(String label, String value,
-      {String? sub, Color color = Ax.ink, bool last = false}) {
+      {String? sub, Color color = Hp.ink, bool last = false}) {
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : 1.2.h),
       child: Row(
@@ -487,7 +488,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 Text(
                   label,
                   style: TextStyle(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -538,7 +539,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                           Text(
                             '${weeks[i]}',
                             style: TextStyle(
-                              color: Ax.inkSoft,
+                              color: Hp.inkSoft,
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w700,
                             ),
@@ -592,12 +593,12 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
           SizedBox(width: 2.w),
           Expanded(
             child: Text(label,
-                style: TextStyle(color: Ax.ink, fontSize: 13.sp)),
+                style: TextStyle(color: Hp.ink, fontSize: 13.sp)),
           ),
           Text(
             sum == 0 ? '$v' : '$v · ${(v * 100 / sum).round()}%',
             style: TextStyle(
-              color: Ax.ink,
+              color: Hp.ink,
               fontSize: 13.sp,
               fontWeight: FontWeight.w800,
             ),
@@ -636,7 +637,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               child: Text(
                 L.t('Sessions logged', 'جلسات مسجّلة'),
                 style: TextStyle(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w600,
                 ),
@@ -647,7 +648,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             Text(
               '${_n(p, 'sessionsCur')}',
               style: TextStyle(
-                color: Ax.ink,
+                color: Hp.ink,
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
               ),
@@ -739,7 +740,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w800,
                   ),
@@ -747,7 +748,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               ),
               Text(
                 L.t('$players players', '$players لاعب'),
-                style: TextStyle(color: Ax.inkSoft, fontSize: 12.sp),
+                style: TextStyle(color: Hp.inkSoft, fontSize: 12.sp),
               ),
             ],
           ),
@@ -781,7 +782,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
               Text(
                 L.t('$total actions', '$total إجراء'),
                 style: TextStyle(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -802,13 +803,13 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                       padding: EdgeInsets.symmetric(
                           horizontal: 2.2.w, vertical: 0.3.h),
                       decoration: BoxDecoration(
-                        color: Ax.fill,
+                        color: Hp.fill,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
                         '${_n(acts, k)} ${_actionLabel(k)}',
                         style: TextStyle(
-                          color: Ax.inkSoft,
+                          color: Hp.inkSoft,
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w700,
                         ),
@@ -835,7 +836,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
                 Text(
                   label,
                   style: TextStyle(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -853,7 +854,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
           Text(
             '$orders',
             style: TextStyle(
-              color: Ax.ink,
+              color: Hp.ink,
               fontSize: 16.sp,
               fontWeight: FontWeight.w900,
             ),

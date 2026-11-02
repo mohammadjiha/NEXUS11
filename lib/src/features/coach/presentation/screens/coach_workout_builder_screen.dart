@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -161,7 +162,7 @@ class _CoachWorkoutBuilderScreenState
             );
       }
       if (mounted) {
-        _toast(_isAr ? 'تم الحفظ ✅' : 'Saved ✅');
+        _toast(_isAr ? 'تم الحفظ' : 'Saved');
         Navigator.of(context).pop();
       }
     } catch (e) {
@@ -292,10 +293,10 @@ class _CoachWorkoutBuilderScreenState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(ex.shownName, style: Ax.title),
+                Text(ex.shownName, style: Hp.title),
                 SizedBox(height: 1.6.h),
                 Text(_isAr ? 'الجهاز المطلوب' : 'Machine it needs',
-                    style: Ax.heading),
+                    style: Hp.heading),
                 SizedBox(height: 0.8.h),
                 Wrap(
                   spacing: 2.w,
@@ -343,13 +344,13 @@ class _CoachWorkoutBuilderScreenState
                     _isAr
                         ? 'البدائل المسموحة (${alts.length})'
                         : 'Allowed alternatives (${alts.length})',
-                    style: Ax.heading),
+                    style: Hp.heading),
                 SizedBox(height: 0.4.h),
                 Text(
                   _isAr
                       ? 'إذا الجهاز مشغول أو مش مناسب، اللاعب بيشوف هدول بس.'
                       : 'When the machine is taken or wrong, the player sees only these.',
-                  style: Ax.caption,
+                  style: Hp.caption,
                 ),
                 SizedBox(height: 0.8.h),
                 for (final a in alts)
@@ -370,15 +371,15 @@ class _CoachWorkoutBuilderScreenState
                           );
                           if (picked != null) setS(() => alts = picked);
                         },
-                  icon: const Icon(Icons.edit_rounded),
+                  icon: const AppGlyph(PhosphorIconsDuotone.pencilSimple),
                   label: Text(_isAr ? 'عدّل البدائل' : 'Edit alternatives'),
                 ),
                 SizedBox(height: 1.h),
                 ElevatedButton(
                   onPressed: () => Navigator.pop(ctx, true),
-                  style: ElevatedButton.styleFrom(backgroundColor: Ax.orange),
+                  style: ElevatedButton.styleFrom(backgroundColor: Hp.orange),
                   child: Text(_isAr ? 'تم' : 'Done',
-                      style: const TextStyle(color: Ax.onOrange)),
+                      style: const TextStyle(color: Hp.onOrange)),
                 ),
               ],
             ),
@@ -554,9 +555,9 @@ class _CoachWorkoutBuilderScreenState
     _seedIfNeeded();
     if (_exercises == null) {
       return const Scaffold(
-        backgroundColor: Color(0xFFF3F6FB),
+        backgroundColor: Hp.ground,
         body: Center(
-          child: CircularProgressIndicator(color: Color(0xFF0B1B3F)),
+          child: CircularProgressIndicator(color: Hp.ink),
         ),
       );
     }
@@ -567,7 +568,7 @@ class _CoachWorkoutBuilderScreenState
         : '';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FB),
+      backgroundColor: Hp.ground,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -575,9 +576,9 @@ class _CoachWorkoutBuilderScreenState
         title: Text(
           widget.titleText ??
               '${_isAr ? 'خطة' : 'Plan'}: $name · ${widget.dayName}',
-          style: Ax.title,
+          style: Hp.title,
         ),
-        iconTheme: const IconThemeData(color: Color(0xFF0B1B3F)),
+        iconTheme: const IconThemeData(color: Hp.ink),
         actions: const [
           Center(child: WeightUnitToggle()),
           SizedBox(width: 12),
@@ -588,7 +589,7 @@ class _CoachWorkoutBuilderScreenState
         children: [
           Text(
             _isAr ? '1 · اسم التمرين (يشوفه اللاعب)' : '1 · Workout name (player sees this)',
-            style: Ax.heading,
+            style: Hp.heading,
           ),
           SizedBox(height: 1.h),
           TextField(
@@ -597,22 +598,22 @@ class _CoachWorkoutBuilderScreenState
             decoration: InputDecoration(
               hintText: _isAr ? 'مثال: Push Day A' : 'e.g. Push Day A',
               hintStyle: TextStyle(
-                  fontSize: 14.sp, color: const Color(0xFFB9C4D8)),
+                  fontSize: 14.sp, color: Hp.faint),
               filled: true,
               fillColor: Colors.white,
               contentPadding:
                   EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
               border: OutlineInputBorder(
                 borderRadius: NxRadius.mdAll,
-                borderSide: const BorderSide(color: Ax.line),
+                borderSide: const BorderSide(color: Hp.line),
               ),
               enabledBorder: OutlineInputBorder(
                 borderRadius: NxRadius.mdAll,
-                borderSide: const BorderSide(color: Ax.line),
+                borderSide: const BorderSide(color: Hp.line),
               ),
               focusedBorder: OutlineInputBorder(
                 borderRadius: NxRadius.mdAll,
-                borderSide: const BorderSide(color: Ax.orange, width: 1.5),
+                borderSide: const BorderSide(color: Hp.orange, width: 1.5),
               ),
             ),
           ),
@@ -623,13 +624,13 @@ class _CoachWorkoutBuilderScreenState
               Expanded(
                 child: Text(
                   _isAr ? '2 · التمارين (${list.length})' : '2 · Exercises (${list.length})',
-                  style: Ax.heading,
+                  style: Hp.heading,
                 ),
               ),
               if (list.length > 1)
                 Text(
                   _isAr ? 'اسحب ⠿ لتغيير الترتيب' : 'Drag ⠿ to reorder',
-                  style: Ax.caption,
+                  style: Hp.caption,
                 ),
             ],
           ),
@@ -639,13 +640,13 @@ class _CoachWorkoutBuilderScreenState
               width: double.infinity,
               padding: EdgeInsets.all(NxSpace.lg),
               margin: EdgeInsets.only(bottom: NxSpace.xs),
-              decoration: Ax.card,
+              decoration: Hp.card,
               child: Text(
                 _isAr
                     ? 'لسا ما في تمارين. اكبس «أضف تمرين» تحت واختار من المكتبة.'
                     : 'No exercises yet. Tap «Add exercise» below and pick from the library.',
                 textAlign: TextAlign.center,
-                style: Ax.caption,
+                style: Hp.caption,
               ),
             ),
           // Drag to reorder. The order of this list IS the order the player
@@ -672,18 +673,18 @@ class _CoachWorkoutBuilderScreenState
               padding: EdgeInsets.symmetric(vertical: NxSpace.md),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: Ax.orangeBg,
+                color: Hp.orangeBg,
                 borderRadius: NxRadius.mdAll,
-                border: Border.all(color: Ax.orange.withValues(alpha: 0.45), width: 1.5),
+                border: Border.all(color: Hp.orange.withValues(alpha: 0.45), width: 1.5),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.add_rounded, color: Ax.orangeText, size: NxIconSize.md),
+                  AppGlyph(PhosphorIconsDuotone.plus, color: Hp.orangeText, size: NxIconSize.md),
                   SizedBox(width: NxSpace.xxs),
                   Text(
                     _isAr ? 'أضف تمرين' : 'Add exercise',
-                    style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.orangeText),
+                    style: NxType.body.copyWith(fontWeight: NxType.strong, color: Hp.orangeText),
                   ),
                 ],
               ),
@@ -697,8 +698,8 @@ class _CoachWorkoutBuilderScreenState
         child: ElevatedButton(
           onPressed: _saving ? null : _save,
           style: ElevatedButton.styleFrom(
-            backgroundColor: Ax.orange,
-            disabledBackgroundColor: Ax.fill,
+            backgroundColor: Hp.orange,
+            disabledBackgroundColor: Hp.fill,
             elevation: 0,
             padding: EdgeInsets.symmetric(vertical: 2.h),
             shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
@@ -707,15 +708,15 @@ class _CoachWorkoutBuilderScreenState
               ? const SizedBox(
                   height: 20,
                   width: 20,
-                  child: CircularProgressIndicator(color: Ax.ink, strokeWidth: 2))
+                  child: CircularProgressIndicator(color: Hp.ink, strokeWidth: 2))
               : Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.check_rounded, color: Ax.onOrange, size: NxIconSize.md),
+                    AppGlyph(PhosphorIconsDuotone.check, color: Hp.onOrange, size: NxIconSize.md),
                     SizedBox(width: NxSpace.xxs),
                     Text(
                       _isAr ? 'حفظ الخطة' : 'Save plan',
-                      style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.onOrange),
+                      style: NxType.body.copyWith(fontWeight: NxType.strong, color: Hp.onOrange),
                     ),
                   ],
                 ),
@@ -745,7 +746,7 @@ class _CoachWorkoutBuilderScreenState
       key: ValueKey('${ex.name}_$i'),
       margin: EdgeInsets.only(bottom: NxSpace.sm),
       padding: EdgeInsets.all(NxSpace.sm),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -762,10 +763,10 @@ class _CoachWorkoutBuilderScreenState
                 index: i,
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(end: 1.w),
-                  child: Icon(
-                    Icons.drag_indicator_rounded,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.dotsSixVertical,
                     size: 18.sp,
-                    color: const Color(0xFFB9C4D8),
+                    color: Hp.faint,
                   ),
                 ),
               ),
@@ -775,7 +776,7 @@ class _CoachWorkoutBuilderScreenState
                 height: 6.5.w,
                 margin: EdgeInsetsDirectional.only(end: 2.w),
                 alignment: Alignment.center,
-                decoration: const BoxDecoration(color: Ax.ink, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: Hp.ink, shape: BoxShape.circle),
                 child: Text('${i + 1}',
                     style: NxType.caption.copyWith(color: Colors.white, fontWeight: NxType.strong)),
               ),
@@ -789,8 +790,8 @@ class _CoachWorkoutBuilderScreenState
                 onTap: () => ExerciseVideoSheet.show(context, ex.name),
                 child: Padding(
                   padding: EdgeInsetsDirectional.only(end: 1.w),
-                  child: Icon(Icons.play_circle_outline_rounded,
-                      size: 19.sp, color: const Color(0xFFB9C4D8)),
+                  child: AppGlyph(PhosphorIconsDuotone.playCircle,
+                      size: 19.sp, color: Hp.faint),
                 ),
               ),
               Expanded(
@@ -809,7 +810,7 @@ class _CoachWorkoutBuilderScreenState
                           style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0B1B3F))),
+                              color: Hp.ink)),
                       if ((ex.displayName ?? '').trim().isNotEmpty)
                         Text(
                           cleanExerciseName(ex.name),
@@ -817,13 +818,13 @@ class _CoachWorkoutBuilderScreenState
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               fontSize: 11.sp,
-                              color: const Color(0xFF5B6B8C)),
+                              color: Hp.muted),
                         ),
                       SizedBox(height: 0.3.h),
                       Text(
                         '${ex.reps}${ex.muscleGroup != null ? ' · ${ex.muscleGroup}' : ''}${ex.weight > 0 ? ' · ${ref.read(weightUnitProvider).withUnit(ex.weight)}' : ''}',
                         style: TextStyle(
-                            fontSize: 12.sp, color: const Color(0xFF5B6B8C)),
+                            fontSize: 12.sp, color: Hp.muted),
                       ),
                     ],
                   ),
@@ -835,17 +836,17 @@ class _CoachWorkoutBuilderScreenState
                   padding: EdgeInsets.all(1.5.w),
                   margin: EdgeInsets.only(right: 1.5.w),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEEF2F8),
+                    color: Hp.fill,
                     borderRadius: BorderRadius.circular(1.5.w),
                   ),
-                  child: Icon(Icons.edit_rounded,
-                      color: const Color(0xFF0B1B3F), size: 16.sp),
+                  child: AppGlyph(PhosphorIconsDuotone.pencilSimple,
+                      color: Hp.ink, size: 16.sp),
                 ),
               ),
               GestureDetector(
                 onTap: () => _removeAt(i),
-                child: Icon(Icons.delete_outline_rounded,
-                    color: const Color(0xFFB42318), size: 20.sp),
+                child: AppGlyph(PhosphorIconsDuotone.trash,
+                    color: Hp.danger, size: 20.sp),
               ),
             ],
           ),
@@ -859,13 +860,13 @@ class _CoachWorkoutBuilderScreenState
               margin: EdgeInsets.only(bottom: 1.h),
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
               decoration: BoxDecoration(
-                color: const Color(0xFFEEF2F8),
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(2.w),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.qr_code_2_rounded,
-                      size: 15.sp, color: const Color(0xFF33456B)),
+                  AppGlyph(PhosphorIconsDuotone.qrCode,
+                      size: 15.sp, color: Hp.inkSoft),
                   SizedBox(width: 2.w),
                   Expanded(
                     child: Text(
@@ -882,14 +883,14 @@ class _CoachWorkoutBuilderScreenState
                       style: TextStyle(
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF33456B)),
+                          color: Hp.inkSoft),
                     ),
                   ),
                   Text(_isAr ? 'الجهاز والبدائل' : 'Machine & alternatives',
                       style: TextStyle(
                           fontSize: 11.5.sp,
                           fontWeight: FontWeight.w800,
-                          color: Ax.orangeText)),
+                          color: Hp.orangeText)),
                 ],
               ),
             ),
@@ -901,15 +902,15 @@ class _CoachWorkoutBuilderScreenState
                   style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF33456B))),
-              _stepBtn(Icons.remove, () => _setSets(i, -1)),
+                      color: Hp.inkSoft)),
+              _stepBtn(PhosphorIconsDuotone.minus, () => _setSets(i, -1)),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 3.w),
                 child: Text('${ex.sets}',
                     style: TextStyle(
                         fontSize: 16.sp, fontWeight: FontWeight.w800)),
               ),
-              _stepBtn(Icons.add, () => _setSets(i, 1)),
+              _stepBtn(PhosphorIconsDuotone.plus, () => _setSets(i, 1)),
             ],
           ),
         ],
@@ -940,14 +941,14 @@ class _CoachWorkoutBuilderScreenState
         margin: EdgeInsets.only(bottom: 1.h),
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.9.h),
         decoration: BoxDecoration(
-          color: info == null ? const Color(0xFFEEF2F8) : Ax.blueBg,
+          color: info == null ? Hp.fill : Hp.blueBg,
           borderRadius: BorderRadius.circular(2.w),
         ),
         child: Row(
           children: [
-            Icon(Icons.place_rounded,
+            AppGlyph(PhosphorIconsDuotone.mapPin,
                 size: 15.sp,
-                color: info == null ? const Color(0xFF33456B) : Ax.blueText),
+                color: info == null ? Hp.inkSoft : Hp.blueText),
             SizedBox(width: 2.w),
             Expanded(
               child: Text(
@@ -957,7 +958,7 @@ class _CoachWorkoutBuilderScreenState
                 style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
-                    color: info == null ? const Color(0xFF33456B) : Ax.blueText),
+                    color: info == null ? Hp.inkSoft : Hp.blueText),
               ),
             ),
             Text(
@@ -967,25 +968,25 @@ class _CoachWorkoutBuilderScreenState
                 style: TextStyle(
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.orangeText)),
+                    color: Hp.orangeText)),
           ],
         ),
       ),
     );
   }
 
-  Widget _stepBtn(IconData icon, VoidCallback onTap) {
+  Widget _stepBtn(DuoIcon icon, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 8.w,
         height: 8.w,
         decoration: BoxDecoration(
-          color: const Color(0xFFEEF2F8),
+          color: Hp.fill,
           borderRadius: BorderRadius.circular(2.w),
-          border: Border.all(color: const Color(0xFFE3E9F3)),
+          border: Border.all(color: Hp.line),
         ),
-        child: Icon(icon, size: 16.sp, color: const Color(0xFF0B1B3F)),
+        child: AppGlyph(icon, size: 16.sp, color: Hp.ink),
       ),
     );
   }
@@ -1092,9 +1093,9 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                       padding:
                           EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
                       decoration: BoxDecoration(
-                        color: sel ? const Color(0xFF0B1B3F) : Colors.white,
+                        color: sel ? Hp.ink : Colors.white,
                         borderRadius: BorderRadius.circular(5.w),
-                        border: Border.all(color: const Color(0xFFE3E9F3)),
+                        border: Border.all(color: Hp.line),
                       ),
                       child: Text(m,
                           style: TextStyle(
@@ -1102,7 +1103,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                               fontWeight: FontWeight.w700,
                               color: sel
                                   ? Colors.white
-                                  : const Color(0xFF33456B))),
+                                  : Hp.inkSoft)),
                     ),
                   );
                 }).toList(),
@@ -1118,7 +1119,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                       hintText: widget.isAr
                           ? 'ابحث بأي اسم: سحب ضيق، بنش مائل، DB…'
                           : 'Any name: close grip pulldown, DB bench…',
-                      prefixIcon: const Icon(Icons.search),
+                      prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),
                       border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(3.w)),
                     ),
@@ -1131,16 +1132,16 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                     padding: EdgeInsets.all(3.2.w),
                     decoration: BoxDecoration(
                       color: _hasActiveFilters
-                          ? const Color(0xFF0B1B3F)
-                          : const Color(0xFFEEF2F8),
+                          ? Hp.ink
+                          : Hp.fill,
                       borderRadius: BorderRadius.circular(3.w),
-                      border: Border.all(color: const Color(0xFFE3E9F3)),
+                      border: Border.all(color: Hp.line),
                     ),
-                    child: Icon(Icons.tune_rounded,
+                    child: AppGlyph(PhosphorIconsDuotone.slidersHorizontal,
                         size: 20.sp,
                         color: _hasActiveFilters
                             ? Colors.white
-                            : const Color(0xFF0B1B3F)),
+                            : Hp.ink),
                   ),
                 ),
               ],
@@ -1160,7 +1161,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                             ? '${exercises.length} نتيجة من كل التمارين'
                             : '${exercises.length} results across all muscles'),
                     style: TextStyle(
-                        fontSize: 12.sp, color: const Color(0xFF5B6B8C)),
+                        fontSize: 12.sp, color: Hp.muted),
                   ),
                 ),
               ),
@@ -1182,7 +1183,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                     subtitle: Text(
                         '${ex.targetMuscleGroup} · ${ex.experienceLevel}',
                         style: TextStyle(
-                            fontSize: 13.sp, color: const Color(0xFF5B6B8C))),
+                            fontSize: 13.sp, color: Hp.muted)),
                     // Watch before adding.
                     //
                     // The list gave a coach a name, a muscle and a level —
@@ -1198,13 +1199,13 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: Icon(Icons.play_circle_outline_rounded,
-                              size: 22.sp, color: const Color(0xFF5B6B8C)),
+                          icon: AppGlyph(PhosphorIconsDuotone.playCircle,
+                              size: 22.sp, color: Hp.muted),
                           tooltip: widget.isAr ? 'شوف التمرين' : 'Watch',
                           onPressed: () =>
                               ExerciseVideoSheet.show(context, ex.name),
                         ),
-                        const Icon(Icons.add_circle_outline_rounded),
+                        const AppGlyph(PhosphorIconsDuotone.plusCircle),
                       ],
                     ),
                     onTap: () => Navigator.pop(context, ex),
@@ -1275,7 +1276,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: sel ? const Color(0xFF0B1B3F) : const Color(0xFFEEF2F8),
+          color: sel ? Hp.ink : Hp.fill,
           borderRadius: BorderRadius.circular(4.w),
         ),
         child: Text(
@@ -1283,7 +1284,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
           style: TextStyle(
             fontSize: 13.sp,
             fontWeight: FontWeight.w600,
-            color: sel ? Colors.white : const Color(0xFF5B6B8C),
+            color: sel ? Colors.white : Hp.muted,
           ),
         ),
       ),
@@ -1308,7 +1309,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
               width: 12.w,
               height: 0.6.h,
               decoration: BoxDecoration(
-                color: const Color(0xFFE3E9F3),
+                color: Hp.line,
                 borderRadius: BorderRadius.circular(1.w),
               ),
             ),
@@ -1321,7 +1322,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
                   style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0B1B3F))),
+                      color: Hp.ink)),
               TextButton(
                 onPressed: () =>
                     setState(() => _equipment = _level = 'All'),
@@ -1329,7 +1330,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
                     style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1F5AE6))),
+                        color: Hp.blueText)),
               ),
             ],
           ),
@@ -1338,7 +1339,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
               style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF33456B))),
+                  color: Hp.inkSoft)),
           SizedBox(height: 1.5.h),
           Wrap(
             spacing: 2.w,
@@ -1353,7 +1354,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
               style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF33456B))),
+                  color: Hp.inkSoft)),
           SizedBox(height: 1.5.h),
           Wrap(
             spacing: 2.w,
@@ -1370,7 +1371,7 @@ class _ExerciseFilterSheetState extends State<_ExerciseFilterSheet> {
               onPressed: () => Navigator.pop(
                   context, {'equipment': _equipment, 'level': _level}),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF0B1B3F),
+                backgroundColor: Hp.ink,
                 padding: EdgeInsets.symmetric(vertical: 2.h),
                 shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(3.w)),

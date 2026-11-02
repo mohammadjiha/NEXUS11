@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -53,7 +54,7 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
     final players = playersAsync.asData?.value ?? const <UserModel>[];
 
     return ColoredBox(
-      color: Ax.ground,
+      color: Hp.ground,
       child: Column(
         children: [
           _header(context, players.length),
@@ -66,7 +67,7 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
                   child: Text(
                     'error_prefix'.tr(context) + error.toString(),
                     textAlign: TextAlign.center,
-                    style: Ax.caption.copyWith(color: Ax.danger),
+                    style: Hp.caption.copyWith(color: Hp.danger),
                   ),
                 ),
               ),
@@ -101,7 +102,7 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
             bottomStart: Radius.circular(NxRadius.sheet),
             bottomEnd: Radius.circular(NxRadius.sheet),
           ),
-          boxShadow: Ax.cardShadow,
+          boxShadow: Hp.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,10 +113,10 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(L.t('My players', 'لاعبيني'), style: NxType.display.copyWith(color: Ax.ink)),
+                      Text(L.t('My players', 'لاعبيني'), style: NxType.display.copyWith(color: Hp.ink)),
                       Text(
                         L.t('$count players · tap one to open', '$count لاعب · اكبس على أي واحد لتفتحه'),
-                        style: Ax.caption,
+                        style: Hp.caption,
                       ),
                     ],
                   ),
@@ -124,12 +125,12 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
                   onTap: () => context.push('/members_management'),
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs),
-                    decoration: BoxDecoration(color: Ax.fill, borderRadius: NxRadius.pillAll),
+                    decoration: BoxDecoration(color: Hp.fill, borderRadius: NxRadius.pillAll),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.manage_accounts_rounded, size: NxIconSize.sm, color: Ax.ink),
+                      AppGlyph(PhosphorIconsDuotone.userGear, size: NxIconSize.sm, color: Hp.ink),
                       SizedBox(width: NxSpace.xxs),
                       Text(L.t('Manage', 'إدارة'),
-                          style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Ax.ink)),
+                          style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Hp.ink)),
                     ]),
                   ),
                 ),
@@ -137,7 +138,7 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
             ),
             SizedBox(height: NxSpace.sm),
             TextField(
-              style: Ax.body,
+              style: Hp.body,
               onChanged: (val) => setState(() {
                 _searchQuery = val;
                 // Back to the first page for a new search.
@@ -145,15 +146,15 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
               }),
               decoration: InputDecoration(
                 hintText: 'coach_search_players'.tr(context),
-                hintStyle: Ax.body.copyWith(color: Ax.muted),
-                prefixIcon: Icon(Icons.search_rounded, color: Ax.muted, size: NxIconSize.sm),
+                hintStyle: Hp.body.copyWith(color: Hp.muted),
+                prefixIcon: AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted, size: NxIconSize.sm),
                 filled: true,
-                fillColor: Ax.fill,
+                fillColor: Hp.fill,
                 contentPadding: EdgeInsets.symmetric(vertical: NxSpace.sm),
                 border: OutlineInputBorder(borderRadius: NxRadius.mdAll, borderSide: BorderSide.none),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: NxRadius.mdAll,
-                  borderSide: const BorderSide(color: Ax.orange, width: 1.5),
+                  borderSide: const BorderSide(color: Hp.orange, width: 1.5),
                 ),
               ),
             ),
@@ -176,23 +177,23 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
               Container(
                 width: 20.w,
                 height: 20.w,
-                decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-                child: Icon(Icons.groups_2_outlined, size: NxIconSize.lg, color: Ax.muted),
+                decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+                child: AppGlyph(PhosphorIconsDuotone.usersThree, size: NxIconSize.lg, color: Hp.muted),
               ),
               SizedBox(height: NxSpace.md),
-              Text('coach_no_players_linked_yet'.tr(context), style: Ax.heading, textAlign: TextAlign.center),
+              Text('coach_no_players_linked_yet'.tr(context), style: Hp.heading, textAlign: TextAlign.center),
               SizedBox(height: NxSpace.xxs),
-              Text('coach_players_appear_here'.tr(context), textAlign: TextAlign.center, style: Ax.caption),
+              Text('coach_players_appear_here'.tr(context), textAlign: TextAlign.center, style: Hp.caption),
               SizedBox(height: NxSpace.lg),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: Ax.orange,
-                  foregroundColor: Ax.onOrange,
+                  backgroundColor: Hp.orange,
+                  foregroundColor: Hp.onOrange,
                   shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
                   padding: EdgeInsets.symmetric(horizontal: NxSpace.lg, vertical: NxSpace.sm),
                 ),
                 onPressed: () => context.push('/members_management'),
-                icon: const Icon(Icons.manage_accounts_rounded),
+                icon: const AppGlyph(PhosphorIconsDuotone.userGear),
                 label: Text('coach_manage_player_access'.tr(context),
                     style: NxType.body.copyWith(fontWeight: NxType.strong)),
               ),
@@ -250,19 +251,19 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
                 ? Container(
                     width: double.infinity,
                     padding: EdgeInsets.all(NxSpace.lg),
-                    decoration: Ax.card,
+                    decoration: Hp.card,
                     child: Text('coach_no_players_match'.tr(context),
-                        textAlign: TextAlign.center, style: Ax.caption),
+                        textAlign: TextAlign.center, style: Hp.caption),
                   )
                 : Column(
                     children: [
                       Container(
-                        decoration: Ax.card,
+                        decoration: Hp.card,
                         clipBehavior: Clip.antiAlias,
                         child: Column(
                           children: [
                             for (var i = 0; i < filtered.length && i < _shown; i++) ...[
-                              if (i > 0) Divider(height: 1, thickness: 1, color: Ax.line, indent: 19.w),
+                              if (i > 0) Divider(height: 1, thickness: 1, color: Hp.line, indent: 19.w),
                               _row(context, filtered[i]),
                             ],
                           ],
@@ -291,15 +292,15 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
           duration: NxMotion.fast,
           padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs),
           decoration: BoxDecoration(
-            color: selected ? Ax.ink : Colors.white,
+            color: selected ? Hp.ink : Colors.white,
             borderRadius: NxRadius.pillAll,
-            border: Border.all(color: selected ? Ax.ink : Ax.line),
+            border: Border.all(color: selected ? Hp.ink : Hp.line),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
             Text(key.tr(context),
                 style: NxType.caption.copyWith(
                   fontWeight: NxType.emphasis,
-                  color: selected ? Colors.white : Ax.inkSoft,
+                  color: selected ? Colors.white : Hp.inkSoft,
                 )),
             SizedBox(width: NxSpace.xxs * 1.5),
             Container(
@@ -307,13 +308,13 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
               decoration: BoxDecoration(
                 color: selected
                     ? Colors.white.withValues(alpha: 0.18)
-                    : (warn ? Ax.orangeBg : Ax.fill),
+                    : (warn ? Hp.orangeBg : Hp.fill),
                 borderRadius: NxRadius.pillAll,
               ),
               child: Text('$count',
                   style: NxType.caption.copyWith(
                     fontWeight: NxType.strong,
-                    color: selected ? Colors.white : (warn ? Ax.orangeText : Ax.muted),
+                    color: selected ? Colors.white : (warn ? Hp.orangeText : Hp.muted),
                   )),
             ),
           ]),
@@ -332,10 +333,10 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
           width: double.infinity,
           padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: Colors.white, borderRadius: NxRadius.mdAll, border: Border.all(color: Ax.line)),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: NxRadius.mdAll, border: Border.all(color: Hp.line)),
           child: Text(
             L.isAr ? 'عرض $step أكثر · باقي $remaining' : 'Show $step more · $remaining left',
-            style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText),
+            style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Hp.blueText),
           ),
         ),
       ),
@@ -370,9 +371,9 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_displayName(player), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.heading),
+                    Text(_displayName(player), maxLines: 1, overflow: TextOverflow.ellipsis, style: Hp.heading),
                     SizedBox(height: NxSpace.xxs * 0.5),
-                    Text(_meta(player, context), maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.caption),
+                    Text(_meta(player, context), maxLines: 1, overflow: TextOverflow.ellipsis, style: Hp.caption),
                     // «بيانات ناقصة» / «ما أكّد من 45 يوم» — nothing when fine.
                     if (bodyDataStateOfModel(player) != BodyDataState.ok) ...[
                       SizedBox(height: NxSpace.xxs * 0.6),
@@ -389,7 +390,7 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
                     style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: status.color)),
               ),
               SizedBox(width: NxSpace.xxs),
-              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.8, color: Ax.faint),
+              AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, size: NxIconSize.xs * 0.8, color: Hp.faint),
             ],
           ),
         ),
@@ -440,15 +441,15 @@ class _CoachPlayersViewState extends ConsumerState<CoachPlayersView> {
     final remaining = player.amountRemaining ?? 0;
     final end = player.subscriptionEnd;
     if (remaining > 0) {
-      return _PlayerStatus('coach_payment'.tr(context), Ax.danger, Ax.dangerBg);
+      return _PlayerStatus('coach_payment'.tr(context), Hp.danger, Hp.dangerBg);
     }
     if (end != null && end.isBefore(DateTime.now())) {
-      return _PlayerStatus('coach_expired'.tr(context), Ax.danger, Ax.dangerBg);
+      return _PlayerStatus('coach_expired'.tr(context), Hp.danger, Hp.dangerBg);
     }
     if (end != null && end.difference(DateTime.now()).inDays <= 7) {
-      return _PlayerStatus('coach_expiring'.tr(context), Ax.warn, Ax.warnBg);
+      return _PlayerStatus('coach_expiring'.tr(context), Hp.warn, Hp.warnBg);
     }
-    return _PlayerStatus('coach_active'.tr(context), Ax.goodText, Ax.goodBg);
+    return _PlayerStatus('coach_active'.tr(context), Hp.goodText, Hp.goodBg);
   }
 }
 

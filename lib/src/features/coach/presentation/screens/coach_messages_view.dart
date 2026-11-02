@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -46,7 +47,7 @@ class CoachMessagesView extends ConsumerWidget {
     final unread = chats.where((c) => (c.unreadCounts[coachUid] ?? 0) > 0).length;
 
     return ColoredBox(
-      color: Ax.ground,
+      color: Hp.ground,
       child: Column(
         children: [
           _header(context, ref, coachUid, unread),
@@ -55,7 +56,7 @@ class CoachMessagesView extends ConsumerWidget {
               loading: () => const SkeletonListPage(count: 5),
               error: (error, _) => Center(
                 child: Text('${'error_prefix'.tr(context)} $error',
-                    style: Ax.caption.copyWith(color: Ax.danger)),
+                    style: Hp.caption.copyWith(color: Hp.danger)),
               ),
               data: (chats) {
                 if (chats.isEmpty) {
@@ -68,12 +69,12 @@ class CoachMessagesView extends ConsumerWidget {
                           Container(
                             width: 20.w,
                             height: 20.w,
-                            decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-                            child: Icon(Icons.forum_outlined, size: NxIconSize.lg, color: Ax.muted),
+                            decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+                            child: AppGlyph(PhosphorIconsDuotone.chatsCircle, size: NxIconSize.lg, color: Hp.muted),
                           ),
                           SizedBox(height: NxSpace.md),
                           Text('no_active_conversations'.tr(context),
-                              textAlign: TextAlign.center, style: Ax.body.copyWith(color: Ax.muted)),
+                              textAlign: TextAlign.center, style: Hp.body.copyWith(color: Hp.muted)),
                           SizedBox(height: NxSpace.lg),
                           _newChatButton(context, ref, coachUid, big: true),
                         ],
@@ -85,12 +86,12 @@ class CoachMessagesView extends ConsumerWidget {
                   padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, 14.h),
                   children: [
                     Container(
-                      decoration: Ax.card,
+                      decoration: Hp.card,
                       clipBehavior: Clip.antiAlias,
                       child: Column(
                         children: [
                           for (var i = 0; i < chats.length; i++) ...[
-                            if (i > 0) Divider(height: 1, thickness: 1, color: Ax.line, indent: 19.w),
+                            if (i > 0) Divider(height: 1, thickness: 1, color: Hp.line, indent: 19.w),
                             _chatRow(context, ref, chats[i], coachUid),
                           ],
                         ],
@@ -101,7 +102,7 @@ class CoachMessagesView extends ConsumerWidget {
                       L.t('Tip: press and hold a chat (or tap ⋯) to delete it.',
                           'تلميح: اضغط مطوّل على المحادثة (أو ⋯) لحذفها.'),
                       textAlign: TextAlign.center,
-                      style: Ax.caption,
+                      style: Hp.caption,
                     ),
                   ],
                 );
@@ -134,7 +135,7 @@ class CoachMessagesView extends ConsumerWidget {
             bottomStart: Radius.circular(NxRadius.sheet),
             bottomEnd: Radius.circular(NxRadius.sheet),
           ),
-          boxShadow: Ax.cardShadow,
+          boxShadow: Hp.cardShadow,
         ),
         child: Row(
           children: [
@@ -142,13 +143,13 @@ class CoachMessagesView extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('coach_messages'.tr(context), style: NxType.display.copyWith(color: Ax.ink)),
+                  Text('coach_messages'.tr(context), style: NxType.display.copyWith(color: Hp.ink)),
                   Text(
                     unread == 0
                         ? L.t('All caught up', 'كله مقروء')
                         : L.t('$unread unread', '$unread غير مقروءة'),
-                    style: Ax.caption.copyWith(
-                      color: unread == 0 ? Ax.muted : Ax.orangeText,
+                    style: Hp.caption.copyWith(
+                      color: unread == 0 ? Hp.muted : Hp.orangeText,
                       fontWeight: NxType.emphasis,
                     ),
                   ),
@@ -171,15 +172,15 @@ class CoachMessagesView extends ConsumerWidget {
           vertical: big ? NxSpace.sm : NxSpace.xs,
         ),
         decoration: BoxDecoration(
-          color: Ax.orange,
+          color: Hp.orange,
           borderRadius: NxRadius.pillAll,
-          boxShadow: big ? Ax.orangeShadow : null,
+          boxShadow: big ? Hp.orangeShadow : null,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.add_comment_rounded, size: NxIconSize.sm, color: Ax.onOrange),
+          AppGlyph(PhosphorIconsDuotone.chatCircleText, size: NxIconSize.sm, color: Hp.onOrange),
           SizedBox(width: NxSpace.xxs),
           Text(L.t('New chat', 'محادثة جديدة'),
-              style: (big ? NxType.body : NxType.caption).copyWith(fontWeight: NxType.strong, color: Ax.onOrange)),
+              style: (big ? NxType.body : NxType.caption).copyWith(fontWeight: NxType.strong, color: Hp.onOrange)),
         ]),
       ),
     );
@@ -201,7 +202,7 @@ class CoachMessagesView extends ConsumerWidget {
     }
 
     return Material(
-      color: hasUnread ? Ax.orangeBg.withValues(alpha: 0.45) : Colors.transparent,
+      color: hasUnread ? Hp.orangeBg.withValues(alpha: 0.45) : Colors.transparent,
       child: InkWell(
         onTap: () {
           Navigator.push(
@@ -223,9 +224,9 @@ class CoachMessagesView extends ConsumerWidget {
               Container(
                 width: 12.w,
                 height: 12.w,
-                decoration: const BoxDecoration(color: Ax.blueBg, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: Hp.blueBg, shape: BoxShape.circle),
                 alignment: Alignment.center,
-                child: Text(initials, style: Ax.heading.copyWith(color: Ax.blueText)),
+                child: Text(initials, style: Hp.heading.copyWith(color: Hp.blueText)),
               ),
               SizedBox(width: NxSpace.sm),
               Expanded(
@@ -239,7 +240,7 @@ class CoachMessagesView extends ConsumerWidget {
                             name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Ax.heading.copyWith(
+                            style: Hp.heading.copyWith(
                               fontWeight: hasUnread ? FontWeight.w900 : NxType.emphasis,
                             ),
                           ),
@@ -248,7 +249,7 @@ class CoachMessagesView extends ConsumerWidget {
                           Text(
                             timeStr,
                             style: NxType.caption.copyWith(
-                              color: hasUnread ? Ax.orangeText : Ax.muted,
+                              color: hasUnread ? Hp.orangeText : Hp.muted,
                               fontWeight: hasUnread ? NxType.strong : FontWeight.w500,
                             ),
                           ),
@@ -262,8 +263,8 @@ class CoachMessagesView extends ConsumerWidget {
                             chat.lastMessage ?? 'started_a_chat'.tr(context),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Ax.body.copyWith(
-                              color: hasUnread ? Ax.ink : Ax.muted,
+                            style: Hp.body.copyWith(
+                              color: hasUnread ? Hp.ink : Hp.muted,
                               fontWeight: hasUnread ? NxType.emphasis : FontWeight.w500,
                             ),
                           ),
@@ -275,10 +276,10 @@ class CoachMessagesView extends ConsumerWidget {
                             height: 6.w,
                             padding: EdgeInsets.symmetric(horizontal: 1.2.w),
                             alignment: Alignment.center,
-                            decoration: BoxDecoration(color: Ax.orange, borderRadius: NxRadius.pillAll),
+                            decoration: BoxDecoration(color: Hp.orange, borderRadius: NxRadius.pillAll),
                             child: Text(
                               unreadCount > 9 ? '9+' : '$unreadCount',
-                              style: NxType.caption.copyWith(fontWeight: FontWeight.w900, color: Ax.ink, height: 1),
+                              style: NxType.caption.copyWith(fontWeight: FontWeight.w900, color: Hp.ink, height: 1),
                             ),
                           ),
                       ],
@@ -289,7 +290,7 @@ class CoachMessagesView extends ConsumerWidget {
               IconButton(
                 tooltip: 'delete'.tr(context),
                 onPressed: () => _confirmDeleteChat(context, ref, chat.id, name),
-                icon: Icon(Icons.more_vert_rounded, color: Ax.faint, size: NxIconSize.sm),
+                icon: AppGlyph(PhosphorIconsDuotone.dotsThreeVertical, color: Hp.faint, size: NxIconSize.sm),
               ),
             ],
           ),
@@ -309,17 +310,17 @@ class CoachMessagesView extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
-        title: Text('delete_chat_q'.tr(context), style: Ax.title),
-        content: Text('${'delete_chat_desc'.tr(context)} ($name)', style: Ax.body.copyWith(color: Ax.muted)),
+        title: Text('delete_chat_q'.tr(context), style: Hp.title),
+        content: Text('${'delete_chat_desc'.tr(context)} ($name)', style: Hp.body.copyWith(color: Hp.muted)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('cancel'.tr(context), style: Ax.body.copyWith(color: Ax.muted)),
+            child: Text('cancel'.tr(context), style: Hp.body.copyWith(color: Hp.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('delete'.tr(context),
-                style: Ax.body.copyWith(color: Ax.danger, fontWeight: NxType.strong)),
+                style: Hp.body.copyWith(color: Hp.danger, fontWeight: NxType.strong)),
           ),
         ],
       ),
@@ -379,20 +380,20 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
           Container(
             width: 12.w,
             height: 1.2.w,
-            decoration: BoxDecoration(color: Ax.line, borderRadius: NxRadius.pillAll),
+            decoration: BoxDecoration(color: Hp.line, borderRadius: NxRadius.pillAll),
           ),
           Padding(
             padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, NxSpace.sm),
             child: Row(
               children: [
-                Expanded(child: Text('coach_start_new_chat'.tr(context), style: Ax.title)),
+                Expanded(child: Text('coach_start_new_chat'.tr(context), style: Hp.title)),
                 Pressable(
                   onTap: () => Navigator.pop(context),
                   child: Container(
                     width: 10.w,
                     height: 10.w,
-                    decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-                    child: Icon(Icons.close_rounded, size: NxIconSize.sm, color: Ax.ink),
+                    decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+                    child: AppGlyph(PhosphorIconsDuotone.x, size: NxIconSize.sm, color: Hp.ink),
                   ),
                 ),
               ],
@@ -401,14 +402,14 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
             child: TextField(
-              style: Ax.body,
+              style: Hp.body,
               onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
               decoration: InputDecoration(
                 hintText: 'search_player'.tr(context),
-                hintStyle: Ax.body.copyWith(color: Ax.muted),
-                prefixIcon: Icon(Icons.search_rounded, color: Ax.muted, size: NxIconSize.sm),
+                hintStyle: Hp.body.copyWith(color: Hp.muted),
+                prefixIcon: AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted, size: NxIconSize.sm),
                 filled: true,
-                fillColor: Ax.fill,
+                fillColor: Hp.fill,
                 contentPadding: EdgeInsets.symmetric(vertical: NxSpace.sm),
                 border: OutlineInputBorder(borderRadius: NxRadius.mdAll, borderSide: BorderSide.none),
               ),
@@ -418,21 +419,21 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
           Expanded(
             child: playersAsync.when(
               loading: () => const SkeletonListPage(count: 5),
-              error: (err, _) => Center(child: Text('${'error_prefix'.tr(context)}$err', style: Ax.caption)),
+              error: (err, _) => Center(child: Text('${'error_prefix'.tr(context)}$err', style: Hp.caption)),
               data: (players) {
                 if (players.isEmpty) {
-                  return Center(child: Text('no_players_assigned_yet'.tr(context), style: Ax.caption));
+                  return Center(child: Text('no_players_assigned_yet'.tr(context), style: Hp.caption));
                 }
                 final shown = _q.isEmpty ? players : players.where((p) => _name(p).toLowerCase().contains(_q)).toList();
                 if (shown.isEmpty) {
                   return Center(
-                    child: Text('${'no_results_found_for'.tr(context)} "$_q"', style: Ax.caption),
+                    child: Text('${'no_results_found_for'.tr(context)} "$_q"', style: Hp.caption),
                   );
                 }
                 return ListView.separated(
                   padding: EdgeInsets.only(bottom: NxSpace.xl),
                   itemCount: shown.length,
-                  separatorBuilder: (_, _) => Divider(height: 1, color: Ax.line, indent: 19.w),
+                  separatorBuilder: (_, _) => Divider(height: 1, color: Hp.line, indent: 19.w),
                   itemBuilder: (context, index) {
                     final player = shown[index];
                     final name = _name(player);
@@ -469,8 +470,8 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                               ),
                             ),
                             SizedBox(width: NxSpace.sm),
-                            Expanded(child: Text(name, style: Ax.heading)),
-                            Icon(Icons.chat_bubble_outline_rounded, color: Ax.blueText, size: NxIconSize.sm),
+                            Expanded(child: Text(name, style: Hp.heading)),
+                            AppGlyph(PhosphorIconsDuotone.chatCircle, color: Hp.blueText, size: NxIconSize.sm),
                           ],
                         ),
                       ),

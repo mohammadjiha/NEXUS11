@@ -215,11 +215,57 @@ class AppGlyphs {
     '✅': (icon: PhosphorIconsDuotone.checkCircle, color: Hp.good),
     '💧': (icon: PhosphorIconsDuotone.drop, color: Hp.orange),
     '💊': (icon: PhosphorIconsDuotone.pill, color: Hp.orange),
+    // Coach and admin screens
+    '👨‍💼': (icon: PhosphorIconsDuotone.chalkboardTeacher, color: Hp.orange),
+    '🧑': (icon: PhosphorIconsDuotone.user, color: Hp.orange),
+    '👤': (icon: PhosphorIconsDuotone.user, color: Hp.orange),
+    '👥': (icon: PhosphorIconsDuotone.users, color: Hp.orange),
+    '📢': (icon: PhosphorIconsDuotone.megaphone, color: Hp.orange),
+    '📣': (icon: PhosphorIconsDuotone.megaphone, color: Hp.orange),
+    '📬': (icon: PhosphorIconsDuotone.envelopeOpen, color: Hp.orange),
+    '🛡': (icon: PhosphorIconsDuotone.shieldCheck, color: Hp.orange),
+    '📄': (icon: PhosphorIconsDuotone.fileText, color: Hp.orange),
+    '📂': (icon: PhosphorIconsDuotone.folderOpen, color: Hp.orange),
+    '📝': (icon: PhosphorIconsDuotone.notePencil, color: Hp.orange),
+    '😴': (icon: PhosphorIconsDuotone.bed, color: Hp.orange),
+    '🔑': (icon: PhosphorIconsDuotone.key, color: Hp.orange),
+    '🔐': (icon: PhosphorIconsDuotone.lockKey, color: Hp.orange),
+    '🧾': (icon: PhosphorIconsDuotone.receipt, color: Hp.orange),
+    '💼': (icon: PhosphorIconsDuotone.briefcase, color: Hp.orange),
+    '🏢': (icon: PhosphorIconsDuotone.buildings, color: Hp.orange),
+    '🔧': (icon: PhosphorIconsDuotone.wrench, color: Hp.orange),
+    '💸': (icon: PhosphorIconsDuotone.moneyWavy, color: Hp.orange),
+    '💰': (icon: PhosphorIconsDuotone.coins, color: Hp.orange),
+    '📈': (icon: PhosphorIconsDuotone.trendUp, color: Hp.orange),
+    '🔄': (icon: PhosphorIconsDuotone.arrowsClockwise, color: Hp.orange),
+    '🏃': (icon: PhosphorIconsDuotone.personSimpleRun, color: Hp.orange),
+    '🍚': (icon: PhosphorIconsDuotone.bowlFood, color: Hp.orange),
+    '🥗': (icon: PhosphorIconsDuotone.bowlFood, color: Hp.good),
+    '🥑': (icon: PhosphorIconsDuotone.avocado, color: Hp.good),
+    '❤': (icon: PhosphorIconsDuotone.heart, color: Hp.danger),
+    '💬': (icon: PhosphorIconsDuotone.chatCircle, color: Hp.orange),
+    '❌': (icon: PhosphorIconsDuotone.xCircle, color: Hp.danger),
+    '🗑': (icon: PhosphorIconsDuotone.trash, color: Hp.danger),
+    '✏': (icon: PhosphorIconsDuotone.pencilSimple, color: Hp.orange),
+    '🔍': (icon: PhosphorIconsDuotone.magnifyingGlass, color: Hp.orange),
+    '⛔': (icon: PhosphorIconsDuotone.prohibit, color: Hp.danger),
+    '🚫': (icon: PhosphorIconsDuotone.prohibit, color: Hp.danger),
+    '🕐': (icon: PhosphorIconsDuotone.clock, color: Hp.orange),
+    '📲': (icon: PhosphorIconsDuotone.deviceMobile, color: Hp.orange),
+    '🔴': (icon: PhosphorIconsDuotone.circle, color: Hp.danger),
+    '🟠': (icon: PhosphorIconsDuotone.circle, color: Hp.warn),
+    '🟢': (icon: PhosphorIconsDuotone.circle, color: Hp.good),
+    '👌': (icon: PhosphorIconsDuotone.thumbsUp, color: Hp.good),
   };
 
   /// The icon for [emoji], ignoring variation selectors (⚖️ == ⚖).
-  static Glyph? of(String emoji) =>
-      _map[emoji.replaceAll('️', '').trim()];
+  /// Skin tones are ignored too (🏋🏻 == 🏋).
+  static Glyph? of(String emoji) => _map[emoji
+      .replaceAll('️', '')
+      .replaceAll(_skinTone, '')
+      .trim()];
+
+  static final _skinTone = RegExp('[\u{1F3FB}-\u{1F3FF}]', unicode: true);
 
   /// Removes every emoji that has an icon from [text], for strings that used
   /// to carry decoration (`'💡 Plan suggestions'` → `'Plan suggestions'`).
@@ -275,3 +321,79 @@ class GlyphLabel extends StatelessWidget {
   }
 }
 
+
+/// Text that used to start with an emoji (`'✅ Fully paid'`), drawn as the
+/// matching icon followed by the rest of the text. Emojis elsewhere in the
+/// string are removed; a trailing emoji moves to the front. Text without a known emoji is shown unchanged.
+class EmojiLabel extends StatelessWidget {
+  const EmojiLabel(
+    this.text, {
+    super.key,
+    this.style,
+    this.color,
+    this.textAlign,
+    this.maxLines,
+    this.overflow,
+  });
+
+  final String text;
+  final TextStyle? style;
+
+  /// Icon colour; defaults to the emoji's own (✅ green, 🔴 red …).
+  final Color? color;
+  final TextAlign? textAlign;
+  final int? maxLines;
+  final TextOverflow? overflow;
+
+  @override
+  Widget build(BuildContext context) {
+    final clean = text.replaceAll('️', '').trimLeft();
+    Glyph? lead;
+    var rest = clean;
+    for (final e in AppGlyphs._map.keys) {
+      if (clean.startsWith(e)) {
+        lead = AppGlyphs._map[e];
+        rest = clean.substring(e.length);
+        break;
+      }
+      if (clean.trimRight().endsWith(e)) {
+        lead = AppGlyphs._map[e];
+        final t = clean.trimRight();
+        rest = t.substring(0, t.length - e.length);
+        break;
+      }
+    }
+    rest = AppGlyphs.strip(rest);
+    if (lead == null) {
+      return Text(
+        rest,
+        style: style,
+        textAlign: textAlign,
+        maxLines: maxLines,
+        overflow: overflow,
+      );
+    }
+    final fontSize =
+        style?.fontSize ?? DefaultTextStyle.of(context).style.fontSize ?? 14;
+    return Text.rich(
+      TextSpan(children: [
+        WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsetsDirectional.only(end: 4),
+            child: AppGlyph(
+              lead.icon,
+              size: fontSize * 1.15,
+              color: color ?? lead.color,
+            ),
+          ),
+        ),
+        TextSpan(text: rest),
+      ]),
+      style: style,
+      textAlign: textAlign,
+      maxLines: maxLines,
+      overflow: overflow,
+    );
+  }
+}

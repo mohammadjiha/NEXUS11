@@ -9,7 +9,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 final archivedPlayersProvider =
@@ -89,9 +90,9 @@ class _ArchivedPlayersScreenState
   String _filter = 'all'; // 'all' | 'deleted' | 'expired'
   String _search = '';
 
-  static const _bg = Ax.ground;
+  static const _bg = Hp.ground;
   static const _card = Colors.white;
-  static const _accent = Ax.orange;
+  static const _accent = Hp.orange;
 
   @override
   Widget build(BuildContext context) {
@@ -101,14 +102,14 @@ class _ArchivedPlayersScreenState
       backgroundColor: _bg,
       appBar: AppBar(
         backgroundColor: _bg,
-        foregroundColor: Ax.ink,
+        foregroundColor: Hp.ink,
         title: Text('الأرشيف',
             style: TextStyle(
                 fontSize: 16.sp, fontWeight: FontWeight.bold)),
         actions: [
           async.whenData((list) => list).value != null
               ? IconButton(
-                  icon: const Icon(Icons.picture_as_pdf, color: _accent),
+                  icon: const AppGlyph(PhosphorIconsDuotone.filePdf, color: _accent),
                   tooltip: 'طباعة PDF',
                   onPressed: () => _printPdf(async.value!),
                 )
@@ -129,7 +130,7 @@ class _ArchivedPlayersScreenState
                 if (filtered.isEmpty) {
                   return const Center(
                     child: Text('لا يوجد لاعبون في الأرشيف',
-                        style: TextStyle(color: Ax.muted)),
+                        style: TextStyle(color: Hp.muted)),
                   );
                 }
                 return ListView.builder(
@@ -172,7 +173,7 @@ class _ArchivedPlayersScreenState
         ),
         child: Text(label,
             style: TextStyle(
-              color: selected ? Colors.black : Ax.inkSoft,
+              color: selected ? Colors.black : Hp.inkSoft,
               fontWeight:
                   selected ? FontWeight.bold : FontWeight.normal,
               fontSize: 15.sp,
@@ -185,11 +186,11 @@ class _ArchivedPlayersScreenState
     return Padding(
       padding: const EdgeInsets.all(12),
       child: TextField(
-        style: const TextStyle(color: Ax.ink),
+        style: const TextStyle(color: Hp.ink),
         decoration: InputDecoration(
           hintText: 'بحث باسم أو إيميل...',
-          hintStyle: const TextStyle(color: Ax.muted),
-          prefixIcon: const Icon(Icons.search, color: Ax.muted),
+          hintStyle: const TextStyle(color: Hp.muted),
+          prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted),
           filled: true,
           fillColor: _card,
           contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
@@ -235,7 +236,7 @@ class _ArchivedPlayersScreenState
         border: Border.all(
           color: p.isDeleted
               ? Colors.red.withValues(alpha: 0.4)
-              : Colors.orange.withValues(alpha: 0.4),
+              : Hp.orange.withValues(alpha: 0.4),
         ),
       ),
       child: Column(
@@ -250,13 +251,13 @@ class _ArchivedPlayersScreenState
                 decoration: BoxDecoration(
                   color: p.isDeleted
                       ? Colors.red.withValues(alpha: 0.15)
-                      : Colors.orange.withValues(alpha: 0.15),
+                      : Hp.orange.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   p.isDeleted ? 'محذوف' : 'منتهي الاشتراك',
                   style: TextStyle(
-                    color: p.isDeleted ? Colors.red : Colors.orange,
+                    color: p.isDeleted ? Colors.red : Hp.orange,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.bold,
                   ),
@@ -264,7 +265,7 @@ class _ArchivedPlayersScreenState
               ),
               Text(name,
                   style: TextStyle(
-                      color: Ax.ink,
+                      color: Hp.ink,
                       fontSize: 16.sp,
                       fontWeight: FontWeight.bold)),
             ],
@@ -297,11 +298,11 @@ class _ArchivedPlayersScreenState
         children: [
           Text(value,
               style: TextStyle(
-                  color: valueColor ?? Ax.inkSoft,
+                  color: valueColor ?? Hp.inkSoft,
                   fontSize: 14.sp)),
           Text(label,
               style: TextStyle(
-                  color: Ax.muted, fontSize: 14.sp)),
+                  color: Hp.muted, fontSize: 14.sp)),
         ],
       ),
     );

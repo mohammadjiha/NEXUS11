@@ -8,7 +8,8 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// Per-player attendance history. Shows how many times a player checked in
 /// over a chosen period (week / 2w / 3w / month / custom range), a monthly
@@ -48,13 +49,13 @@ class _PlayerAttendanceHistoryScreenState
   }
 
   // ── Light palette (matches AppTheme.lightTheme) ──────────────────────────
-  static const _green = Ax.good;
-  static const _bg = Ax.ground; // scaffold
+  static const _green = Hp.good;
+  static const _bg = Hp.ground; // scaffold
   static const _card = Colors.white; // cards
-  static const _ink = Ax.ink; // primary text
-  static const _ink2 = Ax.inkSoft; // secondary text
-  static const _ink3 = Ax.muted; // tertiary text
-  static const _line = Ax.line; // borders
+  static const _ink = Hp.ink; // primary text
+  static const _ink2 = Hp.inkSoft; // secondary text
+  static const _ink3 = Hp.muted; // tertiary text
+  static const _line = Hp.line; // borders
 
   int _periodDays(_Period p) {
     switch (p) {
@@ -267,7 +268,7 @@ class _PlayerAttendanceHistoryScreenState
             ),
             child: Text(label,
                 style: TextStyle(
-                    color: selected ? Ax.ink : _ink2,
+                    color: selected ? Hp.ink : _ink2,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w700)),
           ),
@@ -345,7 +346,7 @@ class _PlayerAttendanceHistoryScreenState
       ),
       child: Row(
         children: [
-          Icon(Icons.event_available_rounded, color: _green, size: 18.sp),
+          AppGlyph(PhosphorIconsDuotone.calendarCheck, color: _green, size: 18.sp),
           SizedBox(width: 3.w),
           Expanded(
             child: Text(d != null ? _fmtDateLong(d) : '—',
@@ -409,12 +410,12 @@ class _MonthCalendar extends StatelessWidget {
     required this.onNext,
   });
 
-  static const _green = Ax.good;
+  static const _green = Hp.good;
   static const _card = Colors.white;
-  static const _ink = Ax.ink;
-  static const _ink2 = Ax.inkSoft;
-  static const _ink3 = Ax.muted;
-  static const _line = Ax.line;
+  static const _ink = Hp.ink;
+  static const _ink2 = Hp.inkSoft;
+  static const _ink3 = Hp.muted;
+  static const _line = Hp.line;
 
   static const _monthsEn = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -460,7 +461,7 @@ class _MonthCalendar extends StatelessWidget {
         alignment: Alignment.center,
         child: Text('$day',
             style: TextStyle(
-                color: attended ? Ax.ink : _ink2,
+                color: attended ? Hp.ink : _ink2,
                 fontSize: 13.sp,
                 fontWeight:
                     attended ? FontWeight.w800 : FontWeight.w500)),
@@ -479,7 +480,7 @@ class _MonthCalendar extends StatelessWidget {
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.chevron_left_rounded, color: _ink2),
+                icon: const AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, color: _ink2),
                 onPressed: onPrev,
               ),
               Expanded(
@@ -491,7 +492,7 @@ class _MonthCalendar extends StatelessWidget {
                         fontWeight: FontWeight.w800)),
               ),
               IconButton(
-                icon: const Icon(Icons.chevron_right_rounded, color: _ink2),
+                icon: const AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, color: _ink2),
                 onPressed: onNext,
               ),
             ],

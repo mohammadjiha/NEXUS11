@@ -6,7 +6,7 @@ import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/home_palette.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/services/notification_service.dart';
@@ -177,8 +177,8 @@ class NotificationsSheet extends ConsumerWidget {
                     color: p.fill,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    Icons.close_rounded,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.x,
                     size: NxIconSize.sm,
                     color: p.ink,
                   ),
@@ -205,8 +205,8 @@ class NotificationsSheet extends ConsumerWidget {
                             color: p.fill,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
-                            Icons.notifications_none_rounded,
+                          child: AppGlyph(
+                            PhosphorIconsDuotone.bell,
                             size: NxIconSize.lg,
                             color: p.muted,
                           ),
@@ -282,8 +282,8 @@ class NotificationsSheet extends ConsumerWidget {
                                     color: isNew ? Colors.white : p.fill,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: Icon(
-                                    Icons.notifications_rounded,
+                                  child: AppGlyph(
+                                    PhosphorIconsDuotone.bell,
                                     size: NxIconSize.sm,
                                     color: isNew ? p.orangeText : p.muted,
                                   ),
@@ -353,8 +353,8 @@ class NotificationsSheet extends ConsumerWidget {
                                 message: 'delete'.tr(context),
                                 child: Padding(
                                   padding: EdgeInsets.all(NxSpace.xxs),
-                                  child: Icon(
-                                    Icons.delete_outline_rounded,
+                                  child: AppGlyph(
+                                    PhosphorIconsDuotone.trash,
                                     color: p.faint,
                                     size: NxIconSize.sm,
                                   ),
@@ -403,17 +403,17 @@ class _Pal {
   TextStyle get caption => NxType.caption.copyWith(color: muted);
 
   static const coach = _Pal(
-    line: Ax.line,
-    fill: Ax.fill,
-    faint: Ax.faint,
-    ink: Ax.ink,
-    inkSoft: Ax.inkSoft,
-    muted: Ax.muted,
-    orange: Ax.orange,
-    orangeBg: Ax.orangeBg,
-    orangeText: Ax.orangeText,
-    onOrange: Ax.onOrange,
-    danger: Ax.danger,
+    line: Hp.line,
+    fill: Hp.fill,
+    faint: Hp.faint,
+    ink: Hp.ink,
+    inkSoft: Hp.inkSoft,
+    muted: Hp.muted,
+    orange: Hp.orange,
+    orangeBg: Hp.orangeBg,
+    orangeText: Hp.orangeText,
+    onOrange: Hp.onOrange,
+    danger: Hp.danger,
   );
 
   static const home = _Pal(

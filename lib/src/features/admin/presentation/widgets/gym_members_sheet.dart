@@ -10,6 +10,7 @@ import '../../data/admin_repository.dart';
 // gymMembersStreamProvider / gymInvitationsStreamProvider streams used below;
 // adminRepositoryProvider now comes from data/admin_repository.dart (above).
 import '../../providers/admin_provider.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// Quick "manage gym members" panel reachable from the admin dashboard FAB.
 ///
@@ -138,7 +139,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
                   ElevatedButton(
                     onPressed: _isInviting ? null : _sendInvite,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFFF3B30),
+                      backgroundColor: Hp.danger,
                       foregroundColor: Colors.white,
                     ),
                     child: _isInviting
@@ -156,7 +157,7 @@ class _GymMembersSheetState extends ConsumerState<GymMembersSheet> {
               ),
               if (_error != null) ...[
                 SizedBox(height: 1.h),
-                Text(_error!, style: const TextStyle(color: Color(0xFFFF3B30))),
+                Text(_error!, style: const TextStyle(color: Hp.danger)),
               ],
               SizedBox(height: 2.h),
 

@@ -3,7 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -48,8 +49,8 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
       if (mounted) {
         AppSnackbar.success(
           context,
-          L.t('${player.firstName ?? player.email} checked in ✅',
-              'تم تسجيل حضور ${player.firstName ?? player.email} ✅'),
+          L.t('${player.firstName ?? player.email} checked in',
+              'تم تسجيل حضور ${player.firstName ?? player.email}'),
         );
       }
     } catch (e) {
@@ -67,11 +68,11 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
   /// the palette follows where you came from.
   // The admin panel is in the player look too now — one palette for both.
   bool get _light => true;
-  Color get _bg => _light ? Ax.ground : const Color(0xFF0A0A0F);
-  Color get _ink => _light ? Ax.ink : Colors.white;
-  Color get _muted => _light ? Ax.muted : Colors.white54;
+  Color get _bg => _light ? Hp.ground : const Color(0xFF0A0A0F);
+  Color get _ink => _light ? Hp.ink : Colors.white;
+  Color get _muted => _light ? Hp.muted : Colors.white54;
   Color get _field => _light ? Colors.white : Colors.white.withValues(alpha: 0.06);
-  Color get _good => _light ? Ax.goodText : const Color(0xFF34C759);
+  Color get _good => _light ? Hp.goodText : Hp.good;
 
   @override
   Widget build(BuildContext context) {
@@ -111,7 +112,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
         iconTheme: IconThemeData(color: _ink),
         leading: _light
             ? IconButton(
-                icon: const Icon(Icons.arrow_back_rounded, color: Ax.ink),
+                icon: const AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Hp.ink),
                 onPressed: () => Navigator.pop(context),
               )
             : AppBackButton(onPressed: () => Navigator.pop(context)),
@@ -120,7 +121,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                 ? L.t('My Players Check-in', 'تسجيل حضور لاعبيّ')
                 : L.t('Attendance / Check-in', 'الحضور / تسجيل الدخول'),
             style: _light
-                ? Ax.title
+                ? Hp.title
                 : TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w700)),
         actions: [
           // Labelled: an unlabelled chart icon is easy to miss.
@@ -131,7 +132,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                 builder: (_) => GymAttendanceReportScreen(gymId: widget.gymId),
               ),
             ),
-            icon: Icon(Icons.insights_rounded, color: _good, size: 18.sp),
+            icon: AppGlyph(PhosphorIconsDuotone.chartLineUp, color: _good, size: 18.sp),
             label: Text(L.t('Report', 'التقرير'),
                 style: TextStyle(color: _good, fontSize: 13.sp, fontWeight: FontWeight.w800)),
           ),
@@ -147,13 +148,13 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
               child: Container(
                 padding: EdgeInsets.all(3.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withValues(alpha: 0.08),
+                  color: Hp.danger.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: const Color(0xFFFF3B30).withValues(alpha: 0.3)),
+                  border: Border.all(color: Hp.danger.withValues(alpha: 0.3)),
                 ),
                 child: Row(children: [
-                  const Icon(Icons.warning_amber_rounded,
-                      color: Color(0xFFFF9500), size: 18),
+                  const AppGlyph(PhosphorIconsDuotone.warning,
+                      color: Hp.warn, size: 18),
                   SizedBox(width: 2.w),
                   Expanded(
                     child: Text(
@@ -172,24 +173,24 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
-                          const Color(0xFF34C759).withValues(alpha: 0.15),
-                          const Color(0xFF34C759).withValues(alpha: 0.05),
+                          Hp.good.withValues(alpha: 0.15),
+                          Hp.good.withValues(alpha: 0.05),
                         ],
                       ),
                       borderRadius: BorderRadius.circular(4.w),
                       border: Border.all(
-                          color: const Color(0xFF34C759).withValues(alpha: 0.25)),
+                          color: Hp.good.withValues(alpha: 0.25)),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: const Color(0xFF34C759).withValues(alpha: 0.2),
+                            color: Hp.good.withValues(alpha: 0.2),
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.how_to_reg_rounded,
-                              color: Color(0xFF34C759), size: 24),
+                          child: const AppGlyph(PhosphorIconsDuotone.userCheck,
+                              color: Hp.good, size: 24),
                         ),
                         SizedBox(width: 3.w),
                         Column(
@@ -208,7 +209,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                         Text(
                           _todayDate(),
                           style: TextStyle(
-                              color: const Color(0xFF34C759),
+                              color: Hp.good,
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w600),
                         ),
@@ -227,18 +228,18 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
               style: TextStyle(color: _ink, fontSize: 12.sp),
               decoration: InputDecoration(
                 hintText: L.t('Search player...', 'ابحث عن لاعب...'),
-                hintStyle: TextStyle(color: _light ? Ax.muted : Colors.white38),
-                prefixIcon: Icon(Icons.search_rounded,
-                    color: _light ? Ax.muted : Colors.white38),
+                hintStyle: TextStyle(color: _light ? Hp.muted : Colors.white38),
+                prefixIcon: AppGlyph(PhosphorIconsDuotone.magnifyingGlass,
+                    color: _light ? Hp.muted : Colors.white38),
                 filled: true,
                 fillColor: _field,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.w),
-                  borderSide: _light ? const BorderSide(color: Ax.line) : BorderSide.none,
+                  borderSide: _light ? const BorderSide(color: Hp.line) : BorderSide.none,
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(3.w),
-                  borderSide: _light ? const BorderSide(color: Ax.line) : BorderSide.none,
+                  borderSide: _light ? const BorderSide(color: Hp.line) : BorderSide.none,
                 ),
                 contentPadding: EdgeInsets.symmetric(
                     horizontal: 4.w, vertical: 1.5.h),
@@ -270,7 +271,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                   return Center(
                     child: Text(L.t('No active players found', 'لا يوجد لاعبون نشطون'),
                         style: TextStyle(
-                            color: _light ? Ax.muted : Colors.white38,
+                            color: _light ? Hp.muted : Colors.white38,
                             fontSize: 12.sp)),
                   );
                 }
@@ -332,9 +333,9 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
       margin: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 0),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.circular(5.w),
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -343,10 +344,10 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
             children: [
               Expanded(
                 child: Text(L.t("Today's attendance", 'حضور اليوم'),
-                    style: TextStyle(color: Ax.onHeroMuted, fontSize: 12.sp, fontWeight: FontWeight.w700)),
+                    style: TextStyle(color: Hp.onHeroMuted, fontSize: 12.sp, fontWeight: FontWeight.w700)),
               ),
               Text(_todayDate(),
-                  style: TextStyle(color: Ax.onHeroMuted, fontSize: 12.sp, fontWeight: FontWeight.w700)),
+                  style: TextStyle(color: Hp.onHeroMuted, fontSize: 12.sp, fontWeight: FontWeight.w700)),
             ],
           ),
           SizedBox(height: 0.6.h),
@@ -359,7 +360,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
               value: pct,
               minHeight: 8,
               backgroundColor: Colors.white.withValues(alpha: 0.12),
-              valueColor: const AlwaysStoppedAnimation(Ax.goodOnHero),
+              valueColor: const AlwaysStoppedAnimation(Hp.goodOnHero),
             ),
           ),
         ],
@@ -427,35 +428,35 @@ class _PlayerCheckinTile extends StatelessWidget {
         color: light
             ? Colors.white
             : (isCheckedIn
-                ? const Color(0xFF34C759).withValues(alpha: 0.06)
+                ? Hp.good.withValues(alpha: 0.06)
                 : Colors.white.withValues(alpha: 0.04)),
         borderRadius: BorderRadius.circular(light ? 5.w : 3.w),
         border: light
             ? null
             : Border.all(
                 color: isCheckedIn
-                    ? const Color(0xFF34C759).withValues(alpha: 0.3)
+                    ? Hp.good.withValues(alpha: 0.3)
                     : Colors.white.withValues(alpha: 0.07),
               ),
-        boxShadow: light ? Ax.cardShadow : null,
+        boxShadow: light ? Hp.cardShadow : null,
       ),
       child: Row(
         children: [
           CircleAvatar(
             radius: 7.w,
             backgroundColor: light
-                ? (isCheckedIn ? Ax.goodBg : Ax.fill)
+                ? (isCheckedIn ? Hp.goodBg : Hp.fill)
                 : (isCheckedIn
-                    ? const Color(0xFF34C759).withValues(alpha: 0.2)
-                    : const Color(0xFFFF3B30).withValues(alpha: 0.15)),
+                    ? Hp.good.withValues(alpha: 0.2)
+                    : Hp.danger.withValues(alpha: 0.15)),
             child: Text(
               initials.isNotEmpty ? initials : '?',
               style: TextStyle(
                   color: light
-                      ? (isCheckedIn ? Ax.goodText : Ax.inkSoft)
+                      ? (isCheckedIn ? Hp.goodText : Hp.inkSoft)
                       : (isCheckedIn
-                          ? const Color(0xFF34C759)
-                          : const Color(0xFFFF3B30)),
+                          ? Hp.good
+                          : Hp.danger),
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w700),
             ),
@@ -467,20 +468,20 @@ class _PlayerCheckinTile extends StatelessWidget {
               children: [
                 Text(name.isNotEmpty ? name : player.email,
                     style: TextStyle(
-                        color: light ? Ax.ink : Colors.white,
+                        color: light ? Hp.ink : Colors.white,
                         fontSize: 16.sp,
                         fontWeight: light ? FontWeight.w800 : FontWeight.w600)),
                 if (player.subscriptionPlan != null)
                   Text(player.subscriptionPlan!,
                       style: TextStyle(
-                          color: light ? Ax.muted : Colors.white38, fontSize: 13.sp)),
+                          color: light ? Hp.muted : Colors.white38, fontSize: 13.sp)),
                 if (isCheckedIn && isAuto)
                   Padding(
                     padding: EdgeInsets.only(top: 0.4.h),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.location_on_rounded,
+                        AppGlyph(PhosphorIconsDuotone.mapPin,
                             size: 12.sp, color: const Color(0xFF64A0FF)),
                         SizedBox(width: 1.w),
                         Text(
@@ -502,17 +503,17 @@ class _PlayerCheckinTile extends StatelessWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 5.w, vertical: 1.5.h),
                   decoration: BoxDecoration(
-                    color: light ? Ax.goodBg : const Color(0xFF34C759).withValues(alpha: 0.15),
+                    color: light ? Hp.goodBg : Hp.good.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.check_rounded,
-                          color: light ? Ax.goodText : const Color(0xFF34C759), size: 18.sp),
+                      AppGlyph(PhosphorIconsDuotone.check,
+                          color: light ? Hp.goodText : Hp.good, size: 18.sp),
                       SizedBox(width: 1.w),
                       Text(L.t('In', 'حضر'),
                           style: TextStyle(
-                              color: light ? Ax.goodText : const Color(0xFF34C759),
+                              color: light ? Hp.goodText : Hp.good,
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700)),
                     ],
@@ -520,7 +521,7 @@ class _PlayerCheckinTile extends StatelessWidget {
                 )
               : ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: light ? Ax.orange : const Color(0xFF34C759),
+                    backgroundColor: light ? Hp.orange : Hp.good,
                     elevation: 0,
                     padding: EdgeInsets.symmetric(
                         horizontal: 5.w, vertical: 1.5.h),
@@ -532,7 +533,7 @@ class _PlayerCheckinTile extends StatelessWidget {
                   onPressed: onCheckIn,
                   child: Text('check_in_btn'.tr(context),
                       style: TextStyle(
-                          color: light ? Ax.ink : Colors.white,
+                          color: light ? Hp.ink : Colors.white,
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w700)),
                 ),

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../smart_workout/models/routine_model.dart';
@@ -53,7 +54,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
     final template = found;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FB),
+      backgroundColor: Hp.ground,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -61,9 +62,9 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
         centerTitle: true,
         title: Text(
           template == null ? 'تعديل القالب' : 'تعديل: ${template.name}',
-          style: Ax.title,
+          style: Hp.title,
         ),
-        iconTheme: const IconThemeData(color: Color(0xFF0B1B3F)),
+        iconTheme: const IconThemeData(color: Hp.ink),
         actions: [
           // Same gate as the body: renaming is a write, and the rule refuses
           // it on a template that is not the coach's.
@@ -71,8 +72,8 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
               template.canEdit(ref.watch(authStateProvider).asData?.value?.uid))
             IconButton(
               tooltip: 'إعادة تسمية القالب',
-              icon: const Icon(Icons.drive_file_rename_outline_rounded,
-                  color: Color(0xFFF97316)),
+              icon: const AppGlyph(PhosphorIconsDuotone.pencilSimpleLine,
+                  color: Hp.orange),
               onPressed: () => _rename(context, ref, template),
             ),
         ],
@@ -118,15 +119,15 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           padding: EdgeInsets.all(3.5.w),
           margin: EdgeInsets.only(bottom: 2.h),
           decoration: BoxDecoration(
-            color: const Color(0xFF1F5AE6).withValues(alpha: 0.1),
+            color: Hp.blueText.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(3.w),
             border: Border.all(
-                color: const Color(0xFF1F5AE6).withValues(alpha: 0.3)),
+                color: Hp.blueText.withValues(alpha: 0.3)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.lock_outline_rounded,
-                  color: Color(0xFF1F5AE6), size: 20),
+              const AppGlyph(PhosphorIconsDuotone.lock,
+                  color: Hp.blueText, size: 20),
               SizedBox(width: 2.5.w),
               Expanded(
                 child: Text(
@@ -134,7 +135,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                   'تعدّله. إذا بدك تغيّر فيه، انسخه لقوالبك من «قوالبي».',
                   style: TextStyle(
                     fontSize: 12.sp,
-                    color: const Color(0xFF0B1B3F),
+                    color: Hp.ink,
                     height: 1.4,
                   ),
                 ),
@@ -149,7 +150,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF5B6B8C),
+              color: Hp.muted,
             ),
           ),
         ),
@@ -164,7 +165,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
     return Container(
       margin: EdgeInsets.only(bottom: NxSpace.sm),
       padding: EdgeInsets.all(NxSpace.md),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Row(
         children: [
           Container(
@@ -172,7 +173,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
             height: 9.w,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: const Color(0xFF5B6B8C),
+              color: Hp.muted,
               borderRadius: BorderRadius.circular(2.w),
             ),
             child: Text(
@@ -194,7 +195,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF0B1B3F),
+                    color: Hp.ink,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -203,7 +204,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                   '$count ${count == 1 ? 'تمرين' : 'تمارين'}',
                   style: TextStyle(
                     fontSize: 11.5.sp,
-                    color: const Color(0xFF5B6B8C),
+                    color: Hp.muted,
                   ),
                 ),
               ],
@@ -228,15 +229,15 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           padding: EdgeInsets.all(3.5.w),
           margin: EdgeInsets.only(bottom: 2.h),
           decoration: BoxDecoration(
-            color: const Color(0xFFF97316).withValues(alpha: 0.1),
+            color: Hp.orange.withValues(alpha: 0.1),
             borderRadius: BorderRadius.circular(3.w),
             border:
-                Border.all(color: const Color(0xFFF97316).withValues(alpha: 0.3)),
+                Border.all(color: Hp.orange.withValues(alpha: 0.3)),
           ),
           child: Row(
             children: [
-              const Icon(Icons.info_outline_rounded,
-                  color: Color(0xFFF97316), size: 20),
+              const AppGlyph(PhosphorIconsDuotone.info,
+                  color: Hp.orange, size: 20),
               SizedBox(width: 2.5.w),
               Expanded(
                 child: Text(
@@ -244,7 +245,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                   'لكل اللاعبين المرتبطين بالقالب.',
                   style: TextStyle(
                     fontSize: 12.sp,
-                    color: const Color(0xFF0B1B3F),
+                    color: Hp.ink,
                     height: 1.4,
                   ),
                 ),
@@ -262,7 +263,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF5B6B8C),
+              color: Hp.muted,
             ),
           ),
         ),
@@ -290,19 +291,19 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
       return Container(
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
-          color: const Color(0xFFEEF2F8),
+          color: Hp.fill,
           borderRadius: BorderRadius.circular(3.w),
         ),
         child: Row(
           children: [
-            const Icon(Icons.check_circle_outline_rounded,
-                color: Color(0xFF5B6B8C), size: 19),
+            const AppGlyph(PhosphorIconsDuotone.checkCircle,
+                color: Hp.muted, size: 19),
             SizedBox(width: 2.5.w),
             Expanded(
               child: Text(
                 'وصلت ٧ تمارين — أكبر عدد، لأنه اللاعب بيقدر يلعب تمرين واحد باليوم.',
                 style: TextStyle(
-                    fontSize: 11.5.sp, color: const Color(0xFF5B6B8C)),
+                    fontSize: 11.5.sp, color: Hp.muted),
               ),
             ),
           ],
@@ -332,18 +333,18 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 1.9.h),
         decoration: BoxDecoration(
-          color: Ax.orange,
+          color: Hp.orange,
           borderRadius: NxRadius.mdAll,
-          boxShadow: Ax.orangeShadow,
+          boxShadow: Hp.orangeShadow,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.add_rounded, color: Ax.onOrange, size: NxIconSize.md),
+            AppGlyph(PhosphorIconsDuotone.plus, color: Hp.onOrange, size: NxIconSize.md),
             SizedBox(width: 2.w),
             Text(
               'إضافة تمرين',
-              style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.onOrange),
+              style: NxType.body.copyWith(fontWeight: NxType.strong, color: Hp.onOrange),
             ),
           ],
         ),
@@ -386,7 +387,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
       child: Container(
         margin: EdgeInsets.only(bottom: NxSpace.sm),
         padding: EdgeInsetsDirectional.fromSTEB(NxSpace.md, NxSpace.sm, NxSpace.xxs, NxSpace.sm),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Row(
           children: [
             Container(
@@ -394,7 +395,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
               height: 9.w,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: const Color(0xFF0B1B3F),
+                color: Hp.ink,
                 borderRadius: BorderRadius.circular(2.w),
               ),
               child: Text(
@@ -416,7 +417,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF0B1B3F),
+                      color: Hp.ink,
                     ),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -425,15 +426,15 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                     '$count ${count == 1 ? 'تمرين' : 'تمارين'} · اكبس لتعدّل',
                     style: TextStyle(
                       fontSize: 11.5.sp,
-                      color: const Color(0xFF5B6B8C),
+                      color: Hp.muted,
                     ),
                   ),
                 ],
               ),
             ),
             PopupMenuButton<String>(
-              icon: const Icon(Icons.more_vert_rounded,
-                  color: Color(0xFF5B6B8C), size: 21),
+              icon: const AppGlyph(PhosphorIconsDuotone.dotsThreeVertical,
+                  color: Hp.muted, size: 21),
               onSelected: (v) {
                 if (v == 'edit') openEditor();
                 if (v == 'delete') _confirmDelete(context, ref, t, slot, title);
@@ -442,8 +443,8 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                 PopupMenuItem(
                   value: 'edit',
                   child: Row(children: [
-                    const Icon(Icons.edit_rounded,
-                        color: Color(0xFFF97316), size: 19),
+                    const AppGlyph(PhosphorIconsDuotone.pencilSimple,
+                        color: Hp.orange, size: 19),
                     SizedBox(width: 2.5.w),
                     Text('تعديل', style: TextStyle(fontSize: 13.sp)),
                   ]),
@@ -451,12 +452,12 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                 PopupMenuItem(
                   value: 'delete',
                   child: Row(children: [
-                    const Icon(Icons.delete_outline_rounded,
-                        color: Color(0xFFB42318), size: 19),
+                    const AppGlyph(PhosphorIconsDuotone.trash,
+                        color: Hp.danger, size: 19),
                     SizedBox(width: 2.5.w),
                     Text('حذف',
                         style: TextStyle(
-                            fontSize: 13.sp, color: const Color(0xFFB42318))),
+                            fontSize: 13.sp, color: Hp.danger)),
                   ]),
                 ),
               ],
@@ -505,7 +506,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
             onPressed: () => Navigator.pop(ctx, false),
             child: Text('إلغاء',
                 style: TextStyle(
-                    fontSize: 13.sp, color: const Color(0xFF5B6B8C))),
+                    fontSize: 13.sp, color: Hp.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -513,7 +514,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                 style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFFB42318))),
+                    color: Hp.danger)),
           ),
         ],
       ),
@@ -564,7 +565,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           decoration: InputDecoration(
             hintText: 'مثلاً: قاما ٦ أيام',
             filled: true,
-            fillColor: const Color(0xFFEEF2F8),
+            fillColor: Hp.fill,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(3.w),
               borderSide: BorderSide.none,
@@ -577,7 +578,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
             onPressed: () => Navigator.pop(ctx),
             child: Text('إلغاء',
                 style: TextStyle(
-                    fontSize: 13.sp, color: const Color(0xFF5B6B8C))),
+                    fontSize: 13.sp, color: Hp.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text),
@@ -585,7 +586,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                 style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFFF97316))),
+                    color: Hp.orange)),
           ),
         ],
       ),

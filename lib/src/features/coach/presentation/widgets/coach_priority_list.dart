@@ -4,7 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
@@ -59,13 +60,13 @@ class _Scored {
 }
 
 class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
-  static const _ink = Ax.ink;
-  static const _muted = Ax.muted;
-  static const _red = Ax.danger;
-  static const _amber = Ax.warn;
-  static const _blue = Ax.blueText;
+  static const _ink = Hp.ink;
+  static const _muted = Hp.muted;
+  static const _red = Hp.danger;
+  static const _amber = Hp.warn;
+  static const _blue = Hp.blueText;
   static const _wa = Color(0xFF128C7E);
-  static const _violet = Color(0xFF6D28D9);
+  static const _violet = Hp.orange;
 
   // Cards come in pages of five: a coach with eighty players to chase
   // shouldn't make the phone build eighty cards at once.
@@ -304,9 +305,9 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
     return playersAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator(color: Ax.orange)),
+        child: Center(child: CircularProgressIndicator(color: Hp.orange)),
       ),
-      error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Ax.caption),
+      error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Hp.caption),
       data: (players) {
         final now = DateTime.now();
         final ranked = players
@@ -319,12 +320,12 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
           return Container(
             width: double.infinity,
             padding: EdgeInsets.all(NxSpace.lg),
-            decoration: Ax.card,
+            decoration: Hp.card,
             child: Text(
-              L.t('Nobody needs chasing today 👌',
-                  'ما في حدا محتاج متابعة اليوم 👌'),
+              L.t('Nobody needs chasing today',
+                  'ما في حدا محتاج متابعة اليوم'),
               textAlign: TextAlign.center,
-              style: Ax.body.copyWith(color: _muted),
+              style: Hp.body.copyWith(color: _muted),
             ),
           );
         }
@@ -380,7 +381,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
       child: Container(
         margin: EdgeInsets.only(bottom: NxSpace.sm),
         padding: EdgeInsets.all(NxSpace.md),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Row(
           children: [
             // The colour of the most urgent reason, as a dot — the old
@@ -399,7 +400,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
                     _name(p),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Ax.heading,
+                    style: Hp.heading,
                   ),
                   SizedBox(height: 0.6.h),
                   Wrap(
@@ -434,14 +435,14 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
             ),
             SizedBox(width: 2.w),
             _action(
-              Icons.chat_bubble_rounded,
-              Ax.fill,
+              PhosphorIconsDuotone.chatCircle,
+              Hp.fill,
               _ink,
               () => _openChat(p),
             ),
             SizedBox(width: 1.6.w),
             _action(
-              Icons.phone_iphone_rounded,
+              PhosphorIconsDuotone.deviceMobile,
               _wa,
               Colors.white,
               () => openWhatsAppToPlayer(
@@ -458,14 +459,14 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
     );
   }
 
-  Widget _action(IconData icon, Color bg, Color fg, VoidCallback onTap) {
+  Widget _action(DuoIcon icon, Color bg, Color fg, VoidCallback onTap) {
     return Pressable(
       onTap: onTap,
       child: Container(
         width: 11.w,
         height: 11.w,
         decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
-        child: Icon(icon, size: 15.sp, color: fg),
+        child: AppGlyph(icon, size: 15.sp, color: fg),
       ),
     );
   }

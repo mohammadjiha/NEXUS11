@@ -11,7 +11,8 @@ import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_back_button.dart';
@@ -98,17 +99,17 @@ class _MembersManagementScreenState
           _visible = _pageSize;
         }),
         textInputAction: TextInputAction.search,
-        style: TextStyle(fontSize: 14.sp, color: const Color(0xFF0B1B3F)),
+        style: TextStyle(fontSize: 14.sp, color: Hp.ink),
         decoration: InputDecoration(
           hintText: 'search_player'.tr(context),
-          hintStyle: TextStyle(fontSize: 14.sp, color: const Color(0xFF5B6B8C)),
-          prefixIcon: Icon(Icons.search_rounded,
-              size: 18.sp, color: const Color(0xFF5B6B8C)),
+          hintStyle: TextStyle(fontSize: 14.sp, color: Hp.muted),
+          prefixIcon: AppGlyph(PhosphorIconsDuotone.magnifyingGlass,
+              size: 18.sp, color: Hp.muted),
           suffixIcon: _query.isEmpty
               ? null
               : IconButton(
-                  icon: Icon(Icons.close_rounded,
-                      size: 16.sp, color: const Color(0xFF5B6B8C)),
+                  icon: AppGlyph(PhosphorIconsDuotone.x,
+                      size: 16.sp, color: Hp.muted),
                   onPressed: () {
                     _searchCtrl.clear();
                     setState(() {
@@ -124,15 +125,15 @@ class _MembersManagementScreenState
           contentPadding: EdgeInsets.symmetric(vertical: 1.6.h),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(3.5.w),
-            borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
+            borderSide: const BorderSide(color: Hp.line),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(3.5.w),
-            borderSide: const BorderSide(color: Color(0xFFE3E9F3)),
+            borderSide: const BorderSide(color: Hp.line),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(3.5.w),
-            borderSide: const BorderSide(color: Color(0xFF1F5AE6), width: 1.5),
+            borderSide: const BorderSide(color: Hp.blueText, width: 1.5),
           ),
         ),
       ),
@@ -204,9 +205,9 @@ class _MembersManagementScreenState
       return Padding(
         padding: EdgeInsetsDirectional.only(end: NxSpace.xs),
         child: Material(
-          color: selected ? Ax.ink : Colors.white,
+          color: selected ? Hp.ink : Colors.white,
           shape: StadiumBorder(
-            side: BorderSide(color: selected ? Ax.ink : Ax.line),
+            side: BorderSide(color: selected ? Hp.ink : Hp.line),
           ),
           child: InkWell(
             customBorder: const StadiumBorder(),
@@ -232,7 +233,7 @@ class _MembersManagementScreenState
                     label,
                     style: NxType.caption.copyWith(
                       fontWeight: NxType.emphasis,
-                      color: selected ? Colors.white : Ax.inkSoft,
+                      color: selected ? Colors.white : Hp.inkSoft,
                     ),
                   ),
                   SizedBox(width: 1.5.w),
@@ -240,7 +241,7 @@ class _MembersManagementScreenState
                     '$n',
                     style: NxType.caption.copyWith(
                       fontWeight: NxType.strong,
-                      color: selected ? Ax.orange : Ax.muted,
+                      color: selected ? Hp.orange : Hp.muted,
                     ),
                   ),
                 ],
@@ -257,11 +258,11 @@ class _MembersManagementScreenState
         scrollDirection: Axis.horizontal,
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
         children: [
-          chip(_MemberFilter.all, L.t('All', 'الكل'), Ax.ink),
-          chip(_MemberFilter.owes, L.t('Owe money', 'عليهم مبالغ'), Ax.warn),
+          chip(_MemberFilter.all, L.t('All', 'الكل'), Hp.ink),
+          chip(_MemberFilter.owes, L.t('Owe money', 'عليهم مبالغ'), Hp.warn),
           chip(_MemberFilter.expiring, L.t('Expiring soon', 'ينتهي قريباً'),
-              Ax.orange),
-          chip(_MemberFilter.expired, L.t('Expired', 'منتهي'), Ax.danger),
+              Hp.orange),
+          chip(_MemberFilter.expired, L.t('Expired', 'منتهي'), Hp.danger),
         ],
       ),
     );
@@ -272,18 +273,18 @@ class _MembersManagementScreenState
     final membersAsync = ref.watch(coachMembersProvider);
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       // «إضافة لاعب» — was an unlabelled person+ icon in the app bar, and the
       // empty state told the coach to "tap +". A named button where thumbs are.
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: Ax.orange,
-        foregroundColor: Ax.onOrange,
+        backgroundColor: Hp.orange,
+        foregroundColor: Hp.onOrange,
         elevation: 2,
         isExtended: _fabExtended,
         onPressed: () => _showAddPlayerModal(context),
-        icon: const Icon(Icons.person_add_alt_1_rounded),
+        icon: const AppGlyph(PhosphorIconsDuotone.userPlus),
         label: Text(L.t('Add player', 'إضافة لاعب'),
-            style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.onOrange)),
+            style: NxType.body.copyWith(fontWeight: NxType.strong, color: Hp.onOrange)),
       ),
       appBar: AppBar(
         backgroundColor: Colors.white,
@@ -293,14 +294,14 @@ class _MembersManagementScreenState
         leading: AppBackButton(onPressed: () => context.pop()),
         title: Text(
           'coach_members'.tr(context),
-          style: Ax.title,
+          style: Hp.title,
         ),
         actions: [
           // Invoice history — labelled, not a bare receipt glyph.
           TextButton.icon(
-            icon: Icon(Icons.receipt_long, color: Ax.goodText, size: NxIconSize.sm),
+            icon: AppGlyph(PhosphorIconsDuotone.receipt, color: Hp.goodText, size: NxIconSize.sm),
             label: Text(L.t('Invoices', 'الفواتير'),
-                style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Ax.goodText)),
+                style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Hp.goodText)),
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(
@@ -320,10 +321,10 @@ class _MembersManagementScreenState
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    Icons.group_outlined,
+                  AppGlyph(
+                    PhosphorIconsDuotone.users,
                     size: 40.sp,
-                    color: const Color(0xFFB9C4D8),
+                    color: Hp.faint,
                   ),
                   SizedBox(height: 2.h),
                   Text(
@@ -331,14 +332,14 @@ class _MembersManagementScreenState
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF5B6B8C),
+                      color: Hp.muted,
                     ),
                   ),
                   SizedBox(height: 1.h),
                   Text(
                     L.t('Tap «Add player» below to add your first one.',
                         'اكبس «إضافة لاعب» تحت لتضيف أول لاعب.'),
-                    style: Ax.caption,
+                    style: Hp.caption,
                   ),
                 ],
               ),
@@ -369,7 +370,7 @@ class _MembersManagementScreenState
                       style: TextStyle(
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF5B6B8C),
+                        color: Hp.muted,
                       ),
                     ),
                   ),
@@ -386,8 +387,8 @@ class _MembersManagementScreenState
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.search_off_rounded,
-                                  size: 34.sp, color: const Color(0xFFB9C4D8)),
+                              AppGlyph(PhosphorIconsDuotone.magnifyingGlass,
+                                  size: 34.sp, color: Hp.faint),
                               SizedBox(height: 2.h),
                               Text(
                                 _query.trim().isNotEmpty
@@ -400,7 +401,7 @@ class _MembersManagementScreenState
                                 style: TextStyle(
                                   fontSize: 14.sp,
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF5B6B8C),
+                                  color: Hp.muted,
                                 ),
                               ),
                             ],
@@ -433,7 +434,7 @@ class _MembersManagementScreenState
                                   dimension: 22,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2.5,
-                                    color: Ax.orange,
+                                    color: Hp.orange,
                                   ),
                                 ),
                               ),
@@ -468,12 +469,12 @@ class _MembersManagementScreenState
     final bool noData = total <= 0;
     final double pct = noData ? 0.0 : (paid / total).clamp(0.0, 1.0);
     final Color barColor = noData
-        ? Ax.line
+        ? Hp.line
         : owes <= 0
-            ? Ax.good
+            ? Hp.good
             : paid <= 0
-                ? Ax.danger
-                : Ax.orange;
+                ? Hp.danger
+                : Hp.orange;
 
     final String statusText = switch (status.kind) {
       _StatusKind.expired => 'coach_expired'.tr(context),
@@ -489,7 +490,7 @@ class _MembersManagementScreenState
 
     return Container(
       margin: EdgeInsets.only(bottom: NxSpace.xs),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -524,7 +525,7 @@ class _MembersManagementScreenState
                             name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: Ax.heading,
+                            style: Hp.heading,
                           ),
                           SizedBox(height: 0.3.h),
                           Row(
@@ -570,14 +571,14 @@ class _MembersManagementScreenState
                               noData
                                   ? L.t('No amount set', 'ما في مبلغ محدد')
                                   : '${'coach_paid'.tr(context)} ${paid.toStringAsFixed(0)} / ${total.toStringAsFixed(0)} $jd',
-                              style: NxType.caption.copyWith(color: Ax.muted),
+                              style: NxType.caption.copyWith(color: Hp.muted),
                             ),
                             SizedBox(height: 0.6.h),
                             ClipRRect(
                               borderRadius: BorderRadius.circular(4),
                               child: LinearProgressIndicator(
                                 value: pct,
-                                backgroundColor: Ax.fill,
+                                backgroundColor: Hp.fill,
                                 valueColor: AlwaysStoppedAnimation(barColor),
                                 minHeight: 4,
                               ),
@@ -599,15 +600,15 @@ class _MembersManagementScreenState
                         SizedBox(width: 1.5.w),
                         _pill(
                           '${'coach_owes'.tr(context)} ${owes.toStringAsFixed(0)} $jd',
-                          fg: Ax.danger,
-                          bg: Ax.dangerBg,
+                          fg: Hp.danger,
+                          bg: Hp.dangerBg,
                         ),
                       ] else if (!noData)
                         _pill(
                           'coach_fully_paid'.tr(context),
-                          fg: Ax.goodText,
-                          bg: Ax.goodBg,
-                          icon: Icons.check_rounded,
+                          fg: Hp.goodText,
+                          bg: Hp.goodBg,
+                          icon: PhosphorIconsDuotone.check,
                         ),
                     ],
                   ),
@@ -621,7 +622,7 @@ class _MembersManagementScreenState
   }
 
   Widget _pill(String text,
-      {required Color fg, required Color bg, IconData? icon}) {
+      {required Color fg, required Color bg, DuoIcon? icon}) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.6.h),
       decoration: BoxDecoration(
@@ -632,7 +633,7 @@ class _MembersManagementScreenState
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 14, color: fg),
+            AppGlyph(icon, size: 14, color: fg),
             SizedBox(width: 1.w),
           ],
           Text(
@@ -645,14 +646,14 @@ class _MembersManagementScreenState
   }
 
   Widget _actionsMenu(BuildContext context, UserModel member, double owes) {
-    PopupMenuItem<String> item(String value, IconData icon, String label) {
+    PopupMenuItem<String> item(String value, DuoIcon icon, String label) {
       return PopupMenuItem<String>(
         value: value,
         child: Row(
           children: [
-            Icon(icon, size: 20, color: Ax.inkSoft),
+            AppGlyph(icon, size: 20, color: Hp.inkSoft),
             SizedBox(width: 3.w),
-            Text(label, style: Ax.body),
+            Text(label, style: Hp.body),
           ],
         ),
       );
@@ -660,7 +661,7 @@ class _MembersManagementScreenState
 
     return PopupMenuButton<String>(
       tooltip: L.t('Actions', 'إجراءات'),
-      icon: const Icon(Icons.more_vert_rounded, color: Ax.muted),
+      icon: const AppGlyph(PhosphorIconsDuotone.dotsThreeVertical, color: Hp.muted),
       color: Colors.white,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
@@ -687,12 +688,12 @@ class _MembersManagementScreenState
         }
       },
       itemBuilder: (_) => [
-        item('remind_pay', Icons.payments_outlined,
+        item('remind_pay', PhosphorIconsDuotone.money,
             'coach_remind_pay'.tr(context)),
-        item('alert_expire', Icons.notifications_active_outlined,
+        item('alert_expire', PhosphorIconsDuotone.bellRinging,
             'coach_alert_expire'.tr(context)),
         const PopupMenuDivider(),
-        item('edit', Icons.edit_note_rounded, 'coach_edit_player'.tr(context)),
+        item('edit', PhosphorIconsDuotone.notePencil, 'coach_edit_player'.tr(context)),
       ],
     );
   }
@@ -712,7 +713,7 @@ class _MembersManagementScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text('coach_alert_sent'.tr(context)),
-            backgroundColor: const Color(0xFF12A150),
+            backgroundColor: Hp.good,
           ),
         );
       }
@@ -1027,12 +1028,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                   padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
                     color: isSelected
-                        ? const Color(0xFF1F5AE6)
+                        ? Hp.blueText
                         : Colors.grey.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: isSelected
-                          ? const Color(0xFF1F5AE6)
+                          ? Hp.blueText
                           : Colors.grey.withValues(alpha: 0.3),
                     ),
                   ),
@@ -1042,7 +1043,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                     children: [
                       Text(name,
                           style: TextStyle(
-                              color: isSelected ? Colors.white : const Color(0xFF0B1B3F),
+                              color: isSelected ? Colors.white : Hp.ink,
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w700)),
                       Text(
@@ -1071,19 +1072,19 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                 padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
                 decoration: BoxDecoration(
                   color: _useCustomPlan
-                      ? const Color(0xFF0B1B3F)
+                      ? Hp.ink
                       : Colors.grey.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: _useCustomPlan
-                        ? const Color(0xFF0B1B3F)
+                        ? Hp.ink
                         : Colors.grey.withValues(alpha: 0.2),
                   ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.edit_rounded,
+                    AppGlyph(PhosphorIconsDuotone.pencilSimple,
                         color: _useCustomPlan ? Colors.white : Colors.grey,
                         size: 15.sp),
                     SizedBox(width: 1.w),
@@ -1126,7 +1127,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.event_available_rounded,
+                const AppGlyph(PhosphorIconsDuotone.calendarCheck,
                     color: Colors.green, size: 22),
                 SizedBox(width: 2.w),
                 Column(
@@ -1164,19 +1165,19 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
               decoration: BoxDecoration(
                 color: _endDate != null
-                    ? const Color(0xFF1F5AE6).withValues(alpha: 0.07)
+                    ? Hp.blueText.withValues(alpha: 0.07)
                     : Colors.grey.withValues(alpha: 0.05),
                 borderRadius: BorderRadius.circular(2.5.w),
                 border: Border.all(
                   color: _endDate != null
-                      ? const Color(0xFF1F5AE6).withValues(alpha: 0.4)
+                      ? Hp.blueText.withValues(alpha: 0.4)
                       : Colors.grey.withValues(alpha: 0.2),
                 ),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.calendar_month_rounded,
-                      color: _endDate != null ? const Color(0xFF1F5AE6) : Colors.grey,
+                  AppGlyph(PhosphorIconsDuotone.calendar,
+                      color: _endDate != null ? Hp.blueText : Colors.grey,
                       size: 22),
                   SizedBox(width: 2.w),
                   Column(
@@ -1192,13 +1193,13 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700,
                             color: _endDate != null
-                                ? const Color(0xFF1F5AE6)
+                                ? Hp.blueText
                                 : Colors.grey),
                       ),
                     ],
                   ),
                   const Spacer(),
-                  const Icon(Icons.arrow_forward_ios_rounded,
+                  const AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true,
                       color: Colors.grey, size: 12),
                 ],
               ),
@@ -1212,14 +1213,14 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: const Color(0xFF1F5AE6).withValues(alpha: 0.08),
+              color: Hp.blueText.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(2.5.w),
-              border: Border.all(color: const Color(0xFF1F5AE6).withValues(alpha: 0.25)),
+              border: Border.all(color: Hp.blueText.withValues(alpha: 0.25)),
             ),
             child: Row(
               children: [
-                const Icon(Icons.card_membership_rounded,
-                    color: Color(0xFF1F5AE6), size: 22),
+                const AppGlyph(PhosphorIconsDuotone.identificationCard,
+                    color: Hp.blueText, size: 22),
                 SizedBox(width: 2.w),
                 Expanded(
                   child: Text(
@@ -1227,7 +1228,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                     '${_selectedPlan!['durationDays']} ${'day_unit'.tr(context)} · '
                     '${(_selectedPlan!['price'] as num?)?.toStringAsFixed(0) ?? '0'} JD',
                     style: TextStyle(
-                        color: const Color(0xFF1F5AE6),
+                        color: Hp.blueText,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w600),
                   ),
@@ -1370,7 +1371,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
         messenger.showSnackBar(
           SnackBar(
             content: Text(successMessage),
-            backgroundColor: const Color(0xFF12A150),
+            backgroundColor: Hp.good,
           ),
         );
       }
@@ -1417,9 +1418,9 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                     ),
                   ],
                 ),
-                child: const Icon(
-                  Icons.check_circle_rounded,
-                  color: Color(0xFF12A150),
+                child: const AppGlyph(
+                  PhosphorIconsDuotone.checkCircle,
+                  color: Hp.good,
                   size: 64,
                 ),
               ),
@@ -1433,8 +1434,8 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
   @override
   Widget build(BuildContext context) {
     final lightTextTheme = ThemeData.light().textTheme.apply(
-      bodyColor: const Color(0xFF0B1B3F),
-      displayColor: const Color(0xFF0B1B3F),
+      bodyColor: Hp.ink,
+      displayColor: Hp.ink,
     );
     return Theme(
       data: Theme.of(context).copyWith(
@@ -1453,12 +1454,12 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     style: IconButton.styleFrom(
-                      backgroundColor: const Color(0xFFEEF2F8),
+                      backgroundColor: Hp.fill,
                       fixedSize: Size(10.w, 10.w),
                     ),
-                    icon: const Icon(
-                      Icons.arrow_back_ios_new_rounded,
-                      color: Color(0xFF0B1B3F),
+                    icon: const AppGlyph(
+                      PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
+                      color: Hp.ink,
                     ),
                   ),
                   SizedBox(width: 2.w),
@@ -1471,7 +1472,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w900,
-                        color: const Color(0xFF0B1B3F),
+                        color: Hp.ink,
                       ),
                     ),
                   ),
@@ -1520,11 +1521,11 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                   decoration:
                       _inputDec('coach_login_password_req'.tr(context)).copyWith(
                     suffixIcon: IconButton(
-                      icon: Icon(
+                      icon: AppGlyph(
                         _obscurePassword
-                            ? Icons.visibility_off_rounded
-                            : Icons.visibility_rounded,
-                        color: const Color(0xFF5B6B8C),
+                            ? PhosphorIconsDuotone.eyeSlash
+                            : PhosphorIconsDuotone.eye,
+                        color: Hp.muted,
                       ),
                       onPressed: () => setState(
                           () => _obscurePassword = !_obscurePassword),
@@ -1539,9 +1540,9 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                 decoration: _inputDec('coach_phone_req'.tr(context)).copyWith(
                   suffixIcon: _phoneCtrl.text.trim().isNotEmpty &&
                           _isValidPhoneFormat(_phoneCtrl.text)
-                      ? const Icon(
-                          Icons.check_circle_rounded,
-                          color: Color(0xFF12A150),
+                      ? const AppGlyph(
+                          PhosphorIconsDuotone.checkCircle,
+                          color: Hp.good,
                         )
                       : null,
                   errorText: _phoneError,
@@ -1569,9 +1570,9 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       decoration: _inputDec(
                         'coach_coach_name_resp_person'.tr(context),
                       ).copyWith(
-                        suffixIcon: const Icon(
-                          Icons.person_rounded,
-                          color: Color(0xFF5B6B8C),
+                        suffixIcon: const AppGlyph(
+                          PhosphorIconsDuotone.user,
+                          color: Hp.muted,
                           size: 20,
                         ),
                       ),
@@ -1756,21 +1757,21 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       horizontal: 4.w, vertical: 1.2.h),
                   margin: EdgeInsets.only(bottom: 1.5.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFB42318).withValues(alpha: 0.08),
+                    color: Hp.danger.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(3.w),
                     border: Border.all(
-                        color: const Color(0xFFB42318).withValues(alpha: 0.4)),
+                        color: Hp.danger.withValues(alpha: 0.4)),
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.error_outline_rounded,
-                          color: Color(0xFFB42318), size: 18),
+                      const AppGlyph(PhosphorIconsDuotone.warningCircle,
+                          color: Hp.danger, size: 18),
                       SizedBox(width: 2.w),
                       Expanded(
                         child: Text(
                           _errorText,
                           style: TextStyle(
-                              color: const Color(0xFFB42318),
+                              color: Hp.danger,
                               fontSize: 11.sp,
                               fontWeight: FontWeight.w600),
                         ),
@@ -1786,8 +1787,8 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       ? null
                       : () => _submit(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Ax.orange,
-                    disabledBackgroundColor: Ax.fill,
+                    backgroundColor: Hp.orange,
+                    disabledBackgroundColor: Hp.fill,
                     elevation: 0,
                     padding: EdgeInsets.symmetric(vertical: 2.h),
                     shape: RoundedRectangleBorder(
@@ -1799,7 +1800,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                           width: 4.w,
                           height: 4.w,
                           child: const CircularProgressIndicator(
-                            color: Ax.ink,
+                            color: Hp.ink,
                             strokeWidth: 2,
                           ),
                         )
@@ -1810,7 +1811,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w800,
-                            color: Ax.onOrange,
+                            color: Hp.onOrange,
                           ),
                         ),
                 ),
@@ -1830,7 +1831,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
         style: TextStyle(
           fontSize: 11.sp,
           fontWeight: FontWeight.w900,
-          color: const Color(0xFF5B6B8C),
+          color: Hp.muted,
           letterSpacing: 0.8,
         ),
       ),
@@ -1909,7 +1910,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
         decoration: _inputDec(label),
         child: Text(
           value == null ? 'coach_select_date'.tr(context) : _dateText(value),
-          style: TextStyle(fontSize: 14.sp, color: const Color(0xFF0B1B3F)),
+          style: TextStyle(fontSize: 14.sp, color: Hp.ink),
         ),
       ),
     );
@@ -1943,7 +1944,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
 
   TextStyle _fieldStyle() {
     return TextStyle(
-      color: const Color(0xFF0B1B3F),
+      color: Hp.ink,
       fontSize: 14.sp,
       fontWeight: FontWeight.w700,
     );
@@ -1953,7 +1954,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     return InputDecoration(
       hintText: hint,
       hintStyle: TextStyle(
-        color: const Color(0xFF5B6B8C),
+        color: Hp.muted,
         fontSize: 14.sp,
         fontWeight: FontWeight.w600,
       ),
@@ -1962,19 +1963,19 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
       contentPadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFB9C4D8)),
+        borderSide: const BorderSide(color: Hp.faint),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFB9C4D8)),
+        borderSide: const BorderSide(color: Hp.faint),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFF1F5AE6), width: 1.5),
+        borderSide: const BorderSide(color: Hp.blueText, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Color(0xFFB42318)),
+        borderSide: const BorderSide(color: Hp.danger),
       ),
     );
   }
@@ -2000,14 +2001,14 @@ class _MemberStatus {
   final int daysLeft;
 
   Color get color => switch (kind) {
-        _StatusKind.active => Ax.good,
-        _StatusKind.expiring => Ax.orange,
-        _StatusKind.expired => Ax.danger,
+        _StatusKind.active => Hp.good,
+        _StatusKind.expiring => Hp.orange,
+        _StatusKind.expired => Hp.danger,
       };
 
   Color get textColor => switch (kind) {
-        _StatusKind.active => Ax.goodText,
-        _StatusKind.expiring => Ax.orangeText,
-        _StatusKind.expired => Ax.danger,
+        _StatusKind.active => Hp.goodText,
+        _StatusKind.expiring => Hp.orangeText,
+        _StatusKind.expired => Hp.danger,
       };
 }

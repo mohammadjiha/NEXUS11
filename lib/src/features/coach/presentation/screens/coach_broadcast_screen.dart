@@ -4,7 +4,8 @@ import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -22,10 +23,10 @@ class CoachBroadcastScreen extends StatefulWidget {
 class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
   // (type, emoji, arLabel, enLabel, colour) — same four types.
   static const _types = [
-    ('general', '📢', 'عام', 'General', Ax.blueText),
-    ('alert', '⚠️', 'تنبيه', 'Alert', Ax.orangeText),
-    ('payment', '💰', 'دفع', 'Payment', Ax.goodText),
-    ('event', '🎉', 'فعالية', 'Event', Color(0xFF6D28D9)),
+    ('general', '📢', 'عام', 'General', Hp.blueText),
+    ('alert', '⚠️', 'تنبيه', 'Alert', Hp.orangeText),
+    ('payment', '💰', 'دفع', 'Payment', Hp.goodText),
+    ('event', '🎉', 'فعالية', 'Event', Hp.orange),
   ];
 
   final _titleCtrl = TextEditingController();
@@ -56,7 +57,7 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
       final sent = (res.data as Map?)?['sent'] ?? 0;
       if (!mounted) return;
       AppSnackbar.success(
-          context, L.t('Sent to $sent players ✅', 'تم الإرسال لـ $sent لاعب ✅'));
+          context, L.t('Sent to $sent players', 'تم الإرسال لـ $sent لاعب'));
       _titleCtrl.clear();
       _bodyCtrl.clear();
       if (mounted) Navigator.pop(context);
@@ -76,7 +77,7 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
     final body = _bodyCtrl.text.trim();
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: Column(
         children: [
           // Header — back, what this does.
@@ -100,7 +101,7 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
                   bottomStart: Radius.circular(NxRadius.sheet),
                   bottomEnd: Radius.circular(NxRadius.sheet),
                 ),
-                boxShadow: Ax.cardShadow,
+                boxShadow: Hp.cardShadow,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -110,18 +111,18 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
                     child: Container(
                       width: 11.w,
                       height: 11.w,
-                      decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-                      child: Icon(Icons.arrow_back_rounded, size: NxIconSize.md, color: Ax.ink),
+                      decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+                      child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, size: NxIconSize.md, color: Hp.ink),
                     ),
                   ),
                   SizedBox(height: NxSpace.sm),
                   Text(L.t('Alert all my players', 'تنبيه لكل لاعبيّ'),
-                      style: NxType.display.copyWith(color: Ax.ink)),
+                      style: NxType.display.copyWith(color: Hp.ink)),
                   SizedBox(height: NxSpace.xxs),
                   Text(
                     L.t('Arrives on every one of your players\' phones as a notification with sound.',
                         'بتوصل لكل لاعبينك على جوالاتهم كإشعار مع صوت.'),
-                    style: Ax.caption,
+                    style: Hp.caption,
                   ),
                 ],
               ),
@@ -131,7 +132,7 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
             child: ListView(
               padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.lg, NxSpace.gutter, 4.h),
               children: [
-                Text(L.t('1 · Type', '1 · النوع'), style: Ax.heading),
+                Text(L.t('1 · Type', '1 · النوع'), style: Hp.heading),
                 SizedBox(height: NxSpace.xs),
                 Wrap(
                   spacing: NxSpace.xs,
@@ -144,23 +145,34 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
                         duration: NxMotion.fast,
                         padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs),
                         decoration: BoxDecoration(
-                          color: selected ? Ax.ink : Colors.white,
+                          color: selected ? Hp.ink : Colors.white,
                           borderRadius: NxRadius.pillAll,
-                          border: Border.all(color: selected ? Ax.ink : Ax.line),
+                          border: Border.all(color: selected ? Hp.ink : Hp.line),
                         ),
-                        child: Text(
-                          '${x.$2} ${L.t(x.$4, x.$3)}',
-                          style: NxType.caption.copyWith(
-                            fontWeight: NxType.emphasis,
-                            color: selected ? Colors.white : Ax.inkSoft,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            AppGlyph.emoji(
+                              x.$2,
+                              size: 14.sp,
+                              color: selected ? Colors.white : x.$5,
+                            ),
+                            SizedBox(width: NxSpace.xxs),
+                            Text(
+                              L.t(x.$4, x.$3),
+                              style: NxType.caption.copyWith(
+                                fontWeight: NxType.emphasis,
+                                color: selected ? Colors.white : Hp.inkSoft,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     );
                   }).toList(),
                 ),
                 SizedBox(height: NxSpace.lg),
-                Text(L.t('2 · Message', '2 · الرسالة'), style: Ax.heading),
+                Text(L.t('2 · Message', '2 · الرسالة'), style: Hp.heading),
                 SizedBox(height: NxSpace.xs),
                 _field(_titleCtrl, L.t('Title', 'العنوان'), false),
                 SizedBox(height: NxSpace.xs),
@@ -168,14 +180,14 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
                 SizedBox(height: NxSpace.lg),
 
                 // What the player will see — live, as you type.
-                Text(L.t('How it looks on their phone', 'هيك رح تطلع عندهم'), style: Ax.caption),
+                Text(L.t('How it looks on their phone', 'هيك رح تطلع عندهم'), style: Hp.caption),
                 SizedBox(height: NxSpace.xs),
                 Container(
                   padding: EdgeInsets.all(NxSpace.sm),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: NxRadius.lgAll,
-                    border: Border.all(color: Ax.line),
+                    border: Border.all(color: Hp.line),
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -183,7 +195,7 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
                       Container(
                         width: 9.w,
                         height: 9.w,
-                        decoration: BoxDecoration(color: Ax.hero, borderRadius: NxRadius.smAll),
+                        decoration: BoxDecoration(color: Hp.hero, borderRadius: NxRadius.smAll),
                         alignment: Alignment.center,
                         child: Text('N', style: NxType.body.copyWith(color: Colors.white, fontWeight: FontWeight.w900)),
                       ),
@@ -196,13 +208,13 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
                               '${t.$2} ${title.isEmpty ? L.t('Your title', 'العنوان') : title}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: Ax.body.copyWith(fontWeight: NxType.strong, color: title.isEmpty ? Ax.faint : Ax.ink),
+                              style: Hp.body.copyWith(fontWeight: NxType.strong, color: title.isEmpty ? Hp.faint : Hp.ink),
                             ),
                             Text(
                               body.isEmpty ? L.t('Your message…', 'رسالتك…') : body,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: Ax.caption.copyWith(color: body.isEmpty ? Ax.faint : Ax.inkSoft),
+                              style: Hp.caption.copyWith(color: body.isEmpty ? Hp.faint : Hp.inkSoft),
                             ),
                           ],
                         ),
@@ -214,9 +226,9 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
                 FilledButton.icon(
                   onPressed: _sending ? null : _send,
                   style: FilledButton.styleFrom(
-                    backgroundColor: Ax.orange,
-                    foregroundColor: Ax.onOrange,
-                    disabledBackgroundColor: Ax.fill,
+                    backgroundColor: Hp.orange,
+                    foregroundColor: Hp.onOrange,
+                    disabledBackgroundColor: Hp.fill,
                     minimumSize: Size(double.infinity, 6.h),
                     shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
                   ),
@@ -224,9 +236,9 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
                       ? const SizedBox(
                           width: 20,
                           height: 20,
-                          child: CircularProgressIndicator(color: Ax.ink, strokeWidth: 2),
+                          child: CircularProgressIndicator(color: Hp.ink, strokeWidth: 2),
                         )
-                      : const Icon(Icons.campaign_rounded),
+                      : const AppGlyph(PhosphorIconsDuotone.megaphone),
                   label: Text(
                     _sending ? L.t('Sending…', 'جارٍ الإرسال…') : L.t('Send to all my players', 'ابعت لكل لاعبيّ'),
                     style: NxType.body.copyWith(fontWeight: NxType.strong),
@@ -246,20 +258,20 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
       maxLines: multiline ? 5 : 1,
       minLines: multiline ? 3 : 1,
       onChanged: (_) => setState(() {}), // live preview
-      style: Ax.body,
+      style: Hp.body,
       decoration: InputDecoration(
         hintText: label,
-        hintStyle: Ax.body.copyWith(color: Ax.faint),
+        hintStyle: Hp.body.copyWith(color: Hp.faint),
         filled: true,
         fillColor: Colors.white,
         contentPadding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.sm),
         enabledBorder: OutlineInputBorder(
           borderRadius: NxRadius.mdAll,
-          borderSide: const BorderSide(color: Ax.line),
+          borderSide: const BorderSide(color: Hp.line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: NxRadius.mdAll,
-          borderSide: const BorderSide(color: Ax.orange, width: 1.5),
+          borderSide: const BorderSide(color: Hp.orange, width: 1.5),
         ),
       ),
     );

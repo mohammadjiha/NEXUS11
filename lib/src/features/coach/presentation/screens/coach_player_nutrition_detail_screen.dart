@@ -4,7 +4,8 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../nutrition/data/coach_nutrition_repository.dart';
@@ -27,7 +28,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
     final trackingAsync = ref.watch(last7DaysTrackingProvider(player.uid));
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3F6FB),
+      backgroundColor: Hp.ground,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
@@ -36,15 +37,15 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
         shadowColor: const Color(0x1A000000),
         leading: GestureDetector(
           onTap: () => Navigator.pop(context),
-          child: Icon(Icons.arrow_back_ios_new_rounded,
-              size: 20.sp, color: const Color(0xFF0B1B3F)),
+          child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
+              size: 20.sp, color: Hp.ink),
         ),
         title: Column(
           children: [
-            Text('nutrition_plan_header'.tr(context), style: Ax.title),
+            Text('nutrition_plan_header'.tr(context), style: Hp.title),
             Text(_playerName,
                 style: TextStyle(
-                    fontSize: 12.sp, color: const Color(0xFF5B6B8C))),
+                    fontSize: 12.sp, color: Hp.muted)),
           ],
         ),
         centerTitle: true,
@@ -60,14 +61,14 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
               padding:
                   EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
               decoration: BoxDecoration(
-                color: Ax.orange,
+                color: Hp.orange,
                 borderRadius: NxRadius.pillAll,
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.edit_rounded, size: NxIconSize.xs, color: Ax.onOrange),
+                AppGlyph(PhosphorIconsDuotone.pencilSimple, size: NxIconSize.xs, color: Hp.onOrange),
                 SizedBox(width: NxSpace.xxs),
                 Text('edit_label'.tr(context),
-                    style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Ax.onOrange)),
+                    style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Hp.onOrange)),
               ]),
             ),
           ),
@@ -103,24 +104,24 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
         padding: EdgeInsets.only(top: 20.h),
         child: Column(
           children: [
-            Text('🍽️', style: TextStyle(fontSize: 50.sp)),
+            AppGlyph.emoji('🍽️', size: 50.sp),
             SizedBox(height: 2.h),
             Text('no_plan_set_yet'.tr(context),
                 style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0B1B3F))),
+                    color: Hp.ink)),
             SizedBox(height: 1.h),
             Text('press_edit_create_plan'.tr(context),
                 style: TextStyle(
-                    fontSize: 13.sp, color: const Color(0xFF5B6B8C))),
+                    fontSize: 13.sp, color: Hp.muted)),
             SizedBox(height: NxSpace.lg),
             // The way in, where the coach is looking — not only the small
             // pill up in the app bar.
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: Ax.orange,
-                foregroundColor: Ax.onOrange,
+                backgroundColor: Hp.orange,
+                foregroundColor: Hp.onOrange,
                 padding: EdgeInsets.symmetric(horizontal: NxSpace.lg, vertical: NxSpace.sm),
                 shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
               ),
@@ -128,7 +129,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                 context,
                 MaterialPageRoute(builder: (_) => CoachSetNutritionScreen(player: player)),
               ),
-              icon: const Icon(Icons.restaurant_menu_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.forkKnife),
               label: Text(L.t('Create a meal plan', 'أنشئ خطة أكل'),
                   style: NxType.body.copyWith(fontWeight: NxType.strong)),
             ),
@@ -143,9 +144,9 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
     return Container(
       padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: NxRadius.lgAll,
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -164,7 +165,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
               _macroStat('${plan.computedProtein.toStringAsFixed(0)}g',
                   'protein_upper'.tr(context), const Color(0xFF8FB1FF)),
               _macroStat('${plan.computedCarbs.toStringAsFixed(0)}g',
-                  'carbs_upper'.tr(context), const Color(0xFFF97316)),
+                  'carbs_upper'.tr(context), Hp.orange),
               _macroStat('${plan.computedFat.toStringAsFixed(0)}g', 'fat_upper'.tr(context),
                   const Color(0xFFFF8A80)),
             ],
@@ -233,10 +234,10 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                   style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF0B1B3F))),
+                      color: Hp.ink)),
               Text('last_7_days_label'.tr(context),
                   style: TextStyle(
-                      fontSize: 13.sp, color: const Color(0xFF5B6B8C))),
+                      fontSize: 13.sp, color: Hp.muted)),
             ],
           ),
           SizedBox(height: 2.h),
@@ -252,7 +253,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                     child: Text('no_tracking_data_yet'.tr(context),
                         style: TextStyle(
                             fontSize: 13.sp,
-                            color: const Color(0xFF5B6B8C))),
+                            color: Hp.muted)),
                   ),
                 );
               }
@@ -295,7 +296,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                       final label = _shortDay(context, d.date);
                       final rate = d.complianceRate;
                       final color = d.totalCount == 0
-                          ? const Color(0xFFE3E9F3)
+                          ? Hp.line
                           : _complianceColor(rate);
 
                       return Expanded(
@@ -315,7 +316,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                               Container(
                                 height: 8.h,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF2F8),
+                                  color: Hp.fill,
                                   borderRadius: BorderRadius.circular(2.w),
                                 ),
                                 alignment: Alignment.bottomCenter,
@@ -336,7 +337,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                               Text(label,
                                   style: TextStyle(
                                       fontSize: 11.sp,
-                                      color: const Color(0xFF5B6B8C),
+                                      color: Hp.muted,
                                       fontWeight: FontWeight.w600)),
                             ],
                           ),
@@ -354,10 +355,10 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
   }
 
   Color _complianceColor(double rate) => rate >= 0.75
-      ? const Color(0xFF12A150)
+      ? Hp.good
       : rate >= 0.4
-          ? const Color(0xFFF97316)
-          : const Color(0xFFB42318);
+          ? Hp.orange
+          : Hp.danger;
 
   String _shortDay(BuildContext context, String dateStr) {
     try {
@@ -388,7 +389,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                 style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF0B1B3F))),
+                    color: Hp.ink)),
           ),
           ...plan.meals.asMap().entries.map((e) {
             final meal = e.value;
@@ -397,7 +398,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
               decoration: const BoxDecoration(
                   border: Border(
                       top: BorderSide(
-                          color: Color(0xFFEEF2F8), width: 0.5))),
+                          color: Hp.fill, width: 0.5))),
               padding: EdgeInsets.fromLTRB(
                   4.w, 2.h, 4.w, isLast ? 2.5.h : 2.h),
               child: Row(
@@ -406,7 +407,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                     width: 10.w,
                     height: 10.w,
                     decoration: BoxDecoration(
-                        color: const Color(0xFFEEF2F8),
+                        color: Hp.fill,
                         borderRadius: BorderRadius.circular(2.5.w)),
                     alignment: Alignment.center,
                     child: Text(meal.icon,
@@ -424,14 +425,14 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
                           style: TextStyle(
                               fontSize: 16.sp,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFF0B1B3F)),
+                              color: Hp.ink),
                         ),
                         SizedBox(height: 0.2.h),
                         Text(
                           'kcal_items_count'.trP(context, {'kcal': meal.totalCalories, 'count': meal.foods.length}),
                           style: TextStyle(
                               fontSize: 12.sp,
-                              color: const Color(0xFF5B6B8C)),
+                              color: Hp.muted),
                         ),
                       ],
                     ),

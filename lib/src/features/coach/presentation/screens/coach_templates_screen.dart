@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -29,30 +30,30 @@ class CoachTemplatesScreen extends ConsumerWidget {
     final templatesAsync = ref.watch(coachWorkoutTemplatesProvider);
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: Text('قوالبي', style: Ax.title),
-        iconTheme: const IconThemeData(color: Ax.ink),
+        title: Text('قوالبي', style: Hp.title),
+        iconTheme: const IconThemeData(color: Hp.ink),
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _createTemplate(context, ref),
-        backgroundColor: Ax.orange,
-        foregroundColor: Ax.onOrange,
+        backgroundColor: Hp.orange,
+        foregroundColor: Hp.onOrange,
         elevation: 2,
-        icon: const Icon(Icons.add_rounded),
+        icon: const AppGlyph(PhosphorIconsDuotone.plus),
         label: Text('قالب جديد',
-            style: NxType.body.copyWith(fontWeight: NxType.strong, color: Ax.onOrange)),
+            style: NxType.body.copyWith(fontWeight: NxType.strong, color: Hp.onOrange)),
       ),
       body: templatesAsync.when(
         loading: () => const SkeletonListPage(count: 5),
         error: (e, _) => Center(
           child: Padding(
             padding: EdgeInsets.all(NxSpace.xl),
-            child: Text('تعذّر تحميل القوالب: $e', style: Ax.caption.copyWith(color: Ax.danger)),
+            child: Text('تعذّر تحميل القوالب: $e', style: Hp.caption.copyWith(color: Hp.danger)),
           ),
         ),
         data: (templates) {
@@ -64,7 +65,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
             children: [
               Text(
                 'تمارين جاهزة: ابعتها لمجموعة لاعبين بكبسة، أو افتحها وعدّل عليها.',
-                style: Ax.caption,
+                style: Hp.caption,
               ),
               SizedBox(height: NxSpace.sm),
               for (final t in templates) _TemplateCard(template: t),
@@ -85,11 +86,11 @@ class CoachTemplatesScreen extends ConsumerWidget {
             Container(
               width: 20.w,
               height: 20.w,
-              decoration: const BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
-              child: Icon(Icons.bookmark_border_rounded, size: NxIconSize.lg, color: Ax.orangeText),
+              decoration: const BoxDecoration(color: Hp.orangeBg, shape: BoxShape.circle),
+              child: AppGlyph(PhosphorIconsDuotone.bookmarkSimple, size: NxIconSize.lg, color: Hp.orangeText),
             ),
             SizedBox(height: NxSpace.md),
-            Text('ما عندك قوالب محفوظة بعد', style: Ax.heading, textAlign: TextAlign.center),
+            Text('ما عندك قوالب محفوظة بعد', style: Hp.heading, textAlign: TextAlign.center),
             SizedBox(height: NxSpace.sm),
             // How to make one — step by step, not one long sentence.
             for (final (i, step) in const [
@@ -106,18 +107,18 @@ class CoachTemplatesScreen extends ConsumerWidget {
                       width: 6.w,
                       height: 6.w,
                       alignment: Alignment.center,
-                      decoration: const BoxDecoration(color: Ax.ink, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(color: Hp.ink, shape: BoxShape.circle),
                       child: Text('${i + 1}',
                           style: NxType.caption.copyWith(color: Colors.white, fontWeight: NxType.strong)),
                     ),
                     SizedBox(width: NxSpace.xs),
-                    Text(step, style: Ax.body.copyWith(color: Ax.inkSoft)),
+                    Text(step, style: Hp.body.copyWith(color: Hp.inkSoft)),
                   ],
                 ),
               ),
             SizedBox(height: NxSpace.sm),
             Text('أو اكبس «قالب جديد» وابنيه من الصفر.',
-                style: Ax.caption, textAlign: TextAlign.center),
+                style: Hp.caption, textAlign: TextAlign.center),
           ],
         ),
       ),
@@ -260,7 +261,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
       await ref
           .read(coachPlanRepositoryProvider)
           .renameTemplate(templateId: t.id, newName: newName);
-      if (mounted) _toast('تم تغيير الاسم ✅');
+      if (mounted) _toast('تم تغيير الاسم');
     } catch (e) {
       if (mounted) _toast('تعذّر تغيير الاسم: $e');
     }
@@ -280,7 +281,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('حذف', style: TextStyle(color: Color(0xFFB42318))),
+            child: const Text('حذف', style: TextStyle(color: Hp.danger)),
           ),
         ],
       ),
@@ -288,7 +289,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     if (confirmed != true) return;
     try {
       await ref.read(coachPlanRepositoryProvider).deleteTemplate(t.id);
-      if (mounted) _toast('تم حذف القالب 🗑️');
+      if (mounted) _toast('تم حذف القالب');
     } catch (e) {
       if (mounted) _toast('تعذّر الحذف: $e');
     }
@@ -373,7 +374,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     final mine = t.canEdit(ref.watch(authStateProvider).asData?.value?.uid);
     return Container(
       margin: EdgeInsets.only(bottom: NxSpace.sm),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -384,29 +385,29 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 Container(
                   width: 11.w,
                   height: 11.w,
-                  decoration: BoxDecoration(color: Ax.orangeBg, borderRadius: NxRadius.mdAll),
-                  child: Icon(Icons.fitness_center_rounded, color: Ax.orangeText, size: NxIconSize.md),
+                  decoration: BoxDecoration(color: Hp.orangeBg, borderRadius: NxRadius.mdAll),
+                  child: AppGlyph(PhosphorIconsDuotone.barbell, color: Hp.orangeText, size: NxIconSize.md),
                 ),
                 SizedBox(width: NxSpace.sm),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(t.name, style: Ax.heading),
+                      Text(t.name, style: Hp.heading),
                       SizedBox(height: NxSpace.xxs * 0.5),
                       Wrap(
                         spacing: NxSpace.xs,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع', style: Ax.caption),
+                          Text('${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع', style: Hp.caption),
                           // Says whose template this is, so the shorter set of
                           // buttons reads as a rule rather than a missing feature.
                           if (t.isFromStaff)
                             Container(
                               padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: 1),
-                              decoration: BoxDecoration(color: Ax.blueBg, borderRadius: NxRadius.pillAll),
+                              decoration: BoxDecoration(color: Hp.blueBg, borderRadius: NxRadius.pillAll),
                               child: Text('من الإدارة',
-                                  style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Ax.blueText)),
+                                  style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Hp.blueText)),
                             ),
                         ],
                       ),
@@ -415,17 +416,17 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 ),
                 if (mine)
                   PopupMenuButton<String>(
-                    icon: Icon(Icons.more_vert_rounded, color: Ax.muted),
+                    icon: AppGlyph(PhosphorIconsDuotone.dotsThreeVertical, color: Hp.muted),
                     color: Colors.white,
                     onSelected: (v) {
                       if (v == 'rename') _rename();
                       if (v == 'delete') _delete();
                       if (v == 'copy') _copyToMine();
                     },
-                    itemBuilder: (_) => const [
-                      PopupMenuItem(value: 'copy', child: Text('📋  نسخ لقوالبي')),
-                      PopupMenuItem(value: 'rename', child: Text('✏️  إعادة تسمية')),
-                      PopupMenuItem(value: 'delete', child: Text('🗑️  حذف')),
+                    itemBuilder: (_) => [
+                      PopupMenuItem(value: 'copy', child: EmojiLabel('📋 نسخ لقوالبي')),
+                      PopupMenuItem(value: 'rename', child: EmojiLabel('✏️ إعادة تسمية')),
+                      PopupMenuItem(value: 'delete', child: EmojiLabel('🗑️ حذف')),
                     ],
                   ),
               ],
@@ -440,7 +441,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
               children: [
                 Expanded(
                   child: _action(
-                    icon: Icons.send_rounded,
+                    icon: PhosphorIconsDuotone.paperPlaneRight,
                     label: 'إرسال لمجموعة',
                     onTap: _send,
                     primary: true,
@@ -449,8 +450,8 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 SizedBox(width: NxSpace.xs),
                 Expanded(
                   child: mine
-                      ? _action(icon: Icons.edit_rounded, label: 'تعديل التمارين', onTap: _editExercises)
-                      : _action(icon: Icons.copy_rounded, label: 'نسخ لقوالبي', onTap: _copyToMine),
+                      ? _action(icon: PhosphorIconsDuotone.pencilSimple, label: 'تعديل التمارين', onTap: _editExercises)
+                      : _action(icon: PhosphorIconsDuotone.copy, label: 'نسخ لقوالبي', onTap: _copyToMine),
                 ),
               ],
             ),
@@ -464,10 +465,10 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
               child: Row(
                 children: [
                   Text(_expanded ? 'إخفاء التمارين' : 'عرض التمارين',
-                      style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
-                  Icon(
-                    _expanded ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
-                    color: Ax.blueText,
+                      style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Hp.blueText)),
+                  AppGlyph(
+                    _expanded ? PhosphorIconsDuotone.caretUp : PhosphorIconsDuotone.caretDown,
+                    color: Hp.blueText,
                     size: NxIconSize.sm,
                   ),
                 ],
@@ -476,7 +477,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
           ),
 
           if (_expanded) ...[
-            Divider(height: 1, color: Ax.line),
+            Divider(height: 1, color: Hp.line),
             Padding(
               padding: EdgeInsets.fromLTRB(NxSpace.md, NxSpace.sm, NxSpace.md, NxSpace.sm),
               child: Column(
@@ -493,7 +494,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
   }
 
   Widget _action({
-    required IconData icon,
+    required DuoIcon icon,
     required String label,
     required VoidCallback onTap,
     bool primary = false,
@@ -503,19 +504,19 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: NxSpace.sm),
         decoration: BoxDecoration(
-          color: primary ? Ax.orange : Ax.fill,
+          color: primary ? Hp.orange : Hp.fill,
           borderRadius: NxRadius.mdAll,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: NxIconSize.sm, color: primary ? Ax.onOrange : Ax.ink),
+            AppGlyph(icon, size: NxIconSize.sm, color: primary ? Hp.onOrange : Hp.ink),
             SizedBox(width: NxSpace.xxs),
             Flexible(
               child: Text(label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: NxType.caption.copyWith(fontWeight: NxType.strong, color: primary ? Ax.onOrange : Ax.ink)),
+                  style: NxType.caption.copyWith(fontWeight: NxType.strong, color: primary ? Hp.onOrange : Hp.ink)),
             ),
           ],
         ),
@@ -547,7 +548,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 padding:
                     EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.4.h),
                 decoration: BoxDecoration(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   borderRadius: NxRadius.smAll,
                 ),
                 child: Text(
@@ -565,7 +566,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                   title,
                   style: TextStyle(
                     fontSize: 13.sp,
-                    color: const Color(0xFF0B1B3F),
+                    color: Hp.ink,
                     fontWeight: FontWeight.w700,
                   ),
                   overflow: TextOverflow.ellipsis,
@@ -576,7 +577,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
           SizedBox(height: 0.6.h),
           if (exercises.isEmpty)
             Text('لا يوجد تمارين',
-                style: TextStyle(fontSize: 13.sp, color: const Color(0xFFB9C4D8)))
+                style: TextStyle(fontSize: 13.sp, color: Hp.faint))
           else
             for (final e in exercises)
               Padding(
@@ -586,7 +587,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                   '${e.weight > 0 ? ' · ${ref.read(weightUnitProvider).withUnit(e.weight)}' : ''}',
                   style: TextStyle(
                     fontSize: 15.sp,
-                    color: const Color(0xFF0B1B3F),
+                    color: Hp.ink,
                     height: 1.4,
                   ),
                 ),
@@ -635,7 +636,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
           );
       navigator.pop();
       messenger.showSnackBar(SnackBar(
-        content: Text('تم إرسال ${widget.template.name} إلى ${_selected.length} لاعب ✅'),
+        content: Text('تم إرسال ${widget.template.name} إلى ${_selected.length} لاعب'),
       ));
     } catch (e) {
       if (mounted) {
@@ -679,26 +680,26 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                 height: 4,
                 margin: EdgeInsets.only(bottom: 2.h),
                 decoration: BoxDecoration(
-                  color: Ax.line,
+                  color: Hp.line,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
               Text(
                 'إرسال «${widget.template.name}»',
-                style: Ax.title,
+                style: Hp.title,
               ),
               SizedBox(height: NxSpace.xxs),
-              Text('اختار اللاعبين يلي بدك تبعتلهم الخطة', style: Ax.caption),
+              Text('اختار اللاعبين يلي بدك تبعتلهم الخطة', style: Hp.caption),
               SizedBox(height: 1.5.h),
               TextField(
                 onChanged: (v) => setState(() => _query = v),
-                style: Ax.body,
+                style: Hp.body,
                 decoration: InputDecoration(
                   hintText: 'ابحث عن لاعب…',
-                  hintStyle: Ax.body.copyWith(color: Ax.muted),
-                  prefixIcon: const Icon(Icons.search_rounded, color: Ax.muted),
+                  hintStyle: Hp.body.copyWith(color: Hp.muted),
+                  prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted),
                   filled: true,
-                  fillColor: Ax.fill,
+                  fillColor: Hp.fill,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(3.w),
                     borderSide: BorderSide.none,
@@ -710,7 +711,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                 child: players.isEmpty
                     ? Center(
                         child: Text('لا يوجد لاعبون',
-                            style: Ax.caption),
+                            style: Hp.caption),
                       )
                     : ListView.builder(
                         controller: scrollController,
@@ -727,16 +728,16 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                                 _selected.add(p.uid);
                               }
                             }),
-                            activeColor: Ax.orange,
-                            checkColor: Ax.ink,
+                            activeColor: Hp.orange,
+                            checkColor: Hp.ink,
                             controlAffinity: ListTileControlAffinity.leading,
                             title: Text(
                               _name(p).isEmpty ? p.email : _name(p),
-                              style: Ax.body.copyWith(fontWeight: NxType.emphasis),
+                              style: Hp.body.copyWith(fontWeight: NxType.emphasis),
                             ),
                             subtitle: Text(
                               p.email,
-                              style: Ax.caption,
+                              style: Hp.caption,
                             ),
                           );
                         },
@@ -747,8 +748,8 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                 child: ElevatedButton(
                   onPressed: _sending ? null : _send,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Ax.orange,
-                    disabledBackgroundColor: Ax.orange.withValues(alpha: 0.5),
+                    backgroundColor: Hp.orange,
+                    disabledBackgroundColor: Hp.orange.withValues(alpha: 0.5),
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),
@@ -762,7 +763,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                           child: const CircularProgressIndicator(
                             strokeWidth: 2.4,
                             valueColor:
-                                AlwaysStoppedAnimation<Color>(Ax.ink),
+                                AlwaysStoppedAnimation<Color>(Hp.ink),
                           ),
                         )
                       : Text(
@@ -772,7 +773,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                           style: TextStyle(
                             fontSize: 15.sp,
                             fontWeight: FontWeight.w800,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                 ),
