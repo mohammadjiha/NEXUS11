@@ -7,12 +7,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/role_utils.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/repositories/community_repository.dart';
 import '../../domain/models/post_model.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// Create a community post, in two steps: pick a category, then write it.
 ///
@@ -236,7 +235,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   )
                 : "${'failed_to_post'.tr(context)}$e",
           ),
-          backgroundColor: Ax.danger,
+          backgroundColor: Hp.danger,
           behavior: SnackBarBehavior.floating,
         ),
       );
@@ -264,13 +263,13 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 width: 18.w,
                 height: 18.w,
                 decoration: BoxDecoration(
-                  color: Ax.good.withValues(alpha: 0.12),
+                  color: Hp.good.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(5.w),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
                   Icons.check_rounded,
-                  color: Ax.good,
+                  color: Hp.good,
                   size: 26.sp,
                 ),
               ),
@@ -281,7 +280,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 style: TextStyle(
                   fontSize: _tDialog.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.ink,
+                  color: Hp.ink,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -300,7 +299,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 style: TextStyle(
                   fontSize: _sDialog.sp,
                   fontWeight: FontWeight.w600,
-                  color: Ax.muted,
+                  color: Hp.muted,
                   height: 1.5,
                 ),
               ),
@@ -316,7 +315,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     Navigator.pop(context);
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: kBrandOrange,
+                    backgroundColor: Hp.orange,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(99),
@@ -327,7 +326,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     style: TextStyle(
                       fontSize: _tButton.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.onOrange,
+                      color: Hp.onOrange,
                     ),
                   ),
                 ),
@@ -384,7 +383,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               width: 11.w,
               height: 11.w,
               decoration: const BoxDecoration(
-                color: Ax.fill,
+                color: Hp.fill,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -392,7 +391,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 // Carries matchTextDirection and flips in Arabic.
                 Icons.arrow_back_rounded,
                 size: 17.sp,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
           ),
@@ -400,7 +399,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 0.6.h),
             decoration: BoxDecoration(
-              color: kBrandOrange.withValues(alpha: 0.10),
+              color: Hp.orange.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
@@ -408,7 +407,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               style: TextStyle(
                 fontSize: _sCard.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.orangeText,
+                color: Hp.orangeText,
               ),
             ),
           ),
@@ -428,7 +427,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           style: TextStyle(
             fontSize: _tPage.sp,
             fontWeight: FontWeight.w900,
-            color: Ax.ink,
+            color: Hp.ink,
             letterSpacing: -0.9,
           ),
         ),
@@ -438,7 +437,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           style: TextStyle(
             fontSize: _sPage.sp,
             fontWeight: FontWeight.w600,
-            color: Ax.muted,
+            color: Hp.muted,
           ),
         ),
         SizedBox(height: 3.h),
@@ -459,14 +458,14 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   horizontal: 3.5.w,
                   vertical: 1.8.h,
                 ),
-                // Selected = orange tint + orange outline + deep-orange label,
+                // Selected = indigo tint + indigo outline + indigo label,
                 // the same "chosen option" the plan builder uses. The solid
-                // orange tile with white text read 2.8:1.
+                // tile read too heavy for a pick.
                 decoration: BoxDecoration(
-                  color: on ? Ax.orangeBg : Ax.fill,
+                  color: on ? Hp.orangeBg : Hp.fill,
                   borderRadius: BorderRadius.circular(4.w),
                   border: Border.all(
-                    color: on ? Ax.orange : Colors.transparent,
+                    color: on ? Hp.orange : Colors.transparent,
                     width: 1.6,
                   ),
                 ),
@@ -475,7 +474,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     Icon(
                       _categoryIcon(c),
                       size: 16.sp,
-                      color: on ? Ax.orangeText : Ax.muted,
+                      color: on ? Hp.orangeText : Hp.muted,
                     ),
                     SizedBox(width: 2.5.w),
                     Expanded(
@@ -486,7 +485,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                         style: TextStyle(
                           fontSize: _tChip.sp,
                           fontWeight: FontWeight.w800,
-                          color: on ? Ax.orangeText : Ax.ink,
+                          color: on ? Hp.orangeText : Hp.ink,
                           height: 1.2,
                         ),
                       ),
@@ -514,7 +513,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               style: TextStyle(
                 fontSize: _tSection.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
                 letterSpacing: -0.5,
               ),
             ),
@@ -526,7 +525,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   vertical: 0.5.h,
                 ),
                 decoration: BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
@@ -534,7 +533,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   style: TextStyle(
                     fontSize: _sCard.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
               ),
@@ -546,7 +545,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         Container(
           padding: EdgeInsets.all(4.w),
           decoration: BoxDecoration(
-            color: Ax.fill,
+            color: Hp.fill,
             borderRadius: BorderRadius.circular(5.w),
           ),
           child: Column(
@@ -575,7 +574,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                           style: TextStyle(
                             fontSize: _tCard.sp,
                             fontWeight: FontWeight.w900,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                         if (_isStaff) ...[
@@ -585,7 +584,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                             style: TextStyle(
                               fontSize: _sCard.sp,
                               fontWeight: FontWeight.w700,
-                              color: Ax.orangeText,
+                              color: Hp.orangeText,
                             ),
                           ),
                         ],
@@ -609,7 +608,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   style: TextStyle(
                     fontSize: _tBody.sp,
                     fontWeight: FontWeight.w600,
-                    color: Ax.ink,
+                    color: Hp.ink,
                     height: 1.6,
                   ),
                   decoration: InputDecoration(
@@ -617,7 +616,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     hintStyle: TextStyle(
                       fontSize: _tBody.sp,
                       fontWeight: FontWeight.w600,
-                      color: Ax.faint,
+                      color: Hp.faint,
                     ),
                     // MUST stay false. AppTheme's global inputDecorationTheme
                     // sets `filled: true` with a WHITE fillColor — harmless
@@ -639,7 +638,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   style: TextStyle(
                     fontSize: _sCard.sp,
                     fontWeight: FontWeight.w800,
-                    color: over ? Ax.danger : Ax.muted,
+                    color: over ? Hp.danger : Hp.muted,
                   ),
                 ),
               ),
@@ -655,7 +654,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             // headings, and 15 vs 18 made this one look like a caption.
             fontSize: _tSection.sp,
             fontWeight: FontWeight.w900,
-            color: Ax.ink,
+            color: Hp.ink,
             letterSpacing: -0.5,
           ),
         ),
@@ -777,7 +776,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 width: 8.w,
                 height: 8.w,
                 decoration: BoxDecoration(
-                  color: kBrandOrange.withValues(alpha: 0.10),
+                  color: Hp.orange.withValues(alpha: 0.10),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -786,7 +785,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   style: TextStyle(
                     fontSize: _sCard.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
               ),
@@ -795,7 +794,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 child: Container(
                   padding: EdgeInsets.symmetric(horizontal: 3.5.w),
                   decoration: BoxDecoration(
-                    color: Ax.fill,
+                    color: Hp.fill,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: TextField(
@@ -804,14 +803,14 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     style: TextStyle(
                       fontSize: _tOption.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                     decoration: InputDecoration(
                       hintText: L.t('Option ${i + 1}', 'خيار ${i + 1}'),
                       hintStyle: TextStyle(
                         fontSize: _tOption.sp,
                         fontWeight: FontWeight.w600,
-                        color: Ax.faint,
+                        color: Hp.faint,
                       ),
                       // Otherwise "0/60" prints under every option and
                       // triples the row's height.
@@ -837,7 +836,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                     child: Icon(
                       Icons.close_rounded,
                       size: 15.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
                 ),
@@ -853,14 +852,14 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             padding: EdgeInsets.symmetric(vertical: 0.6.h),
             child: Row(
               children: [
-                Icon(Icons.add_rounded, size: 15.sp, color: Ax.orangeText),
+                Icon(Icons.add_rounded, size: 15.sp, color: Hp.orangeText),
                 SizedBox(width: 1.5.w),
                 Text(
                   L.t('Add option', 'أضِف خياراً'),
                   style: TextStyle(
                     fontSize: _tChip.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
               ],
@@ -888,8 +887,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               ? (onStep0 ? () => setState(() => _step = 1) : _submit)
               : null,
           style: ElevatedButton.styleFrom(
-            backgroundColor: kBrandOrange,
-            disabledBackgroundColor: kBrandOrange.withValues(alpha: 0.35),
+            backgroundColor: Hp.orange,
+            disabledBackgroundColor: Hp.orangeBg,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(99),
@@ -901,7 +900,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   height: 5.w,
                   child: const CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Ax.onOrange,
+                    color: Hp.onOrange,
                   ),
                 )
               : Row(
@@ -914,13 +913,13 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                       style: TextStyle(
                         fontSize: _tButton.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.onOrange,
+                        color: enabled ? Hp.onOrange : Hp.orangeText,
                       ),
                     ),
                     SizedBox(width: 2.w),
                     Icon(
                       Icons.arrow_forward_rounded,
-                      color: Ax.onOrange,
+                      color: enabled ? Hp.onOrange : Hp.orangeText,
                       size: 17.sp,
                     ),
                   ],
@@ -945,20 +944,20 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         duration: const Duration(milliseconds: 160),
         padding: EdgeInsets.symmetric(horizontal: 3.6.w, vertical: 1.2.h),
         decoration: BoxDecoration(
-          color: active ? kBrandOrange : kBrandOrange.withValues(alpha: 0.10),
+          color: active ? Hp.orange : Hp.orange.withValues(alpha: 0.10),
           borderRadius: BorderRadius.circular(99),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: active ? Ax.onOrange : Ax.orangeText, size: 16.sp),
+            Icon(icon, color: active ? Hp.onOrange : Hp.orangeText, size: 16.sp),
             SizedBox(width: 1.6.w),
             Text(
               label,
               style: TextStyle(
                 fontSize: _tChip.sp,
                 fontWeight: FontWeight.w900,
-                color: active ? Ax.onOrange : Ax.orangeText,
+                color: active ? Hp.onOrange : Hp.orangeText,
               ),
             ),
           ],
@@ -983,7 +982,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
           decoration: BoxDecoration(
-            color: Ax.fill,
+            color: Hp.fill,
             borderRadius: BorderRadius.circular(4.w),
           ),
           child: Row(
@@ -991,7 +990,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               Icon(
                 icon,
                 size: 16.sp,
-                color: value ? Ax.orangeText : Ax.muted,
+                color: value ? Hp.orangeText : Hp.muted,
               ),
               SizedBox(width: 3.w),
               Expanded(
@@ -1003,7 +1002,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                       style: TextStyle(
                         fontSize: _tCard.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                     SizedBox(height: 0.2.h),
@@ -1012,7 +1011,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                       style: TextStyle(
                         fontSize: _sCard.sp,
                         fontWeight: FontWeight.w600,
-                        color: Ax.muted,
+                        color: Hp.muted,
                       ),
                     ),
                   ],
@@ -1080,7 +1079,7 @@ class _Toggle extends StatelessWidget {
       height: 6.4.w,
       padding: EdgeInsets.all(0.7.w),
       decoration: BoxDecoration(
-        color: value ? kBrandOrange : Ax.line,
+        color: value ? Hp.orange : Hp.line,
         borderRadius: BorderRadius.circular(99),
       ),
       alignment: value

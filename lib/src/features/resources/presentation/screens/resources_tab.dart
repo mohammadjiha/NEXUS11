@@ -5,11 +5,10 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
 import 'resource_detail_screen.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// The Resources half of the community screen.
 ///
@@ -116,7 +115,7 @@ class ResourcesTab extends ConsumerWidget {
       style: TextStyle(
         fontSize: 19.sp,
         fontWeight: FontWeight.w900,
-        color: Ax.ink,
+        color: Hp.ink,
         letterSpacing: -0.5,
       ),
     ),
@@ -142,8 +141,8 @@ class ResourcesTab extends ConsumerWidget {
               padding: EdgeInsets.symmetric(horizontal: 4.w),
               decoration: BoxDecoration(
                 // Navy for the chosen category, like the feed filters.
-                color: on ? Ax.ink : Colors.white,
-                border: Border.all(color: on ? Ax.ink : Ax.line),
+                color: on ? Hp.ink : Colors.white,
+                border: Border.all(color: on ? Hp.ink : Hp.line),
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Row(
@@ -151,7 +150,7 @@ class ResourcesTab extends ConsumerWidget {
                   Icon(
                     _iconFor(type),
                     size: 15.sp,
-                    color: on ? Colors.white : Ax.inkSoft,
+                    color: on ? Colors.white : Hp.inkSoft,
                   ),
                   SizedBox(width: 1.6.w),
                   Text(
@@ -159,7 +158,7 @@ class ResourcesTab extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: on ? Colors.white : Ax.inkSoft,
+                      color: on ? Colors.white : Hp.inkSoft,
                     ),
                   ),
                 ],
@@ -217,12 +216,12 @@ class ResourceCover extends StatelessWidget {
     final fallback = Container(
       height: height,
       width: double.infinity,
-      color: kBrandOrange.withValues(alpha: 0.10),
+      color: Hp.orange.withValues(alpha: 0.10),
       alignment: Alignment.center,
       child: Icon(
         _iconFor(item.type),
         size: 26.sp,
-        color: kBrandOrange.withValues(alpha: 0.55),
+        color: Hp.orange.withValues(alpha: 0.55),
       ),
     );
 
@@ -261,7 +260,7 @@ class _FeaturedCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(5.w),
-          boxShadow: Ax.cardShadow,
+          boxShadow: Hp.cardShadow,
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
@@ -298,7 +297,7 @@ class _FeaturedCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                         letterSpacing: -0.4,
                         height: 1.3,
                       ),
@@ -309,15 +308,15 @@ class _FeaturedCard extends StatelessWidget {
                     width: 11.w,
                     height: 11.w,
                     decoration: const BoxDecoration(
-                      color: kBrandOrange,
+                      color: Hp.orange,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: Icon(
                       // Mirrors itself under an RTL Directionality.
                       Icons.arrow_forward_rounded,
-                      // Navy on orange (6:1); white was 2.8:1.
-                      color: Ax.onOrange,
+                      // White on indigo (6.3:1).
+                      color: Hp.onOrange,
                       size: 16.sp,
                     ),
                   ),
@@ -346,7 +345,7 @@ class _ArticleCard extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(5.w),
-            boxShadow: Ax.cardShadow,
+            boxShadow: Hp.cardShadow,
           ),
           clipBehavior: Clip.antiAlias,
           child: Column(
@@ -371,7 +370,7 @@ class _ArticleCard extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.w900,
-                            color: Ax.ink,
+                            color: Hp.ink,
                             height: 1.35,
                           ),
                         ),
@@ -405,7 +404,7 @@ class _RowCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(5.w),
-          boxShadow: Ax.cardShadow,
+          boxShadow: Hp.cardShadow,
         ),
         child: Row(
           children: [
@@ -429,7 +428,7 @@ class _RowCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.ink,
+                      color: Hp.ink,
                       height: 1.3,
                     ),
                   ),
@@ -442,7 +441,7 @@ class _RowCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w600,
-                        color: Ax.muted,
+                        color: Hp.muted,
                       ),
                     ),
                   SizedBox(height: 0.8.h),
@@ -470,26 +469,26 @@ class _MetaRow extends StatelessWidget {
     return Row(
       children: [
         if (item.readMinutes > 0) ...[
-          Icon(Icons.schedule_rounded, size: 12.sp, color: Ax.muted),
+          Icon(Icons.schedule_rounded, size: 12.sp, color: Hp.muted),
           SizedBox(width: 1.2.w),
           Text(
             L.t('${item.readMinutes} min', '${item.readMinutes} د'),
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w700,
-              color: Ax.muted,
+              color: Hp.muted,
             ),
           ),
           SizedBox(width: 3.w),
         ],
-        Icon(Icons.favorite_rounded, size: 12.sp, color: Ax.danger),
+        Icon(Icons.favorite_rounded, size: 12.sp, color: Hp.danger),
         SizedBox(width: 1.2.w),
         Text(
           '${item.likesCount}',
           style: TextStyle(
             fontSize: 12.5.sp,
             fontWeight: FontWeight.w700,
-            color: Ax.muted,
+            color: Hp.muted,
           ),
         ),
       ],
@@ -510,7 +509,7 @@ class _Tag extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.4.h),
       decoration: BoxDecoration(
         color: onFill
-            ? Ax.fill
+            ? Hp.fill
             : Colors.black.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(99),
       ),
@@ -519,7 +518,7 @@ class _Tag extends StatelessWidget {
         style: TextStyle(
           fontSize: 12.5.sp,
           fontWeight: FontWeight.w800,
-          color: onFill ? Ax.ink : Colors.white,
+          color: onFill ? Hp.ink : Colors.white,
         ),
       ),
     );
@@ -544,11 +543,11 @@ class _Message extends StatelessWidget {
               width: 20.w,
               height: 20.w,
               decoration: BoxDecoration(
-                color: Ax.fill,
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(6.w),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 28.sp, color: Ax.faint),
+              child: Icon(icon, size: 28.sp, color: Hp.faint),
             ),
             SizedBox(height: 2.5.h),
             Text(
@@ -557,7 +556,7 @@ class _Message extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
                 letterSpacing: -0.4,
               ),
             ),
@@ -568,7 +567,7 @@ class _Message extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w600,
-                color: Ax.muted,
+                color: Hp.muted,
                 height: 1.5,
               ),
             ),

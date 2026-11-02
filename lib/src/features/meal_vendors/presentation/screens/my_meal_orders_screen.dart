@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../domain/models/meal_vendor_models.dart';
@@ -33,7 +33,7 @@ class MyMealOrdersScreen extends ConsumerWidget {
     final orders = ref.watch(myMealOrdersProvider);
 
     return Scaffold(
-      backgroundColor: NexusPalette.fill,
+      backgroundColor: Hp.fill,
       appBar: AppBar(
         backgroundColor: Colors.white,
         surfaceTintColor: Colors.white,
@@ -43,7 +43,7 @@ class MyMealOrdersScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 18.sp,
             fontWeight: FontWeight.w900,
-            color: NexusPalette.ink,
+            color: Hp.ink,
             letterSpacing: -0.4,
           ),
         ),
@@ -77,7 +77,7 @@ class MyMealOrdersScreen extends ConsumerWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 34.sp, color: NexusPalette.muted),
+          Icon(icon, size: 34.sp, color: Hp.muted),
           SizedBox(height: 2.h),
           Text(
             text,
@@ -85,7 +85,7 @@ class MyMealOrdersScreen extends ConsumerWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w600,
-              color: NexusPalette.muted,
+              color: Hp.muted,
             ),
           ),
         ],
@@ -122,7 +122,7 @@ class _OrderCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 15.5.sp,
                     fontWeight: FontWeight.w900,
-                    color: NexusPalette.ink,
+                    color: Hp.ink,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -135,14 +135,14 @@ class _OrderCard extends StatelessWidget {
           Text(
             '${order.itemCount} ${isAr ? 'صنف' : 'items'} · '
             '${order.totalAmount.toStringAsFixed(2)} ${isAr ? 'د.أ' : 'JD'}',
-            style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+            style: TextStyle(fontSize: 13.5.sp, color: Hp.muted),
           ),
 
           // Ready for pickup — the one state the player has to act on.
           if (order.isPickup && order.status == MealOrderStatus.ready)
             _infoBlock(
               Icons.storefront_rounded,
-              NexusPalette.good,
+              Hp.good,
               isAr ? 'طلبك جاهز — تفضّل استلمه من المطبخ' : 'Your order is ready — pick it up',
               order.address,
             )
@@ -151,7 +151,7 @@ class _OrderCard extends StatelessWidget {
               order.status != MealOrderStatus.delivered)
             _infoBlock(
               Icons.storefront_rounded,
-              NexusPalette.muted,
+              Hp.muted,
               isAr ? 'استلام من المطبخ · نقداً' : 'Pickup · cash',
               order.address,
             ),
@@ -162,7 +162,7 @@ class _OrderCard extends StatelessWidget {
               order.cancelReason.trim().isNotEmpty)
             _infoBlock(
               Icons.info_outline_rounded,
-              NexusPalette.bad,
+              Hp.danger,
               isAr ? 'سبب الإلغاء' : 'Why it was cancelled',
               order.cancelReasonText(isAr),
             ),
@@ -191,12 +191,12 @@ class _OrderCard extends StatelessWidget {
     margin: EdgeInsets.only(top: 1.4.h),
     padding: EdgeInsets.all(3.w),
     decoration: BoxDecoration(
-      color: NexusPalette.bad.withValues(alpha: 0.08),
+      color: Hp.danger.withValues(alpha: 0.08),
       borderRadius: BorderRadius.circular(2.6.w),
     ),
     child: Row(
       children: [
-        Icon(Icons.flag_rounded, size: 15.sp, color: NexusPalette.bad),
+        Icon(Icons.flag_rounded, size: 15.sp, color: Hp.danger),
         SizedBox(width: 2.w),
         Expanded(
           child: Text(
@@ -207,7 +207,7 @@ class _OrderCard extends StatelessWidget {
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w700,
-              color: NexusPalette.bad,
+              color: Hp.danger,
               height: 1.4,
             ),
           ),
@@ -224,12 +224,12 @@ class _OrderCard extends StatelessWidget {
           Icon(
             i <= order.rating ? Icons.star_rounded : Icons.star_outline_rounded,
             size: 15.sp,
-            color: NexusPalette.brand,
+            color: Hp.orange,
           ),
         SizedBox(width: 2.w),
         Text(
           isAr ? 'تقييمك' : 'Your rating',
-          style: TextStyle(fontSize: 13.sp, color: NexusPalette.muted),
+          style: TextStyle(fontSize: 13.sp, color: Hp.muted),
         ),
       ],
     ),
@@ -270,10 +270,10 @@ class _OrderCard extends StatelessWidget {
                 children: [
                   Text(title,
                       style: TextStyle(
-                          fontSize: 14.sp, fontWeight: FontWeight.w900, color: NexusPalette.ink)),
+                          fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
                   if (detail.trim().isNotEmpty)
                     Text(detail,
-                        style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted, height: 1.4)),
+                        style: TextStyle(fontSize: 13.5.sp, color: Hp.muted, height: 1.4)),
                 ],
               ),
             ),
@@ -282,11 +282,11 @@ class _OrderCard extends StatelessWidget {
       );
 
   static Color _statusColour(MealOrderStatus s) => switch (s) {
-    MealOrderStatus.placed => NexusPalette.brand,
-    MealOrderStatus.ready => NexusPalette.good,
-    MealOrderStatus.delivered => NexusPalette.good,
-    MealOrderStatus.cancelled => NexusPalette.bad,
-    _ => NexusPalette.muted,
+    MealOrderStatus.placed => Hp.orange,
+    MealOrderStatus.ready => Hp.good,
+    MealOrderStatus.delivered => Hp.good,
+    MealOrderStatus.cancelled => Hp.danger,
+    _ => Hp.muted,
   };
 }
 
@@ -317,9 +317,9 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
       margin: EdgeInsets.only(top: 1.6.h),
       padding: EdgeInsets.all(3.5.w),
       decoration: BoxDecoration(
-        color: NexusPalette.brand.withValues(alpha: 0.07),
+        color: Hp.orange.withValues(alpha: 0.07),
         borderRadius: BorderRadius.circular(2.8.w),
-        border: Border.all(color: NexusPalette.brand.withValues(alpha: 0.25)),
+        border: Border.all(color: Hp.orange.withValues(alpha: 0.25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,7 +331,7 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
             style: TextStyle(
               fontSize: 13.5.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.4.h),
@@ -342,7 +342,7 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
                       'delivered.',
             style: TextStyle(
               fontSize: 13.sp,
-              color: NexusPalette.muted,
+              color: Hp.muted,
               height: 1.4,
             ),
           ),
@@ -361,7 +361,7 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
                 Expanded(
                   child: _btn(
                     label: isAr ? 'استلمته' : 'Received it',
-                    bg: NexusPalette.good,
+                    bg: Hp.good,
                     fg: Colors.white,
                     onTap: _confirm,
                   ),
@@ -371,8 +371,8 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
                   child: _btn(
                     label: isAr ? 'ما وصلني' : 'Never arrived',
                     bg: Colors.white,
-                    fg: NexusPalette.bad,
-                    border: NexusPalette.bad,
+                    fg: Hp.danger,
+                    border: Hp.danger,
                     onTap: _dispute,
                   ),
                 ),
@@ -481,21 +481,21 @@ class _DisputeDialogState extends State<_DisputeDialog> {
         style: TextStyle(
           fontSize: 16.sp,
           fontWeight: FontWeight.w900,
-          color: NexusPalette.ink,
+          color: Hp.ink,
         ),
       ),
       content: TextField(
         controller: _c,
         maxLines: 3,
         maxLength: 300,
-        style: TextStyle(fontSize: 14.sp, color: NexusPalette.ink),
+        style: TextStyle(fontSize: 14.sp, color: Hp.ink),
         decoration: InputDecoration(
           hintText: isAr
               ? 'اختياري — وصف قصير يساعد الإدارة'
               : 'Optional — a short note helps the admin',
-          hintStyle: TextStyle(fontSize: 13.5.sp, color: NexusPalette.muted),
+          hintStyle: TextStyle(fontSize: 13.5.sp, color: Hp.muted),
           filled: true,
-          fillColor: NexusPalette.fill,
+          fillColor: Hp.fill,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.6.w),
             borderSide: BorderSide.none,
@@ -507,7 +507,7 @@ class _DisputeDialogState extends State<_DisputeDialog> {
           onPressed: () => Navigator.pop(context),
           child: Text(
             isAr ? 'رجوع' : 'Back',
-            style: TextStyle(fontSize: 14.sp, color: NexusPalette.muted),
+            style: TextStyle(fontSize: 14.sp, color: Hp.muted),
           ),
         ),
         TextButton(
@@ -517,7 +517,7 @@ class _DisputeDialogState extends State<_DisputeDialog> {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.bad,
+              color: Hp.danger,
             ),
           ),
         ),
@@ -566,7 +566,7 @@ class _RateBlockState extends State<_RateBlock> {
             style: TextStyle(
               fontSize: 13.5.sp,
               fontWeight: FontWeight.w900,
-              color: NexusPalette.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.8.h),
@@ -584,8 +584,8 @@ class _RateBlockState extends State<_RateBlock> {
                           : Icons.star_outline_rounded,
                       size: 24.sp,
                       color: i <= _stars
-                          ? NexusPalette.brand
-                          : NexusPalette.muted,
+                          ? Hp.orange
+                          : Hp.muted,
                     ),
                   ),
                 ),
@@ -600,15 +600,15 @@ class _RateBlockState extends State<_RateBlock> {
               controller: _c,
               maxLines: 2,
               maxLength: 300,
-              style: TextStyle(fontSize: 13.5.sp, color: NexusPalette.ink),
+              style: TextStyle(fontSize: 13.5.sp, color: Hp.ink),
               decoration: InputDecoration(
                 hintText: isAr ? 'تعليق (اختياري)' : 'Comment (optional)',
                 hintStyle: TextStyle(
                   fontSize: 13.5.sp,
-                  color: NexusPalette.muted,
+                  color: Hp.muted,
                 ),
                 filled: true,
-                fillColor: NexusPalette.fill,
+                fillColor: Hp.fill,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(2.6.w),
                   borderSide: BorderSide.none,
@@ -623,7 +623,7 @@ class _RateBlockState extends State<_RateBlock> {
                 padding: EdgeInsets.symmetric(vertical: 1.3.h),
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: NexusPalette.brand,
+                  color: Hp.orange,
                   borderRadius: BorderRadius.circular(2.6.w),
                 ),
                 child: _busy
@@ -642,7 +642,7 @@ class _RateBlockState extends State<_RateBlock> {
                           fontWeight: FontWeight.w900,
                           // Ink on brand, not white: white on #F97316 is
                           // 2.80:1 and fails; ink on it is 6.93:1.
-                          color: NexusPalette.ink,
+                          color: Hp.ink,
                         ),
                       ),
               ),
@@ -712,7 +712,7 @@ class _CancelButton extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
-                color: NexusPalette.ink,
+                color: Hp.ink,
               ),
             ),
             actions: [
@@ -725,7 +725,7 @@ class _CancelButton extends StatelessWidget {
                 child: Text(
                   isAr ? 'ألغِ' : 'Cancel it',
                   style: const TextStyle(
-                    color: NexusPalette.bad,
+                    color: Hp.danger,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
@@ -754,14 +754,14 @@ class _CancelButton extends StatelessWidget {
         alignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(2.6.w),
-          border: Border.all(color: NexusPalette.line),
+          border: Border.all(color: Hp.line),
         ),
         child: Text(
           isAr ? 'إلغاء الطلب' : 'Cancel order',
           style: TextStyle(
             fontSize: 13.5.sp,
             fontWeight: FontWeight.w800,
-            color: NexusPalette.bad,
+            color: Hp.danger,
           ),
         ),
       ),
@@ -878,12 +878,12 @@ class _BundleBlockState extends ConsumerState<_BundleBlock> {
       margin: EdgeInsets.only(top: 1.4.h),
       padding: EdgeInsets.all(3.w),
       decoration: BoxDecoration(
-        color: NexusPalette.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(isAr ? 'أيام الباقة' : 'Bundle days',
-            style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900, color: NexusPalette.ink)),
+            style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
         SizedBox(height: 0.6.h),
         for (final (i, d) in widget.order.schedule.indexed)
           Padding(
@@ -893,7 +893,7 @@ class _BundleBlockState extends ConsumerState<_BundleBlock> {
                 width: 20.w,
                 child: Text(d.date.substring(5),
                     textDirection: TextDirection.ltr,
-                    style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800, color: NexusPalette.ink)),
+                    style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
               ),
               Expanded(
                 child: Text(
@@ -902,7 +902,7 @@ class _BundleBlockState extends ConsumerState<_BundleBlock> {
                       : (d.skipped ? (isAr ? 'موقوف' : 'Skipped') : d.productName),
                   style: TextStyle(
                     fontSize: 13.5.sp,
-                    color: d.skipped ? NexusPalette.muted : NexusPalette.ink,
+                    color: d.skipped ? Hp.muted : Hp.ink,
                     decoration: d.skipped ? TextDecoration.lineThrough : null,
                   ),
                 ),
@@ -917,7 +917,7 @@ class _BundleBlockState extends ConsumerState<_BundleBlock> {
                   onPressed: _busy ? null : () => _toggleSkip(i),
                   child: Text(
                     d.skipped ? (isAr ? 'رجّعه' : 'Resume') : (isAr ? 'أوقف' : 'Skip'),
-                    style: TextStyle(fontSize: 13.sp, color: d.skipped ? NexusPalette.good : NexusPalette.bad),
+                    style: TextStyle(fontSize: 13.sp, color: d.skipped ? Hp.good : Hp.danger),
                   ),
                 ),
               ],

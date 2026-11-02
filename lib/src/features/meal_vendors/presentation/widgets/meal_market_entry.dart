@@ -245,7 +245,7 @@ class _BannerFallback extends StatelessWidget {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFF97316), Color(0xFF9A3412)],
+        colors: [Color(0xFF4F46E5), Color(0xFF252B5C)],
       ),
     ),
     child: Align(
