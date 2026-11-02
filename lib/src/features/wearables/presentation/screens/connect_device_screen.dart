@@ -7,7 +7,6 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
-import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
@@ -100,11 +99,29 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
               padding: EdgeInsets.fromLTRB(6.w, 1.h, 6.w, 0),
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: AppBackButton(
-                  onPressed: () => Navigator.pop(context),
-                  size: 12.w,
-                  backgroundColor: Hp.fill,
-                  iconColor: Hp.ink,
+                // Not AppBackButton: it centres itself, which put the arrow
+                // in the middle of the row. Same chip as the trial screen.
+                child: SizedBox(
+                  width: 12.w,
+                  height: 12.w,
+                  child: Material(
+                    color: Hp.fill,
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => Navigator.pop(context),
+                      child: Semantics(
+                        button: true,
+                        label: MaterialLocalizations.of(context).backButtonTooltip,
+                        // AppGlyph mirrors arrowLeft in Arabic on its own.
+                        child: AppGlyph(
+                          PhosphorIconsDuotone.arrowLeft,
+                          size: 16.sp,
+                          color: Hp.ink,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ),
