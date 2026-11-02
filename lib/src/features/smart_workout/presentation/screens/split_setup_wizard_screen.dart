@@ -1358,63 +1358,75 @@ class _SplitSetupWizardScreenState
       };
     });
 
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    // All 7 tiles share the available width equally (with equal gaps) so the
+    // strip always fits the screen — no clipped edge tile, no side scroll.
+    final tiles = <Widget>[];
+    for (var i = 0; i < daysInfo.length; i++) {
+      if (i > 0) tiles.add(SizedBox(width: 1.5.w));
+      tiles.add(Expanded(child: _buildWeekDayTile(daysInfo[i], setupData)));
+    }
+
+    return Padding(
       padding: EdgeInsets.symmetric(horizontal: 4.8.w),
-      child: Row(
-        children: daysInfo.map((info) {
-          final dayId = info['id']!;
-          final isOn = setupData.trainingDays.contains(dayId);
-          return GestureDetector(
-            onTap: () => ref
-                .read(splitSetupDataProvider.notifier)
-                .toggleTrainingDay(dayId),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 150),
-              margin: EdgeInsetsDirectional.only(end: 1.5.w),
-              width: 12.w,
-              padding: EdgeInsets.symmetric(vertical: 1.5.h),
-              decoration: BoxDecoration(
-                color: isOn ? Hp.ink : Colors.white,
-                borderRadius: BorderRadius.circular(3.5.w),
-                boxShadow: isOn ? Hp.heroShadow : Hp.cardShadow,
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    _dayShort(dayId),
-                    style: TextStyle(
-                      fontSize: 11.5.sp,
-                      fontWeight: FontWeight.w800,
-                      color: isOn
-                          ? Colors.white.withValues(alpha: 0.55)
-                          : Hp.muted,
-                    ),
-                  ),
-                  SizedBox(height: 0.2.h),
-                  Text(
-                    info['date']!,
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w900,
-                      color: isOn ? Colors.white : Hp.ink,
-                    ),
-                  ),
-                  SizedBox(height: 0.6.h),
-                  Container(
-                    width: 1.8.w,
-                    height: 1.8.w,
-                    decoration: BoxDecoration(
-                      color: isOn ? Hp.orange : Hp.faint,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ],
+      child: Row(children: tiles),
+    );
+  }
+
+  Widget _buildWeekDayTile(
+    Map<String, String> info,
+    SplitSetupData setupData,
+  ) {
+    final dayId = info['id']!;
+    final isOn = setupData.trainingDays.contains(dayId);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () =>
+          ref.read(splitSetupDataProvider.notifier).toggleTrainingDay(dayId),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 150),
+        padding: EdgeInsets.symmetric(vertical: 1.5.h),
+        decoration: BoxDecoration(
+          color: isOn ? Hp.ink : Colors.white,
+          borderRadius: BorderRadius.circular(3.5.w),
+          boxShadow: isOn ? Hp.heroShadow : Hp.cardShadow,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                _dayShort(dayId),
+                style: TextStyle(
+                  fontSize: 11.5.sp,
+                  fontWeight: FontWeight.w800,
+                  color: isOn ? Colors.white.withValues(alpha: 0.55) : Hp.muted,
+                ),
               ),
             ),
-          );
-        }).toList(),
+            SizedBox(height: 0.2.h),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                info['date']!,
+                style: TextStyle(
+                  fontSize: 16.sp,
+                  fontWeight: FontWeight.w900,
+                  color: isOn ? Colors.white : Hp.ink,
+                ),
+              ),
+            ),
+            SizedBox(height: 0.6.h),
+            Container(
+              width: 1.8.w,
+              height: 1.8.w,
+              decoration: BoxDecoration(
+                color: isOn ? Hp.orange : Hp.faint,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
