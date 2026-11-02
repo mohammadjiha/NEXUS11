@@ -929,7 +929,11 @@ class CommunityScreen extends ConsumerWidget {
                                 : Hp.orange.withValues(alpha: 0.1),
                             borderRadius: BorderRadius.circular(4.w),
                           ),
+                          // Baseline, not centre: Tajawal's tall ascent lifts
+                          // the digits, so a centred icon sat visibly lower.
                           child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
                             children: [
                               Text(
                                 '$score',
