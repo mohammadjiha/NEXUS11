@@ -6,7 +6,8 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/admin_repository.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// Gym-wide attendance report. For a chosen period it shows the total number
 /// of check-ins, how many distinct players attended, and a ranking of players
@@ -29,13 +30,13 @@ class _GymAttendanceReportScreenState
   DateTimeRange? _customRange;
 
   // ── Light palette (matches AppTheme.lightTheme) ──────────────────────────
-  static const _green = Ax.goodText;
-  static const _bg = Ax.ground;
+  static const _green = Hp.goodText;
+  static const _bg = Hp.ground;
   static const _card = Colors.white;
-  static const _ink = Ax.ink;
-  static const _ink2 = Ax.inkSoft;
-  static const _ink3 = Ax.muted;
-  static const _line = Ax.line;
+  static const _ink = Hp.ink;
+  static const _ink2 = Hp.inkSoft;
+  static const _ink3 = Hp.muted;
+  static const _line = Hp.line;
 
   int _periodDays(_Period p) {
     switch (p) {
@@ -129,7 +130,7 @@ class _GymAttendanceReportScreenState
                           child: _statCard(
                             L.t('Total check-ins', 'إجمالي الحضور'),
                             '${records.length}',
-                            Icons.how_to_reg_rounded,
+                            PhosphorIconsDuotone.userCheck,
                           ),
                         ),
                         SizedBox(width: 3.w),
@@ -137,7 +138,7 @@ class _GymAttendanceReportScreenState
                           child: _statCard(
                             L.t('Players attended', 'لاعبون حضروا'),
                             '${counts.length}',
-                            Icons.groups_rounded,
+                            PhosphorIconsDuotone.usersThree,
                           ),
                         ),
                       ],
@@ -178,7 +179,7 @@ class _GymAttendanceReportScreenState
     );
   }
 
-  Widget _statCard(String label, String value, IconData icon) {
+  Widget _statCard(String label, String value, DuoIcon icon) {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
@@ -192,7 +193,7 @@ class _GymAttendanceReportScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: _green, size: 22.sp),
+          AppGlyph(icon, color: _green, size: 22.sp),
           SizedBox(height: 1.h),
           Text(value,
               style: TextStyle(
@@ -208,7 +209,7 @@ class _GymAttendanceReportScreenState
 
   Widget _rankTile(int rank, String name, int visits) {
     final medal = rank == 1
-        ? Ax.warnBg // amber gold (readable on light)
+        ? Hp.warnBg // amber gold (readable on light)
         : rank == 2
             ? const Color(0xFF9E9E9E)
             : rank == 3
@@ -295,7 +296,7 @@ class _GymAttendanceReportScreenState
             ),
             child: Text(label,
                 style: TextStyle(
-                    color: selected ? Ax.ink : _ink2,
+                    color: selected ? Hp.ink : _ink2,
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w700)),
           ),

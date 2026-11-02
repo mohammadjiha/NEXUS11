@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
@@ -31,7 +32,7 @@ class AdminOverviewView extends ConsumerWidget {
 
     if (gymId == null) {
       return ColoredBox(
-        color: Ax.ground,
+        color: Hp.ground,
         child: Column(
           children: [
             _buildTopbar(context, ref),
@@ -39,7 +40,7 @@ class AdminOverviewView extends ConsumerWidget {
               child: Center(
                 child: Text(
                   L.t('No gym assigned.', 'لا يوجد نادٍ معيّن.'),
-                  style: Ax.body.copyWith(color: Ax.muted),
+                  style: Hp.body.copyWith(color: Hp.muted),
                 ),
               ),
             ),
@@ -89,14 +90,14 @@ class AdminOverviewView extends ConsumerWidget {
     Color revenueTrendColor;
     if (lastMonthRevenue == 0) {
       revenueTrend = 'admin_trend_new'.tr(context);
-      revenueTrendColor = Ax.blueText;
+      revenueTrendColor = Hp.blueText;
     } else {
       final pct =
           ((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue * 100)
               .round();
       revenueTrend = pct >= 0 ? '▲ +$pct%' : '▼ $pct%';
       revenueTrendColor =
-          pct >= 0 ? Ax.goodText : Ax.danger;
+          pct >= 0 ? Hp.goodText : Hp.danger;
     }
 
     // Monthly chart data — last 6 calendar months
@@ -136,7 +137,7 @@ class AdminOverviewView extends ConsumerWidget {
         '';
 
     return ColoredBox(
-      color: Ax.ground,
+      color: Hp.ground,
       child: Column(
         children: [
           _buildTopbar(context, ref, gymName),
@@ -148,7 +149,7 @@ class AdminOverviewView extends ConsumerWidget {
                 ref.invalidate(adminPaymentsProvider(gymId));
                 ref.invalidate(gymInfoProvider(gymId));
               },
-              color: Ax.orange,
+              color: Hp.orange,
               backgroundColor: Colors.white,
               // ORDER — what an owner opens the app to learn:
               //   how is the gym (hero) → what needs me (alerts) → the
@@ -170,7 +171,7 @@ class AdminOverviewView extends ConsumerWidget {
                   SizedBox(height: NxSpace.lg),
                   _buildAlerts(context, expiringSoon, suspended, unassigned, ref),
                   SizedBox(height: NxSpace.lg),
-                  Text(L.t('Your numbers — tap one', 'أرقامك — اكبس على أي واحد'), style: Ax.title),
+                  Text(L.t('Your numbers — tap one', 'أرقامك — اكبس على أي واحد'), style: Hp.title),
                   SizedBox(height: NxSpace.sm),
                   _buildStatGrid(
                     context,
@@ -194,7 +195,7 @@ class AdminOverviewView extends ConsumerWidget {
                     thisMonthRevenue: thisMonthRevenue,
                   ),
                   SizedBox(height: NxSpace.lg),
-                  Text(L.t('Tools', 'الأدوات'), style: Ax.title),
+                  Text(L.t('Tools', 'الأدوات'), style: Hp.title),
                   SizedBox(height: NxSpace.sm),
                   _buildTools(context, expiringSoon),
                   SizedBox(height: NxSpace.lg),
@@ -255,7 +256,7 @@ class AdminOverviewView extends ConsumerWidget {
             bottomStart: Radius.circular(NxRadius.sheet),
             bottomEnd: Radius.circular(NxRadius.sheet),
           ),
-          boxShadow: Ax.cardShadow,
+          boxShadow: Hp.cardShadow,
         ),
         child: Row(
           children: [
@@ -265,38 +266,38 @@ class AdminOverviewView extends ConsumerWidget {
                 children: [
                   Text(
                     dashboardDateLabel(DateTime.now(), isAr),
-                    style: NxType.caption.copyWith(color: Ax.muted, fontWeight: NxType.emphasis),
+                    style: NxType.caption.copyWith(color: Hp.muted, fontWeight: NxType.emphasis),
                   ),
                   FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       gymName ?? 'admin_command_center'.tr(context),
-                      style: NxType.display.copyWith(color: Ax.ink),
+                      style: NxType.display.copyWith(color: Hp.ink),
                     ),
                   ),
                   SizedBox(height: NxSpace.xxs),
                   Container(
                     padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
-                    decoration: BoxDecoration(color: Ax.orangeBg, borderRadius: NxRadius.pillAll),
+                    decoration: BoxDecoration(color: Hp.orangeBg, borderRadius: NxRadius.pillAll),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.admin_panel_settings_outlined, size: NxIconSize.xs, color: Ax.orangeText),
+                      AppGlyph(PhosphorIconsDuotone.shieldCheck, size: NxIconSize.xs, color: Hp.orangeText),
                       SizedBox(width: NxSpace.xxs),
                       Text('admin_panel'.tr(context),
-                          style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.orangeText)),
+                          style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Hp.orangeText)),
                     ]),
                   ),
                 ],
               ),
             ),
             _buildTopBtn(
-              icon: Icons.campaign_outlined,
+              icon: PhosphorIconsDuotone.megaphone,
               label: L.t('Notify', 'إشعارات'),
               onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(3),
             ),
             SizedBox(width: NxSpace.xs),
             _buildTopBtn(
-              icon: Icons.settings_outlined,
+              icon: PhosphorIconsDuotone.gear,
               label: L.t('Settings', 'الإعدادات'),
               onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(4),
             ),
@@ -307,7 +308,7 @@ class AdminOverviewView extends ConsumerWidget {
   }
 
   Widget _buildTopBtn({
-    required IconData icon,
+    required DuoIcon icon,
     required String label,
     required VoidCallback onTap,
   }) {
@@ -319,11 +320,11 @@ class AdminOverviewView extends ConsumerWidget {
           Container(
             width: 11.5.w,
             height: 11.5.w,
-            decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-            child: Icon(icon, color: Ax.ink, size: NxIconSize.md),
+            decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+            child: AppGlyph(icon, color: Hp.ink, size: NxIconSize.md),
           ),
           SizedBox(height: NxSpace.xxs * 0.5),
-          Text(label, style: NxType.caption.copyWith(fontSize: 12.5.sp, color: Ax.muted, fontWeight: NxType.emphasis)),
+          Text(label, style: NxType.caption.copyWith(fontSize: 12.5.sp, color: Hp.muted, fontWeight: NxType.emphasis)),
         ],
       ),
     );
@@ -344,9 +345,9 @@ class AdminOverviewView extends ConsumerWidget {
     return Container(
       padding: EdgeInsets.all(NxSpace.lg),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: NxRadius.lgAll,
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -360,7 +361,7 @@ class AdminOverviewView extends ConsumerWidget {
                   children: [
                     Text(
                       'admin_gym_owner_dashboard'.tr(context),
-                      style: NxType.caption.copyWith(color: Ax.onHeroMuted, fontWeight: NxType.emphasis),
+                      style: NxType.caption.copyWith(color: Hp.onHeroMuted, fontWeight: NxType.emphasis),
                     ),
                     SizedBox(height: NxSpace.xxs),
                     Text(
@@ -374,7 +375,7 @@ class AdminOverviewView extends ConsumerWidget {
               // Live badge — real count
               Container(
                 padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs),
-                decoration: BoxDecoration(color: Ax.heroRaised, borderRadius: NxRadius.pillAll),
+                decoration: BoxDecoration(color: Hp.heroRaised, borderRadius: NxRadius.pillAll),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -382,7 +383,7 @@ class AdminOverviewView extends ConsumerWidget {
                       width: 1.8.w,
                       height: 1.8.w,
                       decoration: BoxDecoration(
-                        color: numLive > 0 ? Ax.goodOnHero : Ax.onHeroMuted,
+                        color: numLive > 0 ? Hp.goodOnHero : Hp.onHeroMuted,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -441,7 +442,7 @@ class AdminOverviewView extends ConsumerWidget {
               lbl,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: NxType.caption.copyWith(fontSize: 12.5.sp, color: Ax.onHeroMuted),
+              style: NxType.caption.copyWith(fontSize: 12.5.sp, color: Hp.onHeroMuted),
             ),
           ],
         ),
@@ -470,7 +471,7 @@ class AdminOverviewView extends ConsumerWidget {
   ) {
     final cards = <Widget>[
       _buildStatCard(
-        Icons.payments_outlined,
+        PhosphorIconsDuotone.money,
         revenueTrend,
         '${revenue.toInt()} JD',
         'admin_revenue_this_month'.tr(context),
@@ -479,21 +480,21 @@ class AdminOverviewView extends ConsumerWidget {
         () => ref.read(adminBottomNavProvider.notifier).setIndex(2),
       ),
       _buildStatCard(
-        Icons.bolt_rounded,
+        PhosphorIconsDuotone.lightning,
         numLive > 0 ? 'admin_live_chip'.tr(context) : 'admin_offline_chip'.tr(context),
         '$numLive',
         'admin_active_now'.tr(context),
-        numLive > 0 ? Ax.goodText : Ax.muted,
+        numLive > 0 ? Hp.goodText : Hp.muted,
         null,
         () => ref.read(adminBottomNavProvider.notifier).setIndex(1),
       ),
       _buildStatCard(
-        Icons.event_busy_rounded,
+        PhosphorIconsDuotone.calendarX,
         expiringSoon > 0 ? 'admin_urgent_chip'.tr(context) : 'admin_clear_chip'.tr(context),
         '$expiringSoon',
         'admin_expiring_7d'.tr(context),
-        expiringSoon > 0 ? Ax.danger : Ax.goodText,
-        expiringSoon > 0 ? Ax.orangeText : null,
+        expiringSoon > 0 ? Hp.danger : Hp.goodText,
+        expiringSoon > 0 ? Hp.orangeText : null,
         // Opens the renewals board: who is about to lapse, who just did,
         // and a WhatsApp button beside each.
         () => Navigator.of(context).push(
@@ -501,29 +502,29 @@ class AdminOverviewView extends ConsumerWidget {
         ),
       ),
       _buildStatCard(
-        Icons.block_rounded,
+        PhosphorIconsDuotone.prohibit,
         suspended > 0 ? 'admin_review_chip'.tr(context) : 'admin_good_chip'.tr(context),
         '$suspended',
         'admin_suspended'.tr(context),
-        suspended > 0 ? Ax.danger : Ax.goodText,
+        suspended > 0 ? Hp.danger : Hp.goodText,
         null,
         () => ref.read(adminBottomNavProvider.notifier).setIndex(1),
       ),
       _buildStatCard(
-        Icons.how_to_reg_rounded,
+        PhosphorIconsDuotone.userCheck,
         checkins.isNotEmpty ? 'admin_tap_details_chip'.tr(context) : 'admin_none_chip'.tr(context),
         '${checkins.length}',
         'admin_attendance_today'.tr(context),
-        checkins.isNotEmpty ? Ax.goodText : Ax.muted,
-        checkins.isNotEmpty ? Ax.goodText : null,
+        checkins.isNotEmpty ? Hp.goodText : Hp.muted,
+        checkins.isNotEmpty ? Hp.goodText : null,
         () => _showTodayAttendanceSheet(context, checkins, players),
       ),
       _buildStatCard(
-        Icons.person_off_outlined,
+        PhosphorIconsDuotone.userMinus,
         unassigned > 0 ? 'admin_unassigned_chip'.tr(context) : 'admin_all_set_chip'.tr(context),
         '$unassigned',
         'admin_no_coach_yet'.tr(context),
-        unassigned > 0 ? Ax.orangeText : Ax.goodText,
+        unassigned > 0 ? Hp.orangeText : Hp.goodText,
         null,
         () => ref.read(adminBottomNavProvider.notifier).setIndex(4),
       ),
@@ -559,15 +560,15 @@ class AdminOverviewView extends ConsumerWidget {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(NxSpace.md),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Row(
         children: [
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('admin_net_actual'.tr(context), style: Ax.heading),
-                Text('admin_net_actual_sub'.tr(context), style: Ax.caption),
+                Text('admin_net_actual'.tr(context), style: Hp.heading),
+                Text('admin_net_actual_sub'.tr(context), style: Hp.caption),
               ],
             ),
           ),
@@ -581,7 +582,7 @@ class AdminOverviewView extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.w900,
-                  color: isPositive ? Ax.goodText : Ax.danger,
+                  color: isPositive ? Hp.goodText : Hp.danger,
                 ),
               ),
             ),
@@ -592,7 +593,7 @@ class AdminOverviewView extends ConsumerWidget {
   }
 
   Widget _buildStatCard(
-    IconData icon,
+    DuoIcon icon,
     String trend,
     String val,
     String lbl,
@@ -604,7 +605,7 @@ class AdminOverviewView extends ConsumerWidget {
       onTap: onTap,
       child: Container(
         padding: EdgeInsets.all(NxSpace.md),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -613,8 +614,8 @@ class AdminOverviewView extends ConsumerWidget {
                 Container(
                   width: 9.w,
                   height: 9.w,
-                  decoration: BoxDecoration(color: Ax.fill, borderRadius: NxRadius.mdAll),
-                  child: Icon(icon, color: Ax.ink, size: NxIconSize.sm),
+                  decoration: BoxDecoration(color: Hp.fill, borderRadius: NxRadius.mdAll),
+                  child: AppGlyph(icon, color: Hp.ink, size: NxIconSize.sm),
                 ),
                 const Spacer(),
                 Flexible(
@@ -638,7 +639,7 @@ class AdminOverviewView extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 22.sp,
                   fontWeight: FontWeight.w900,
-                  color: valColor ?? Ax.ink,
+                  color: valColor ?? Hp.ink,
                   height: 1,
                 ),
               ),
@@ -651,10 +652,10 @@ class AdminOverviewView extends ConsumerWidget {
                     lbl,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Ax.caption,
+                    style: Hp.caption,
                   ),
                 ),
-                Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.7, color: Ax.faint),
+                AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, size: NxIconSize.xs * 0.7, color: Hp.faint),
               ],
             ),
           ],
@@ -693,7 +694,7 @@ class AdminOverviewView extends ConsumerWidget {
                   width: 12.w,
                   height: 4,
                   margin: EdgeInsets.only(top: 1.5.h, bottom: 1.h),
-                  decoration: BoxDecoration(color: Ax.line, borderRadius: BorderRadius.circular(10)),
+                  decoration: BoxDecoration(color: Hp.line, borderRadius: BorderRadius.circular(10)),
                 ),
               ),
               Padding(
@@ -703,33 +704,33 @@ class AdminOverviewView extends ConsumerWidget {
                     Container(
                       width: 10.w,
                       height: 10.w,
-                      decoration: BoxDecoration(color: Ax.goodBg, borderRadius: NxRadius.mdAll),
-                      child: Icon(Icons.how_to_reg_rounded, color: Ax.goodText, size: NxIconSize.sm),
+                      decoration: BoxDecoration(color: Hp.goodBg, borderRadius: NxRadius.mdAll),
+                      child: AppGlyph(PhosphorIconsDuotone.userCheck, color: Hp.goodText, size: NxIconSize.sm),
                     ),
                     SizedBox(width: NxSpace.sm),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('admin_attendance_today'.tr(context), style: Ax.title),
+                          Text('admin_attendance_today'.tr(context), style: Hp.title),
                           Text('admin_players_checked_in'.trP(context, {'count': checkins.length}),
-                              style: Ax.caption),
+                              style: Hp.caption),
                         ],
                       ),
                     ),
                   ],
                 ),
               ),
-              Divider(color: Ax.line, height: 1),
+              Divider(color: Hp.line, height: 1),
               Expanded(
                 child: checkins.isEmpty
                     ? Center(
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.event_available_outlined, color: Ax.muted, size: NxIconSize.lg),
+                            AppGlyph(PhosphorIconsDuotone.calendarCheck, color: Hp.muted, size: NxIconSize.lg),
                             SizedBox(height: 1.h),
-                            Text('admin_no_attendance_today'.tr(context), style: Ax.caption),
+                            Text('admin_no_attendance_today'.tr(context), style: Hp.caption),
                           ],
                         ),
                       )
@@ -737,7 +738,7 @@ class AdminOverviewView extends ConsumerWidget {
                         controller: scrollCtrl,
                         itemCount: checkins.length,
                         padding: EdgeInsets.symmetric(vertical: NxSpace.xs),
-                        separatorBuilder: (_, _) => Divider(height: 1, color: Ax.line, indent: 17.w),
+                        separatorBuilder: (_, _) => Divider(height: 1, color: Hp.line, indent: 17.w),
                         itemBuilder: (_, i) {
                           final c = checkins[i];
                           final uid = c['playerUid'] as String? ?? '';
@@ -759,10 +760,10 @@ class AdminOverviewView extends ConsumerWidget {
                                 Container(
                                   width: 10.w,
                                   height: 10.w,
-                                  decoration: const BoxDecoration(color: Ax.goodBg, shape: BoxShape.circle),
+                                  decoration: const BoxDecoration(color: Hp.goodBg, shape: BoxShape.circle),
                                   alignment: Alignment.center,
                                   child: Text(initials,
-                                      style: NxType.caption.copyWith(color: Ax.goodText, fontWeight: NxType.strong)),
+                                      style: NxType.caption.copyWith(color: Hp.goodText, fontWeight: NxType.strong)),
                                 ),
                                 SizedBox(width: NxSpace.sm),
                                 Expanded(
@@ -770,13 +771,13 @@ class AdminOverviewView extends ConsumerWidget {
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
                                       Text(name.isEmpty ? uid : name,
-                                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.heading),
-                                      Text(plan, maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.caption),
+                                          maxLines: 1, overflow: TextOverflow.ellipsis, style: Hp.heading),
+                                      Text(plan, maxLines: 1, overflow: TextOverflow.ellipsis, style: Hp.caption),
                                     ],
                                   ),
                                 ),
                                 Text(timeStr,
-                                    style: NxType.caption.copyWith(color: Ax.goodText, fontWeight: NxType.emphasis)),
+                                    style: NxType.caption.copyWith(color: Hp.goodText, fontWeight: NxType.emphasis)),
                               ],
                             ),
                           );
@@ -802,18 +803,18 @@ class AdminOverviewView extends ConsumerWidget {
 
     return Container(
       padding: EdgeInsets.all(NxSpace.md),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Column(
         children: [
           Row(
             children: [
-              Expanded(child: Text('admin_revenue_6mo'.tr(context), style: Ax.heading)),
+              Expanded(child: Text('admin_revenue_6mo'.tr(context), style: Hp.heading)),
               Pressable(
                 onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(2),
                 child: Padding(
                   padding: EdgeInsets.all(NxSpace.xxs),
                   child: Text('admin_detail_link'.tr(context).replaceAll('←', '').replaceAll('→', '').trim(),
-                      style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
+                      style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Hp.blueText)),
                 ),
               ),
             ],
@@ -849,7 +850,7 @@ class AdminOverviewView extends ConsumerWidget {
           width: 8.w,
           height: 10.h * heightRatio,
           decoration: BoxDecoration(
-            color: isNow ? Ax.orange : Ax.fill,
+            color: isNow ? Hp.orange : Hp.fill,
             borderRadius: BorderRadius.vertical(top: Radius.circular(1.5.w)),
           ),
         ),
@@ -859,7 +860,7 @@ class AdminOverviewView extends ConsumerWidget {
           style: NxType.caption.copyWith(
             fontSize: 12.5.sp,
             fontWeight: isNow ? NxType.strong : FontWeight.w600,
-            color: isNow ? Ax.ink : Ax.muted,
+            color: isNow ? Hp.ink : Hp.muted,
           ),
         ),
       ],
@@ -892,7 +893,7 @@ class AdminOverviewView extends ConsumerWidget {
     final isLive = livePlayers.isNotEmpty;
 
     return Container(
-      decoration: Ax.card,
+      decoration: Hp.card,
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -905,7 +906,7 @@ class AdminOverviewView extends ConsumerWidget {
                     isLive
                         ? '${'admin_live_now'.tr(context)} (${livePlayers.length})'
                         : '${'admin_active_today'.tr(context)} (${displayList.length})',
-                    style: Ax.heading,
+                    style: Hp.heading,
                   ),
                 ),
                 Pressable(
@@ -913,7 +914,7 @@ class AdminOverviewView extends ConsumerWidget {
                   child: Padding(
                     padding: EdgeInsets.all(NxSpace.xxs),
                     child: Text('admin_all_link'.tr(context).replaceAll('←', '').replaceAll('→', '').trim(),
-                        style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
+                        style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Hp.blueText)),
                   ),
                 ),
               ],
@@ -922,7 +923,7 @@ class AdminOverviewView extends ConsumerWidget {
           if (displayList.isEmpty)
             Padding(
               padding: EdgeInsets.all(NxSpace.md),
-              child: Text('admin_no_active_players'.tr(context), style: Ax.caption),
+              child: Text('admin_no_active_players'.tr(context), style: Hp.caption),
             ),
           for (var p in displayList)
             _buildLiveRow(
@@ -931,7 +932,7 @@ class AdminOverviewView extends ConsumerWidget {
                   : '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim(),
               p.lastLogin != null ? _timeAgo(context, p.lastLogin!) : 'admin_active_member'.tr(context),
               p.subscriptionPlan ?? 'admin_member_fallback'.tr(context),
-              isLive && livePlayers.contains(p) ? Ax.goodText : Ax.blueText,
+              isLive && livePlayers.contains(p) ? Hp.goodText : Hp.blueText,
             ),
         ],
       ),
@@ -952,7 +953,7 @@ class AdminOverviewView extends ConsumerWidget {
   Widget _buildLiveRow(String name, String meta, String badge, Color badgeColor) {
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     return Container(
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: Ax.line))),
+      decoration: BoxDecoration(border: Border(top: BorderSide(color: Hp.line))),
       padding: EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.sm),
       child: Row(
         children: [
@@ -962,9 +963,9 @@ class AdminOverviewView extends ConsumerWidget {
               Container(
                 width: 10.w,
                 height: 10.w,
-                decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
                 alignment: Alignment.center,
-                child: Text(initial, style: Ax.heading.copyWith(color: Ax.inkSoft)),
+                child: Text(initial, style: Hp.heading.copyWith(color: Hp.inkSoft)),
               ),
               PositionedDirectional(
                 bottom: 0,
@@ -986,8 +987,8 @@ class AdminOverviewView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(name, overflow: TextOverflow.ellipsis, style: Ax.heading),
-                Text(meta, style: Ax.caption),
+                Text(name, overflow: TextOverflow.ellipsis, style: Hp.heading),
+                Text(meta, style: Hp.caption),
               ],
             ),
           ),
@@ -1014,7 +1015,7 @@ class AdminOverviewView extends ConsumerWidget {
   /// owner's deeper tools, so they sit together, each a row with what it
   /// shows. Same three screens.
   Widget _buildTools(BuildContext context, int expiringSoon) {
-    Widget row(IconData icon, Color fg, Color bg, String title, String sub, Widget screen) {
+    Widget row(DuoIcon icon, Color fg, Color bg, String title, String sub, Widget screen) {
       return InkWell(
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen)),
         child: Padding(
@@ -1025,19 +1026,19 @@ class AdminOverviewView extends ConsumerWidget {
                 width: 11.w,
                 height: 11.w,
                 decoration: BoxDecoration(color: bg, borderRadius: NxRadius.mdAll),
-                child: Icon(icon, color: fg, size: NxIconSize.md),
+                child: AppGlyph(icon, color: fg, size: NxIconSize.md),
               ),
               SizedBox(width: NxSpace.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: Ax.heading),
-                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Ax.caption),
+                    Text(title, style: Hp.heading),
+                    Text(sub, maxLines: 2, overflow: TextOverflow.ellipsis, style: Hp.caption),
                   ],
                 ),
               ),
-              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.8, color: Ax.faint),
+              AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, size: NxIconSize.xs * 0.8, color: Hp.faint),
             ],
           ),
         ),
@@ -1045,16 +1046,16 @@ class AdminOverviewView extends ConsumerWidget {
     }
 
     return Container(
-      decoration: Ax.card,
+      decoration: Hp.card,
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: Column(
           children: [
             row(
-              Icons.autorenew_rounded,
-              Ax.goodText,
-              Ax.goodBg,
+              PhosphorIconsDuotone.arrowsClockwise,
+              Hp.goodText,
+              Hp.goodBg,
               L.t('Renewals', 'متابعة التجديد'),
               expiringSoon > 0
                   ? L.t('$expiringSoon ending this week · renewal rate',
@@ -1062,21 +1063,21 @@ class AdminOverviewView extends ConsumerWidget {
                   : L.t('Renewal rate and who to contact', 'نسبة التجديد ومين لازم تتواصل معه'),
               const RenewalsBoardScreen(),
             ),
-            Divider(height: 1, color: Ax.line, indent: 18.w),
+            Divider(height: 1, color: Hp.line, indent: 18.w),
             row(
-              Icons.insights_rounded,
-              Ax.orangeText,
-              Ax.orangeBg,
+              PhosphorIconsDuotone.chartLineUp,
+              Hp.orangeText,
+              Hp.orangeBg,
               'Club 360',
               L.t('Money, members, renewals, plans, coaches and sales — vs last period',
                   'الفلوس، الأعضاء، التجديد، الخطط، المدربين والمبيعات — مقارنة بالفترة الماضية'),
               const Club360Screen(),
             ),
-            Divider(height: 1, color: Ax.line, indent: 18.w),
+            Divider(height: 1, color: Hp.line, indent: 18.w),
             row(
-              Icons.route_rounded,
-              Ax.blueText,
-              Ax.blueBg,
+              PhosphorIconsDuotone.path,
+              Hp.blueText,
+              Hp.blueBg,
               L.t('Member journey', 'رحلة الأعضاء'),
               L.t('Who is new, regular, slipping or gone — and why',
                   'مين جديد، منتظم، بيغيب أو انقطع — وليش'),
@@ -1096,48 +1097,48 @@ class AdminOverviewView extends ConsumerWidget {
 
     if (expiringSoon > 0) {
       alerts.add(_Alert(
-        icon: Icons.event_busy_rounded,
+        icon: PhosphorIconsDuotone.calendarX,
         title: 'admin_alert_expiring_title'.trP(context, {'count': expiringSoon}),
         sub: 'admin_alert_expiring_sub'.tr(context),
-        color: Ax.danger,
-        bg: Ax.dangerBg,
+        color: Hp.danger,
+        bg: Hp.dangerBg,
         navIndex: 1, // Players tab
       ));
     }
     if (suspended > 0) {
       alerts.add(_Alert(
-        icon: Icons.block_rounded,
+        icon: PhosphorIconsDuotone.prohibit,
         title: 'admin_alert_suspended_title'.trP(context, {'count': suspended}),
         sub: 'admin_alert_suspended_sub'.tr(context),
-        color: Ax.warn,
-        bg: Ax.warnBg,
+        color: Hp.warn,
+        bg: Hp.warnBg,
         navIndex: 1, // Players tab
       ));
     }
     if (unassigned > 0) {
       alerts.add(_Alert(
-        icon: Icons.person_off_outlined,
+        icon: PhosphorIconsDuotone.userMinus,
         title: 'admin_alert_no_coach_title'.trP(context, {'count': unassigned}),
         sub: 'admin_alert_no_coach_sub'.tr(context),
-        color: Ax.orangeText,
-        bg: Ax.orangeBg,
+        color: Hp.orangeText,
+        bg: Hp.orangeBg,
         navIndex: 4, // More tab (Coaches & Settings)
       ));
     }
     if (alerts.isEmpty) {
       alerts.add(_Alert(
-        icon: Icons.check_circle_outline_rounded,
+        icon: PhosphorIconsDuotone.checkCircle,
         title: 'admin_alert_all_good_title'.tr(context),
         sub: 'admin_alert_all_good_sub'.tr(context),
-        color: Ax.goodText,
-        bg: Ax.goodBg,
+        color: Hp.goodText,
+        bg: Hp.goodBg,
       ));
     }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(L.t('Needs your attention', 'محتاج انتباهك'), style: Ax.title),
+        Text(L.t('Needs your attention', 'محتاج انتباهك'), style: Hp.title),
         SizedBox(height: NxSpace.sm),
         for (var a in alerts) _buildAlertCard(a, ref),
       ],
@@ -1154,21 +1155,21 @@ class AdminOverviewView extends ConsumerWidget {
         decoration: BoxDecoration(color: a.bg, borderRadius: NxRadius.lgAll),
         child: Row(
           children: [
-            Icon(a.icon, color: a.color, size: NxIconSize.md),
+            AppGlyph(a.icon, color: a.color, size: NxIconSize.md),
             SizedBox(width: NxSpace.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(a.title, style: Ax.heading.copyWith(color: a.color)),
+                  Text(a.title, style: Hp.heading.copyWith(color: a.color)),
                   SizedBox(height: NxSpace.xxs * 0.5),
-                  Text(a.sub, style: Ax.caption.copyWith(color: Ax.inkSoft)),
+                  Text(a.sub, style: Hp.caption.copyWith(color: Hp.inkSoft)),
                 ],
               ),
             ),
             if (tappable) ...[
               SizedBox(width: NxSpace.xs),
-              Icon(Icons.arrow_forward_ios_rounded, color: a.color, size: NxIconSize.xs * 0.8),
+              AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, color: a.color, size: NxIconSize.xs * 0.8),
             ],
           ],
         ),
@@ -1186,7 +1187,7 @@ class _MonthStat {
 }
 
 class _Alert {
-  final IconData icon;
+  final DuoIcon icon;
   final String title;
   final String sub;
   final Color color;

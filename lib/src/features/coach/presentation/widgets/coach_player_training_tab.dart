@@ -7,6 +7,8 @@ import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/coach_monitoring_provider.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 
 class CoachPlayerTrainingTab extends ConsumerWidget {
   final UserModel player;
@@ -30,7 +32,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
             style: TextStyle(
               fontSize: 18.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: Hp.ink,
               letterSpacing: -0.5,
             ),
           ),
@@ -68,7 +70,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
           loading: () => const Padding(
             padding: EdgeInsets.all(20.0),
             child: Center(
-              child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+              child: CircularProgressIndicator(color: Hp.ink),
             ),
           ),
           error: (err, stack) => Padding(
@@ -90,7 +92,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
       margin: EdgeInsets.symmetric(horizontal: 4.4.w),
       padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 4.h),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: Hp.ink,
         borderRadius: BorderRadius.circular(6.w),
       ),
       child: Column(
@@ -148,7 +150,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(6.w),
-            border: Border.all(color: const Color(0xFFE5E5EA)),
+            border: Border.all(color: Hp.line),
           ),
           child: Column(
             children: [
@@ -156,7 +158,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
               Container(
                 padding: EdgeInsets.all(5.w),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF1C1C1E),
+                  color: Hp.ink,
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(6.w),
                   ),
@@ -199,15 +201,15 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
                     _buildStatItem(
-                      Icons.schedule,
+                      PhosphorIconsDuotone.clock,
                       '$estTime ${'min'.tr(context)}',
                     ),
                     _buildStatItem(
-                      Icons.fitness_center,
+                      PhosphorIconsDuotone.barbell,
                       '${routine.exercises.length} ${'exercises'.tr(context)}',
                     ),
                     _buildStatItem(
-                      Icons.local_fire_department,
+                      PhosphorIconsDuotone.fire,
                       '${(estTime * 6.5).round()} kcal',
                     ),
                   ],
@@ -217,7 +219,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 3.h),
                 decoration: const BoxDecoration(
-                  border: Border(top: BorderSide(color: Color(0xFFF0F0F5))),
+                  border: Border(top: BorderSide(color: Hp.fill)),
                 ),
                 child: Column(
                   children: routine.exercises
@@ -231,13 +233,13 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
                                 width: 10.w,
                                 height: 10.w,
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFF5F5F7),
+                                  color: Hp.fill,
                                   borderRadius: BorderRadius.circular(2.w),
                                 ),
-                                child: Icon(
-                                  Icons.fitness_center,
+                                child: AppGlyph(
+                                  PhosphorIconsDuotone.barbell,
                                   size: 14.sp,
-                                  color: const Color(0xFF8E8E93),
+                                  color: Hp.muted,
                                 ),
                               ),
                               SizedBox(width: 3.w),
@@ -250,14 +252,14 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
                                       style: TextStyle(
                                         fontSize: 14.sp,
                                         fontWeight: FontWeight.w700,
-                                        color: const Color(0xFF1C1C1E),
+                                        color: Hp.ink,
                                       ),
                                     ),
                                     Text(
                                       '${ex.sets} ${'sets'.tr(context).toLowerCase()} x ${ex.reps}',
                                       style: TextStyle(
                                         fontSize: 12.sp,
-                                        color: const Color(0xFF8E8E93),
+                                        color: Hp.muted,
                                       ),
                                     ),
                                   ],
@@ -276,17 +278,17 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
     }
   }
 
-  Widget _buildStatItem(IconData icon, String label) {
+  Widget _buildStatItem(DuoIcon icon, String label) {
     return Column(
       children: [
-        Icon(icon, color: const Color(0xFF1C1C1E), size: 18.sp),
+        AppGlyph(icon, color: Hp.ink, size: 18.sp),
         SizedBox(height: 0.5.h),
         Text(
           label,
           style: TextStyle(
             fontSize: 11.sp,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF8E8E93),
+            color: Hp.muted,
           ),
         ),
       ],
@@ -309,7 +311,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
             style: TextStyle(
               fontSize: 16.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: Hp.ink,
             ),
           ),
         ),
@@ -326,7 +328,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(4.w),
-                  border: Border.all(color: const Color(0xFFE5E5EA)),
+                  border: Border.all(color: Hp.line),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +338,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 11.sp,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF8E8E93),
+                        color: Hp.muted,
                       ),
                     ),
                     SizedBox(height: 0.5.h),
@@ -345,19 +347,19 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
-                        color: const Color(0xFF1C1C1E),
+                        color: Hp.ink,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
                     SizedBox(height: 1.h),
-                    Icon(
+                    AppGlyph(
                       day.isRest
-                          ? Icons.weekend_rounded
-                          : Icons.fitness_center_rounded,
+                          ? PhosphorIconsDuotone.couch
+                          : PhosphorIconsDuotone.barbell,
                       size: 16.sp,
                       color: day.isRest
-                          ? const Color(0xFF8E8E93)
+                          ? Hp.muted
                           : const Color(0xFF007AFF),
                     ),
                   ],

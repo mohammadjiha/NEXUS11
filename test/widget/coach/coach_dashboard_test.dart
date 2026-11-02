@@ -4,8 +4,8 @@
 // Requires privileged role override — uses GoRouter stub.
 //
 // Note: CoachDashboardScreen uses a CUSTOM bottom nav bar (not
-// BottomNavigationBar). It renders Icons.home_rounded, Icons.people_alt_rounded,
-// Icons.chat_bubble_rounded via GestureDetector rows — we find them by icon.
+// BottomNavigationBar). It renders Phosphor duotone house, users and
+// chatCircle glyphs via GestureDetector rows — we find them by icon.
 
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/design/app_glyph.dart';
 import 'package:nexus/src/core/providers/shared_preferences_provider.dart';
 import 'package:nexus/src/features/auth/data/auth_repository.dart';
 import 'package:nexus/src/features/coach/data/coach_repository.dart';
@@ -99,8 +100,13 @@ void main() {
       // A single pump is sufficient — no stream settlement needed.
       await tester.pump();
 
-      // Custom nav bar renders Icons.home_rounded as first tab
-      expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+      // Custom nav bar renders the Phosphor house as first tab
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is AppGlyph && w.icon == PhosphorIconsDuotone.house,
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('does not crash for owner role', (tester) async {

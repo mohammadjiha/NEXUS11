@@ -20,7 +20,8 @@ import '../../../machines/presentation/gym_machines_screen.dart';
 import '../../../smart_workout/presentation/screens/gym_training_screen.dart';
 import '../../../smart_workout/presentation/widgets/gym_missing_exercises_tile.dart';
 import '../../../spotter/spotter_widgets.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 
 // ─── Admin More / Coaches View ────────────────────────────────────────────────
 
@@ -47,7 +48,7 @@ class AdminMoreView extends ConsumerWidget {
                 ref.invalidate(adminCoachesProvider(gymId));
                 ref.invalidate(adminPlayersProvider(gymId));
               },
-              color: Ax.orange,
+              color: Hp.orange,
               backgroundColor: Colors.white,
               child: ListView(
                 padding: EdgeInsets.only(bottom: 12.h),
@@ -124,7 +125,7 @@ class AdminMoreView extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.ink,
+                  color: Hp.ink,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -136,15 +137,15 @@ class AdminMoreView extends ConsumerWidget {
               width: 9.w,
               height: 9.w,
               decoration: BoxDecoration(
-                color: Ax.orange.withValues(alpha: 0.15),
+                color: Hp.orange.withValues(alpha: 0.15),
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Ax.orange.withValues(alpha: 0.4),
+                  color: Hp.orange.withValues(alpha: 0.4),
                 ),
               ),
-              child: Icon(
-                Icons.person_add_rounded,
-                color: Ax.orangeText,
+              child: AppGlyph(
+                PhosphorIconsDuotone.userPlus,
+                color: Hp.orangeText,
                 size: 14.sp,
               ),
             ),
@@ -168,7 +169,7 @@ class AdminMoreView extends ConsumerWidget {
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(
-          color: Ax.line,
+          color: Hp.line,
           width: 0.5,
         ),
         borderRadius: BorderRadius.circular(4.5.w),
@@ -179,13 +180,13 @@ class AdminMoreView extends ConsumerWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => _showGymSettingsSheet(context, ref, gymId),
             child: _buildSettingsRow(
-              Icons.settings_rounded,
+              PhosphorIconsDuotone.gear,
               L.t('Gym Settings', 'إعدادات النادي'),
               L.t('Manage business details', 'إدارة بيانات النادي'),
-              color: Ax.blue,
+              color: Hp.blue,
             ),
           ),
-          Divider(color: Ax.line, height: 3.h),
+          Divider(color: Hp.line, height: 3.h),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.push(
@@ -195,16 +196,16 @@ class AdminMoreView extends ConsumerWidget {
               ),
             ),
             child: _buildSettingsRow(
-              Icons.card_membership_rounded,
+              PhosphorIconsDuotone.identificationCard,
               L.t('Subscription Plans', 'خطط الاشتراك'),
               L.t(
                 'Manage plan names, prices & durations',
                 'إدارة أسماء الخطط والأسعار والمدد',
               ),
-              color: Ax.orange,
+              color: Hp.orange,
             ),
           ),
-          Divider(color: Ax.line, height: 3.h),
+          Divider(color: Hp.line, height: 3.h),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.push(
@@ -215,20 +216,20 @@ class AdminMoreView extends ConsumerWidget {
               ),
             ),
             child: _buildSettingsRow(
-              Icons.how_to_reg_rounded,
+              PhosphorIconsDuotone.userCheck,
               L.t('Attendance / Check-in', 'الحضور / تسجيل الدخول'),
               L.t('Mark daily player attendance', 'تسجيل حضور اللاعبين اليومي'),
-              color: Ax.good,
+              color: Hp.good,
             ),
           ),
-          Divider(color: Ax.line, height: 3.h),
+          Divider(color: Hp.line, height: 3.h),
           // Phone change requests go to NEXUS (the super admin decides) —
           // not to the gym any more, so there is no list here.
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => _showLanguageSheet(context, ref),
             child: _buildSettingsRow(
-              Icons.language_rounded,
+              PhosphorIconsDuotone.globe,
               ref.watch(localeProvider).languageCode == 'ar'
                   ? 'اللغة'
                   : 'Language',
@@ -238,42 +239,42 @@ class AdminMoreView extends ConsumerWidget {
               color: const Color(0xFFAF7AFF),
             ),
           ),
-          Divider(color: Ax.line, height: 3.h),
+          Divider(color: Hp.line, height: 3.h),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => context.push('/contact_developer'),
             child: _buildSettingsRow(
-              Icons.support_agent_rounded,
+              PhosphorIconsDuotone.headset,
               L.t('Contact the Developer', 'تواصل مع المطوّر'),
               L.t('Questions, ideas or a problem', 'استفسار، فكرة، أو مشكلة'),
-              color: Ax.blue,
+              color: Hp.blue,
             ),
           ),
-          Divider(color: Ax.line, height: 3.h),
+          Divider(color: Hp.line, height: 3.h),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => launchUrl(Uri.parse('https://nexusjo.fit/privacy'),
                 mode: LaunchMode.inAppBrowserView),
             child: _buildSettingsRow(
-              Icons.privacy_tip_rounded,
+              PhosphorIconsDuotone.shieldWarning,
               L.t('Privacy Policy', 'سياسة الخصوصية'),
               L.t('How we handle your data', 'كيف نتعامل مع بياناتك'),
-              color: Ax.good,
+              color: Hp.good,
             ),
           ),
-          Divider(color: Ax.line, height: 3.h),
+          Divider(color: Hp.line, height: 3.h),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => launchUrl(Uri.parse('https://nexusjo.fit/terms'),
                 mode: LaunchMode.inAppBrowserView),
             child: _buildSettingsRow(
-              Icons.description_rounded,
+              PhosphorIconsDuotone.fileText,
               L.t('Terms of Use', 'شروط الاستخدام'),
               L.t('Rules for using the app', 'قواعد استخدام التطبيق'),
-              color: const Color(0xFF5B3FBF),
+              color: Hp.orange,
             ),
           ),
-          Divider(color: Ax.line, height: 3.h),
+          Divider(color: Hp.line, height: 3.h),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => _signOutWithLoader(context, ref),
@@ -281,9 +282,9 @@ class AdminMoreView extends ConsumerWidget {
               width: double.infinity,
               child: Row(
                 children: [
-                  Icon(
-                    Icons.logout_rounded,
-                    color: Ax.danger,
+                  AppGlyph(
+                    PhosphorIconsDuotone.signOut,
+                    color: Hp.danger,
                     size: 20.sp,
                   ),
                   SizedBox(width: 3.w),
@@ -292,22 +293,22 @@ class AdminMoreView extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.danger,
+                      color: Hp.danger,
                     ),
                   ),
                 ],
               ),
             ),
           ),
-          Divider(color: Ax.line, height: 3.h),
+          Divider(color: Hp.line, height: 3.h),
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => _confirmDeleteAccount(context, ref),
             child: _buildSettingsRow(
-              Icons.delete_forever_rounded,
+              PhosphorIconsDuotone.trash,
               L.t('Delete Account', 'حذف الحساب'),
               L.t('Permanently delete your account', 'حذف حسابك وبياناتك نهائياً'),
-              color: Ax.danger,
+              color: Hp.danger,
             ),
           ),
         ],
@@ -331,16 +332,16 @@ class AdminMoreView extends ConsumerWidget {
               Navigator.pop(sheetContext);
               ref.read(localeProvider.notifier).setLocale(Locale(code));
             },
-            leading: Icon(
+            leading: AppGlyph(
               selected
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_off_rounded,
-              color: selected ? Ax.orangeText : Ax.muted,
+                  ? PhosphorIconsDuotone.radioButton
+                  : PhosphorIconsDuotone.circle,
+              color: selected ? Hp.orangeText : Hp.muted,
             ),
             title: Text(
               label,
               style: TextStyle(
-                color: Ax.ink,
+                color: Hp.ink,
                 fontSize: 14.sp,
                 fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
               ),
@@ -356,7 +357,7 @@ class AdminMoreView extends ConsumerWidget {
               Text(
                 current == 'ar' ? 'اختر اللغة' : 'Choose Language',
                 style: TextStyle(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   fontSize: 15.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -396,7 +397,7 @@ class AdminMoreView extends ConsumerWidget {
         title: Text(
           L.t('Delete Account?', 'حذف الحساب؟'),
           style: TextStyle(
-              color: Ax.danger,
+              color: Hp.danger,
               fontSize: 17.sp,
               fontWeight: FontWeight.w800),
         ),
@@ -404,19 +405,19 @@ class AdminMoreView extends ConsumerWidget {
           L.t(
               'This permanently deletes your account and all your data. This cannot be undone.',
               'رح يُحذف حسابك وكل بياناتك نهائياً. لا يمكن التراجع عن هذا.'),
-          style: TextStyle(color: Ax.inkSoft, fontSize: 14.sp),
+          style: TextStyle(color: Hp.inkSoft, fontSize: 14.sp),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(L.t('Cancel', 'إلغاء'),
-                style: TextStyle(color: Ax.muted, fontSize: 15.sp)),
+                style: TextStyle(color: Hp.muted, fontSize: 15.sp)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(L.t('Delete', 'حذف'),
                 style: TextStyle(
-                    color: Ax.danger, fontSize: 15.sp)),
+                    color: Hp.danger, fontSize: 15.sp)),
           ),
         ],
       ),
@@ -442,12 +443,12 @@ class AdminMoreView extends ConsumerWidget {
   }
 
   Widget _buildSettingsRow(
-    IconData icon,
+    DuoIcon icon,
     String title,
     String sub, {
     Color? color,
   }) {
-    final c = color ?? Ax.ink;
+    final c = color ?? Hp.ink;
     return Row(
       children: [
         Container(
@@ -458,7 +459,7 @@ class AdminMoreView extends ConsumerWidget {
             borderRadius: BorderRadius.circular(2.w),
           ),
           alignment: Alignment.center,
-          child: Icon(icon, color: c, size: 18.sp),
+          child: AppGlyph(icon, color: c, size: 18.sp),
         ),
         SizedBox(width: 3.5.w),
         Expanded(
@@ -470,7 +471,7 @@ class AdminMoreView extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.ink,
+                  color: Hp.ink,
                 ),
               ),
               SizedBox(height: 0.4.h),
@@ -478,13 +479,13 @@ class AdminMoreView extends ConsumerWidget {
                 sub,
                 style: TextStyle(
                   fontSize: 13.sp,
-                  color: Ax.muted,
+                  color: Hp.muted,
                 ),
               ),
             ],
           ),
         ),
-        Icon(Icons.chevron_right_rounded, color: Ax.muted, size: 18.sp),
+        AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, color: Hp.muted, size: 18.sp),
       ],
     );
   }
@@ -511,7 +512,7 @@ class AdminMoreView extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.muted,
+                  color: Hp.muted,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -520,7 +521,7 @@ class AdminMoreView extends ConsumerWidget {
                   '${coaches.length} total',
                   style: TextStyle(
                     fontSize: 16.sp,
-                    color: Ax.muted,
+                    color: Hp.muted,
                   ),
                 ),
                 loading: () => const SizedBox(),
@@ -537,12 +538,12 @@ class AdminMoreView extends ConsumerWidget {
                 child: Center(
                   child: Column(
                     children: [
-                      Text('👨‍💼', style: TextStyle(fontSize: 36.sp)),
+                      AppGlyph.emoji('👨‍💼', size: 36.sp),
                       SizedBox(height: 1.h),
                       Text(
                         L.t('No coaches yet', 'لا يوجد مدربون بعد'),
                         style: TextStyle(
-                          color: Ax.muted,
+                          color: Hp.muted,
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w600,
                         ),
@@ -551,7 +552,7 @@ class AdminMoreView extends ConsumerWidget {
                       Text(
                         L.t('Tap + to invite a coach', 'اضغط + لدعوة مدرب'),
                         style: TextStyle(
-                          color: Ax.muted,
+                          color: Hp.muted,
                           fontSize: 12.sp,
                         ),
                       ),
@@ -572,13 +573,13 @@ class AdminMoreView extends ConsumerWidget {
           loading: () => const Center(
             child: Padding(
               padding: EdgeInsets.all(32),
-              child: CircularProgressIndicator(color: Ax.danger),
+              child: CircularProgressIndicator(color: Hp.danger),
             ),
           ),
           error: (e, _) => Center(
             child: Text(
               'Error: $e',
-              style: const TextStyle(color: Ax.muted),
+              style: const TextStyle(color: Hp.muted),
             ),
           ),
         ),
@@ -626,9 +627,9 @@ class AdminMoreView extends ConsumerWidget {
         // blank. Active / suspended is the dot on the avatar instead.
         decoration: BoxDecoration(
           color: Colors.white,
-          border: Border.all(color: isActive ? Ax.line : Ax.orange.withValues(alpha: 0.5)),
+          border: Border.all(color: isActive ? Hp.line : Hp.orange.withValues(alpha: 0.5)),
           borderRadius: BorderRadius.circular(4.w),
-          boxShadow: Ax.cardShadow,
+          boxShadow: Hp.cardShadow,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -643,8 +644,8 @@ class AdminMoreView extends ConsumerWidget {
                     height: 16.w,
                     decoration: BoxDecoration(
                       color: isActive
-                          ? Ax.good.withValues(alpha: 0.15)
-                          : Ax.orange.withValues(alpha: 0.15),
+                          ? Hp.good.withValues(alpha: 0.15)
+                          : Hp.orange.withValues(alpha: 0.15),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -654,8 +655,8 @@ class AdminMoreView extends ConsumerWidget {
                         fontSize: 24.sp,
                         fontWeight: FontWeight.w900,
                         color: isActive
-                            ? Ax.goodText
-                            : Ax.orangeText,
+                            ? Hp.goodText
+                            : Hp.orangeText,
                       ),
                     ),
                   ),
@@ -669,7 +670,7 @@ class AdminMoreView extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 19.sp,
                             fontWeight: FontWeight.w800,
-                            color: Ax.ink,
+                            color: Hp.ink,
                           ),
                         ),
                         if (coach.email.isNotEmpty) ...[
@@ -678,7 +679,7 @@ class AdminMoreView extends ConsumerWidget {
                             coach.email,
                             style: TextStyle(
                               fontSize: 15.sp,
-                              color: Ax.muted,
+                              color: Hp.muted,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -693,8 +694,8 @@ class AdminMoreView extends ConsumerWidget {
                     ),
                     decoration: BoxDecoration(
                       color: isActive
-                          ? Ax.good.withValues(alpha: 0.15)
-                          : Ax.orange.withValues(alpha: 0.15),
+                          ? Hp.good.withValues(alpha: 0.15)
+                          : Hp.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
@@ -705,15 +706,15 @@ class AdminMoreView extends ConsumerWidget {
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w800,
                         color: isActive
-                            ? Ax.goodText
-                            : Ax.orangeText,
+                            ? Hp.goodText
+                            : Hp.orangeText,
                       ),
                     ),
                   ),
                   SizedBox(width: 2.w),
-                  Icon(
-                    Icons.chevron_right_rounded,
-                    color: Ax.muted,
+                  AppGlyph(
+                    PhosphorIconsDuotone.caretRight, matchTextDirection: true,
+                    color: Hp.muted,
                     size: 20.sp,
                   ),
                 ],
@@ -725,7 +726,7 @@ class AdminMoreView extends ConsumerWidget {
               decoration: BoxDecoration(
                 border: Border(
                   top: BorderSide(
-                    color: Ax.line,
+                    color: Hp.line,
                     width: 0.5,
                   ),
                 ),
@@ -766,7 +767,7 @@ class AdminMoreView extends ConsumerWidget {
             : BoxDecoration(
                 border: Border(
                   right: BorderSide(
-                    color: Ax.line,
+                    color: Hp.line,
                     width: 0.5,
                   ),
                 ),
@@ -779,7 +780,7 @@ class AdminMoreView extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
                 height: 1,
               ),
               overflow: TextOverflow.ellipsis,
@@ -790,7 +791,7 @@ class AdminMoreView extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w600,
-                color: Ax.muted,
+                color: Hp.muted,
                 letterSpacing: 0.3,
               ),
             ),
@@ -930,8 +931,8 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
       if (mounted) Navigator.pop(context);
       _snack(
         newIsActive
-            ? L.t('Coach reactivated ✅', 'تم إعادة تفعيل المدرب ✅')
-            : L.t('Coach suspended 🔴', 'تم إيقاف المدرب 🔴'),
+            ? L.t('Coach reactivated', 'تم إعادة تفعيل المدرب')
+            : L.t('Coach suspended', 'تم إيقاف المدرب'),
       );
     } catch (e) {
       _snack('Error: $e');
@@ -1014,7 +1015,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
         done++;
       }
       widget.onRefresh();
-      _snack(L.t('$done players assigned ✅', 'تم تعيين $done لاعب ✅'));
+      _snack(L.t('$done players assigned', 'تم تعيين $done لاعب'));
     } catch (e) {
       widget.onRefresh();
       _snack(L.t('Assigned $done of ${picked.length}. Error: $e',
@@ -1080,28 +1081,28 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
         title: Text(
           title,
           style: TextStyle(
-            color: Ax.ink,
+            color: Hp.ink,
             fontSize: 17.sp,
             fontWeight: FontWeight.w700,
           ),
         ),
         content: Text(
           body,
-          style: TextStyle(color: Ax.inkSoft, fontSize: 14.sp),
+          style: TextStyle(color: Hp.inkSoft, fontSize: 14.sp),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: TextStyle(color: Ax.muted, fontSize: 15.sp),
+              style: TextStyle(color: Hp.muted, fontSize: 15.sp),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               L.t('Confirm', 'تأكيد'),
-              style: const TextStyle(color: Ax.orangeText)
+              style: const TextStyle(color: Hp.orangeText)
                   .copyWith(fontSize: 15.sp),
             ),
           ),
@@ -1146,7 +1147,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
               height: 4,
               margin: EdgeInsets.only(bottom: 2.h),
               decoration: BoxDecoration(
-                color: Ax.fill,
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -1160,7 +1161,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           Flexible(
             child: _loading
                 ? const Center(
-                    child: CircularProgressIndicator(color: Ax.orangeText),
+                    child: CircularProgressIndicator(color: Hp.orangeText),
                   )
                 : _tab == 0
                 ? _buildInfoTab()
@@ -1178,7 +1179,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           width: 18.w,
           height: 18.w,
           decoration: const BoxDecoration(
-            color: Ax.fill,
+            color: Hp.fill,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -1187,7 +1188,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
             style: TextStyle(
               fontSize: 28.sp,
               fontWeight: FontWeight.w800,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
         ),
@@ -1199,7 +1200,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
               Text(
                 _name.isEmpty ? widget.coach.email : _name,
                 style: TextStyle(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   fontSize: 20.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -1207,7 +1208,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
               SizedBox(height: 0.4.h),
               Text(
                 widget.coach.email,
-                style: TextStyle(color: Ax.muted, fontSize: 14.sp),
+                style: TextStyle(color: Hp.muted, fontSize: 14.sp),
               ),
             ],
           ),
@@ -1217,10 +1218,10 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           child: Container(
             padding: EdgeInsets.all(2.w),
             decoration: BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(2.w),
             ),
-            child: Icon(Icons.edit_rounded, color: Ax.inkSoft, size: 16.sp),
+            child: AppGlyph(PhosphorIconsDuotone.pencilSimple, color: Hp.inkSoft, size: 16.sp),
           ),
         ),
         SizedBox(width: 2.w),
@@ -1252,7 +1253,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
   Widget _buildTabBar() {
     return Container(
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Row(
@@ -1279,7 +1280,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           padding: EdgeInsets.symmetric(vertical: 1.4.h),
           decoration: BoxDecoration(
             color: sel
-                ? Ax.line
+                ? Hp.line
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(3.w),
           ),
@@ -1289,7 +1290,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w700,
-              color: sel ? Ax.ink : Ax.muted,
+              color: sel ? Hp.ink : Hp.muted,
             ),
           ),
         ),
@@ -1320,16 +1321,16 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           ),
 
           SizedBox(height: 3.h),
-          Divider(color: Ax.line),
+          Divider(color: Hp.line),
           SizedBox(height: 2.h),
 
           Row(
             children: [
               Expanded(
                 child: _actionBtn(
-                  icon: Icons.person_add_alt_1_rounded,
+                  icon: PhosphorIconsDuotone.userPlus,
                   label: L.t('Assign Player', 'تعيين لاعب'),
-                  color: Ax.blue,
+                  color: Hp.blue,
                   onTap: _showAssignPlayer,
                 ),
               ),
@@ -1337,14 +1338,14 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
               Expanded(
                 child: _actionBtn(
                   icon: widget.coach.isActive
-                      ? Icons.block_rounded
-                      : Icons.check_circle_rounded,
+                      ? PhosphorIconsDuotone.prohibit
+                      : PhosphorIconsDuotone.checkCircle,
                   label: widget.coach.isActive
                       ? L.t('Suspend', 'إيقاف')
                       : L.t('Reactivate', 'إعادة تفعيل'),
                   color: widget.coach.isActive
-                      ? Ax.danger
-                      : Ax.good,
+                      ? Hp.danger
+                      : Hp.good,
                   onTap: _toggleStatus,
                 ),
               ),
@@ -1356,21 +1357,21 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
             height: 5.5.h,
             child: OutlinedButton.icon(
               style: OutlinedButton.styleFrom(
-                side: BorderSide(color: Colors.orange.withValues(alpha: 0.4)),
+                side: BorderSide(color: Hp.orange.withValues(alpha: 0.4)),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(3.w),
                 ),
               ),
               onPressed: _demoteToPlayer,
-              icon: Icon(
-                Icons.swap_horiz_rounded,
-                color: Colors.orange,
+              icon: AppGlyph(
+                PhosphorIconsDuotone.arrowsLeftRight,
+                color: Hp.orange,
                 size: 16.sp,
               ),
               label: Text(
                 L.t('Demote to Player', 'تحويل إلى لاعب'),
                 style: TextStyle(
-                  color: Colors.orange,
+                  color: Hp.orange,
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1391,7 +1392,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           Text(
             label,
             style: TextStyle(
-              color: Ax.muted,
+              color: Hp.muted,
               fontSize: 13.sp,
               fontWeight: FontWeight.w600,
             ),
@@ -1401,7 +1402,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
               value,
               textAlign: TextAlign.end,
               style: TextStyle(
-                color: Ax.ink,
+                color: Hp.ink,
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w700,
               ),
@@ -1413,7 +1414,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
   }
 
   Widget _actionBtn({
-    required IconData icon,
+    required DuoIcon icon,
     required String label,
     required Color color,
     required VoidCallback onTap,
@@ -1429,7 +1430,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
         ),
         child: Column(
           children: [
-            Icon(icon, color: color, size: 18.sp),
+            AppGlyph(icon, color: color, size: 18.sp),
             SizedBox(height: 0.6.h),
             Text(
               label,
@@ -1453,12 +1454,12 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('🏋️', style: TextStyle(fontSize: 36.sp)),
+            AppGlyph.emoji('🏋️', size: 36.sp),
             SizedBox(height: 1.h),
             Text(
               L.t('No players assigned', 'لا يوجد لاعبون معيّنون'),
               style: TextStyle(
-                color: Ax.muted,
+                color: Hp.muted,
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
               ),
@@ -1469,7 +1470,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 'Tap "Assign Player" in the Info tab',
                 'اضغط "تعيين لاعب" من تبويب المعلومات',
               ),
-              style: TextStyle(color: Ax.muted, fontSize: 12.sp),
+              style: TextStyle(color: Hp.muted, fontSize: 12.sp),
             ),
           ],
         ),
@@ -1491,7 +1492,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(3.w),
             border: Border.all(
-              color: Ax.line,
+              color: Hp.line,
               width: 0.5,
             ),
           ),
@@ -1501,7 +1502,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 width: 12.w,
                 height: 12.w,
                 decoration: BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -1510,7 +1511,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                   style: TextStyle(
                     fontSize: 20.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
               ),
@@ -1522,19 +1523,19 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                     Text(
                       pName.isEmpty ? p.email : pName,
                       style: TextStyle(
-                        color: Ax.ink,
+                        color: Hp.ink,
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     SizedBox(height: 0.3.h),
-                    Text(
+                    EmojiLabel(
                       isExpired
                           ? '🔴 Expired'
                           : (p.isActive ? '🟢 Active' : '🔴 Suspended'),
                       style: TextStyle(
                         fontSize: 12.5.sp,
-                        color: Ax.muted,
+                        color: Hp.muted,
                       ),
                     ),
                   ],
@@ -1549,15 +1550,15 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w700,
                       color: (p.amountRemaining ?? 0) > 0
-                          ? Ax.orangeText
-                          : Ax.goodText,
+                          ? Hp.orangeText
+                          : Hp.goodText,
                     ),
                   ),
                   Text(
                     'remaining',
                     style: TextStyle(
                       fontSize: 12.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
                 ],
@@ -1568,12 +1569,12 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
                 child: Container(
                   padding: EdgeInsets.all(2.w),
                   decoration: BoxDecoration(
-                    color: Ax.danger.withValues(alpha: 0.15),
+                    color: Hp.danger.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
-                  child: Icon(
-                    Icons.link_off_rounded,
-                    color: Ax.orangeText,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.linkBreak,
+                    color: Hp.orangeText,
                     size: 16.sp,
                   ),
                 ),
@@ -1628,13 +1629,13 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.9.h),
             decoration: BoxDecoration(
-              color: sel ? Ax.ink : Colors.white,
+              color: sel ? Hp.ink : Colors.white,
               borderRadius: BorderRadius.circular(99),
-              border: sel ? null : Border.all(color: Ax.line),
+              border: sel ? null : Border.all(color: Hp.line),
             ),
             child: Text(label,
                 style: TextStyle(
-                    fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: sel ? Colors.white : Ax.inkSoft)),
+                    fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: sel ? Colors.white : Hp.inkSoft)),
           ),
         );
 
@@ -1647,7 +1648,7 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
       child: Column(
         children: [
           SizedBox(height: 1.2.h),
-          Container(width: 12.w, height: 4, decoration: BoxDecoration(color: Ax.line, borderRadius: BorderRadius.circular(9))),
+          Container(width: 12.w, height: 4, decoration: BoxDecoration(color: Hp.line, borderRadius: BorderRadius.circular(9))),
           Padding(
             padding: EdgeInsets.fromLTRB(4.w, 1.6.h, 4.w, 1.h),
             child: Row(
@@ -1657,15 +1658,15 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(L.t('Assign players to ${widget.coachName}', 'تعيين لاعبين لـ ${widget.coachName}'),
-                          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                       Text(L.t('Tick as many as you want', 'علّم على قد ما بدك'),
-                          style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+                          style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
                     ],
                   ),
                 ),
                 IconButton(
                   onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded, color: Ax.ink),
+                  icon: const AppGlyph(PhosphorIconsDuotone.x, color: Hp.ink),
                 ),
               ],
             ),
@@ -1674,13 +1675,13 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
             padding: EdgeInsets.symmetric(horizontal: 4.w),
             child: TextField(
               onChanged: (v) => setState(() => _q = v),
-              style: TextStyle(color: Ax.ink, fontSize: 14.sp),
+              style: TextStyle(color: Hp.ink, fontSize: 14.sp),
               decoration: InputDecoration(
                 hintText: L.t('Search by name or phone…', 'ابحث بالاسم أو الرقم…'),
-                hintStyle: TextStyle(color: Ax.muted, fontSize: 13.sp),
-                prefixIcon: const Icon(Icons.search_rounded, color: Ax.muted),
+                hintStyle: TextStyle(color: Hp.muted, fontSize: 13.sp),
+                prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted),
                 filled: true,
-                fillColor: Ax.fill,
+                fillColor: Hp.fill,
                 contentPadding: EdgeInsets.symmetric(vertical: 1.2.h),
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(3.w), borderSide: BorderSide.none),
               ),
@@ -1706,20 +1707,20 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
                               _picked.addAll(shown.map((p) => p.uid));
                             }
                           }),
-                  icon: Icon(allShownPicked ? Icons.remove_done_rounded : Icons.done_all_rounded,
-                      color: Ax.blueText, size: 17.sp),
+                  icon: AppGlyph(allShownPicked ? PhosphorIconsDuotone.checkSquareOffset : PhosphorIconsDuotone.checks,
+                      color: Hp.blueText, size: 17.sp),
                   label: Text(
                     allShownPicked ? L.t('Clear all', 'إلغاء الكل') : L.t('Select all (${shown.length})', 'تحديد الكل (${shown.length})'),
-                    style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Ax.blueText),
+                    style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Hp.blueText),
                   ),
                 ),
               ],
             ),
           ),
-          Divider(height: 1, color: Ax.line),
+          Divider(height: 1, color: Hp.line),
           Expanded(
             child: shown.isEmpty
-                ? Center(child: Text(L.t('No players match', 'ما في لاعبين بهالبحث'), style: TextStyle(color: Ax.muted, fontSize: 13.sp)))
+                ? Center(child: Text(L.t('No players match', 'ما في لاعبين بهالبحث'), style: TextStyle(color: Hp.muted, fontSize: 13.sp)))
                 : ListView.builder(
                     itemCount: shown.length,
                     itemBuilder: (_, i) {
@@ -1729,17 +1730,17 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
                       return CheckboxListTile(
                         value: on,
                         onChanged: (_) => setState(() => on ? _picked.remove(p.uid) : _picked.add(p.uid)),
-                        activeColor: Ax.orange,
-                        checkColor: Ax.ink,
+                        activeColor: Hp.orange,
+                        checkColor: Hp.ink,
                         controlAffinity: ListTileControlAffinity.leading,
                         title: Text(_name(p),
-                            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
+                            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Hp.ink)),
                         subtitle: Text(
                           otherCoach
                               ? L.t('Now with ${p.assignedCoachName ?? 'another coach'} — will move',
                                   'حالياً عند ${p.assignedCoachName ?? 'مدرب ثاني'} — رح ينتقل')
                               : (p.subscriptionPlan ?? L.t('No coach', 'بدون كوتش')),
-                          style: TextStyle(fontSize: 12.5.sp, color: otherCoach ? Ax.orangeText : Ax.muted),
+                          style: TextStyle(fontSize: 12.5.sp, color: otherCoach ? Hp.orangeText : Hp.muted),
                         ),
                       );
                     },
@@ -1754,8 +1755,8 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
                 child: ElevatedButton(
                   onPressed: picked.isEmpty ? null : () => Navigator.pop(context, picked),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Ax.orange,
-                    disabledBackgroundColor: Ax.fill,
+                    backgroundColor: Hp.orange,
+                    disabledBackgroundColor: Hp.fill,
                     elevation: 0,
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.5.w)),
@@ -1764,7 +1765,7 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
                     picked.isEmpty
                         ? L.t('Pick players', 'اختار لاعبين')
                         : L.t('Assign ${picked.length} players', 'تعيين ${picked.length} لاعب'),
-                    style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: picked.isEmpty ? Ax.muted : Ax.ink),
+                    style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: picked.isEmpty ? Hp.muted : Hp.ink),
                   ),
                 ),
               ),
@@ -1837,7 +1838,7 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(L.t('Coach updated ✅', 'تم تحديث المدرب ✅'))),
+          SnackBar(content: Text(L.t('Coach updated', 'تم تحديث المدرب'))),
         );
       }
     } catch (e) {
@@ -1880,7 +1881,7 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
                 height: 4,
                 margin: EdgeInsets.only(bottom: 2.h),
                 decoration: BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
@@ -1888,7 +1889,7 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
             Text(
               L.t('Edit Coach', 'تعديل المدرب'),
               style: TextStyle(
-                color: Ax.ink,
+                color: Hp.ink,
                 fontSize: 19.sp,
                 fontWeight: FontWeight.w800,
               ),
@@ -1896,7 +1897,7 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
             SizedBox(height: 0.5.h),
             Text(
               widget.coach.email,
-              style: TextStyle(color: Ax.muted, fontSize: 13.sp),
+              style: TextStyle(color: Hp.muted, fontSize: 13.sp),
             ),
             SizedBox(height: 3.h),
 
@@ -1924,18 +1925,18 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
               height: 6.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.orange,
+                  backgroundColor: Hp.orange,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(3.w),
                   ),
                 ),
                 onPressed: _saving ? null : _save,
                 child: _saving
-                    ? const CircularProgressIndicator(color: Ax.ink)
+                    ? const CircularProgressIndicator(color: Hp.ink)
                     : Text(
                         L.t('Save', 'حفظ'),
                         style: TextStyle(
-                          color: Ax.ink,
+                          color: Hp.ink,
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1956,12 +1957,12 @@ class _EditCoachSheetState extends State<_EditCoachSheet> {
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
-      style: TextStyle(color: Ax.ink, fontSize: 15.sp),
+      style: TextStyle(color: Hp.ink, fontSize: 15.sp),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Ax.muted, fontSize: 13.sp),
+        labelStyle: TextStyle(color: Hp.muted, fontSize: 13.sp),
         filled: true,
-        fillColor: Ax.fill,
+        fillColor: Hp.fill,
         contentPadding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(2.5.w),
@@ -1988,7 +1989,7 @@ class _DumbbellLoader extends StatelessWidget {
           Text(
             'جار تسجيل الخروج...',
             style: TextStyle(
-              color: Ax.inkSoft,
+              color: Hp.inkSoft,
               fontSize: 14,
               fontWeight: FontWeight.w600,
               decoration: TextDecoration.none,
@@ -2071,7 +2072,7 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              L.t('Gym settings saved ✅', 'تم حفظ إعدادات النادي ✅'),
+              L.t('Gym settings saved', 'تم حفظ إعدادات النادي'),
             ),
           ),
         );
@@ -2107,7 +2108,7 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
       ),
       child: _loading
           ? const Center(
-              child: CircularProgressIndicator(color: Ax.orangeText),
+              child: CircularProgressIndicator(color: Hp.orangeText),
             )
           : SingleChildScrollView(
               child: Column(
@@ -2120,7 +2121,7 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
                       height: 4,
                       margin: EdgeInsets.only(bottom: 2.h),
                       decoration: BoxDecoration(
-                        color: Ax.fill,
+                        color: Hp.fill,
                         borderRadius: BorderRadius.circular(10),
                       ),
                     ),
@@ -2135,9 +2136,9 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
                           ).withValues(alpha: 0.15),
                           borderRadius: BorderRadius.circular(2.w),
                         ),
-                        child: Icon(
-                          Icons.settings_rounded,
-                          color: Ax.blueText,
+                        child: AppGlyph(
+                          PhosphorIconsDuotone.gear,
+                          color: Hp.blueText,
                           size: 16.sp,
                         ),
                       ),
@@ -2145,7 +2146,7 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
                       Text(
                         L.t('Gym Settings', 'إعدادات النادي'),
                         style: TextStyle(
-                          color: Ax.ink,
+                          color: Hp.ink,
                           fontSize: 18.sp,
                           fontWeight: FontWeight.w800,
                         ),
@@ -2160,29 +2161,29 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
                         vertical: 1.h,
                       ),
                       decoration: BoxDecoration(
-                        color: Ax.fill,
+                        color: Hp.fill,
                         borderRadius: BorderRadius.circular(2.w),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(
-                            Icons.qr_code_rounded,
-                            color: Ax.muted,
+                          AppGlyph(
+                            PhosphorIconsDuotone.qrCode,
+                            color: Hp.muted,
                             size: 14.sp,
                           ),
                           SizedBox(width: 2.w),
                           Text(
                             L.t('Gym Code: ', 'رمز النادي: '),
                             style: TextStyle(
-                              color: Ax.muted,
+                              color: Hp.muted,
                               fontSize: 12.sp,
                             ),
                           ),
                           Text(
                             _gymCode,
                             style: TextStyle(
-                              color: Ax.ink,
+                              color: Hp.ink,
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1.5,
@@ -2210,18 +2211,18 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
                     height: 6.h,
                     child: ElevatedButton(
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Ax.blue,
+                        backgroundColor: Hp.blue,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                       ),
                       onPressed: _saving ? null : _save,
                       child: _saving
-                          ? const CircularProgressIndicator(color: Ax.ink)
+                          ? const CircularProgressIndicator(color: Hp.ink)
                           : Text(
                               L.t('Save Changes', 'حفظ التغييرات'),
                               style: TextStyle(
-                                color: Ax.ink,
+                                color: Hp.ink,
                                 fontSize: 15.sp,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -2242,12 +2243,12 @@ class _GymSettingsSheetState extends State<_GymSettingsSheet> {
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
-      style: TextStyle(color: Ax.ink, fontSize: 14.sp),
+      style: TextStyle(color: Hp.ink, fontSize: 14.sp),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Ax.muted, fontSize: 12.sp),
+        labelStyle: TextStyle(color: Hp.muted, fontSize: 12.sp),
         filled: true,
-        fillColor: Ax.fill,
+        fillColor: Hp.fill,
         contentPadding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(2.5.w),
@@ -2310,7 +2311,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$email invited as $_role ✅')));
+        ).showSnackBar(SnackBar(content: Text('$email invited as $_role')));
       }
     } catch (e) {
       if (mounted) {
@@ -2331,7 +2332,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
         title: Text(
           L.t('Revoke Invite?', 'إلغاء الدعوة؟'),
           style: TextStyle(
-            color: Ax.ink,
+            color: Hp.ink,
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
           ),
@@ -2341,21 +2342,21 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
             '$email will no longer be able to join this gym.',
             'لن يتمكن $email من الانضمام إلى هذا النادي بعد الآن.',
           ),
-          style: TextStyle(color: Ax.inkSoft, fontSize: 12.5.sp),
+          style: TextStyle(color: Hp.inkSoft, fontSize: 12.5.sp),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
               L.t('Cancel', 'إلغاء'),
-              style: const TextStyle(color: Ax.muted),
+              style: const TextStyle(color: Hp.muted),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(
               L.t('Revoke', 'إلغاء الدعوة'),
-              style: const TextStyle(color: Ax.orangeText),
+              style: const TextStyle(color: Hp.orangeText),
             ),
           ),
         ],
@@ -2406,7 +2407,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
               height: 4,
               margin: EdgeInsets.only(bottom: 2.h),
               decoration: BoxDecoration(
-                color: Ax.fill,
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(10),
               ),
             ),
@@ -2417,12 +2418,12 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
               Container(
                 padding: EdgeInsets.all(2.w),
                 decoration: BoxDecoration(
-                  color: Color(0xFF6D28D9).withValues(alpha: 0.15),
+                  color: Hp.orange.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(2.w),
                 ),
-                child: Icon(
-                  Icons.group_add_rounded,
-                  color: Color(0xFF6D28D9),
+                child: AppGlyph(
+                  PhosphorIconsDuotone.usersThree,
+                  color: Hp.orange,
                   size: 16.sp,
                 ),
               ),
@@ -2430,7 +2431,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
               Text(
                 L.t('Invite Codes', 'رموز الدعوة'),
                 style: TextStyle(
-                  color: Ax.ink,
+                  color: Hp.ink,
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
                 ),
@@ -2446,7 +2447,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
               color: Colors.white,
               borderRadius: BorderRadius.circular(3.w),
               border: Border.all(
-                color: Ax.line,
+                color: Hp.line,
                 width: 0.5,
               ),
             ),
@@ -2458,7 +2459,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                   style: TextStyle(
                     fontSize: 11.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.muted,
+                    color: Hp.muted,
                     letterSpacing: 0.5,
                   ),
                 ),
@@ -2466,15 +2467,15 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                 TextField(
                   controller: _emailCtrl,
                   keyboardType: TextInputType.emailAddress,
-                  style: TextStyle(color: Ax.ink, fontSize: 12.5.sp),
+                  style: TextStyle(color: Hp.ink, fontSize: 12.5.sp),
                   decoration: InputDecoration(
                     hintText: L.t('Email address', 'البريد الإلكتروني'),
                     hintStyle: TextStyle(
-                      color: Ax.faint,
+                      color: Hp.faint,
                       fontSize: 12.5.sp,
                     ),
                     filled: true,
-                    fillColor: Ax.fill,
+                    fillColor: Hp.fill,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 3.w,
                       vertical: 1.2.h,
@@ -2496,7 +2497,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                       height: 4.5.h,
                       child: ElevatedButton(
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: Color(0xFF6D28D9),
+                          backgroundColor: Hp.orange,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(2.w),
                           ),
@@ -2509,13 +2510,13 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                                 height: 16,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
-                                  color: Ax.ink,
+                                  color: Hp.ink,
                                 ),
                               )
                             : Text(
                                 L.t('Invite', 'دعوة'),
                                 style: TextStyle(
-                                  color: Ax.ink,
+                                  color: Hp.ink,
                                   fontSize: 12.5.sp,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -2535,7 +2536,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
             style: TextStyle(
               fontSize: 11.5.sp,
               fontWeight: FontWeight.w700,
-              color: Ax.muted,
+              color: Hp.muted,
               letterSpacing: 0.5,
             ),
           ),
@@ -2554,7 +2555,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                   return Center(
                     child: Text(
                       L.t('No invites yet', 'لا توجد دعوات بعد'),
-                      style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
+                      style: TextStyle(color: Hp.muted, fontSize: 12.5.sp),
                     ),
                   );
                 }
@@ -2566,8 +2567,8 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                     final role = inv['role'] as String? ?? 'player';
                     final isCoach = role == 'coach';
                     final roleColor = isCoach
-                        ? Ax.blue
-                        : Ax.good;
+                        ? Hp.blue
+                        : Hp.good;
 
                     return Container(
                       margin: EdgeInsets.only(bottom: 1.h),
@@ -2579,7 +2580,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(2.5.w),
                         border: Border.all(
-                          color: Ax.line,
+                          color: Hp.line,
                           width: 0.5,
                         ),
                       ),
@@ -2608,7 +2609,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                             child: Text(
                               email,
                               style: TextStyle(
-                                color: Ax.ink,
+                                color: Hp.ink,
                                 fontSize: 12.sp,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -2625,9 +2626,9 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
                                 ).withValues(alpha: 0.1),
                                 borderRadius: BorderRadius.circular(1.5.w),
                               ),
-                              child: Icon(
-                                Icons.close_rounded,
-                                color: Ax.orangeText,
+                              child: AppGlyph(
+                                PhosphorIconsDuotone.x,
+                                color: Hp.orangeText,
                                 size: 12.sp,
                               ),
                             ),
@@ -2654,13 +2655,13 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
         padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
         decoration: BoxDecoration(
           color: sel
-              ? Color(0xFF6D28D9).withValues(alpha: 0.2)
-              : Ax.fill,
+              ? Hp.orange.withValues(alpha: 0.2)
+              : Hp.fill,
           borderRadius: BorderRadius.circular(2.w),
           border: Border.all(
             color: sel
-                ? Color(0xFF6D28D9).withValues(alpha: 0.5)
-                : Ax.line,
+                ? Hp.orange.withValues(alpha: 0.5)
+                : Hp.line,
           ),
         ),
         child: Text(
@@ -2668,7 +2669,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
           style: TextStyle(
             fontSize: 12.sp,
             fontWeight: FontWeight.w700,
-            color: sel ? Color(0xFF6D28D9) : Ax.muted,
+            color: sel ? Hp.orange : Hp.muted,
           ),
         ),
       ),
@@ -2806,8 +2807,8 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
             SnackBar(
               content: Text(
                 L.t(
-                  'Coach account created ✅\nEmail: $email',
-                  'تم إنشاء حساب المدرب ✅\nالبريد: $email',
+                  'Coach account created\nEmail: $email',
+                  'تم إنشاء حساب المدرب\nالبريد: $email',
                 ),
               ),
               duration: const Duration(seconds: 6),
@@ -2861,7 +2862,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                     height: 4,
                     margin: EdgeInsets.only(bottom: 2.h),
                     decoration: BoxDecoration(
-                      color: Ax.fill,
+                      color: Hp.fill,
                       borderRadius: BorderRadius.circular(10),
                     ),
                   ),
@@ -2869,7 +2870,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                 Text(
                   L.t('Add Coach', 'إضافة مدرب'),
                   style: TextStyle(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     fontSize: 18.sp,
                     fontWeight: FontWeight.w800,
                   ),
@@ -2880,7 +2881,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                     'Creates a full account immediately — credentials sent by SMS.',
                     'ينشئ حسابًا كاملًا فورًا — تُرسل بيانات الدخول عبر رسالة نصية.',
                   ),
-                  style: TextStyle(color: Ax.muted, fontSize: 13.sp),
+                  style: TextStyle(color: Hp.muted, fontSize: 13.sp),
                 ),
                 SizedBox(height: 3.h),
 
@@ -2916,15 +2917,15 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                 TextField(
                   controller: _passwordCtrl,
                   obscureText: !_showPassword,
-                  style: TextStyle(color: Ax.ink, fontSize: 14.sp),
+                  style: TextStyle(color: Hp.ink, fontSize: 14.sp),
                   decoration: InputDecoration(
                     labelText: L.t('Temporary Password *', 'كلمة مرور مؤقتة *'),
                     labelStyle: TextStyle(
-                      color: Ax.muted,
+                      color: Hp.muted,
                       fontSize: 12.sp,
                     ),
                     filled: true,
-                    fillColor: Ax.fill,
+                    fillColor: Hp.fill,
                     contentPadding: EdgeInsets.symmetric(
                       horizontal: 3.w,
                       vertical: 1.5.h,
@@ -2937,20 +2938,20 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         IconButton(
-                          icon: Icon(
+                          icon: AppGlyph(
                             _showPassword
-                                ? Icons.visibility_off_rounded
-                                : Icons.visibility_rounded,
-                            color: Ax.muted,
+                                ? PhosphorIconsDuotone.eyeSlash
+                                : PhosphorIconsDuotone.eye,
+                            color: Hp.muted,
                             size: 18,
                           ),
                           onPressed: () =>
                               setState(() => _showPassword = !_showPassword),
                         ),
                         IconButton(
-                          icon: const Icon(
-                            Icons.refresh_rounded,
-                            color: Ax.orangeText,
+                          icon: const AppGlyph(
+                            PhosphorIconsDuotone.arrowClockwise,
+                            color: Hp.orangeText,
                             size: 18,
                           ),
                           tooltip: L.t(
@@ -2968,10 +2969,10 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                 SizedBox(height: 0.8.h),
                 Text(
                   L.t(
-                    'Auto-generated — tap 🔄 to regenerate. SMS will open with credentials pre-filled.',
-                    'مولّدة تلقائيًا — اضغط 🔄 لإعادة التوليد. ستفتح رسالة نصية ببيانات الدخول جاهزة.',
+                    'Auto-generated — tap the refresh button to regenerate. SMS will open with credentials pre-filled.',
+                    'مولّدة تلقائيًا — اضغط زر التحديث لإعادة التوليد. ستفتح رسالة نصية ببيانات الدخول جاهزة.',
                   ),
-                  style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
+                  style: TextStyle(color: Hp.muted, fontSize: 12.5.sp),
                 ),
 
                 SizedBox(height: 3.h),
@@ -2980,21 +2981,21 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
                   height: 6.h,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Ax.orange,
+                      backgroundColor: Hp.orange,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(3.w),
                       ),
                     ),
                     onPressed: _saving ? null : () => _save(repo, adminUid),
                     child: _saving
-                        ? const CircularProgressIndicator(color: Ax.ink)
+                        ? const CircularProgressIndicator(color: Hp.ink)
                         : Text(
                             L.t(
                               'Create Account & Send SMS',
                               'إنشاء الحساب وإرسال SMS',
                             ),
                             style: TextStyle(
-                              color: Ax.ink,
+                              color: Hp.ink,
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w700,
                             ),
@@ -3017,12 +3018,12 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
-      style: TextStyle(color: Ax.ink, fontSize: 14.sp),
+      style: TextStyle(color: Hp.ink, fontSize: 14.sp),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Ax.muted, fontSize: 12.sp),
+        labelStyle: TextStyle(color: Hp.muted, fontSize: 12.sp),
         filled: true,
-        fillColor: Ax.fill,
+        fillColor: Hp.fill,
         contentPadding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(2.5.w),

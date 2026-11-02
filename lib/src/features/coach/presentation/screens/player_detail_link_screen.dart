@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../user/data/user_repository.dart';
 import '../../../user/models/user_model.dart';
 import 'coach_player_detail_screen.dart';
@@ -23,7 +23,7 @@ class PlayerDetailLinkScreen extends ConsumerWidget {
     final async = ref.watch(_playerByUidProvider(uid));
     if (async.isLoading) {
       return const Scaffold(
-        body: Center(child: CircularProgressIndicator(color: Ax.orange)),
+        body: Center(child: CircularProgressIndicator(color: Hp.orange)),
       );
     }
     final player = async.asData?.value;

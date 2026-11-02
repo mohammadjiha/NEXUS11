@@ -17,7 +17,8 @@ import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 
 class AdminFinanceView extends ConsumerStatefulWidget {
   const AdminFinanceView({super.key});
@@ -151,7 +152,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           child: Text(
             L.t('Show ${left < _step ? left : _step} more · $left left',
                 'عرض ${left < _step ? left : _step} كمان · باقي $left'),
-            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.blueText),
+            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.blueText),
           ),
         ),
       ),
@@ -284,7 +285,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.ink,
+                  color: Hp.ink,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -300,22 +301,22 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               padding:
                   EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
               decoration: BoxDecoration(
-                color: Ax.good.withValues(alpha: 0.15),
+                color: Hp.good.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(3.w),
                 border: Border.all(
-                    color: Ax.good.withValues(alpha: 0.4)),
+                    color: Hp.good.withValues(alpha: 0.4)),
               ),
               child: Row(
                 children: [
-                  Icon(Icons.picture_as_pdf_rounded,
-                      color: Ax.goodText, size: 16.sp),
+                  AppGlyph(PhosphorIconsDuotone.filePdf,
+                      color: Hp.goodText, size: 16.sp),
                   SizedBox(width: 2.w),
                   Text(
                     L.t('Export PDF', 'تصدير PDF'),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.goodText,
+                      color: Hp.goodText,
                     ),
                   ),
                 ],
@@ -352,13 +353,13 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                       horizontal: 5.w, vertical: 1.h),
                   decoration: BoxDecoration(
                     color: sel
-                        ? Ax.good
-                        : Ax.fill,
+                        ? Hp.good
+                        : Hp.fill,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: sel
-                          ? Ax.good
-                          : Ax.line,
+                          ? Hp.good
+                          : Hp.line,
                     ),
                   ),
                   child: Text(
@@ -367,7 +368,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                       fontSize: 14.sp,
                       fontWeight:
                           sel ? FontWeight.w800 : FontWeight.w500,
-                      color: sel ? Ax.ink : Ax.muted,
+                      color: sel ? Hp.ink : Hp.muted,
                     ),
                   ),
                 ),
@@ -399,7 +400,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 builder: (ctx, child) => Theme(
                   data: ThemeData.light().copyWith(
                     colorScheme: const ColorScheme.light(
-                      primary: Ax.good,
+                      primary: Hp.good,
                       surface: Colors.white,
                     ),
                   ),
@@ -422,7 +423,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 builder: (ctx, child) => Theme(
                   data: ThemeData.light().copyWith(
                     colorScheme: const ColorScheme.light(
-                      primary: Ax.good,
+                      primary: Hp.good,
                       surface: Colors.white,
                     ),
                   ),
@@ -450,11 +451,11 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     Color trendColor;
     if (prevRevenue == 0) {
       trendLabel = filteredRevenue == 0 ? '—' : 'جديد';
-      trendColor = Ax.blue;
+      trendColor = Hp.blue;
     } else {
       final pct = ((filteredRevenue - prevRevenue) / prevRevenue * 100).round();
       trendLabel = pct >= 0 ? '▲ +$pct%' : '▼ $pct%';
-      trendColor = pct >= 0 ? Ax.good : Ax.orange;
+      trendColor = pct >= 0 ? Hp.good : Hp.orange;
     }
 
     // Period label for header
@@ -470,7 +471,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(4.5.w),
-        border: Border.all(color: Ax.line, width: 0.5),
+        border: Border.all(color: Hp.line, width: 0.5),
       ),
       child: Column(
         children: [
@@ -485,7 +486,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.muted,
+                      color: Hp.muted,
                       letterSpacing: 0.4,
                     ),
                   ),
@@ -496,7 +497,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     style: TextStyle(
                       fontSize: 30.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.ink,
+                      color: Hp.ink,
                       height: 1,
                     ),
                   ),
@@ -513,22 +514,22 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             ],
           ),
           SizedBox(height: 1.5.h),
-          Divider(color: Ax.line),
+          Divider(color: Hp.line),
           SizedBox(height: 1.5.h),
           Row(
             children: [
               _summaryMini(
                 '${_money(filteredExpenses)} JD',
                 L.t('EXPENSES', 'المصاريف'),
-                Ax.orange,
+                Hp.orange,
               ),
               _vDivider(),
               _summaryMini(
                 '${_money(filteredProfit)} JD',
                 L.t('NET PROFIT', 'صافي الربح'),
                 filteredProfit >= 0
-                    ? Ax.good
-                    : Ax.orange,
+                    ? Hp.good
+                    : Hp.orange,
               ),
               _vDivider(),
               // Money the players still owe — ALL of it, not just this
@@ -538,7 +539,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               _summaryMini(
                 '${_money(totalPending)} JD',
                 L.t('OWED TO YOU', 'المستحقات (لك)'),
-                Ax.orange,
+                Hp.orange,
               ),
             ],
           ),
@@ -575,7 +576,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w700,
-                color: Ax.muted,
+                color: Hp.muted,
                 letterSpacing: 0.3,
               ),
             ),
@@ -589,7 +590,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     return Container(
       width: 0.5,
       height: 5.h,
-      color: Ax.line,
+      color: Hp.line,
     );
   }
 
@@ -606,7 +607,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         controller: _tab,
         indicatorSize: TabBarIndicatorSize.tab,
         indicator: BoxDecoration(
-          color: Ax.line,
+          color: Hp.line,
           borderRadius: BorderRadius.circular(3.w),
         ),
         dividerColor: Colors.transparent,
@@ -614,8 +615,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
         unselectedLabelStyle:
             TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600),
-        labelColor: Ax.ink,
-        unselectedLabelColor: Ax.muted,
+        labelColor: Hp.ink,
+        unselectedLabelColor: Hp.muted,
         tabs: [
           Tab(text: L.t('Revenue', 'الإيرادات')),
           Tab(text: L.t('Expenses', 'المصاريف')),
@@ -743,7 +744,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 Padding(
                   padding: EdgeInsets.all(4.w),
                   child: Text(L.t('No payments in this period.', 'لا توجد مدفوعات في هذه الفترة.'),
-                      style: TextStyle(color: Ax.muted, fontSize: 13.sp)),
+                      style: TextStyle(color: Hp.muted, fontSize: 13.sp)),
                 )
               else
                 ...byDay.entries.map((entry) =>
@@ -783,9 +784,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          _legendDot(Ax.good, L.t('Revenue', 'الإيرادات')),
+          _legendDot(Hp.good, L.t('Revenue', 'الإيرادات')),
           SizedBox(width: 3.w),
-          _legendDot(Ax.orange, L.t('Expenses', 'المصاريف')),
+          _legendDot(Hp.orange, L.t('Expenses', 'المصاريف')),
         ],
       ),
     );
@@ -803,7 +804,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         Text(label,
             style: TextStyle(
                 fontSize: 12.5.sp,
-                color: Ax.muted,
+                color: Hp.muted,
                 fontWeight: FontWeight.w600)),
       ],
     );
@@ -826,8 +827,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 height: 9.h * rRatio,
                 decoration: BoxDecoration(
                   color: isNow
-                      ? Ax.good
-                      : Ax.line,
+                      ? Hp.good
+                      : Hp.line,
                   borderRadius:
                       BorderRadius.vertical(top: Radius.circular(0.8.w)),
                 ),
@@ -838,8 +839,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 height: eRatio == 0 ? 0 : 9.h * eRatio,
                 decoration: BoxDecoration(
                   color: isNow
-                      ? Ax.orange
-                      : Ax.orange.withValues(alpha: 0.35),
+                      ? Hp.orange
+                      : Hp.orange.withValues(alpha: 0.35),
                   borderRadius:
                       BorderRadius.vertical(top: Radius.circular(0.8.w)),
                 ),
@@ -853,7 +854,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           style: TextStyle(
             fontSize: 12.5.sp,
             fontWeight: isNow ? FontWeight.w800 : FontWeight.w600,
-            color: isNow ? Ax.ink : Ax.muted,
+            color: isNow ? Hp.ink : Hp.muted,
           ),
         ),
       ],
@@ -874,7 +875,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             '${_money(revAmount)} JD',
             style: TextStyle(
               fontSize: 12.5.sp,
-              color: Ax.goodText.withValues(alpha: isNow ? 1.0 : 0.6),
+              color: Hp.goodText.withValues(alpha: isNow ? 1.0 : 0.6),
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -891,10 +892,10 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 height: rRatio == 0 ? 2 : 11.h * rRatio,
                 decoration: BoxDecoration(
                   color: rRatio == 0
-                      ? Ax.fill
+                      ? Hp.fill
                       : isNow
-                          ? Ax.good
-                          : Ax.good.withValues(alpha: 0.5),
+                          ? Hp.good
+                          : Hp.good.withValues(alpha: 0.5),
                   borderRadius:
                       BorderRadius.vertical(top: Radius.circular(1.w)),
                 ),
@@ -906,10 +907,10 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 height: eRatio == 0 ? 2 : 11.h * eRatio,
                 decoration: BoxDecoration(
                   color: eRatio == 0
-                      ? Ax.fill
+                      ? Hp.fill
                       : isNow
-                          ? Ax.orange
-                          : Ax.orange.withValues(alpha: 0.5),
+                          ? Hp.orange
+                          : Hp.orange.withValues(alpha: 0.5),
                   borderRadius:
                       BorderRadius.vertical(top: Radius.circular(1.w)),
                 ),
@@ -924,7 +925,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           style: TextStyle(
             fontSize: isNow ? 12.sp : 11.sp,
             fontWeight: isNow ? FontWeight.w800 : FontWeight.w500,
-            color: isNow ? Ax.ink : Ax.muted,
+            color: isNow ? Hp.ink : Hp.muted,
           ),
         ),
         if (isNow)
@@ -933,7 +934,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             width: 2.5.w,
             height: 2.5.w,
             decoration: const BoxDecoration(
-              color: Ax.good,
+              color: Hp.good,
               shape: BoxShape.circle,
             ),
           ),
@@ -947,7 +948,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       decoration: BoxDecoration(
         border: Border(
             top: BorderSide(
-                color: Ax.line, width: 0.5)),
+                color: Hp.line, width: 0.5)),
       ),
       child: Column(
         children: [
@@ -958,18 +959,18 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.ink)),
+                      color: Hp.ink)),
               Row(
                 children: [
                   Text('${pct.toStringAsFixed(0)}%',
                       style: TextStyle(
-                          fontSize: 13.sp, color: Ax.muted)),
+                          fontSize: 13.sp, color: Hp.muted)),
                   SizedBox(width: 2.w),
                   Text('${_money(amount)} JD',
                       style: TextStyle(
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w800,
-                          color: Ax.goodText)),
+                          color: Hp.goodText)),
                 ],
               ),
             ],
@@ -979,9 +980,9 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             borderRadius: BorderRadius.circular(1.w),
             child: LinearProgressIndicator(
               value: pct / 100,
-              backgroundColor: Ax.fill,
+              backgroundColor: Hp.fill,
               valueColor:
-                  const AlwaysStoppedAnimation(Ax.goodText),
+                  const AlwaysStoppedAnimation(Hp.goodText),
               minHeight: 6,
             ),
           ),
@@ -998,23 +999,23 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
         decoration: BoxDecoration(
-          color: Ax.fill,
+          color: Hp.fill,
           borderRadius: BorderRadius.circular(2.w),
-          border: Border.all(color: Ax.line),
+          border: Border.all(color: Hp.line),
         ),
         child: Row(
           children: [
-            Icon(Icons.calendar_today_rounded,
-                color: Ax.goodText, size: 15.sp),
+            AppGlyph(PhosphorIconsDuotone.calendarBlank,
+                color: Hp.goodText, size: 15.sp),
             SizedBox(width: 3.w),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label,
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+                  style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
               Text(value,
                   style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.inkSoft)),
+                      color: Hp.inkSoft)),
             ]),
           ],
         ),
@@ -1047,8 +1048,8 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           decoration: BoxDecoration(
             color: Colors.white,
             border: Border(
-              top: BorderSide(color: Ax.line),
-              bottom: BorderSide(color: Ax.line),
+              top: BorderSide(color: Hp.line),
+              bottom: BorderSide(color: Hp.line),
             ),
           ),
           child: Row(
@@ -1058,12 +1059,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.muted)),
+                      color: Hp.muted)),
               Text('${_money(dayTotal)} JD',
                   style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.goodText)),
+                      color: Hp.goodText)),
             ],
           ),
         ),
@@ -1079,7 +1080,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       decoration: BoxDecoration(
         border: Border(
             top: BorderSide(
-                color: Ax.line, width: 0.5)),
+                color: Hp.line, width: 0.5)),
       ),
       child: Row(
         children: [
@@ -1087,12 +1088,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             width: 12.w,
             height: 12.w,
             decoration: BoxDecoration(
-              color: Ax.good.withValues(alpha: 0.12),
+              color: Hp.good.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.payments_rounded,
-                color: Ax.goodText, size: 16.sp),
+            child: AppGlyph(PhosphorIconsDuotone.money,
+                color: Hp.goodText, size: 16.sp),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -1103,13 +1104,13 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: Ax.ink)),
+                        color: Hp.ink)),
                 SizedBox(height: 0.2.h),
                 Text(
                   '${p.planName} · ${p.paymentMethod}',
                   style: TextStyle(
                       fontSize: 12.5.sp,
-                      color: Ax.muted),
+                      color: Hp.muted),
                 ),
               ],
             ),
@@ -1123,12 +1124,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800,
-                      color: p.amount < 0 ? Ax.orangeText : Ax.goodText)),
+                      color: p.amount < 0 ? Hp.orangeText : Hp.goodText)),
               SizedBox(height: 0.2.h),
               Text(DateFormat('MMM d').format(p.date),
                   style: TextStyle(
                       fontSize: 12.5.sp,
-                      color: Ax.faint)),
+                      color: Hp.faint)),
             ],
           ),
         ],
@@ -1139,16 +1140,16 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   Widget _buildExpiringRow(
       String name, int days, double remaining, String? phone) {
     final color = days <= 2
-        ? Ax.danger
+        ? Hp.danger
         : days <= 5
-            ? Ax.orange
-            : Ax.warnBg;
+            ? Hp.orange
+            : Hp.warnBg;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
       decoration: BoxDecoration(
         border: Border(
             top: BorderSide(
-                color: Ax.line, width: 0.5)),
+                color: Hp.line, width: 0.5)),
       ),
       child: Row(
         children: [
@@ -1173,7 +1174,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink)),
+                    color: Hp.ink)),
           ),
           if (remaining > 0)
             Text(
@@ -1181,7 +1182,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
-                  color: Ax.orangeText),
+                  color: Hp.orangeText),
             ),
           SizedBox(width: 2.w),
           // Beside the amount on purpose. This row is where the decision to
@@ -1220,23 +1221,23 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
             padding: EdgeInsets.symmetric(vertical: 1.8.h),
             decoration: BoxDecoration(
-              color: Ax.orange.withValues(alpha: 0.12),
+              color: Hp.orange.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(3.w),
               border: Border.all(
-                  color: Ax.orange.withValues(alpha: 0.35)),
+                  color: Hp.orange.withValues(alpha: 0.35)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.add_circle_rounded,
-                    color: Ax.orangeText, size: 16.sp),
+                AppGlyph(PhosphorIconsDuotone.plusCircle,
+                    color: Hp.orangeText, size: 16.sp),
                 SizedBox(width: 2.w),
                 Text(
                   L.t('Add Expense', 'إضافة مصروف'),
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
               ],
@@ -1266,7 +1267,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   padding: EdgeInsets.all(4.w),
                   child: Text(L.t('No expenses recorded.', 'لا توجد مصاريف مسجلة.'),
                       style: TextStyle(
-                          color: Ax.muted, fontSize: 12.5.sp)),
+                          color: Hp.muted, fontSize: 12.5.sp)),
                 )
               : Column(
                   children: [
@@ -1286,24 +1287,24 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       decoration: BoxDecoration(
         border: Border(
             top: BorderSide(
-                color: Ax.line, width: 0.5)),
+                color: Hp.line, width: 0.5)),
       ),
       child: Column(
         children: [
           Row(
             children: [
-              Text(emoji, style: TextStyle(fontSize: 15.sp)),
+              AppGlyph.emoji(emoji, size: 15.sp),
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(cat,
                     style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w700,
-                        color: Ax.ink)),
+                        color: Hp.ink)),
               ),
               Text('${pct.toStringAsFixed(0)}%',
                   style:
-                      TextStyle(fontSize: 12.sp, color: Ax.muted)),
+                      TextStyle(fontSize: 12.sp, color: Hp.muted)),
               SizedBox(width: 2.w),
               Text('${_money(amount)} JD',
                   style: TextStyle(
@@ -1317,7 +1318,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             borderRadius: BorderRadius.circular(1.w),
             child: LinearProgressIndicator(
               value: pct / 100,
-              backgroundColor: Ax.fill,
+              backgroundColor: Hp.fill,
               valueColor: AlwaysStoppedAnimation(color),
               minHeight: 4,
             ),
@@ -1343,7 +1344,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       decoration: BoxDecoration(
         border: Border(
             top: BorderSide(
-                color: Ax.line, width: 0.5)),
+                color: Hp.line, width: 0.5)),
       ),
       child: Row(
         children: [
@@ -1358,14 +1359,14 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.ink),
+                      color: Hp.ink),
                 ),
                 SizedBox(height: 0.2.h),
                 Text(
                   '${_catLabel(cat)}${date != null ? ' · ${DateFormat('MMM d').format(date)}' : ''}',
                   style: TextStyle(
                       fontSize: 12.sp,
-                      color: Ax.muted),
+                      color: Hp.muted),
                 ),
               ],
             ),
@@ -1375,7 +1376,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             style: TextStyle(
               fontSize: 15.sp,
               fontWeight: FontWeight.w800,
-              color: Ax.orangeText,
+              color: Hp.orangeText,
             ),
           ),
           SizedBox(width: 2.w),
@@ -1384,11 +1385,11 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
             child: Container(
               padding: EdgeInsets.all(1.5.w),
               decoration: BoxDecoration(
-                color: Ax.fill,
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(2.w),
               ),
-              child: Icon(Icons.delete_outline_rounded,
-                  color: Ax.muted, size: 12.sp),
+              child: AppGlyph(PhosphorIconsDuotone.trash,
+                  color: Hp.muted, size: 12.sp),
             ),
           ),
         ],
@@ -1422,16 +1423,16 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
           child: TextField(
             controller: _playerSearchCtrl,
-            style: TextStyle(fontSize: 13.sp, color: Ax.ink),
+            style: TextStyle(fontSize: 13.sp, color: Hp.ink),
             onChanged: (v) => setState(() {
               _playerQuery = v;
               _playersShown = _step; // a new search starts from the top
             }),
             decoration: InputDecoration(
               hintText: L.t('Search player...', 'ابحث عن لاعب...'),
-              hintStyle: TextStyle(color: Ax.muted, fontSize: 13.sp),
+              hintStyle: TextStyle(color: Hp.muted, fontSize: 13.sp),
               prefixIcon:
-                  Icon(Icons.search, color: Ax.muted, size: 18.sp),
+                  AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted, size: 18.sp),
               suffixIcon: _playerQuery.isNotEmpty
                   ? GestureDetector(
                       onTap: () {
@@ -1441,12 +1442,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                           _playersShown = _step;
                         });
                       },
-                      child: Icon(Icons.close,
-                          color: Ax.muted, size: 16.sp),
+                      child: AppGlyph(PhosphorIconsDuotone.x,
+                          color: Hp.muted, size: 16.sp),
                     )
                   : null,
               filled: true,
-              fillColor: Ax.fill,
+              fillColor: Hp.fill,
               contentPadding:
                   EdgeInsets.symmetric(vertical: 1.2.h, horizontal: 3.w),
               border: OutlineInputBorder(
@@ -1466,7 +1467,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                   padding: EdgeInsets.all(4.w),
                   child: Text(
                     q.isEmpty ? L.t('No players.', 'لا يوجد لاعبون.') : L.t('No results for "$q"', 'لا يوجد نتائج لـ "$q"'),
-                    style: TextStyle(color: Ax.muted, fontSize: 12.5.sp),
+                    style: TextStyle(color: Hp.muted, fontSize: 12.5.sp),
                   ),
                 )
               : Column(
@@ -1493,12 +1494,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     final bool isUnpaid = !noData && paid <= 0;
 
     final Color barColor = noData
-        ? Ax.fill
+        ? Hp.fill
         : isFullyPaid
-            ? Ax.good   // green
+            ? Hp.good   // green
             : isUnpaid
-                ? Ax.danger // red
-                : Ax.orange; // orange
+                ? Hp.danger // red
+                : Hp.orange; // orange
 
     final String statusLabel = noData
         ? L.t('No subscription', 'لا يوجد اشتراك')
@@ -1515,7 +1516,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
         decoration: BoxDecoration(
           border: Border(
               top: BorderSide(
-                  color: Ax.line, width: 0.5)),
+                  color: Hp.line, width: 0.5)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1530,11 +1531,11 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                           style: TextStyle(
                               fontSize: 17.sp,
                               fontWeight: FontWeight.w800,
-                              color: Ax.ink)),
+                              color: Hp.ink)),
                       SizedBox(height: 0.2.h),
                       Text(p.subscriptionPlan ?? L.t('No plan', 'بدون خطة'),
                           style: TextStyle(
-                              fontSize: 13.sp, color: Ax.muted)),
+                              fontSize: 13.sp, color: Hp.muted)),
                       SizedBox(height: 0.3.h),
                       // Email row
                       GestureDetector(
@@ -1551,7 +1552,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                         },
                         child: Row(
                           children: [
-                            Icon(Icons.email_outlined,
+                            AppGlyph(PhosphorIconsDuotone.envelope,
                                 size: 13.sp, color: Colors.blueAccent.withValues(alpha: 0.7)),
                             SizedBox(width: 1.w),
                             Flexible(
@@ -1592,7 +1593,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                             },
                             child: Row(
                               children: [
-                                Icon(Icons.lock_outline,
+                                AppGlyph(PhosphorIconsDuotone.lock,
                                     size: 13.sp, color: Colors.amber.withValues(alpha: 0.7)),
                                 SizedBox(width: 1.w),
                                 Text(pw,
@@ -1611,7 +1612,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
+                    EmojiLabel(
                       statusLabel,
                       style: TextStyle(
                         fontSize: 16.sp,
@@ -1624,7 +1625,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                       'دفع ${_money(paid)} JD · إجمالي ${_money(total)} JD',
                       style: TextStyle(
                           fontSize: 12.sp,
-                          color: Ax.muted),
+                          color: Hp.muted),
                     ),
                   ],
                 ),
@@ -1635,7 +1636,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
               borderRadius: BorderRadius.circular(1.w),
               child: LinearProgressIndicator(
                 value: pct,
-                backgroundColor: Ax.fill,
+                backgroundColor: Hp.fill,
                 valueColor: AlwaysStoppedAnimation(barColor),
                 minHeight: 6,
               ),
@@ -1646,12 +1647,12 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    Icon(Icons.add_circle_outline,
-                        size: 14.sp, color: Ax.muted),
+                    AppGlyph(PhosphorIconsDuotone.plusCircle,
+                        size: 14.sp, color: Hp.muted),
                     SizedBox(width: 1.w),
                     Text(L.t('Tap to record a payment', 'اضغط لتسجيل دفعة'),
                         style: TextStyle(
-                            fontSize: 12.sp, color: Ax.muted)),
+                            fontSize: 12.sp, color: Hp.muted)),
                   ],
                 ),
               ),
@@ -1674,7 +1675,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(
-            color: Ax.line, width: 0.5),
+            color: Hp.line, width: 0.5),
         borderRadius: BorderRadius.circular(4.5.w),
       ),
       child: Column(
@@ -1686,7 +1687,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 4.w, trailing != null ? 0 : 3.h, 4.w, 2.h),
             child: Row(
               children: [
-                Text(icon, style: TextStyle(fontSize: 18.sp)),
+                AppGlyph.emoji(icon, size: 18.sp),
                 SizedBox(width: 3.w),
                 Expanded(
                   child: Text(
@@ -1694,14 +1695,14 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     style: TextStyle(
                       fontSize: 17.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.inkSoft,
+                      color: Hp.inkSoft,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-          Divider(color: Ax.line, height: 1),
+          Divider(color: Hp.line, height: 1),
           child,
           SizedBox(height: 0.5.h),
         ],
@@ -1790,18 +1791,18 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                 width: 12.w, height: 4,
                 margin: EdgeInsets.only(bottom: 2.h),
                 decoration: BoxDecoration(
-                    color: Ax.fill,
+                    color: Hp.fill,
                     borderRadius: BorderRadius.circular(10)),
               ),
             ),
             Text(L.t('Export Report', 'تصدير التقرير'),
                 style: TextStyle(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800)),
             SizedBox(height: 0.5.h),
             Text(L.t('Period: $periodTitle', 'الفترة: $periodTitle'),
-                style: TextStyle(color: Ax.muted, fontSize: 12.5.sp)),
+                style: TextStyle(color: Hp.muted, fontSize: 12.5.sp)),
             SizedBox(height: 2.h),
             Row(
               children: [
@@ -1815,18 +1816,18 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     child: Container(
                       padding: EdgeInsets.symmetric(vertical: 2.h),
                       decoration: BoxDecoration(
-                        color: Ax.orange.withValues(alpha: 0.12),
+                        color: Hp.orange.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(3.w),
                         border: Border.all(
-                            color: Ax.orange.withValues(alpha: 0.4)),
+                            color: Hp.orange.withValues(alpha: 0.4)),
                       ),
                       child: Column(
                         children: [
-                          Text('📄', style: TextStyle(fontSize: 22.sp)),
+                          AppGlyph.emoji('📄', size: 22.sp),
                           SizedBox(height: 0.5.h),
                           Text('PDF',
                               style: TextStyle(
-                                  color: Ax.orangeText,
+                                  color: Hp.orangeText,
                                   fontSize: 13.sp,
                                   fontWeight: FontWeight.w700)),
                         ],
@@ -1845,18 +1846,18 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
                     child: Container(
                       padding: EdgeInsets.symmetric(vertical: 2.h),
                       decoration: BoxDecoration(
-                        color: Ax.good.withValues(alpha: 0.12),
+                        color: Hp.good.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(3.w),
                         border: Border.all(
-                            color: Ax.good.withValues(alpha: 0.4)),
+                            color: Hp.good.withValues(alpha: 0.4)),
                       ),
                       child: Column(
                         children: [
-                          Text('📊', style: TextStyle(fontSize: 22.sp)),
+                          AppGlyph.emoji('📊', size: 22.sp),
                           SizedBox(height: 0.5.h),
                           Text(L.t('Excel (CSV)', 'إكسل (CSV)'),
                               style: TextStyle(
-                                  color: Ax.goodText,
+                                  color: Hp.goodText,
                                   fontSize: 13.sp,
                                   fontWeight: FontWeight.w700)),
                         ],
@@ -2502,17 +2503,17 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   static Color _catColor(String cat) {
     switch (cat.toLowerCase()) {
       case 'salary':
-        return Ax.blue;
+        return Hp.blue;
       case 'rent':
-        return Ax.orange;
+        return Hp.orange;
       case 'electricity':
-        return Ax.warnBg;
+        return Hp.warnBg;
       case 'maintenance':
         return const Color(0xFFFF6B6B);
       case 'equipment':
-        return Ax.blue;
+        return Hp.blue;
       default:
-        return Ax.orange;
+        return Hp.orange;
     }
   }
 }
@@ -2575,7 +2576,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('Expense added ✅')));
+            .showSnackBar(const SnackBar(content: Text('Expense added')));
       }
     } catch (e) {
       if (mounted) {
@@ -2627,13 +2628,13 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 height: 4,
                 margin: EdgeInsets.only(bottom: 2.h),
                 decoration: BoxDecoration(
-                    color: Ax.fill,
+                    color: Hp.fill,
                     borderRadius: BorderRadius.circular(10)),
               ),
             ),
             Text(L.t('Add Expense', 'إضافة مصروف'),
                 style: TextStyle(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     fontSize: 20.sp,
                     fontWeight: FontWeight.w800)),
             SizedBox(height: 3.h),
@@ -2641,7 +2642,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.muted,
+                    color: Hp.muted,
                     letterSpacing: 0.4)),
             SizedBox(height: 1.h),
             Wrap(
@@ -2656,19 +2657,19 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                         horizontal: 4.5.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
                       color: sel
-                          ? Ax.orange
-                          : Ax.fill,
+                          ? Hp.orange
+                          : Hp.fill,
                       borderRadius: BorderRadius.circular(5.w),
                       border: Border.all(
                           color: sel
-                              ? Ax.orange
-                              : Ax.line),
+                              ? Hp.orange
+                              : Hp.line),
                     ),
                     child: Text(_AdminFinanceViewState._catLabel(c),
                         style: TextStyle(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w700,
-                            color: sel ? Ax.ink : Ax.muted)),
+                            color: sel ? Hp.ink : Hp.muted)),
                   ),
                 );
               }).toList(),
@@ -2687,18 +2688,18 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 padding: EdgeInsets.symmetric(
                     horizontal: 4.w, vertical: 2.h),
                 decoration: BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   borderRadius: BorderRadius.circular(2.5.w),
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.calendar_today_rounded,
-                        color: Ax.muted, size: 18.sp),
+                    AppGlyph(PhosphorIconsDuotone.calendarBlank,
+                        color: Hp.muted, size: 18.sp),
                     SizedBox(width: 2.w),
                     Text(
                       DateFormat('MMM d, yyyy').format(_date),
                       style: TextStyle(
-                          color: Ax.ink, fontSize: 16.sp),
+                          color: Hp.ink, fontSize: 16.sp),
                     ),
                   ],
                 ),
@@ -2710,16 +2711,16 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
               height: 7.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.orange,
+                  backgroundColor: Hp.orange,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w)),
                 ),
                 onPressed: _saving ? null : _save,
                 child: _saving
-                    ? const CircularProgressIndicator(color: Ax.ink)
+                    ? const CircularProgressIndicator(color: Hp.ink)
                     : Text(L.t('Add Expense', 'إضافة مصروف'),
                         style: TextStyle(
-                            color: Ax.ink,
+                            color: Hp.ink,
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700)),
               ),
@@ -2735,12 +2736,12 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
-      style: TextStyle(color: Ax.ink, fontSize: 16.sp),
+      style: TextStyle(color: Hp.ink, fontSize: 16.sp),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: TextStyle(color: Ax.muted, fontSize: 13.sp),
+        labelStyle: TextStyle(color: Hp.muted, fontSize: 13.sp),
         filled: true,
-        fillColor: Ax.fill,
+        fillColor: Hp.fill,
         contentPadding:
             EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
         border: OutlineInputBorder(
@@ -2811,7 +2812,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('تم تسجيل الدفعة ✅')));
+            .showSnackBar(const SnackBar(content: Text('تم تسجيل الدفعة')));
       }
     } catch (e) {
       if (mounted) {
@@ -2858,34 +2859,34 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                 height: 4,
                 margin: EdgeInsets.only(bottom: 2.h),
                 decoration: BoxDecoration(
-                    color: Ax.fill,
+                    color: Hp.fill,
                     borderRadius: BorderRadius.circular(10)),
               ),
             ),
             Text('تسجيل دفعة',
                 style: TextStyle(
-                    color: Ax.ink,
+                    color: Hp.ink,
                     fontSize: 20.sp,
                     fontWeight: FontWeight.w800)),
             SizedBox(height: 0.5.h),
             Text(name.isEmpty ? p.email : name,
-                style: TextStyle(color: Ax.muted, fontSize: 14.sp)),
+                style: TextStyle(color: Hp.muted, fontSize: 14.sp)),
             SizedBox(height: 2.h),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
               decoration: BoxDecoration(
-                color: Ax.fill,
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(2.5.w),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   _statChip('الإجمالي', '${_money(total)} JD',
-                      Ax.muted),
+                      Hp.muted),
                   _statChip('المدفوع', '${_money(paid)} JD',
-                      Ax.good),
+                      Hp.good),
                   _statChip('الباقي', '${_money(remaining)} JD',
-                      Ax.danger),
+                      Hp.danger),
                 ],
               ),
             ),
@@ -2894,7 +2895,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                 style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.muted,
+                    color: Hp.muted,
                     letterSpacing: 0.4)),
             SizedBox(height: 1.h),
             Wrap(
@@ -2909,13 +2910,13 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                         horizontal: 3.5.w, vertical: 1.h),
                     decoration: BoxDecoration(
                       color: sel
-                          ? Ax.good
-                          : Ax.fill,
+                          ? Hp.good
+                          : Hp.fill,
                       borderRadius: BorderRadius.circular(5.w),
                       border: Border.all(
                           color: sel
-                              ? Ax.good
-                              : Ax.line),
+                              ? Hp.good
+                              : Hp.line),
                     ),
                     child: Text(
                         {
@@ -2926,7 +2927,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                         style: TextStyle(
                             fontSize: 13.sp,
                             fontWeight: FontWeight.w700,
-                            color: sel ? Ax.ink : Ax.muted)),
+                            color: sel ? Hp.ink : Hp.muted)),
                   ),
                 );
               }).toList(),
@@ -2936,12 +2937,12 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
               controller: _amountCtrl,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              style: TextStyle(color: Ax.ink, fontSize: 16.sp),
+              style: TextStyle(color: Hp.ink, fontSize: 16.sp),
               decoration: InputDecoration(
                 labelText: 'المبلغ (JD)',
-                labelStyle: TextStyle(color: Ax.muted, fontSize: 13.sp),
+                labelStyle: TextStyle(color: Hp.muted, fontSize: 13.sp),
                 filled: true,
-                fillColor: Ax.fill,
+                fillColor: Hp.fill,
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
                 border: OutlineInputBorder(
@@ -2956,16 +2957,16 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
               height: 6.h,
               child: ElevatedButton(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.good,
+                  backgroundColor: Hp.good,
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w)),
                 ),
                 onPressed: _saving ? null : _save,
                 child: _saving
-                    ? const CircularProgressIndicator(color: Ax.ink)
+                    ? const CircularProgressIndicator(color: Hp.ink)
                     : Text('تسجيل الدفعة',
                         style: TextStyle(
-                            color: Ax.ink,
+                            color: Hp.ink,
                             fontSize: 16.sp,
                             fontWeight: FontWeight.w700)),
               ),
@@ -2984,7 +2985,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                 color: color, fontSize: 16.sp, fontWeight: FontWeight.w800)),
         SizedBox(height: 0.3.h),
         Text(label,
-            style: TextStyle(color: Ax.muted, fontSize: 13.sp)),
+            style: TextStyle(color: Hp.muted, fontSize: 13.sp)),
       ],
     );
   }

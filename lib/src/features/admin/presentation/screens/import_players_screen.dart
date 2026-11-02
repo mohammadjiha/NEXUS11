@@ -13,7 +13,8 @@ import 'package:sizer/sizer.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../payment/commission_payment_dialog.dart';
 import '../../data/admin_repository.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/subscription_dates.dart';
 
 // ─── Upsert row ───────────────────────────────────────────────────────────────
@@ -135,16 +136,16 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: Colors.white,
-        title: const Text('إصلاح الإيرادات', style: TextStyle(color: Ax.ink)),
+        title: const Text('إصلاح الإيرادات', style: TextStyle(color: Hp.ink)),
         content: const Text(
           'سيتم إنشاء سجلات دفع للاعبين الذين لديهم مبالغ مدفوعة ولا يظهرون في تقرير الإيرادات.',
-          style: TextStyle(color: Ax.inkSoft, fontSize: 13),
+          style: TextStyle(color: Hp.inkSoft, fontSize: 13),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء', style: TextStyle(color: Ax.muted))),
+            child: const Text('إلغاء', style: TextStyle(color: Hp.muted))),
           TextButton(onPressed: () => Navigator.pop(context, true),
-            child: const Text('إصلاح', style: TextStyle(color: Ax.goodText))),
+            child: const Text('إصلاح', style: TextStyle(color: Hp.goodText))),
         ],
       ),
     );
@@ -156,10 +157,10 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-            '✅ تم إنشاء ${result['created']} سجل دفع · تخطّى ${result['skipped']}',
+            'تم إنشاء ${result['created']} سجل دفع · تخطّى ${result['skipped']}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          backgroundColor: Ax.good,
+          backgroundColor: Hp.good,
           duration: const Duration(seconds: 5),
         ));
       }
@@ -167,7 +168,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('خطأ: $e'),
-          backgroundColor: Ax.orange,
+          backgroundColor: Hp.orange,
         ));
       }
     } finally {
@@ -186,16 +187,16 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: Colors.white,
-        title: const Text('تحديث الإيميلات', style: TextStyle(color: Ax.ink)),
+        title: const Text('تحديث الإيميلات', style: TextStyle(color: Hp.ink)),
         content: const Text(
           'سيتم تحويل الإيميلات القديمة (gym.nexus) إلى صيغة\nfirstname.lastname.xxxx@gmail.com\n\nفقط اللاعبين الذين لديهم كلمة مرور مؤقتة سيُحدَّثون.',
-          style: TextStyle(color: Ax.inkSoft, fontSize: 13),
+          style: TextStyle(color: Hp.inkSoft, fontSize: 13),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء', style: TextStyle(color: Ax.muted))),
+            child: const Text('إلغاء', style: TextStyle(color: Hp.muted))),
           TextButton(onPressed: () => Navigator.pop(context, true),
-            child: const Text('تحديث', style: TextStyle(color: Ax.blueText))),
+            child: const Text('تحديث', style: TextStyle(color: Hp.blueText))),
         ],
       ),
     );
@@ -208,10 +209,10 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-            '✅ تم تحديث ${result['migrated']} إيميل · تخطّى ${result['skipped']} · فشل ${result['failed']}',
+            'تم تحديث ${result['migrated']} إيميل · تخطّى ${result['skipped']} · فشل ${result['failed']}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          backgroundColor: Ax.good,
+          backgroundColor: Hp.good,
           duration: const Duration(seconds: 5),
         ));
       }
@@ -219,7 +220,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('خطأ: $e'),
-          backgroundColor: Ax.orange,
+          backgroundColor: Hp.orange,
         ));
       }
     } finally {
@@ -245,21 +246,21 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         builder: (_) => AlertDialog(
           backgroundColor: Colors.white,
           title: const Text('تنظيف الحسابات',
-              style: TextStyle(color: Ax.ink)),
+              style: TextStyle(color: Hp.ink)),
           content: Text(
             'مربوطة صح: $linked\nيتيمة (بلا قيمة): $orphans\nربط غلط (للمراجعة): $mislinked\n\nرح يُحذف فقط الحسابات اليتيمة (بلا أي بيانات لاعب). الباقي ما بنلمسه.',
-            style: const TextStyle(color: Ax.inkSoft, fontSize: 13),
+            style: const TextStyle(color: Hp.inkSoft, fontSize: 13),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(context, false),
                 child: const Text('إلغاء',
-                    style: TextStyle(color: Ax.muted))),
+                    style: TextStyle(color: Hp.muted))),
             if (orphans is num && orphans > 0)
               TextButton(
                   onPressed: () => Navigator.pop(context, true),
                   child: Text('احذف اليتيمة ($orphans)',
-                      style: const TextStyle(color: Ax.danger))),
+                      style: const TextStyle(color: Hp.danger))),
           ],
         ),
       );
@@ -272,10 +273,10 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-            '✅ حُذف ${result['deleted']} حساب يتيم · فشل ${result['deleteFailed']} · ربط غلط ${result['mislinked']}',
+            'حُذف ${result['deleted']} حساب يتيم · فشل ${result['deleteFailed']} · ربط غلط ${result['mislinked']}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          backgroundColor: Ax.good,
+          backgroundColor: Hp.good,
           duration: const Duration(seconds: 6),
         ));
       }
@@ -283,7 +284,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('خطأ: $e'),
-          backgroundColor: Ax.orange,
+          backgroundColor: Hp.orange,
         ));
       }
     } finally {
@@ -307,8 +308,8 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
 
       if (groups.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('✅ لا توجد أسماء مكررة'),
-          backgroundColor: Ax.good,
+          content: Text('لا توجد أسماء مكررة'),
+          backgroundColor: Hp.good,
         ));
         return;
       }
@@ -329,7 +330,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('خطأ: $e'),
-          backgroundColor: Ax.orange,
+          backgroundColor: Hp.orange,
         ));
       }
     }
@@ -366,7 +367,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         if (parsed.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('لم يتم العثور على بيانات — تحقق من أعمدة الملف'),
-            backgroundColor: Ax.orange,
+            backgroundColor: Hp.orange,
           ));
         } else {
           // Open preview sheet — user reviews/edits before uploading
@@ -379,7 +380,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('خطأ في قراءة الملف: $e'),
-          backgroundColor: Ax.orange,
+          backgroundColor: Hp.orange,
         ));
       }
     } finally {
@@ -776,7 +777,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     final history = ref.watch(importHistoryProvider(gymId));
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: SafeArea(
         child: Column(
           children: [
@@ -786,10 +787,10 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
               child: _isParsing
                   ? Center(
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        const CircularProgressIndicator(color: Ax.orangeText),
+                        const CircularProgressIndicator(color: Hp.orangeText),
                         SizedBox(height: 2.h),
                         Text('جاري قراءة الملف...',
-                            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+                            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
                       ]),
                     )
                   : history.when(
@@ -819,9 +820,9 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                 child: Container(
                   width: 9.w, height: 9.w,
                   decoration: BoxDecoration(
-                    color: Ax.fill, shape: BoxShape.circle),
-                  child: Icon(Icons.arrow_back_ios_new_rounded,
-                      color: Ax.ink, size: 12.sp),
+                    color: Hp.fill, shape: BoxShape.circle),
+                  child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
+                      color: Hp.ink, size: 12.sp),
                 ),
               ),
               SizedBox(width: 3.w),
@@ -830,9 +831,9 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text('استيراد / تحديث لاعبين',
-                      style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                      style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                     if (_fileName != null)
-                      Text(_fileName!, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+                      Text(_fileName!, style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
                   ],
                 ),
               ),
@@ -849,16 +850,16 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: Ax.good.withValues(alpha: 0.15),
+                      color: Hp.good.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: _isMigrating
                         ? SizedBox(width: 6.w, height: 6.w,
-                            child: const CircularProgressIndicator(strokeWidth: 2, color: Ax.goodText))
+                            child: const CircularProgressIndicator(strokeWidth: 2, color: Hp.goodText))
                         : Row(children: [
-                            Icon(Icons.attach_money_rounded, color: Ax.goodText, size: 18.sp),
+                            AppGlyph(PhosphorIconsDuotone.currencyDollar, color: Hp.goodText, size: 18.sp),
                             SizedBox(width: 1.5.w),
-                            Text('إصلاح', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.goodText)),
+                            Text('إصلاح', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.goodText)),
                           ]),
                   ),
                 ),
@@ -869,16 +870,16 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: Ax.blue.withValues(alpha: 0.15),
+                      color: Hp.blue.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: _isMigrating
                         ? SizedBox(width: 6.w, height: 6.w,
-                            child: const CircularProgressIndicator(strokeWidth: 2, color: Ax.blueText))
+                            child: const CircularProgressIndicator(strokeWidth: 2, color: Hp.blueText))
                         : Row(children: [
-                            Icon(Icons.alternate_email_rounded, color: Ax.blueText, size: 18.sp),
+                            AppGlyph(PhosphorIconsDuotone.at, color: Hp.blueText, size: 18.sp),
                             SizedBox(width: 1.5.w),
-                            Text('إيميلات', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.blueText)),
+                            Text('إيميلات', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.blueText)),
                           ]),
                   ),
                 ),
@@ -889,16 +890,16 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: Ax.orange.withValues(alpha: 0.15),
+                      color: Hp.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: _isMerging
                         ? SizedBox(width: 6.w, height: 6.w,
-                            child: const CircularProgressIndicator(strokeWidth: 2, color: Ax.orangeText))
+                            child: const CircularProgressIndicator(strokeWidth: 2, color: Hp.orangeText))
                         : Row(children: [
-                            Icon(Icons.merge_rounded, color: Ax.orangeText, size: 18.sp),
+                            AppGlyph(PhosphorIconsDuotone.gitMerge, color: Hp.orangeText, size: 18.sp),
                             SizedBox(width: 1.5.w),
-                            Text('دمج نسخ', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.orangeText)),
+                            Text('دمج نسخ', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.orangeText)),
                           ]),
                   ),
                 ),
@@ -909,18 +910,18 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: Ax.danger.withValues(alpha: 0.15),
+                      color: Hp.danger.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Row(children: [
-                      Icon(Icons.cleaning_services_rounded,
-                          color: Ax.danger, size: 18.sp),
+                      AppGlyph(PhosphorIconsDuotone.broom,
+                          color: Hp.danger, size: 18.sp),
                       SizedBox(width: 1.5.w),
                       Text('تنظيف',
                           style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
-                              color: Ax.danger)),
+                              color: Hp.danger)),
                     ]),
                   ),
                 ),
@@ -931,13 +932,13 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
                     decoration: BoxDecoration(
-                      color: Ax.orange.withValues(alpha: 0.15),
+                      color: Hp.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Row(children: [
-                      Icon(Icons.upload_file_rounded, color: Ax.orangeText, size: 18.sp),
+                      AppGlyph(PhosphorIconsDuotone.fileArrowUp, color: Hp.orangeText, size: 18.sp),
                       SizedBox(width: 1.5.w),
-                      Text('رفع ملف', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.orangeText)),
+                      Text('رفع ملف', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.orangeText)),
                     ]),
                   ),
                 ),
@@ -957,28 +958,28 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(2.w),
-          border: Border.all(color: Ax.line),
+          border: Border.all(color: Hp.line),
         ),
         child: Column(
           children: [
             Row(children: [
-              Icon(Icons.info_outline_rounded, color: Ax.muted, size: 18.sp),
+              AppGlyph(PhosphorIconsDuotone.info, color: Hp.muted, size: 18.sp),
               SizedBox(width: 2.w),
-              Text('الأعمدة المتاحة (CSV / Excel)', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
+              Text('الأعمدة المتاحة (CSV / Excel)', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Hp.muted)),
             ]),
             SizedBox(height: 1.h),
             Text(
               'مطلوب: email أو phone\n'
               'اختياري: first/last/name · plan · start · end · total · paid · discount · payment\n'
               'جسدي: weight · height · muscle · fat',
-              style: TextStyle(fontSize: 14.sp, color: Ax.faint, height: 1.5),
+              style: TextStyle(fontSize: 14.sp, color: Hp.faint, height: 1.5),
             ),
             SizedBox(height: 0.5.h),
             Row(
               children: [
-                _badge('موجود → تحديث', Ax.blue),
+                _badge('موجود → تحديث', Hp.blue),
                 SizedBox(width: 2.w),
-                _badge('غير موجود → إضافة', Ax.good),
+                _badge('غير موجود → إضافة', Hp.good),
               ],
             ),
           ],
@@ -994,7 +995,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       borderRadius: BorderRadius.circular(3.w),
       border: Border.all(color: c.withValues(alpha: 0.3)),
     ),
-    child: Text(t, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: c)),
+    child: EmojiLabel(t, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: c)),
   );
 
   Widget _fileTypeBadge(String ext, Color c) => Container(
@@ -1007,7 +1008,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(Icons.description_outlined, size: 12.sp, color: c),
+        AppGlyph(PhosphorIconsDuotone.fileText, size: 12.sp, color: c),
         SizedBox(width: 1.5.w),
         Text(ext, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: c)),
       ],
@@ -1021,35 +1022,35 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('📂', style: TextStyle(fontSize: 60.sp)),
+          AppGlyph.emoji('📂', size: 60.sp),
           SizedBox(height: 2.5.h),
           Text('ارفع ملف CSV أو Excel',
-            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
+            style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700, color: Hp.ink)),
           SizedBox(height: 1.h),
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _fileTypeBadge('CSV', Ax.blue),
+              _fileTypeBadge('CSV', Hp.blue),
               SizedBox(width: 2.w),
-              _fileTypeBadge('XLSX', Ax.good),
+              _fileTypeBadge('XLSX', Hp.good),
               SizedBox(width: 2.w),
-              _fileTypeBadge('XLS', Ax.orange),
+              _fileTypeBadge('XLS', Hp.orange),
             ],
           ),
           SizedBox(height: 1.5.h),
           Text('لاعبين موجودين → تحديث  |  جدد → إضافة تلقائي',
-            style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
+            style: TextStyle(fontSize: 13.sp, color: Hp.muted)),
           SizedBox(height: 4.h),
           GestureDetector(
             onTap: _pickFile,
             child: Container(
               padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 1.8.h),
               decoration: BoxDecoration(
-                color: Ax.orange,
+                color: Hp.orange,
                 borderRadius: BorderRadius.circular(3.w),
               ),
               child: Text('اختر ملف',
-                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
             ),
           ),
         ],
@@ -1069,21 +1070,21 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
           child: Row(children: [
             Expanded(
               child: Text('سجل الرفعات',
-                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
             ),
             GestureDetector(
               onTap: _pickFile,
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
                 decoration: BoxDecoration(
-                  color: Ax.orange,
+                  color: Hp.orange,
                   borderRadius: BorderRadius.circular(2.w),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  Icon(Icons.upload_file_rounded, color: Ax.ink, size: 14.sp),
+                  AppGlyph(PhosphorIconsDuotone.fileArrowUp, color: Hp.ink, size: 14.sp),
                   SizedBox(width: 1.5.w),
                   Text('رفع ملف جديد',
-                    style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
+                    style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Hp.ink)),
                 ]),
               ),
             ),
@@ -1122,39 +1123,39 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         borderRadius: BorderRadius.circular(3.w),
         border: Border.all(
           color: hasFailed
-              ? Ax.danger.withValues(alpha: 0.25)
-              : Ax.line,
+              ? Hp.danger.withValues(alpha: 0.25)
+              : Hp.line,
         ),
       ),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         // File name + time
         Row(children: [
-          Icon(Icons.description_rounded,
+          AppGlyph(PhosphorIconsDuotone.fileText,
             color: e.fileName.endsWith('.xlsx') || e.fileName.endsWith('.xls')
-                ? Ax.goodText
-                : Ax.blueText,
+                ? Hp.goodText
+                : Hp.blueText,
             size: 20.sp),
           SizedBox(width: 3.w),
           Expanded(child: Text(e.fileName,
-            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Ax.ink),
+            style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Hp.ink),
             maxLines: 1, overflow: TextOverflow.ellipsis)),
-          Text(timeAgo, style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+          Text(timeAgo, style: TextStyle(fontSize: 12.sp, color: Hp.muted)),
         ]),
         SizedBox(height: 1.h),
         // Stats row
         Wrap(spacing: 6, runSpacing: 4, children: [
           if (e.newCount > 0)
-            _histTag('✨ ${e.newCount} جديد', Ax.good),
+            _histTag('✨ ${e.newCount} جديد', Hp.good),
           if (e.updatedCount > 0)
-            _histTag('✏️ ${e.updatedCount} محدّث', Ax.blue),
+            _histTag('✏️ ${e.updatedCount} محدّث', Hp.blue),
           if (e.existingCount > 0)
-            _histTag('✓ ${e.existingCount} موجود', Ax.muted),
+            _histTag('✓ ${e.existingCount} موجود', Hp.muted),
           if (e.failedCount > 0)
-            _histTag('❌ ${e.failedCount} فاشل', Ax.danger),
+            _histTag('❌ ${e.failedCount} فاشل', Hp.danger),
         ]),
         SizedBox(height: 1.h),
         Text('إجمالي: ${e.totalCount} سجل',
-          style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
+          style: TextStyle(fontSize: 13.sp, color: Hp.muted)),
       ]),
     );
   }
@@ -1165,7 +1166,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       color: c.withValues(alpha: 0.12),
       borderRadius: BorderRadius.circular(6),
     ),
-    child: Text(t, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: c)),
+    child: EmojiLabel(t, style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: c)),
   );
 
 }
@@ -1199,8 +1200,8 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('✅ تم دمج وحذف $deleted سجل مكرر'),
-          backgroundColor: Ax.good,
+          content: Text('تم دمج وحذف $deleted سجل مكرر'),
+          backgroundColor: Hp.good,
         ));
       }
     } catch (e) {
@@ -1208,7 +1209,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text('خطأ: $e'),
-          backgroundColor: Ax.orange,
+          backgroundColor: Hp.orange,
         ));
       }
     }
@@ -1230,23 +1231,23 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
         Center(child: Container(
           margin: EdgeInsets.only(top: 1.h, bottom: 1.5.h),
           width: 12.w, height: 4,
-          decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(10)),
         )),
         // Header
         Padding(
           padding: EdgeInsets.symmetric(horizontal: 4.w),
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('أسماء مكررة', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+              Text('أسماء مكررة', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
               Text('${widget.groups.length} اسم · $totalDupes سجل سيُحذف',
-                style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+                style: TextStyle(fontSize: 12.sp, color: Hp.muted)),
             ])),
             GestureDetector(
               onTap: () => Navigator.pop(context),
               child: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-                child: Icon(Icons.close_rounded, color: Ax.muted, size: 14.sp),
+                decoration: BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+                child: AppGlyph(PhosphorIconsDuotone.x, color: Hp.muted, size: 14.sp),
               ),
             ),
           ]),
@@ -1257,16 +1258,16 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
           child: Container(
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: Ax.orange.withValues(alpha: 0.1),
+              color: Hp.orange.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(2.w),
-              border: Border.all(color: Ax.orange.withValues(alpha: 0.3)),
+              border: Border.all(color: Hp.orange.withValues(alpha: 0.3)),
             ),
             child: Row(children: [
-              const Icon(Icons.info_outline_rounded, color: Ax.orangeText, size: 16),
+              const AppGlyph(PhosphorIconsDuotone.info, color: Hp.orangeText, size: 16),
               SizedBox(width: 2.w),
               Expanded(child: Text(
                 'سيتم الإبقاء على الأحدث ودمج بياناته، وحذف الباقي نهائياً',
-                style: TextStyle(fontSize: 12.sp, color: Ax.orangeText),
+                style: TextStyle(fontSize: 12.sp, color: Hp.orangeText),
               )),
             ]),
           ),
@@ -1287,7 +1288,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(color: Ax.orange.withValues(alpha: 0.2)),
+                  border: Border.all(color: Hp.orange.withValues(alpha: 0.2)),
                 ),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   // Name row
@@ -1295,14 +1296,14 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                     padding: EdgeInsets.fromLTRB(3.w, 1.2.h, 3.w, 0.5.h),
                     child: Row(children: [
                       Expanded(child: Text(name,
-                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Ax.ink))),
+                        style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Hp.ink))),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: Ax.orange.withValues(alpha: 0.12),
+                          color: Hp.orange.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(5),
                         ),
-                        child: Text('$count نسخ', style: TextStyle(fontSize: 11.5.sp, color: Ax.orangeText, fontWeight: FontWeight.w700)),
+                        child: Text('$count نسخ', style: TextStyle(fontSize: 11.5.sp, color: Hp.orangeText, fontWeight: FontWeight.w700)),
                       ),
                     ]),
                   ),
@@ -1321,22 +1322,22 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                       padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
                       decoration: BoxDecoration(
                         color: isKeep
-                            ? Ax.good.withValues(alpha: 0.07)
-                            : Ax.orange.withValues(alpha: 0.05),
+                            ? Hp.good.withValues(alpha: 0.07)
+                            : Hp.orange.withValues(alpha: 0.05),
                         borderRadius: BorderRadius.circular(2.w),
                         border: Border(left: BorderSide(
-                          color: isKeep ? Ax.good : Ax.orange,
+                          color: isKeep ? Hp.good : Hp.orange,
                           width: 3,
                         )),
                       ),
                       child: Row(children: [
-                        Text(isKeep ? '✅ يُبقى' : '🗑 يُحذف',
-                          style: TextStyle(fontSize: 11.5.sp, color: isKeep ? Ax.goodText : Ax.danger)),
+                        EmojiLabel(isKeep ? '✅ يُبقى' : '🗑 يُحذف',
+                          style: TextStyle(fontSize: 11.5.sp, color: isKeep ? Hp.goodText : Hp.danger)),
                         SizedBox(width: 2.w),
                         Expanded(child: Text(
                           [?phone, ?plan, date]
                               .join(' · '),
-                          style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
+                          style: TextStyle(fontSize: 11.5.sp, color: Hp.muted),
                           maxLines: 1, overflow: TextOverflow.ellipsis,
                         )),
                       ]),
@@ -1356,15 +1357,15 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
             child: ElevatedButton.icon(
               onPressed: _isMerging ? null : _doMerge,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Ax.orange,
+                backgroundColor: Hp.orange,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
               ),
               icon: _isMerging
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Ax.ink))
-                  : Icon(Icons.merge_rounded, color: Ax.ink, size: 16.sp),
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Hp.ink))
+                  : AppGlyph(PhosphorIconsDuotone.gitMerge, color: Hp.ink, size: 16.sp),
               label: Text(
                 _isMerging ? 'جاري الدمج...' : 'دمج وحذف $totalDupes سجل مكرر',
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.ink),
+                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.ink),
               ),
             ),
           ),
@@ -1535,11 +1536,11 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
       final updCount     = results.where((r) => r.success && !r.wasCreated && r.wasUpdated).length;
       final existCount   = results.where((r) => r.success && !r.wasCreated && !r.wasUpdated).length;
       final msg = failedCount == 0
-          ? '✅ تم رفع $successCount سجل — $newCount جديد · $updCount محدّث · $existCount موجود'
-          : '⚠️ $successCount ناجح · $failedCount فاشل — اضغط لرؤية التفاصيل';
+          ? 'تم رفع $successCount سجل — $newCount جديد · $updCount محدّث · $existCount موجود'
+          : '$successCount ناجح · $failedCount فاشل — اضغط لرؤية التفاصيل';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(msg, style: const TextStyle(fontWeight: FontWeight.w700)),
-        backgroundColor: failedCount == 0 ? Ax.good : Ax.orange,
+        backgroundColor: failedCount == 0 ? Hp.good : Hp.orange,
         duration: const Duration(seconds: 5),
       ));
 
@@ -1589,12 +1590,12 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               child: TextField(
                 controller: ctrl,
                 keyboardType: type,
-                style: const TextStyle(color: Ax.ink, fontSize: 13),
+                style: const TextStyle(color: Hp.ink, fontSize: 13),
                 decoration: InputDecoration(
                   labelText: label,
-                  labelStyle: const TextStyle(color: Ax.muted, fontSize: 12),
+                  labelStyle: const TextStyle(color: Hp.muted, fontSize: 12),
                   filled: true,
-                  fillColor: Ax.fill,
+                  fillColor: Hp.fill,
                   border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 ),
@@ -1614,12 +1615,12 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               child: Container(
                 margin: const EdgeInsets.only(bottom: 10),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(10)),
                 child: Row(children: [
-                  const Icon(Icons.calendar_today_rounded, color: Ax.muted, size: 14),
+                  const AppGlyph(PhosphorIconsDuotone.calendarBlank, color: Hp.muted, size: 14),
                   const SizedBox(width: 8),
                   Text(dt != null ? '${dt.day}/${dt.month}/${dt.year}' : label,
-                    style: TextStyle(color: dt != null ? Ax.ink : Ax.muted, fontSize: 13)),
+                    style: TextStyle(color: dt != null ? Hp.ink : Hp.muted, fontSize: 13)),
                 ]),
               ),
             );
@@ -1631,7 +1632,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               padding: const EdgeInsets.all(18),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('تعديل السجل',
-                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                  style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                 const SizedBox(height: 14),
                 field('الاسم الأول', firstCtrl),
                 field('الاسم الأخير', lastCtrl),
@@ -1647,7 +1648,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                 Row(children: [
                   Expanded(child: TextButton(
                     onPressed: () => Navigator.pop(ctx),
-                    child: const Text('إلغاء', style: TextStyle(color: Ax.muted)),
+                    child: const Text('إلغاء', style: TextStyle(color: Hp.muted)),
                   )),
                   const SizedBox(width: 8),
                   Expanded(child: ElevatedButton(
@@ -1670,10 +1671,10 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                       Navigator.pop(ctx);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Ax.blue,
+                      backgroundColor: Hp.blue,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('حفظ', style: TextStyle(color: Ax.ink, fontWeight: FontWeight.w700)),
+                    child: const Text('حفظ', style: TextStyle(color: Hp.ink, fontWeight: FontWeight.w700)),
                   )),
                 ]),
               ]),
@@ -1706,7 +1707,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
 
     Widget hCell(String t, double w) => SizedBox(
       width: w,
-      child: Text(t, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Ax.muted),
+      child: EmojiLabel(t, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Hp.muted),
         maxLines: 1, overflow: TextOverflow.ellipsis),
     );
 
@@ -1717,7 +1718,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
         style: TextStyle(
           fontSize: 12.5.sp,
           fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-          color: color ?? (bold ? Ax.ink : Ax.muted))),
+          color: color ?? (bold ? Hp.ink : Hp.muted))),
     );
 
     return Container(
@@ -1731,7 +1732,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
         Center(child: Container(
           margin: EdgeInsets.only(top: 1.h, bottom: 1.h),
           width: 12.w, height: 4,
-          decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(10)),
         )),
 
         // Header
@@ -1740,19 +1741,19 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text('مراجعة البيانات',
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
               SizedBox(height: 0.4.h),
               Row(children: [
                 if (pendingCount > 0) ...[
-                  _stag('جاري الفحص... $pendingCount', Ax.orange),
+                  _stag('جاري الفحص... $pendingCount', Hp.orange),
                   SizedBox(width: 2.w),
                 ],
                 if (newCount > 0) ...[
-                  _stag('$newCount جديد ✨', Ax.good),
+                  _stag('$newCount جديد ✨', Hp.good),
                   SizedBox(width: 2.w),
                 ],
                 if (updateCount > 0)
-                  _stag('$updateCount موجود ✏️', Ax.blue),
+                  _stag('$updateCount موجود ✏️', Hp.blue),
               ]),
             ])),
             // Check progress
@@ -1761,7 +1762,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                 width: 8.w, height: 8.w,
                 child: CircularProgressIndicator(
                   value: _pRows.isEmpty ? 0 : _checkedCount / _pRows.length,
-                  color: Ax.orangeText,
+                  color: Hp.orangeText,
                   strokeWidth: 2.5,
                 ),
               ),
@@ -1805,8 +1806,8 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               final df = DateFormat('dd/MM/yy');
 
               Color statusColor = pr.checked
-                  ? (pr.exists ? Ax.blue : Ax.good)
-                  : Ax.muted;
+                  ? (pr.exists ? Hp.blue : Hp.good)
+                  : Hp.muted;
               String statusLabel = pr.checked
                   ? (pr.exists ? '✏️' : '✨')
                   : '⏳';
@@ -1814,7 +1815,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               return Container(
                 decoration: BoxDecoration(
                   color: i.isOdd ? Colors.white : Colors.transparent,
-                  border: Border(bottom: BorderSide(color: Ax.line)),
+                  border: Border(bottom: BorderSide(color: Hp.line)),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: SingleChildScrollView(
@@ -1831,9 +1832,9 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                       cell(r.amountPaid  != null ? r.amountPaid!.toStringAsFixed(0)  : '—', wPaid),
                       SizedBox(
                         width: wStatus,
-                        child: Text(statusLabel,
-                          style: TextStyle(fontSize: 16.sp, color: statusColor),
-                          textAlign: TextAlign.center),
+                        child: Center(
+                          child: AppGlyph.emoji(statusLabel, size: 16.sp, color: statusColor),
+                        ),
                       ),
                       // Edit button
                       GestureDetector(
@@ -1844,10 +1845,10 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                           child: Container(
                             padding: const EdgeInsets.all(5),
                             decoration: BoxDecoration(
-                              color: Ax.fill,
+                              color: Hp.fill,
                               borderRadius: BorderRadius.circular(8),
                             ),
-                            child: Icon(Icons.edit_rounded, size: 13.sp, color: Ax.muted),
+                            child: AppGlyph(PhosphorIconsDuotone.pencilSimple, size: 13.sp, color: Hp.muted),
                           ),
                         ),
                       ),
@@ -1863,18 +1864,18 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
         Container(
           padding: EdgeInsets.fromLTRB(4.w, 1.2.h, 4.w, 3.h),
           decoration: const BoxDecoration(
-            color: Ax.ground,
-            border: Border(top: BorderSide(color: Ax.line)),
+            color: Hp.ground,
+            border: Border(top: BorderSide(color: Hp.line)),
           ),
           child: _isUploading
               ? Column(mainAxisSize: MainAxisSize.min, children: [
                   Text('جاري الرفع... $_uploadedCount / ${_pRows.length}',
-                    style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
+                    style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
                   SizedBox(height: 1.h),
                   LinearProgressIndicator(
                     value: _pRows.isEmpty ? 0 : _uploadedCount / _pRows.length,
-                    color: Ax.orangeText,
-                    backgroundColor: Ax.fill,
+                    color: Hp.orangeText,
+                    backgroundColor: Hp.fill,
                   ),
                 ])
               : SizedBox(
@@ -1882,16 +1883,16 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                   child: ElevatedButton.icon(
                     onPressed: allChecked ? _upload : null,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: Ax.orange,
-                      disabledBackgroundColor: Ax.fill,
+                      backgroundColor: Hp.orange,
+                      disabledBackgroundColor: Hp.fill,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
                     ),
-                    icon: Icon(Icons.cloud_upload_rounded, size: 16.sp, color: Ax.ink),
+                    icon: AppGlyph(PhosphorIconsDuotone.cloudArrowUp, size: 16.sp, color: Hp.ink),
                     label: Text(
                       allChecked
                           ? 'رفع ${_pRows.length} سجل للفايربيس ($newCount جديد · $updateCount تحديث)'
                           : 'جاري الفحص...',
-                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: Ax.ink),
+                      style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: Hp.ink),
                     ),
                   ),
                 ),
@@ -1903,7 +1904,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
   static Widget _stag(String t, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
     decoration: BoxDecoration(color: c.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(6)),
-    child: Text(t, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: c)),
+    child: EmojiLabel(t, style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: c)),
   );
 }
 
@@ -2048,12 +2049,12 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
               child: TextField(
                 controller: ctrl,
                 keyboardType: type,
-                style: const TextStyle(color: Ax.ink, fontSize: 14),
+                style: const TextStyle(color: Hp.ink, fontSize: 14),
                 decoration: InputDecoration(
                   labelText: label,
-                  labelStyle: const TextStyle(color: Ax.muted, fontSize: 13),
+                  labelStyle: const TextStyle(color: Hp.muted, fontSize: 13),
                   filled: true,
-                  fillColor: Ax.fill,
+                  fillColor: Hp.fill,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
@@ -2078,15 +2079,15 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 margin: const EdgeInsets.only(bottom: 12),
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
                 decoration: BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(children: [
-                  const Icon(Icons.calendar_today_rounded, color: Ax.muted, size: 16),
+                  const AppGlyph(PhosphorIconsDuotone.calendarBlank, color: Hp.muted, size: 16),
                   const SizedBox(width: 10),
                   Expanded(child: Text(
                     dt != null ? '${dt.day}/${dt.month}/${dt.year}' : label,
-                    style: TextStyle(color: dt != null ? Ax.ink : Ax.muted, fontSize: 14),
+                    style: TextStyle(color: dt != null ? Hp.ink : Hp.muted, fontSize: 14),
                   )),
                 ]),
               ),
@@ -2099,18 +2100,18 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
               padding: const EdgeInsets.all(20),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                 Text('تعديل بيانات اللاعب',
-                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                  style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                 const SizedBox(height: 4),
-                Text(r.name, style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
+                Text(r.name, style: TextStyle(fontSize: 12.sp, color: Hp.muted)),
                 const SizedBox(height: 4),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: Ax.orange.withValues(alpha: 0.12),
+                    color: Hp.orange.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text('سيتم الرفع عند الضغط على زر "رفع المعدّلين"',
-                    style: TextStyle(fontSize: 12.sp, color: Ax.orangeText)),
+                    style: TextStyle(fontSize: 12.sp, color: Hp.orangeText)),
                 ),
                 const SizedBox(height: 14),
                 field('الاسم الأول', firstCtrl),
@@ -2128,7 +2129,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('إلغاء', style: TextStyle(color: Ax.muted)),
+                      child: const Text('إلغاء', style: TextStyle(color: Hp.muted)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -2165,10 +2166,10 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                         Navigator.pop(ctx);
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Ax.orange,
+                        backgroundColor: Hp.orange,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
-                      child: const Text('حفظ محلياً', style: TextStyle(color: Ax.ink, fontWeight: FontWeight.w700)),
+                      child: const Text('حفظ محلياً', style: TextStyle(color: Hp.ink, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ]),
@@ -2274,10 +2275,10 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
       ref.invalidate(adminPlayersProvider(widget.gymId));
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
-          '✅ تم رفع ${pendingIdx.length} لاعب معدّل',
+          'تم رفع ${pendingIdx.length} لاعب معدّل',
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
-        backgroundColor: Ax.good,
+        backgroundColor: Hp.good,
         duration: const Duration(seconds: 3),
       ));
     }
@@ -2305,7 +2306,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
             child: Container(
               margin: EdgeInsets.only(top: 1.h, bottom: 1.5.h),
               width: 12.w, height: 4,
-              decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(10)),
             ),
           ),
           // ── Header ────────────────────────────────────────────────────────
@@ -2316,20 +2317,20 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('النتائج',
-                      style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                      style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                     Wrap(spacing: 6, runSpacing: 4, children: [
-                      if (created.isNotEmpty)      _tag('${created.length} جديد',        Ax.good),
-                      if (updated.isNotEmpty)      _tag('${updated.length} محدّث',       Ax.blue),
-                      if (existing.isNotEmpty)     _tag('${existing.length} موجود',      Ax.fill),
-                      if (failed.isNotEmpty)       _tag('${failed.length} خطأ',          Ax.danger),
-                      if (pendingCount > 0)        _tag('⏳ $pendingCount معدّل محلياً', Ax.orange),
+                      if (created.isNotEmpty)      _tag('${created.length} جديد',        Hp.good),
+                      if (updated.isNotEmpty)      _tag('${updated.length} محدّث',       Hp.blue),
+                      if (existing.isNotEmpty)     _tag('${existing.length} موجود',      Hp.fill),
+                      if (failed.isNotEmpty)       _tag('${failed.length} خطأ',          Hp.danger),
+                      if (pendingCount > 0)        _tag('⏳ $pendingCount معدّل محلياً', Hp.orange),
                     ]),
                   ]),
                 ),
                 // Share
                 _iconBtn(
-                  icon: Icons.share_rounded,
-                  color: Ax.good,
+                  icon: PhosphorIconsDuotone.shareNetwork,
+                  color: Hp.good,
                   label: 'مشاركة',
                   onTap: () => SharePlus.instance.share(
                     ShareParams(text: _buildCopyText(), subject: 'نتائج الاستيراد'),
@@ -2338,13 +2339,13 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 SizedBox(width: 2.w),
                 // Copy
                 _iconBtn(
-                  icon: Icons.copy_rounded,
-                  color: Ax.blue,
+                  icon: PhosphorIconsDuotone.copy,
+                  color: Hp.blue,
                   label: 'نسخ',
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: _buildCopyText()));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('تم النسخ ✅')));
+                      const SnackBar(content: Text('تم النسخ')));
                   },
                 ),
               ],
@@ -2358,15 +2359,15 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
               child: ElevatedButton.icon(
                 onPressed: _isRetrying ? null : _uploadPendingEdits,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.blue,
+                  backgroundColor: Hp.blue,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
                 ),
                 icon: _isRetrying
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Ax.ink))
-                    : Icon(Icons.cloud_upload_rounded, size: 16.sp, color: Ax.ink),
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Hp.ink))
+                    : AppGlyph(PhosphorIconsDuotone.cloudArrowUp, size: 16.sp, color: Hp.ink),
                 label: Text(
                   _isRetrying ? 'جاري الرفع...' : 'رفع $pendingCount لاعب معدّل',
-                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Ax.ink),
+                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Hp.ink),
                 ),
               ),
             ),
@@ -2379,17 +2380,17 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
               child: ElevatedButton.icon(
                 onPressed: _isRetrying ? null : _retryFailed,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Ax.orange,
+                  backgroundColor: Hp.orange,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
                 ),
                 icon: _isRetrying
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Ax.ink))
-                    : Icon(Icons.cloud_upload_rounded, size: 16.sp, color: Ax.ink),
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Hp.ink))
+                    : AppGlyph(PhosphorIconsDuotone.cloudArrowUp, size: 16.sp, color: Hp.ink),
                 label: Text(
                   _isRetrying
                       ? 'جاري الرفع...'
                       : 'إعادة رفع الفاشلين (${failed.length} سجل)',
-                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Ax.ink),
+                  style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Hp.ink),
                 ),
               ),
             ),
@@ -2413,65 +2414,66 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
               itemBuilder: (ctx, i) {
                 final r = _results[i];
                 Color leftColor = r.isPendingEdit
-                    ? Ax.orange            // معدّل محلياً → برتقالي
+                    ? Hp.orange            // معدّل محلياً → برتقالي
                     : r.success
                         ? (r.wasCreated
-                            ? Ax.good    // جديد → أخضر
+                            ? Hp.good    // جديد → أخضر
                             : (r.wasUpdated
-                                ? Ax.blue// محدّث → أزرق
-                                : Ax.muted))       // موجود → رمادي
-                        : Ax.orange;       // خطأ → أحمر
+                                ? Hp.blue// محدّث → أزرق
+                                : Hp.muted))       // موجود → رمادي
+                        : Hp.orange;       // خطأ → أحمر
 
                 return Container(
                   decoration: BoxDecoration(
                     color: r.isPendingEdit
-                        ? Ax.orange.withValues(alpha: 0.06)
+                        ? Hp.orange.withValues(alpha: 0.06)
                         : r.success ? Colors.transparent : Colors.red.withValues(alpha: 0.06),
                     border: Border(
                       left: BorderSide(color: leftColor, width: 3),
-                      bottom: BorderSide(color: Ax.line),
+                      bottom: BorderSide(color: Hp.line),
                     ),
                   ),
                   padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
                   child: Row(children: [
                     _tdw(r.name, flex: 3, bold: true),
                     if (r.isPendingEdit) ...[
-                      _tdw(r.detail, flex: 4, color: Ax.fill),
+                      _tdw(r.detail, flex: 4, color: Hp.fill),
                       Expanded(
                         flex: 2,
                         child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          Text('⏳', style: TextStyle(fontSize: 14.sp)),
+                          AppGlyph.emoji('⏳', size: 14.sp),
                           SizedBox(width: 2.w),
                           GestureDetector(
                             onTap: () => _openEditDialog(i),
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: Ax.orange.withValues(alpha: 0.12),
+                                color: Hp.orange.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Icon(Icons.edit_rounded, size: 14.sp, color: Ax.orangeText),
+                              child: AppGlyph(PhosphorIconsDuotone.pencilSimple, size: 14.sp, color: Hp.orangeText),
                             ),
                           ),
                         ]),
                       ),
                     ] else if (r.success) ...[
-                      _tdw(r.detail, flex: 4, color: Ax.fill),
+                      _tdw(r.detail, flex: 4, color: Hp.fill),
                       Expanded(
                         flex: 2,
                         child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                          Text(r.wasCreated ? '✨' : (r.wasUpdated ? '✏️' : '✓'),
-                              style: TextStyle(fontSize: 14.sp, color: r.wasUpdated ? null : Ax.muted)),
+                          r.wasCreated || r.wasUpdated
+                              ? AppGlyph.emoji(r.wasCreated ? '✨' : '✏️', size: 14.sp, color: r.wasCreated ? Hp.good : Hp.blue)
+                              : AppGlyph(PhosphorIconsDuotone.check, size: 14.sp, color: Hp.muted),
                           SizedBox(width: 2.w),
                           GestureDetector(
                             onTap: () => _openEditDialog(i),
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: Ax.fill,
+                                color: Hp.fill,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Icon(Icons.edit_rounded, size: 14.sp, color: Ax.muted),
+                              child: AppGlyph(PhosphorIconsDuotone.pencilSimple, size: 14.sp, color: Hp.muted),
                             ),
                           ),
                         ]),
@@ -2481,8 +2483,8 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                         flex: 5,
                         child: Row(children: [
                           Expanded(
-                            child: Text('❌ ${r.error ?? 'خطأ'}',
-                              style: TextStyle(fontSize: 12.sp, color: Ax.danger),
+                            child: EmojiLabel('❌ ${r.error ?? 'خطأ'}',
+                              style: TextStyle(fontSize: 12.sp, color: Hp.danger),
                               maxLines: 2, overflow: TextOverflow.ellipsis),
                           ),
                           GestureDetector(
@@ -2490,10 +2492,10 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                             child: Container(
                               padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                color: Ax.blue.withValues(alpha: 0.12),
+                                color: Hp.blue.withValues(alpha: 0.12),
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: Icon(Icons.edit_rounded, size: 14.sp, color: Ax.blueText),
+                              child: AppGlyph(PhosphorIconsDuotone.pencilSimple, size: 14.sp, color: Hp.blueText),
                             ),
                           ),
                         ]),
@@ -2512,17 +2514,17 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
   static Widget _tag(String t, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
     decoration: BoxDecoration(color: c.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(6)),
-    child: Text(t, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: c)),
+    child: EmojiLabel(t, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: c)),
   );
 
-  static Widget _iconBtn({required IconData icon, required Color color, required String label, required VoidCallback onTap}) =>
+  static Widget _iconBtn({required DuoIcon icon, required Color color, required String label, required VoidCallback onTap}) =>
     GestureDetector(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(color: color.withValues(alpha: 0.13), borderRadius: BorderRadius.circular(10)),
         child: Row(children: [
-          Icon(icon, color: color, size: 13.sp),
+          AppGlyph(icon, color: color, size: 13.sp),
           const SizedBox(width: 5),
           Text(label, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: color)),
         ]),
@@ -2531,7 +2533,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
 
   static Widget _th(String t, {int flex = 1}) => Expanded(
     flex: flex,
-    child: Text(t, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.muted)),
+    child: EmojiLabel(t, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Hp.muted)),
   );
 
   static Widget _tdw(String t, {int flex = 1, bool bold = false, Color? color}) => Expanded(
@@ -2541,6 +2543,6 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
       style: TextStyle(
         fontSize: 12.sp,
         fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
-        color: color ?? (bold ? Ax.ink : Ax.muted))),
+        color: color ?? (bold ? Hp.ink : Hp.muted))),
   );
 }

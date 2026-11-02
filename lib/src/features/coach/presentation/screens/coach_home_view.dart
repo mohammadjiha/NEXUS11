@@ -5,7 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -67,7 +68,7 @@ class CoachHomeView extends ConsumerWidget {
     final firstName = (me?.firstName ?? '').trim();
 
     return ColoredBox(
-      color: Ax.ground,
+      color: Hp.ground,
       child: Column(
         children: [
           _Header(me: me, firstName: firstName),
@@ -85,17 +86,17 @@ class CoachHomeView extends ConsumerWidget {
                   _TodayHero(me: me),
                   SizedBox(height: NxSpace.xl),
 
-                  Text(L.t('What do you want to do?', 'شو بدك تعمل؟'), style: Ax.title),
+                  Text(L.t('What do you want to do?', 'شو بدك تعمل؟'), style: Hp.title),
                   SizedBox(height: NxSpace.sm),
                   _ActionGrid(me: me),
                   SizedBox(height: NxSpace.xl),
 
-                  Text(L.t("Today's priorities", 'أولويات اليوم'), style: Ax.title),
+                  Text(L.t("Today's priorities", 'أولويات اليوم'), style: Hp.title),
                   SizedBox(height: NxSpace.xxs),
                   Text(
                     L.t('Who needs you today, and why — tap a name to open them.',
                         'مين محتاجك اليوم وليش — اكبس على الاسم لتفتحه.'),
-                    style: Ax.caption,
+                    style: Hp.caption,
                   ),
                   SizedBox(height: NxSpace.sm),
                   const CoachPriorityList(),
@@ -154,7 +155,7 @@ class _Header extends ConsumerWidget {
             bottomStart: Radius.circular(NxRadius.sheet),
             bottomEnd: Radius.circular(NxRadius.sheet),
           ),
-          boxShadow: Ax.cardShadow,
+          boxShadow: Hp.cardShadow,
         ),
         child: Row(
           children: [
@@ -168,7 +169,7 @@ class _Header extends ConsumerWidget {
                       padding: const EdgeInsets.all(2.5),
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        gradient: SweepGradient(colors: [Ax.orange, Ax.blue, Ax.orange]),
+                        gradient: SweepGradient(colors: [Hp.orange, Hp.blue, Hp.orange]),
                       ),
                       child: Container(
                         padding: const EdgeInsets.all(2),
@@ -196,7 +197,7 @@ class _Header extends ConsumerWidget {
                         children: [
                           Text(
                             dashboardDateLabel(DateTime.now(), isAr),
-                            style: NxType.caption.copyWith(color: Ax.muted, fontWeight: NxType.emphasis),
+                            style: NxType.caption.copyWith(color: Hp.muted, fontWeight: NxType.emphasis),
                           ),
                           FittedBox(
                             fit: BoxFit.scaleDown,
@@ -205,18 +206,18 @@ class _Header extends ConsumerWidget {
                               firstName.isEmpty
                                   ? L.t('Hello, coach', 'مرحباً كوتش')
                                   : L.t('Hello, coach $firstName', 'مرحباً كوتش $firstName'),
-                              style: NxType.display.copyWith(color: Ax.ink),
+                              style: NxType.display.copyWith(color: Hp.ink),
                             ),
                           ),
                           SizedBox(height: NxSpace.xxs),
                           Container(
                             padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
-                            decoration: BoxDecoration(color: Ax.orangeBg, borderRadius: NxRadius.pillAll),
+                            decoration: BoxDecoration(color: Hp.orangeBg, borderRadius: NxRadius.pillAll),
                             child: Row(mainAxisSize: MainAxisSize.min, children: [
-                              Icon(Icons.sports_rounded, size: NxIconSize.xs, color: Ax.orangeText),
+                              AppGlyph(PhosphorIconsDuotone.chalkboardTeacher, size: NxIconSize.xs, color: Hp.orangeText),
                               SizedBox(width: NxSpace.xxs),
                               Text(L.t('Coach', 'مدرّب'),
-                                  style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.orangeText)),
+                                  style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Hp.orangeText)),
                             ]),
                           ),
                         ],
@@ -241,12 +242,12 @@ class _Header extends ConsumerWidget {
               child: Container(
                 width: 11.5.w,
                 height: 11.5.w,
-                decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
                 child: Stack(
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    Icon(Icons.notifications_none_rounded, color: Ax.ink, size: NxIconSize.md),
+                    AppGlyph(PhosphorIconsDuotone.bell, color: Hp.ink, size: NxIconSize.md),
                     if (unread > 0)
                       PositionedDirectional(
                         top: -NxSpace.xxs,
@@ -257,7 +258,7 @@ class _Header extends ConsumerWidget {
                           padding: EdgeInsets.symmetric(horizontal: 1.2.w),
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
-                            color: Ax.orange,
+                            color: Hp.orange,
                             borderRadius: NxRadius.pillAll,
                             border: Border.all(color: Colors.white, width: 2),
                           ),
@@ -272,7 +273,7 @@ class _Header extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w900,
-                              color: Ax.ink,
+                              color: Hp.ink,
                               height: 1,
                               leadingDistribution: TextLeadingDistribution.even,
                             ),
@@ -312,15 +313,15 @@ class _TodayHero extends ConsumerWidget {
       width: double.infinity,
       padding: EdgeInsets.all(NxSpace.lg),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: NxRadius.lgAll,
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(L.t('Your players today', 'لاعبينك اليوم'),
-              style: NxType.caption.copyWith(color: Ax.onHeroMuted, fontWeight: NxType.emphasis)),
+              style: NxType.caption.copyWith(color: Hp.onHeroMuted, fontWeight: NxType.emphasis)),
           SizedBox(height: NxSpace.xxs),
           Text(
             attention == 0
@@ -336,7 +337,7 @@ class _TodayHero extends ConsumerWidget {
               _heroStat('$came', L.t('Came today', 'حضروا اليوم'), () => _openCheckin(context, me)),
               _divider(),
               _heroStat('$attention', L.t('Need you', 'بحاجتك'), toPlayers,
-                  color: attention > 0 ? Ax.orange : Colors.white),
+                  color: attention > 0 ? Hp.orange : Colors.white),
             ],
           ),
         ],
@@ -380,10 +381,10 @@ class _TodayHero extends ConsumerWidget {
                 child: Text(label,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: NxType.caption.copyWith(color: Ax.onHeroMuted, fontWeight: NxType.emphasis)),
+                    style: NxType.caption.copyWith(color: Hp.onHeroMuted, fontWeight: NxType.emphasis)),
               ),
               SizedBox(width: NxSpace.xxs * 0.5),
-              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.7, color: Ax.onHeroMuted),
+              AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, size: NxIconSize.xs * 0.7, color: Hp.onHeroMuted),
             ]),
           ],
         ),
@@ -402,25 +403,25 @@ class _ActionGrid extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final tiles = <Widget>[
       _ActionTile(
-        icon: Icons.how_to_reg_rounded,
-        color: Ax.good,
-        bg: Ax.goodBg,
+        icon: PhosphorIconsDuotone.userCheck,
+        color: Hp.good,
+        bg: Hp.goodBg,
         title: L.t("Today's check-in", 'حضور اليوم'),
         hint: L.t('Who came today', 'مين إجا اليوم'),
         onTap: () => _openCheckin(context, me),
       ),
       _ActionTile(
-        icon: Icons.send_rounded,
-        color: Ax.blueText,
-        bg: Ax.blueBg,
+        icon: PhosphorIconsDuotone.paperPlaneRight,
+        color: Hp.blueText,
+        bg: Hp.blueBg,
         title: L.t('Message a player', 'رسالة للاعب'),
         hint: L.t('To one player or all', 'للاعب واحد أو للكل'),
         onTap: () => showQuickSendSheet(context),
       ),
       _ActionTile(
-        icon: Icons.campaign_rounded,
-        color: Ax.orangeText,
-        bg: Ax.orangeBg,
+        icon: PhosphorIconsDuotone.megaphone,
+        color: Hp.orangeText,
+        bg: Hp.orangeBg,
         title: L.t('Alert all players', 'تنبيه لكل لاعبيّ'),
         hint: L.t('Push with sound', 'إشعار بصوت'),
         onTap: () => Navigator.of(context).push(
@@ -428,33 +429,33 @@ class _ActionGrid extends ConsumerWidget {
         ),
       ),
       _ActionTile(
-        icon: Icons.fitness_center_rounded,
-        color: Ax.ink,
-        bg: Ax.fill,
+        icon: PhosphorIconsDuotone.barbell,
+        color: Hp.ink,
+        bg: Hp.fill,
         title: L.t('My templates', 'قوالبي'),
         hint: L.t('Ready workouts to send', 'تمارين جاهزة تبعتها'),
         onTap: () => context.push('/coach_templates'),
       ),
       _ActionTile(
-        icon: Icons.manage_accounts_rounded,
-        color: Ax.inkSoft,
-        bg: Ax.fill,
+        icon: PhosphorIconsDuotone.userGear,
+        color: Hp.inkSoft,
+        bg: Hp.fill,
         title: L.t('Manage players', 'إدارة اللاعبين'),
         hint: L.t('Add or remove', 'إضافة أو إزالة'),
         onTap: () => context.push('/members_management'),
       ),
       _ActionTile(
-        icon: Icons.history_rounded,
-        color: Ax.inkSoft,
-        bg: Ax.fill,
+        icon: PhosphorIconsDuotone.clockCounterClockwise,
+        color: Hp.inkSoft,
+        bg: Hp.fill,
         title: L.t('What I sent', 'شو بعتت'),
         hint: L.t('Messages history', 'سجل رسائلك'),
         onTap: () => context.push('/coach_notifications'),
       ),
       _ActionTile(
-        icon: Icons.fitness_center_rounded,
-        color: Ax.orangeText,
-        bg: Ax.orangeBg,
+        icon: PhosphorIconsDuotone.barbell,
+        color: Hp.orangeText,
+        bg: Hp.orangeBg,
         title: L.t('Gym equipment', 'أجهزة النادي'),
         hint: L.t('What is here, and alternatives', 'الموجود، وبدائل التمارين'),
         onTap: () => Navigator.of(context).push(
@@ -462,9 +463,9 @@ class _ActionGrid extends ConsumerWidget {
         ),
       ),
       _ActionTile(
-        icon: Icons.qr_code_2_rounded,
-        color: Ax.ink,
-        bg: Ax.fill,
+        icon: PhosphorIconsDuotone.qrCode,
+        color: Hp.ink,
+        bg: Hp.fill,
         title: L.t('Machines & QR', 'الأجهزة والـQR'),
         hint: L.t('NEXUS Scan', 'NEXUS Scan'),
         onTap: () => Navigator.of(context).push(
@@ -474,9 +475,9 @@ class _ActionGrid extends ConsumerWidget {
       // Only for a coach the super admin made an exercise reviewer.
       if (me?.exerciseReviewer ?? false)
         _ActionTile(
-          icon: Icons.verified_rounded,
-          color: Ax.goodText,
-          bg: Ax.goodBg,
+          icon: PhosphorIconsDuotone.sealCheck,
+          color: Hp.goodText,
+          bg: Hp.goodBg,
           title: L.t('Review exercises', 'مراجعة التمارين'),
           hint: L.t('What the plan engine uses', 'اللي بيستعمله محرك الخطط'),
           onTap: () => Navigator.of(context).push(
@@ -517,7 +518,7 @@ class _ActionTile extends StatelessWidget {
     required this.onTap,
   });
 
-  final IconData icon;
+  final DuoIcon icon;
   final Color color;
   final Color bg;
   final String title;
@@ -533,7 +534,7 @@ class _ActionTile extends StatelessWidget {
       },
       child: Container(
         padding: EdgeInsets.all(NxSpace.md),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -541,12 +542,12 @@ class _ActionTile extends StatelessWidget {
               width: 11.w,
               height: 11.w,
               decoration: BoxDecoration(color: bg, borderRadius: NxRadius.mdAll),
-              child: Icon(icon, color: color, size: NxIconSize.md),
+              child: AppGlyph(icon, color: color, size: NxIconSize.md),
             ),
             SizedBox(height: NxSpace.sm),
-            Text(title, style: Ax.heading),
+            Text(title, style: Hp.heading),
             SizedBox(height: NxSpace.xxs * 0.5),
-            Text(hint, style: Ax.caption),
+            Text(hint, style: Hp.caption),
           ],
         ),
       ),
@@ -576,15 +577,15 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(child: Text(title, style: Ax.title)),
+        Expanded(child: Text(title, style: Hp.title)),
         Pressable(
           onTap: onTap,
           child: Padding(
             padding: EdgeInsets.symmetric(vertical: NxSpace.xs),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              Text(link, style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
+              Text(link, style: NxType.body.copyWith(fontWeight: NxType.emphasis, color: Hp.blueText)),
               SizedBox(width: NxSpace.xxs * 0.5),
-              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.8, color: Ax.blueText),
+              AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, size: NxIconSize.xs * 0.8, color: Hp.blueText),
             ]),
           ),
         ),
@@ -603,30 +604,30 @@ class _PlayersPreview extends ConsumerWidget {
     return ref.watch(coachMembersProvider).when(
           loading: () => Padding(
             padding: EdgeInsets.all(NxSpace.lg),
-            child: const Center(child: CircularProgressIndicator(color: Ax.orange)),
+            child: const Center(child: CircularProgressIndicator(color: Hp.orange)),
           ),
-          error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Ax.caption),
+          error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Hp.caption),
           data: (players) {
             if (players.isEmpty) {
               return Container(
                 width: double.infinity,
                 padding: EdgeInsets.all(NxSpace.lg),
-                decoration: Ax.card,
+                decoration: Hp.card,
                 child: Column(children: [
-                  Icon(Icons.group_add_rounded, color: Ax.muted, size: NxIconSize.lg),
+                  AppGlyph(PhosphorIconsDuotone.usersThree, color: Hp.muted, size: NxIconSize.lg),
                   SizedBox(height: NxSpace.xs),
                   Text('coach_assigned_will_appear'.tr(context),
-                      textAlign: TextAlign.center, style: Ax.caption),
+                      textAlign: TextAlign.center, style: Hp.caption),
                 ]),
               );
             }
             return Container(
-              decoration: Ax.card,
+              decoration: Hp.card,
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
                   for (var i = 0; i < players.length && i < 5; i++) ...[
-                    if (i > 0) Divider(height: 1, thickness: 1, color: Ax.line, indent: 18.w),
+                    if (i > 0) Divider(height: 1, thickness: 1, color: Hp.line, indent: 18.w),
                     _PlayerRow(player: players[i]),
                   ],
                 ],
@@ -671,9 +672,9 @@ class _PlayerRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(_name(player),
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.heading),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Hp.heading),
                     Text(_meta(player),
-                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Ax.caption),
+                        maxLines: 1, overflow: TextOverflow.ellipsis, style: Hp.caption),
                   ],
                 ),
               ),
@@ -685,7 +686,7 @@ class _PlayerRow extends StatelessWidget {
                     style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: s.color)),
               ),
               SizedBox(width: NxSpace.xxs),
-              Icon(Icons.arrow_forward_ios_rounded, size: NxIconSize.xs * 0.8, color: Ax.faint),
+              AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, size: NxIconSize.xs * 0.8, color: Hp.faint),
             ],
           ),
         ),
@@ -757,13 +758,13 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
               child: Container(
                 width: 12.w,
                 height: 1.2.w,
-                decoration: BoxDecoration(color: Ax.line, borderRadius: NxRadius.pillAll),
+                decoration: BoxDecoration(color: Hp.line, borderRadius: NxRadius.pillAll),
               ),
             ),
             SizedBox(height: NxSpace.md),
             Row(
               children: [
-                Expanded(child: Text(L.t('Message a player', 'رسالة للاعب'), style: Ax.title)),
+                Expanded(child: Text(L.t('Message a player', 'رسالة للاعب'), style: Hp.title)),
                 Pressable(
                   onTap: () {
                     Navigator.of(context).pop();
@@ -772,16 +773,16 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
                   child: Padding(
                     padding: EdgeInsets.all(NxSpace.xxs),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(Icons.history_rounded, size: NxIconSize.xs, color: Ax.blueText),
+                      AppGlyph(PhosphorIconsDuotone.clockCounterClockwise, size: NxIconSize.xs, color: Hp.blueText),
                       SizedBox(width: NxSpace.xxs),
                       Text(L.t('What I sent', 'شو بعتت'),
-                          style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.blueText)),
+                          style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Hp.blueText)),
                     ]),
                   ),
                 ),
               ],
             ),
-            Text('coach_select_players_desc'.tr(context), style: Ax.caption),
+            Text('coach_select_players_desc'.tr(context), style: Hp.caption),
             SizedBox(height: NxSpace.lg),
 
             _label('1 · ${'coach_recipients'.tr(context)}'),
@@ -803,22 +804,22 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
             TextField(
               controller: _titleCtrl,
               decoration: _deco('coach_title_placeholder'.tr(context)),
-              style: Ax.body.copyWith(fontWeight: NxType.emphasis),
+              style: Hp.body.copyWith(fontWeight: NxType.emphasis),
             ),
             SizedBox(height: NxSpace.xs),
             TextField(
               controller: _bodyCtrl,
               maxLines: 3,
               decoration: _deco('coach_message_placeholder'.tr(context)),
-              style: Ax.body,
+              style: Hp.body,
             ),
             SizedBox(height: NxSpace.lg),
 
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: Ax.orange,
-                foregroundColor: Ax.onOrange,
-                disabledBackgroundColor: Ax.fill,
+                backgroundColor: Hp.orange,
+                foregroundColor: Hp.onOrange,
+                disabledBackgroundColor: Hp.fill,
                 minimumSize: Size(double.infinity, 6.h),
                 shape: RoundedRectangleBorder(borderRadius: NxRadius.mdAll),
               ),
@@ -827,9 +828,9 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
                   ? SizedBox(
                       width: 5.w,
                       height: 5.w,
-                      child: const CircularProgressIndicator(strokeWidth: 2, color: Ax.ink),
+                      child: const CircularProgressIndicator(strokeWidth: 2, color: Hp.ink),
                     )
-                  : Icon(Icons.send_rounded, size: NxIconSize.sm),
+                  : AppGlyph(PhosphorIconsDuotone.paperPlaneRight, size: NxIconSize.sm),
               label: Text(
                 _buttonText(players),
                 maxLines: 1,
@@ -845,7 +846,7 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
 
   Widget _label(String t) => Padding(
         padding: EdgeInsets.only(bottom: NxSpace.xs),
-        child: Text(t, style: Ax.heading),
+        child: Text(t, style: Hp.heading),
       );
 
   Widget _pill(String label, bool selected, VoidCallback onTap) => Pressable(
@@ -854,38 +855,38 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
           duration: NxMotion.fast,
           padding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.xs),
           decoration: BoxDecoration(
-            color: selected ? Ax.ink : Ax.fill,
+            color: selected ? Hp.ink : Hp.fill,
             borderRadius: NxRadius.pillAll,
           ),
           child: Text(label,
               style: NxType.caption.copyWith(
                 fontWeight: NxType.emphasis,
-                color: selected ? Colors.white : Ax.inkSoft,
+                color: selected ? Colors.white : Hp.inkSoft,
               )),
         ),
       );
 
   InputDecoration _deco(String hint) => InputDecoration(
         hintText: hint,
-        hintStyle: Ax.body.copyWith(color: Ax.faint),
+        hintStyle: Hp.body.copyWith(color: Hp.faint),
         filled: true,
-        fillColor: Ax.fill,
+        fillColor: Hp.fill,
         contentPadding: EdgeInsets.symmetric(horizontal: NxSpace.sm, vertical: NxSpace.sm),
         border: OutlineInputBorder(borderRadius: NxRadius.mdAll, borderSide: BorderSide.none),
         focusedBorder: OutlineInputBorder(
           borderRadius: NxRadius.mdAll,
-          borderSide: const BorderSide(color: Ax.orange, width: 1.5),
+          borderSide: const BorderSide(color: Hp.orange, width: 1.5),
         ),
       );
 
   Widget _recipients(AsyncValue<List<UserModel>> playersAsync) {
     return playersAsync.when(
-      loading: () => const LinearProgressIndicator(color: Ax.orange),
+      loading: () => const LinearProgressIndicator(color: Hp.orange),
       error: (e, _) => Text('${'error_prefix'.tr(context)} $e',
-          style: Ax.caption.copyWith(color: Ax.danger)),
+          style: Hp.caption.copyWith(color: Hp.danger)),
       data: (players) {
         if (players.isEmpty) {
-          return Text('add_players_first_notifications'.tr(context), style: Ax.caption);
+          return Text('add_players_first_notifications'.tr(context), style: Hp.caption);
         }
         final selection = _selectedPlayerUid ?? players.first.uid;
         _selectedPlayerUid ??= selection;
@@ -898,13 +899,13 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
             TextField(
               controller: _searchCtrl,
               onChanged: (v) => setState(() => _query = v),
-              style: Ax.body,
+              style: Hp.body,
               decoration: _deco('search_player'.tr(context)).copyWith(
-                prefixIcon: Icon(Icons.search_rounded, color: Ax.muted, size: NxIconSize.sm),
+                prefixIcon: AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted, size: NxIconSize.sm),
                 suffixIcon: _query.isEmpty
                     ? null
                     : IconButton(
-                        icon: Icon(Icons.close_rounded, color: Ax.muted, size: NxIconSize.sm),
+                        icon: AppGlyph(PhosphorIconsDuotone.x, color: Hp.muted, size: NxIconSize.sm),
                         onPressed: () {
                           _searchCtrl.clear();
                           setState(() => _query = '');
@@ -914,7 +915,7 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
             ),
             SizedBox(height: NxSpace.xs),
             if (filtered.isEmpty)
-              Text('${'no_results_found_for'.tr(context)} "$_query"', style: Ax.caption)
+              Text('${'no_results_found_for'.tr(context)} "$_query"', style: Hp.caption)
             else
               Wrap(
                 spacing: NxSpace.xs,
@@ -1048,13 +1049,13 @@ bool _needsAttention(UserModel p) {
   final remaining = p.amountRemaining ?? 0;
   final end = p.subscriptionEnd;
   if (remaining > 0) {
-    return (label: 'payment_label'.tr(context), color: Ax.danger, bg: Ax.dangerBg);
+    return (label: 'payment_label'.tr(context), color: Hp.danger, bg: Hp.dangerBg);
   }
   if (end != null && end.isBefore(DateTime.now())) {
-    return (label: 'expired_label'.tr(context), color: Ax.danger, bg: Ax.dangerBg);
+    return (label: 'expired_label'.tr(context), color: Hp.danger, bg: Hp.dangerBg);
   }
   if (end != null && end.difference(DateTime.now()).inDays <= 7) {
-    return (label: 'expiring_label'.tr(context), color: Ax.warn, bg: Ax.warnBg);
+    return (label: 'expiring_label'.tr(context), color: Hp.warn, bg: Hp.warnBg);
   }
-  return (label: 'coach_active'.tr(context), color: Ax.goodText, bg: Ax.goodBg);
+  return (label: 'coach_active'.tr(context), color: Hp.goodText, bg: Hp.goodBg);
 }

@@ -6,7 +6,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -54,14 +55,14 @@ class CoachDashboardScreen extends ConsumerWidget {
         if (context.mounted) context.go('/dashboard');
       });
       return const Scaffold(
-        backgroundColor: Ax.ground,
-        body: Center(child: CircularProgressIndicator(color: Ax.orange)),
+        backgroundColor: Hp.ground,
+        body: Center(child: CircularProgressIndicator(color: Hp.orange)),
       );
     }
     // ─────────────────────────────────────────────────────────────────────────
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: Stack(
         children: [
           FadeIndexedStack(
@@ -104,10 +105,10 @@ class CoachDashboardScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.94),
                 borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: Ax.line),
+                border: Border.all(color: Hp.line),
                 boxShadow: [
                   BoxShadow(
-                    color: Ax.ink.withValues(alpha: 0.10),
+                    color: Hp.ink.withValues(alpha: 0.10),
                     blurRadius: 28,
                     offset: const Offset(0, 10),
                   ),
@@ -120,24 +121,24 @@ class CoachDashboardScreen extends ConsumerWidget {
                     ref: ref,
                     index: 0,
                     currentIndex: currentIndex,
-                    icon: Icons.home_outlined,
-                    activeIcon: Icons.home_rounded,
+                    icon: PhosphorIconsDuotone.house,
+                    activeIcon: PhosphorIconsDuotone.house,
                     label: 'nav_home'.tr(context),
                   ),
                   _buildNavItem(
                     ref: ref,
                     index: 1,
                     currentIndex: currentIndex,
-                    icon: Icons.people_alt_outlined,
-                    activeIcon: Icons.people_alt_rounded,
+                    icon: PhosphorIconsDuotone.users,
+                    activeIcon: PhosphorIconsDuotone.users,
                     label: 'coach_players'.tr(context),
                   ),
                   _buildNavItem(
                     ref: ref,
                     index: 2,
                     currentIndex: currentIndex,
-                    icon: Icons.chat_bubble_outline_rounded,
-                    activeIcon: Icons.chat_bubble_rounded,
+                    icon: PhosphorIconsDuotone.chatCircle,
+                    activeIcon: PhosphorIconsDuotone.chatCircle,
                     label: 'coach_messages'.tr(context),
                   ),
                 ],
@@ -153,12 +154,12 @@ class CoachDashboardScreen extends ConsumerWidget {
     required WidgetRef ref,
     required int index,
     required int currentIndex,
-    required IconData icon,
-    required IconData activeIcon,
+    required DuoIcon icon,
+    required DuoIcon activeIcon,
     required String label,
   }) {
     final isSelected = index == currentIndex;
-    final color = isSelected ? Ax.ink : Ax.muted;
+    final color = isSelected ? Hp.ink : Hp.muted;
     return Pressable(
       onTap: () => ref.read(coachBottomNavProvider.notifier).setIndex(index),
       child: SizedBox(
@@ -167,7 +168,7 @@ class CoachDashboardScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(height: 3 + 0.3.h),
-            Icon(isSelected ? activeIcon : icon, size: 21.sp, color: color),
+            AppGlyph(isSelected ? activeIcon : icon, size: 21.sp, color: color, filled: isSelected),
             SizedBox(height: 0.3.h),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -187,7 +188,7 @@ class CoachDashboardScreen extends ConsumerWidget {
               width: isSelected ? 4.w : 0,
               height: 3,
               decoration: BoxDecoration(
-                color: Ax.orange,
+                color: Hp.orange,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),

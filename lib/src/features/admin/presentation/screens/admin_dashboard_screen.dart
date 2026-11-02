@@ -7,7 +7,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -53,13 +54,13 @@ class AdminDashboardScreen extends ConsumerWidget {
         if (context.mounted) context.go('/dashboard');
       });
       return const Scaffold(
-        backgroundColor: Ax.ground,
-        body: Center(child: CircularProgressIndicator(color: Ax.orange)),
+        backgroundColor: Hp.ground,
+        body: Center(child: CircularProgressIndicator(color: Hp.orange)),
       );
     }
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: Stack(
         children: [
           FadeIndexedStack(
@@ -107,19 +108,19 @@ class AdminDashboardScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.95),
                 borderRadius: BorderRadius.circular(99),
-                border: Border.all(color: Ax.line),
+                border: Border.all(color: Hp.line),
                 boxShadow: [
-                  BoxShadow(color: Ax.ink.withValues(alpha: 0.12), blurRadius: 28, offset: const Offset(0, 10)),
+                  BoxShadow(color: Hp.ink.withValues(alpha: 0.12), blurRadius: 28, offset: const Offset(0, 10)),
                 ],
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                 children: [
-                  _buildNavItem(ref: ref, index: 0, currentIndex: currentIndex, icon: Icons.dashboard_outlined, activeIcon: Icons.dashboard_rounded, label: 'admin_nav_overview'.tr(context)),
-                  _buildNavItem(ref: ref, index: 1, currentIndex: currentIndex, icon: Icons.people_alt_outlined, activeIcon: Icons.people_alt_rounded, label: 'admin_nav_players'.tr(context)),
-                  _buildNavItem(ref: ref, index: 2, currentIndex: currentIndex, icon: Icons.account_balance_wallet_outlined, activeIcon: Icons.account_balance_wallet_rounded, label: 'admin_nav_finance'.tr(context)),
-                  _buildNavItem(ref: ref, index: 3, currentIndex: currentIndex, icon: Icons.notifications_none_rounded, activeIcon: Icons.notifications_rounded, label: 'admin_nav_notifs'.tr(context)),
-                  _buildNavItem(ref: ref, index: 4, currentIndex: currentIndex, icon: Icons.grid_view_outlined, activeIcon: Icons.grid_view_rounded, label: 'admin_nav_more'.tr(context)),
+                  _buildNavItem(ref: ref, index: 0, currentIndex: currentIndex, icon: PhosphorIconsDuotone.chartPieSlice, activeIcon: PhosphorIconsDuotone.chartPieSlice, label: 'admin_nav_overview'.tr(context)),
+                  _buildNavItem(ref: ref, index: 1, currentIndex: currentIndex, icon: PhosphorIconsDuotone.users, activeIcon: PhosphorIconsDuotone.users, label: 'admin_nav_players'.tr(context)),
+                  _buildNavItem(ref: ref, index: 2, currentIndex: currentIndex, icon: PhosphorIconsDuotone.wallet, activeIcon: PhosphorIconsDuotone.wallet, label: 'admin_nav_finance'.tr(context)),
+                  _buildNavItem(ref: ref, index: 3, currentIndex: currentIndex, icon: PhosphorIconsDuotone.bell, activeIcon: PhosphorIconsDuotone.bell, label: 'admin_nav_notifs'.tr(context)),
+                  _buildNavItem(ref: ref, index: 4, currentIndex: currentIndex, icon: PhosphorIconsDuotone.squaresFour, activeIcon: PhosphorIconsDuotone.squaresFour, label: 'admin_nav_more'.tr(context)),
                 ],
               ),
             ),
@@ -133,12 +134,12 @@ class AdminDashboardScreen extends ConsumerWidget {
     required WidgetRef ref,
     required int index,
     required int currentIndex,
-    required IconData icon,
-    required IconData activeIcon,
+    required DuoIcon icon,
+    required DuoIcon activeIcon,
     required String label,
   }) {
     final isSelected = index == currentIndex;
-    final color = isSelected ? Ax.ink : Ax.muted;
+    final color = isSelected ? Hp.ink : Hp.muted;
     return Pressable(
       onTap: () => ref.read(adminBottomNavProvider.notifier).setIndex(index),
       child: SizedBox(
@@ -147,7 +148,7 @@ class AdminDashboardScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             SizedBox(height: 3 + 0.3.h),
-            Icon(isSelected ? activeIcon : icon, color: color, size: 20.sp),
+            AppGlyph(isSelected ? activeIcon : icon, color: color, size: 20.sp, filled: isSelected),
             SizedBox(height: 0.3.h),
             FittedBox(
               fit: BoxFit.scaleDown,
@@ -166,7 +167,7 @@ class AdminDashboardScreen extends ConsumerWidget {
               duration: NxMotion.fast,
               width: isSelected ? 4.w : 0,
               height: 3,
-              decoration: BoxDecoration(color: Ax.orange, borderRadius: BorderRadius.circular(99)),
+              decoration: BoxDecoration(color: Hp.orange, borderRadius: BorderRadius.circular(99)),
             ),
           ],
         ),

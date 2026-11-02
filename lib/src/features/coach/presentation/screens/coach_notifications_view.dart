@@ -6,7 +6,8 @@ import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -48,24 +49,24 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
     final items = sentAsync.asData?.value ?? const <CoachSentNotification>[];
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: Column(
         children: [
           _header(context, items.length),
           Expanded(
             child: RefreshIndicator(
-              color: Ax.orange,
+              color: Hp.orange,
               onRefresh: () async {
                 ref.invalidate(coachMembersProvider);
                 ref.invalidate(coachSentNotificationsProvider);
               },
               child: sentAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator(color: Ax.orange)),
+                loading: () => const Center(child: CircularProgressIndicator(color: Hp.orange)),
                 error: (err, _) => ListView(children: [
                   Padding(
                     padding: EdgeInsets.all(NxSpace.lg),
                     child: Text('${'error_prefix'.tr(context)} $err',
-                        style: Ax.caption.copyWith(color: Ax.danger)),
+                        style: Hp.caption.copyWith(color: Hp.danger)),
                   ),
                 ]),
                 data: (items) {
@@ -78,13 +79,13 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
                           child: Container(
                             width: 20.w,
                             height: 20.w,
-                            decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-                            child: Icon(Icons.outbox_rounded, size: NxIconSize.lg, color: Ax.muted),
+                            decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+                            child: AppGlyph(PhosphorIconsDuotone.tray, size: NxIconSize.lg, color: Hp.muted),
                           ),
                         ),
                         SizedBox(height: NxSpace.md),
                         Text('coach_no_notifications_sent_yet'.tr(context),
-                            textAlign: TextAlign.center, style: Ax.body.copyWith(color: Ax.muted)),
+                            textAlign: TextAlign.center, style: Hp.body.copyWith(color: Hp.muted)),
                         SizedBox(height: NxSpace.lg),
                         Center(child: _newButton(big: true)),
                       ],
@@ -127,7 +128,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
             bottomStart: Radius.circular(NxRadius.sheet),
             bottomEnd: Radius.circular(NxRadius.sheet),
           ),
-          boxShadow: Ax.cardShadow,
+          boxShadow: Hp.cardShadow,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -139,8 +140,8 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
                   child: Container(
                     width: 11.w,
                     height: 11.w,
-                    decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-                    child: Icon(Icons.arrow_back_rounded, size: NxIconSize.md, color: Ax.ink),
+                    decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+                    child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, size: NxIconSize.md, color: Hp.ink),
                   ),
                 ),
                 const Spacer(),
@@ -148,7 +149,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
               ],
             ),
             SizedBox(height: NxSpace.sm),
-            Text(L.t('What I sent', 'شو بعتت'), style: NxType.display.copyWith(color: Ax.ink)),
+            Text(L.t('What I sent', 'شو بعتت'), style: NxType.display.copyWith(color: Hp.ink)),
             Row(
               children: [
                 Expanded(
@@ -156,7 +157,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
                     count == 0
                         ? L.t('Messages you send to players show here.', 'الرسائل يلي بتبعتها للاعبين بتطلع هون.')
                         : L.t('$count messages · newest first', '$count رسالة · الأحدث أول'),
-                    style: Ax.caption,
+                    style: Hp.caption,
                   ),
                 ),
                 if (count > 0)
@@ -165,7 +166,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
                     child: Padding(
                       padding: EdgeInsets.all(NxSpace.xxs),
                       child: Text('clear_all'.tr(context),
-                          style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.muted)),
+                          style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Hp.muted)),
                     ),
                   ),
               ],
@@ -185,15 +186,15 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
           vertical: big ? NxSpace.sm : NxSpace.xs,
         ),
         decoration: BoxDecoration(
-          color: Ax.orange,
+          color: Hp.orange,
           borderRadius: NxRadius.pillAll,
-          boxShadow: big ? Ax.orangeShadow : null,
+          boxShadow: big ? Hp.orangeShadow : null,
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.send_rounded, size: NxIconSize.sm, color: Ax.onOrange),
+          AppGlyph(PhosphorIconsDuotone.paperPlaneRight, size: NxIconSize.sm, color: Hp.onOrange),
           SizedBox(width: NxSpace.xxs),
           Text(L.t('New message', 'رسالة جديدة'),
-              style: (big ? NxType.body : NxType.caption).copyWith(fontWeight: NxType.strong, color: Ax.onOrange)),
+              style: (big ? NxType.body : NxType.caption).copyWith(fontWeight: NxType.strong, color: Hp.onOrange)),
         ]),
       ),
     );
@@ -209,7 +210,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
       onLongPress: () => _confirmDeleteSent(item.id),
       child: Container(
         padding: EdgeInsets.all(NxSpace.md),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -219,7 +220,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
                   width: 10.w,
                   height: 10.w,
                   decoration: BoxDecoration(color: t.bg, borderRadius: NxRadius.mdAll),
-                  child: Icon(t.icon, color: t.fg, size: NxIconSize.sm),
+                  child: AppGlyph(t.icon, color: t.fg, size: NxIconSize.sm),
                 ),
                 SizedBox(width: NxSpace.sm),
                 Expanded(
@@ -227,39 +228,39 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(children: [
-                        Icon(Icons.person_outline_rounded, size: NxIconSize.xs, color: Ax.muted),
+                        AppGlyph(PhosphorIconsDuotone.user, size: NxIconSize.xs, color: Hp.muted),
                         SizedBox(width: NxSpace.xxs * 0.5),
                         Flexible(
                           child: Text(L.t('To $recipient', 'إلى $recipient'),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: NxType.caption.copyWith(color: Ax.muted, fontWeight: NxType.emphasis)),
+                              style: NxType.caption.copyWith(color: Hp.muted, fontWeight: NxType.emphasis)),
                         ),
                       ]),
-                      Text('${_typeLabel(item.type)} · ${_ago(item.createdAt)}', style: Ax.caption),
+                      Text('${_typeLabel(item.type)} · ${_ago(item.createdAt)}', style: Hp.caption),
                     ],
                   ),
                 ),
                 IconButton(
                   tooltip: 'delete'.tr(context),
                   onPressed: () => _confirmDeleteSent(item.id),
-                  icon: Icon(Icons.delete_outline_rounded, color: Ax.faint, size: NxIconSize.sm),
+                  icon: AppGlyph(PhosphorIconsDuotone.trash, color: Hp.faint, size: NxIconSize.sm),
                 ),
               ],
             ),
             SizedBox(height: NxSpace.sm),
-            Text(item.title, style: Ax.heading),
+            Text(item.title, style: Hp.heading),
             SizedBox(height: NxSpace.xxs * 0.5),
-            Text(item.body, style: Ax.body.copyWith(color: Ax.inkSoft, height: 1.45)),
+            Text(item.body, style: Hp.body.copyWith(color: Hp.inkSoft, height: 1.45)),
             SizedBox(height: NxSpace.sm),
             Container(
               padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: NxSpace.xxs * 0.6),
-              decoration: BoxDecoration(color: Ax.goodBg, borderRadius: NxRadius.pillAll),
+              decoration: BoxDecoration(color: Hp.goodBg, borderRadius: NxRadius.pillAll),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.done_all_rounded, size: NxIconSize.xs, color: Ax.goodText),
+                AppGlyph(PhosphorIconsDuotone.checks, size: NxIconSize.xs, color: Hp.goodText),
                 SizedBox(width: NxSpace.xxs),
                 Text('delivered_count'.tr(context).replaceAll('{count}', '${item.targetCount}'),
-                    style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Ax.goodText)),
+                    style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Hp.goodText)),
               ]),
             ),
           ],
@@ -268,19 +269,19 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
     );
   }
 
-  ({IconData icon, Color fg, Color bg}) _type(String type) {
+  ({DuoIcon icon, Color fg, Color bg}) _type(String type) {
     switch (type) {
       case 'coach_plan':
       case 'plan':
-        return (icon: Icons.fitness_center_rounded, fg: Ax.goodText, bg: Ax.goodBg);
+        return (icon: PhosphorIconsDuotone.barbell, fg: Hp.goodText, bg: Hp.goodBg);
       case 'coach_reminder':
       case 'reminder':
-        return (icon: Icons.alarm_rounded, fg: Ax.orangeText, bg: Ax.orangeBg);
+        return (icon: PhosphorIconsDuotone.alarm, fg: Hp.orangeText, bg: Hp.orangeBg);
       case 'coach_motivation':
       case 'motivation':
-        return (icon: Icons.emoji_events_rounded, fg: Ax.warn, bg: Ax.warnBg);
+        return (icon: PhosphorIconsDuotone.trophy, fg: Hp.warn, bg: Hp.warnBg);
       default:
-        return (icon: Icons.chat_bubble_outline_rounded, fg: Ax.blueText, bg: Ax.blueBg);
+        return (icon: PhosphorIconsDuotone.chatCircle, fg: Hp.blueText, bg: Hp.blueBg);
     }
   }
 
@@ -306,16 +307,16 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
-        title: Text('clear_all_notifications_q'.tr(context), style: Ax.title),
+        title: Text('clear_all_notifications_q'.tr(context), style: Hp.title),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('cancel'.tr(context), style: Ax.body.copyWith(color: Ax.muted)),
+            child: Text('cancel'.tr(context), style: Hp.body.copyWith(color: Hp.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('delete'.tr(context),
-                style: Ax.body.copyWith(color: Ax.danger, fontWeight: NxType.strong)),
+                style: Hp.body.copyWith(color: Hp.danger, fontWeight: NxType.strong)),
           ),
         ],
       ),
@@ -336,16 +337,16 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
-        title: Text('delete'.tr(context), style: Ax.title),
+        title: Text('delete'.tr(context), style: Hp.title),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('cancel'.tr(context), style: Ax.body.copyWith(color: Ax.muted)),
+            child: Text('cancel'.tr(context), style: Hp.body.copyWith(color: Hp.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text('delete'.tr(context),
-                style: Ax.body.copyWith(color: Ax.danger, fontWeight: NxType.strong)),
+                style: Hp.body.copyWith(color: Hp.danger, fontWeight: NxType.strong)),
           ),
         ],
       ),
