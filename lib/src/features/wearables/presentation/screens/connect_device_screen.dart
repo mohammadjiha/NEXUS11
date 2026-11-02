@@ -6,12 +6,12 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
 import 'wearables_dashboard_screen.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 /// Connects to whichever watch the player already uses via its own
 /// companion app — Apple Watch, Samsung Galaxy Watch, Garmin, Fitbit, Wear
@@ -60,10 +60,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
       ref.read(connectedWearableProvider.notifier).state = true;
       // Home-screen numbers were read before access existed; read them again.
       ref.refreshWearableReads();
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const WearablesDashboardScreen()),
-      );
+      _openDashboard();
     } catch (e) {
       if (mounted) {
         setState(() {
@@ -72,6 +69,13 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
         });
       }
     }
+  }
+
+  void _openDashboard() {
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => const WearablesDashboardScreen()),
+    );
   }
 
   Future<void> _installHealthConnect() async {
@@ -88,240 +92,66 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
     final connected = ref.watch(connectedWearableProvider) ||
         (ref.watch(wearableLinkedProvider).asData?.value ?? false);
     return Scaffold(
-      backgroundColor: Ax.ground,
-      appBar: AppBar(
-        backgroundColor: Ax.ground,
-        elevation: 0,
-        centerTitle: true,
-        leading: AppBackButton(onPressed: () => Navigator.pop(context)),
-        title: Text(
-          'wearables_connect_title'.tr(context),
-          style: TextStyle(
-            fontSize: 19.sp,
-            fontWeight: FontWeight.w800,
-            color: Ax.ink,
-            letterSpacing: -0.3,
-          ),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: 4.4.w, vertical: 3.h),
+      backgroundColor: Colors.white,
+      body: SafeArea(
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // In a medallion, not a 46sp black silhouette — the heaviest
-            // shape on the screen was a picture of the thing to connect.
-            Container(
-              width: 26.w,
-              height: 26.w,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                shape: BoxShape.circle,
-                boxShadow: Ax.cardShadow,
-              ),
-              child: AppGlyph(PhosphorIconsDuotone.watch, size: 30.sp, color: Ax.blue),
-            ),
-            SizedBox(height: 2.h),
-            Text(
-              'wearables_connect_heading'.tr(context),
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 24.sp,
-                fontWeight: FontWeight.w900,
-                color: Ax.ink,
-                letterSpacing: -0.4,
+            Padding(
+              padding: EdgeInsets.fromLTRB(6.w, 1.h, 6.w, 0),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppBackButton(
+                  onPressed: () => Navigator.pop(context),
+                  size: 12.w,
+                  backgroundColor: Hp.fill,
+                  iconColor: Hp.ink,
+                ),
               ),
             ),
-            SizedBox(height: 1.h),
-            Text(
-              '${'wearables_connect_desc_p1'.tr(context)}$_platformName${'wearables_connect_desc_p2'.tr(context)}$_platformName${'wearables_connect_desc_p3'.tr(context)}',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 14.sp,
-                color: Ax.muted,
-                height: 1.6,
-              ),
-            ),
-            SizedBox(height: 4.h),
-            Container(
-              padding: EdgeInsets.all(4.4.w),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4.5.w),
-                border: Border.all(color: Ax.line, width: 0.5),
-              ),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        width: 12.w,
-                        height: 12.w,
-                        decoration: BoxDecoration(
-                          color: connected ? Ax.goodText : Ax.ink,
-                          borderRadius: BorderRadius.circular(3.w),
-                        ),
-                        alignment: Alignment.center,
-                        child: AppGlyph(
-                          connected ? PhosphorIconsDuotone.check : PhosphorIconsDuotone.heart,
-                          color: Colors.white,
-                          size: 22.sp,
-                        ),
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              _platformName,
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w700,
-                                color: Ax.ink,
-                              ),
-                            ),
-                            SizedBox(height: 0.3.h),
-                            Text(
-                              connected
-                                  ? '${'connected'.tr(context)} ✓'
-                                  : 'wearables_heart_sleep_subtitle'.tr(context),
-                              style: TextStyle(
-                                fontSize: 12.5.sp,
-                                color: connected
-                                    ? Ax.goodText
-                                    : Ax.muted,
-                                fontWeight: connected ? FontWeight.w700 : FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(6.w, 3.h, 6.w, 2.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _intro(context),
+                    SizedBox(height: 3.h),
+                    _metrics(context),
+                    SizedBox(height: 3.h),
+                    _platformCard(context, connected),
+                    // The message depends on what actually happened.
+                    //
+                    // It always said "permission denied", which on iOS it
+                    // could not possibly know — and which is the WRONG advice
+                    // in the most common case: access is granted and Apple
+                    // Health is simply empty, because the watch's own app was
+                    // never told to write into it. Sending that user to
+                    // re-check a permission they already gave is a dead end.
+                    if (_result != null) ...[
+                      SizedBox(height: 2.h),
+                      _resultNotice(context),
                     ],
-                  ),
-                  SizedBox(height: 2.5.h),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: _connecting ? null : _connect,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Ax.ink,
-                        padding: EdgeInsets.symmetric(vertical: 2.h),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(3.w)),
-                      ),
-                      child: _connecting
-                          ? SizedBox(
-                              width: 16.sp,
-                              height: 16.sp,
-                              child: const CircularProgressIndicator(
-                                  color: Colors.white, strokeWidth: 2),
-                            )
-                          : Text(
-                              connected
-                                  ? 'wearables_reconnect_permissions'.tr(context)
-                                  : '${'wearables_connect_prefix'.tr(context)}$_platformName',
-                              style: TextStyle(
-                                fontSize: 14.sp,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
-                            ),
-                    ),
-                  ),
-                  // The message now depends on what actually happened.
-                  //
-                  // It always said "permission denied", which on iOS it could
-                  // not possibly know — and which is the WRONG advice in the
-                  // most common case: access is granted and Apple Health is
-                  // simply empty, because the watch's own app was never told
-                  // to write into it. Sending that user to re-check a
-                  // permission they already gave is a dead end.
-                  if (_result == HealthAccess.denied) ...[
-                    SizedBox(height: 1.5.h),
-                    Text(
-                      'wearables_permission_denied'.tr(context),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5.sp, color: Ax.danger),
-                    ),
                   ],
-                  if (_result == HealthAccess.needsHealthConnect) ...[
-                    SizedBox(height: 1.5.h),
-                    Text(
-                      'wearables_hc_missing_title'.tr(context),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Ax.ink,
-                      ),
-                    ),
-                    SizedBox(height: 0.6.h),
-                    Text(
-                      'wearables_hc_missing_desc'.tr(context),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        height: 1.6,
-                        color: Ax.muted,
-                      ),
-                    ),
-                    SizedBox(height: 1.2.h),
-                    OutlinedButton.icon(
-                      onPressed: _installHealthConnect,
-                      icon: AppGlyph(PhosphorIconsDuotone.downloadSimple, size: 16.sp, color: Ax.ink),
-                      label: Text(
-                        'wearables_hc_install'.tr(context),
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Ax.ink,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Ax.line),
-                        padding: EdgeInsets.symmetric(vertical: 1.4.h, horizontal: 4.w),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(3.w)),
-                      ),
-                    ),
-                  ],
-                  if (_result == HealthAccess.noData) ...[
-                    SizedBox(height: 1.5.h),
-                    Text(
-                      'wearables_no_data_title'.tr(context),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w800,
-                        color: Ax.ink,
-                      ),
-                    ),
-                    SizedBox(height: 0.6.h),
-                    Text(
-                      Platform.isIOS
-                          ? 'wearables_no_data_ios'.tr(context)
-                          : 'wearables_no_data_android'.tr(context),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12.5.sp,
-                        height: 1.6,
-                        color: Ax.muted,
-                      ),
-                    ),
-                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(6.w, 1.h, 6.w, 2.h),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _primaryButton(context, connected),
                   if (connected) ...[
-                    SizedBox(height: 1.5.h),
+                    SizedBox(height: 0.6.h),
                     TextButton(
-                      onPressed: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(builder: (_) => const WearablesDashboardScreen()),
-                        );
-                      },
+                      onPressed: _connecting ? null : _openDashboard,
                       child: Text(
                         'wearables_continue_to_dashboard'.tr(context),
-                        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
+                        style: TextStyle(
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Hp.orangeText,
+                        ),
                       ),
                     ),
                   ],
@@ -330,6 +160,290 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _intro(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 17.w,
+            height: 17.w,
+            decoration: BoxDecoration(
+              color: Hp.orangeBg,
+              borderRadius: BorderRadius.circular(5.w),
+            ),
+            alignment: Alignment.center,
+            child: AppGlyph(PhosphorIconsDuotone.watch, size: 28.sp, color: Hp.orange),
+          ),
+          SizedBox(height: 2.2.h),
+          Text(
+            'wearables_connect_title'.tr(context),
+            style: TextStyle(
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w800,
+              color: Hp.orangeText,
+              letterSpacing: 0.3,
+            ),
+          ),
+          SizedBox(height: 0.8.h),
+          Text(
+            'wearables_connect_heading'.tr(context),
+            style: TextStyle(
+              fontSize: 26.sp,
+              fontWeight: FontWeight.w800,
+              color: Hp.ink,
+              height: 1.25,
+              letterSpacing: -0.3,
+            ),
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            '${'wearables_connect_desc_p1'.tr(context)}$_platformName${'wearables_connect_desc_p2'.tr(context)}$_platformName${'wearables_connect_desc_p3'.tr(context)}',
+            style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.6),
+          ),
+        ],
+      );
+
+  /// What the link reads, as four icon tiles — the same list the subtitle
+  /// used to spell out in one grey line.
+  Widget _metrics(BuildContext context) {
+    final items = [
+      (PhosphorIconsDuotone.heartbeat, 'heart_rate'),
+      (PhosphorIconsDuotone.moon, 'wearables_metric_sleep'),
+      (PhosphorIconsDuotone.footprints, 'steps'),
+      (PhosphorIconsDuotone.flame, 'calories'),
+    ];
+    Widget tile((DuoIcon, String) item) => Expanded(
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.5.h),
+            decoration: BoxDecoration(
+              color: Hp.fill,
+              borderRadius: BorderRadius.circular(3.5.w),
+            ),
+            child: Row(
+              children: [
+                AppGlyph(item.$1, size: 16.sp, color: Hp.orange),
+                SizedBox(width: 2.w),
+                Expanded(
+                  child: Text(
+                    item.$2.tr(context),
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
+                      color: Hp.ink,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+    return Column(
+      children: [
+        for (var r = 0; r < 2; r++) ...[
+          if (r > 0) SizedBox(height: 1.2.h),
+          Row(
+            children: [
+              tile(items[r * 2]),
+              SizedBox(width: 2.5.w),
+              tile(items[r * 2 + 1]),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _platformCard(BuildContext context, bool connected) => Container(
+        padding: EdgeInsets.all(4.w),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(4.5.w),
+          border: Border.all(color: Hp.line),
+          boxShadow: Hp.cardShadow,
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 12.w,
+              height: 12.w,
+              decoration: BoxDecoration(
+                color: connected ? Hp.goodBg : Hp.orangeBg,
+                borderRadius: BorderRadius.circular(3.5.w),
+              ),
+              alignment: Alignment.center,
+              child: AppGlyph(
+                connected ? PhosphorIconsDuotone.checkCircle : PhosphorIconsDuotone.heart,
+                color: connected ? Hp.goodText : Hp.orange,
+                size: 20.sp,
+              ),
+            ),
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _platformName,
+                    style: TextStyle(
+                      fontSize: 15.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Hp.ink,
+                    ),
+                  ),
+                  SizedBox(height: 0.3.h),
+                  Text(
+                    'wearables_heart_sleep_subtitle'.tr(context),
+                    style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
+                  ),
+                ],
+              ),
+            ),
+            if (connected) ...[
+              SizedBox(width: 2.w),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 2.6.w, vertical: 0.6.h),
+                decoration: BoxDecoration(
+                  color: Hp.goodBg,
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  'connected'.tr(context),
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Hp.goodText,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+
+  Widget _primaryButton(BuildContext context, bool connected) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(99),
+          boxShadow: _connecting ? null : Hp.orangeShadow,
+        ),
+        child: SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: _connecting ? null : _connect,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Hp.orange,
+              disabledBackgroundColor: Hp.orange.withValues(alpha: 0.85),
+              elevation: 0,
+              padding: EdgeInsets.symmetric(vertical: 2.1.h),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+            ),
+            child: _connecting
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(strokeWidth: 2.5, color: Hp.onOrange),
+                  )
+                : Text(
+                    connected
+                        ? 'wearables_reconnect_permissions'.tr(context)
+                        : '${'wearables_connect_prefix'.tr(context)}$_platformName',
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w800,
+                      // White on indigo is 6.3:1.
+                      color: Hp.onOrange,
+                    ),
+                  ),
+          ),
+        ),
+      );
+
+  /// What the last attempt found, as a tinted note under the card.
+  Widget _resultNotice(BuildContext context) {
+    final (DuoIcon icon, Color fg, Color bg, String? title, String desc) = switch (_result!) {
+      HealthAccess.needsHealthConnect => (
+          PhosphorIconsDuotone.downloadSimple,
+          Hp.warn,
+          Hp.warnBg,
+          'wearables_hc_missing_title'.tr(context),
+          'wearables_hc_missing_desc'.tr(context),
+        ),
+      HealthAccess.noData => (
+          PhosphorIconsDuotone.info,
+          Hp.orangeText,
+          Hp.orangeBg,
+          'wearables_no_data_title'.tr(context),
+          (Platform.isIOS ? 'wearables_no_data_ios' : 'wearables_no_data_android').tr(context),
+        ),
+      _ => (
+          PhosphorIconsDuotone.warningCircle,
+          Hp.danger,
+          Hp.dangerBg,
+          null,
+          'wearables_permission_denied'.tr(context),
+        ),
+    };
+    return Container(
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(3.5.w),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AppGlyph(icon, size: 17.sp, color: fg),
+          SizedBox(width: 2.5.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (title != null) ...[
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Hp.ink,
+                    ),
+                  ),
+                  SizedBox(height: 0.5.h),
+                ],
+                Text(
+                  desc,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    height: 1.6,
+                    color: title == null ? fg : Hp.inkSoft,
+                  ),
+                ),
+                if (_result == HealthAccess.needsHealthConnect) ...[
+                  SizedBox(height: 1.2.h),
+                  OutlinedButton.icon(
+                    onPressed: _installHealthConnect,
+                    icon: AppGlyph(PhosphorIconsDuotone.downloadSimple, size: 16.sp, color: Hp.ink),
+                    label: Text(
+                      'wearables_hc_install'.tr(context),
+                      style: TextStyle(
+                        fontSize: 12.5.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Hp.ink,
+                      ),
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      side: const BorderSide(color: Hp.line),
+                      padding: EdgeInsets.symmetric(vertical: 1.2.h, horizontal: 4.w),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

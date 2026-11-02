@@ -101,6 +101,7 @@ class AppLocalizations {
       'wearables_connect_desc_p3':
           ' here so we can get your heart rate, sleep, steps and calories directly.',
       'wearables_heart_sleep_subtitle': 'Heart rate, sleep, steps & calories',
+      'wearables_metric_sleep': 'Sleep',
       'wearables_reconnect_permissions': 'Reconnect / Permissions',
       'wearables_connect_prefix': 'Connect ',
       'wearables_permission_denied':
@@ -2389,6 +2390,7 @@ class AppLocalizations {
       'wearables_connect_desc_p2': ' عبر تطبيقها الخاص. اربط ',
       'wearables_connect_desc_p3': ' هون عشان نقدر نجيب نبضك ونومك وخطواتك وسعراتك مباشرة.',
       'wearables_heart_sleep_subtitle': 'النبض والنوم والخطوات والسعرات',
+      'wearables_metric_sleep': 'النوم',
       'wearables_reconnect_permissions': 'إعادة الربط / الصلاحيات',
       'wearables_connect_prefix': 'ربط ',
       'wearables_permission_denied':
