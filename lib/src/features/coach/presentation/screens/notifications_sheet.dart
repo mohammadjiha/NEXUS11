@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
@@ -43,7 +44,11 @@ String _ago(DateTime d) {
 ///     dialog is where the red belongs.
 ///   • Dividers between rows that were already separate cards → removed.
 class NotificationsSheet extends ConsumerWidget {
-  const NotificationsSheet({super.key});
+  const NotificationsSheet({super.key, this.homeColors = false});
+
+  /// Player home opens this with the home colours (navy and indigo); the
+  /// coach screens keep the orange of [Ax].
+  final bool homeColors;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,6 +56,7 @@ class NotificationsSheet extends ConsumerWidget {
     final notificationsAsync = ref.watch(notificationsProvider);
     final list = notificationsAsync.asData?.value ?? const [];
     final unread = list.where((n) => !n.read).length;
+    final p = homeColors ? _Pal.home : _Pal.coach;
 
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -68,7 +74,7 @@ class NotificationsSheet extends ConsumerWidget {
               width: 12.w,
               height: 1.2.w,
               decoration: BoxDecoration(
-                color: Ax.line,
+                color: p.line,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -76,7 +82,7 @@ class NotificationsSheet extends ConsumerWidget {
           SizedBox(height: NxSpace.md),
           Row(
             children: [
-              Text('coach_notifications'.tr(context), style: Ax.title),
+              Text('coach_notifications'.tr(context), style: p.title),
               if (unread > 0) ...[
                 SizedBox(width: NxSpace.xs),
                 // A fixed-height pill with the count centred by a forced
@@ -88,7 +94,7 @@ class NotificationsSheet extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(horizontal: 2.w),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: Ax.orange,
+                    color: p.orange,
                     borderRadius: BorderRadius.circular(99),
                   ),
                   child: Text(
@@ -103,7 +109,7 @@ class NotificationsSheet extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.onOrange,
+                      color: p.onOrange,
                       height: 1,
                       leadingDistribution: TextLeadingDistribution.even,
                     ),
@@ -123,22 +129,22 @@ class NotificationsSheet extends ConsumerWidget {
                         ),
                         title: Text(
                           'clear_all_notifications_q'.tr(context),
-                          style: Ax.title,
+                          style: p.title,
                         ),
                         actions: [
                           TextButton(
                             onPressed: () => Navigator.pop(ctx, false),
                             child: Text(
                               'cancel'.tr(context),
-                              style: Ax.body.copyWith(color: Ax.muted),
+                              style: p.body.copyWith(color: p.muted),
                             ),
                           ),
                           TextButton(
                             onPressed: () => Navigator.pop(ctx, true),
                             child: Text(
                               'delete'.tr(context),
-                              style: Ax.body.copyWith(
-                                color: Ax.danger,
+                              style: p.body.copyWith(
+                                color: p.danger,
                                 fontWeight: NxType.strong,
                               ),
                             ),
@@ -157,7 +163,7 @@ class NotificationsSheet extends ConsumerWidget {
                     ),
                     child: Text(
                       'clear_all'.tr(context),
-                      style: Ax.caption.copyWith(fontWeight: NxType.emphasis),
+                      style: p.caption.copyWith(fontWeight: NxType.emphasis),
                     ),
                   ),
                 ),
@@ -167,14 +173,14 @@ class NotificationsSheet extends ConsumerWidget {
                 child: Container(
                   width: 10.w,
                   height: 10.w,
-                  decoration: const BoxDecoration(
-                    color: Ax.fill,
+                  decoration: BoxDecoration(
+                    color: p.fill,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(
                     Icons.close_rounded,
                     size: NxIconSize.sm,
-                    color: Ax.ink,
+                    color: p.ink,
                   ),
                 ),
               ),
@@ -195,21 +201,21 @@ class NotificationsSheet extends ConsumerWidget {
                         Container(
                           width: 20.w,
                           height: 20.w,
-                          decoration: const BoxDecoration(
-                            color: Ax.fill,
+                          decoration: BoxDecoration(
+                            color: p.fill,
                             shape: BoxShape.circle,
                           ),
                           child: Icon(
                             Icons.notifications_none_rounded,
                             size: NxIconSize.lg,
-                            color: Ax.muted,
+                            color: p.muted,
                           ),
                         ),
                         SizedBox(height: NxSpace.md),
                         Text(
                           'coach_no_notifications_yet'.tr(context),
                           textAlign: TextAlign.center,
-                          style: Ax.body.copyWith(color: Ax.muted),
+                          style: p.body.copyWith(color: p.muted),
                         ),
                       ],
                     ),
@@ -255,12 +261,12 @@ class NotificationsSheet extends ConsumerWidget {
                         duration: NxMotion.base,
                         padding: EdgeInsets.all(NxSpace.sm),
                         decoration: BoxDecoration(
-                          color: isNew ? Ax.orangeBg : Colors.white,
+                          color: isNew ? p.orangeBg : Colors.white,
                           borderRadius: NxRadius.lgAll,
                           border: Border.all(
                             color: isNew
-                                ? Ax.orange.withValues(alpha: 0.25)
-                                : Ax.line,
+                                ? p.orange.withValues(alpha: 0.25)
+                                : p.line,
                           ),
                         ),
                         child: Row(
@@ -273,13 +279,13 @@ class NotificationsSheet extends ConsumerWidget {
                                   width: 10.w,
                                   height: 10.w,
                                   decoration: BoxDecoration(
-                                    color: isNew ? Colors.white : Ax.fill,
+                                    color: isNew ? Colors.white : p.fill,
                                     shape: BoxShape.circle,
                                   ),
                                   child: Icon(
                                     Icons.notifications_rounded,
                                     size: NxIconSize.sm,
-                                    color: isNew ? Ax.orangeText : Ax.muted,
+                                    color: isNew ? p.orangeText : p.muted,
                                   ),
                                 ),
                                 // Unread: a dot ON the icon, where every app
@@ -292,10 +298,10 @@ class NotificationsSheet extends ConsumerWidget {
                                       width: 2.6.w,
                                       height: 2.6.w,
                                       decoration: BoxDecoration(
-                                        color: Ax.orange,
+                                        color: p.orange,
                                         shape: BoxShape.circle,
                                         border: Border.all(
-                                          color: Ax.orangeBg,
+                                          color: p.orangeBg,
                                           width: 1.5,
                                         ),
                                       ),
@@ -314,7 +320,7 @@ class NotificationsSheet extends ConsumerWidget {
                                       fontWeight: isNew
                                           ? NxType.strong
                                           : NxType.emphasis,
-                                      color: Ax.ink,
+                                      color: p.ink,
                                       height: 1.35,
                                     ),
                                   ),
@@ -326,13 +332,13 @@ class NotificationsSheet extends ConsumerWidget {
                                     note.type.startsWith('spot')
                                         ? convertKgText(note.body, unit)
                                         : note.body,
-                                    style: Ax.body.copyWith(
-                                      color: Ax.inkSoft,
+                                    style: p.body.copyWith(
+                                      color: p.inkSoft,
                                       height: 1.45,
                                     ),
                                   ),
                                   SizedBox(height: NxSpace.xxs),
-                                  Text(_ago(note.createdAt), style: Ax.caption),
+                                  Text(_ago(note.createdAt), style: p.caption),
                                 ],
                               ),
                             ),
@@ -349,7 +355,7 @@ class NotificationsSheet extends ConsumerWidget {
                                   padding: EdgeInsets.all(NxSpace.xxs),
                                   child: Icon(
                                     Icons.delete_outline_rounded,
-                                    color: Ax.faint,
+                                    color: p.faint,
                                     size: NxIconSize.sm,
                                   ),
                                 ),
@@ -371,4 +377,56 @@ class NotificationsSheet extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The colours of this sheet, so the coach and the player each get their own.
+class _Pal {
+  const _Pal({
+    required this.line,
+    required this.fill,
+    required this.faint,
+    required this.ink,
+    required this.inkSoft,
+    required this.muted,
+    required this.orange,
+    required this.orangeBg,
+    required this.orangeText,
+    required this.onOrange,
+    required this.danger,
+  });
+
+  final Color line, fill, faint, ink, inkSoft, muted;
+  final Color orange, orangeBg, orangeText, onOrange, danger;
+
+  TextStyle get title => NxType.title.copyWith(color: ink);
+  TextStyle get body => NxType.body.copyWith(color: ink);
+  TextStyle get caption => NxType.caption.copyWith(color: muted);
+
+  static const coach = _Pal(
+    line: Ax.line,
+    fill: Ax.fill,
+    faint: Ax.faint,
+    ink: Ax.ink,
+    inkSoft: Ax.inkSoft,
+    muted: Ax.muted,
+    orange: Ax.orange,
+    orangeBg: Ax.orangeBg,
+    orangeText: Ax.orangeText,
+    onOrange: Ax.onOrange,
+    danger: Ax.danger,
+  );
+
+  static const home = _Pal(
+    line: Hp.line,
+    fill: Hp.fill,
+    faint: Hp.faint,
+    ink: Hp.ink,
+    inkSoft: Hp.inkSoft,
+    muted: Hp.muted,
+    orange: Hp.orange,
+    orangeBg: Hp.orangeBg,
+    orangeText: Hp.orangeText,
+    onOrange: Hp.onOrange,
+    danger: Hp.danger,
+  );
 }

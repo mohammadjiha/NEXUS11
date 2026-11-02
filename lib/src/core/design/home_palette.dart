@@ -32,6 +32,10 @@ class Hp {
   static const heroRaised = Color(0xFF353C72);
   static const onHeroMuted = Color(0xFFB4B9DA);
 
+  /// Indigo for text and icons ON the navy header, where [orange] (#4F46E5)
+  /// would sink into the navy. 6.7:1 on [hero].
+  static const onHeroAccent = Color(0xFFA5B4FC);
+
   // The accent — indigo where the player palette had orange.
   static const orange = Color(0xFF4F46E5);
   static const orangeText = Color(0xFF4F46E5);
@@ -86,6 +90,7 @@ class Hp {
     boxShadow: cardShadow,
   );
 
+  static TextStyle get numeral => NxType.numeral.copyWith(color: ink);
   static TextStyle get display => NxType.display.copyWith(color: ink);
   static TextStyle get title => NxType.title.copyWith(color: ink);
   static TextStyle get heading => NxType.heading.copyWith(color: ink);

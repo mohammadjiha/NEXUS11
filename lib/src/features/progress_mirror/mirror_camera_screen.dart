@@ -8,7 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
-import '../../core/design/nexus_athletic.dart';
+import '../../core/design/home_palette.dart';
 import 'mirror_data.dart';
 
 /// What the camera hands back.
@@ -163,7 +163,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(color: Colors.white, fontSize: 14.sp)),
                   )
-                : const CircularProgressIndicator(color: Ax.orange),
+                : const CircularProgressIndicator(color: Colors.white),
           ),
 
         if (_countdown != null)
@@ -237,7 +237,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                             padding: EdgeInsets.symmetric(
                                 horizontal: 4.w, vertical: 0.9.h),
                             decoration: BoxDecoration(
-                              color: _pose == p ? Ax.orange : Colors.black54,
+                              color: _pose == p ? Hp.orange : Colors.black54,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(p.label,
@@ -268,7 +268,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                         child: Container(
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: _busy ? Colors.white54 : Ax.orange,
+                            color: _busy ? Colors.white54 : Hp.orange,
                           ),
                         ),
                       ),
@@ -320,7 +320,7 @@ class _GuidePainter extends CustomPainter {
       ..strokeWidth = 1.5
       ..style = PaintingStyle.stroke;
     final orange = Paint()
-      ..color = Ax.orange
+      ..color = Hp.orange
       ..strokeWidth = 3;
 
     final top = s.height * 0.10, bottom = s.height * 0.92, cx = s.width / 2;

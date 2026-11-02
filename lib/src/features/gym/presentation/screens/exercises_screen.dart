@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -88,8 +88,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
 
   /// One notch darker than the panel it sits on, so the field reads as a well
   /// cut into the header rather than a box floating on it.
-  static const _kFieldFill = Ax.heroRaised;
-  static const _kPanelButton = Ax.heroRaised;
+  static const _kFieldFill = Hp.heroRaised;
+  static const _kPanelButton = Hp.heroRaised;
 
   @override
   void initState() {
@@ -113,7 +113,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       // and battery have to be light or they vanish into it.
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         body: Column(
           children: [
             _header(context),
@@ -145,9 +145,9 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       // Navy, the player's hero colour — every other player tab now opens
       // on the same panel.
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(8.w)),
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -245,7 +245,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       child: TextField(
         onChanged: (value) =>
             ref.read(searchQueryProvider.notifier).state = value,
-        cursorColor: Ax.orange,
+        cursorColor: Hp.orange,
         style: TextStyle(
           fontSize: _kField.sp,
           fontWeight: FontWeight.w600,
@@ -254,7 +254,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         decoration: InputDecoration(
           hintText: 'search_exercises'.tr(context),
           hintStyle: TextStyle(
-            color: Ax.onHeroMuted,
+            color: Hp.onHeroMuted,
             fontSize: _kField.sp,
             fontWeight: FontWeight.w500,
           ),
@@ -305,7 +305,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               style: TextStyle(
                 fontSize: _kSectionTitle.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.ink,
+                color: Hp.ink,
                 letterSpacing: -0.2,
               ),
             ),
@@ -349,8 +349,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                           ? FontWeight.w800
                           : FontWeight.w600,
                       color: option == sort
-                          ? Ax.ink
-                          : Ax.muted,
+                          ? Hp.ink
+                          : Hp.muted,
                     ),
                   ),
                 ),
@@ -361,7 +361,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   Icon(
                     Icons.check_rounded,
                     size: 16.sp,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
               ],
             ),
@@ -372,7 +372,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: Ax.line),
+          border: Border.all(color: Hp.line),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -380,7 +380,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             Icon(
               Icons.sort_rounded,
               size: 15.sp,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
             SizedBox(width: 1.8.w),
             Text(
@@ -388,14 +388,14 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
             SizedBox(width: 1.w),
             Icon(
               Icons.keyboard_arrow_down_rounded,
               size: 16.sp,
-              color: Ax.muted,
+              color: Hp.muted,
             ),
           ],
         ),
@@ -450,10 +450,10 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   padding: EdgeInsets.symmetric(horizontal: 4.5.w),
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: isSelected ? Ax.ink : Colors.white,
+                    color: isSelected ? Hp.ink : Colors.white,
                     borderRadius: BorderRadius.circular(99),
                     border: Border.all(
-                      color: isSelected ? Ax.ink : Ax.line,
+                      color: isSelected ? Hp.ink : Hp.line,
                     ),
                   ),
                   child: Text(
@@ -461,7 +461,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                     style: TextStyle(
                       fontSize: _kFilterChip.sp,
                       fontWeight: FontWeight.w700,
-                      color: isSelected ? Colors.white : Ax.inkSoft,
+                      color: isSelected ? Colors.white : Hp.inkSoft,
                     ),
                   ),
                 ),
@@ -492,13 +492,13 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 Icon(
                   Icons.search_off_rounded,
                   size: 40.sp,
-                  color: Ax.faint,
+                  color: Hp.faint,
                 ),
                 SizedBox(height: 1.5.h),
                 Text(
                   'no_exercises_found'.tr(context),
                   style: TextStyle(
-                    color: Ax.muted,
+                    color: Hp.muted,
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w600,
                   ),
@@ -507,11 +507,11 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 TextButton.icon(
                   onPressed: () => _openSuggest(context),
                   icon: Icon(Icons.add_circle_outline_rounded,
-                      size: 16.sp, color: Ax.orangeText),
+                      size: 16.sp, color: Hp.orangeText),
                   label: Text(
                     L.t('Suggest this exercise', 'اقترح هالتمرين'),
                     style: TextStyle(
-                      color: Ax.orangeText,
+                      color: Hp.orangeText,
                       fontSize: 13.5.sp,
                       fontWeight: FontWeight.w800,
                     ),
@@ -569,7 +569,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         // texture on it rather than a picture.
         height: 21.h,
         decoration: BoxDecoration(
-          color: Ax.ink,
+          color: Hp.ink,
           borderRadius: BorderRadius.circular(5.w),
         ),
         clipBehavior: Clip.antiAlias,
@@ -790,16 +790,16 @@ class _FilterBottomSheet extends ConsumerWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 1.1.h),
         decoration: BoxDecoration(
-          color: isSelected ? Ax.ink : Colors.white,
+          color: isSelected ? Hp.ink : Colors.white,
           borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: isSelected ? Ax.ink : Ax.line),
+          border: Border.all(color: isSelected ? Hp.ink : Hp.line),
         ),
         child: Text(
           _filterOptionLabel(context, value),
           style: TextStyle(
             fontSize: 13.sp,
             fontWeight: FontWeight.w700,
-            color: isSelected ? Colors.white : Ax.inkSoft,
+            color: isSelected ? Colors.white : Hp.inkSoft,
           ),
         ),
       ),
@@ -826,7 +826,7 @@ class _FilterBottomSheet extends ConsumerWidget {
               width: 11.w,
               height: 0.55.h,
               decoration: BoxDecoration(
-                color: Ax.line,
+                color: Hp.line,
                 borderRadius: BorderRadius.circular(99),
               ),
             ),
@@ -840,7 +840,7 @@ class _FilterBottomSheet extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.ink,
+                  color: Hp.ink,
                   letterSpacing: -0.3,
                 ),
               ),
@@ -854,7 +854,7 @@ class _FilterBottomSheet extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 13.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                   ),
                 ),
               ),
@@ -866,7 +866,7 @@ class _FilterBottomSheet extends ConsumerWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 1.5.h),
@@ -898,7 +898,7 @@ class _FilterBottomSheet extends ConsumerWidget {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w700,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 1.5.h),
@@ -923,7 +923,7 @@ class _FilterBottomSheet extends ConsumerWidget {
             child: ElevatedButton(
               onPressed: () => context.pop(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: Ax.ink,
+                backgroundColor: Hp.ink,
                 elevation: 0,
                 padding: EdgeInsets.symmetric(vertical: 2.h),
                 shape: RoundedRectangleBorder(

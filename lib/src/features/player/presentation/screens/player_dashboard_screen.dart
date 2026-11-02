@@ -1288,7 +1288,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (ctx) => const NotificationsSheet(),
+      builder: (ctx) => const NotificationsSheet(homeColors: true),
     );
   }
 

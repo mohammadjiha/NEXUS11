@@ -11,7 +11,7 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../achievements/presentation/achievements_section.dart';
 import '../../../buddy/presentation/buddy_card.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../data/avatar_catalog.dart';
 import '../../data/profile_photo_service.dart';
@@ -38,7 +38,7 @@ class ProfileScreen extends ConsumerWidget {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         body: SingleChildScrollView(
           child: Column(
             children: [
@@ -141,7 +141,7 @@ class ProfileScreen extends ConsumerWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       // Navy, as the home header.
-                      color: Ax.hero,
+                      color: Hp.hero,
                       borderRadius: BorderRadius.vertical(
                         bottom: Radius.elliptical(65.w, 9.h),
                       ),
@@ -177,7 +177,7 @@ class ProfileScreen extends ConsumerWidget {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: Ax.display.copyWith(fontSize: 21.sp),
+                    style: Hp.display.copyWith(fontSize: 21.sp),
                   ),
                   SizedBox(height: NxSpace.xxs),
                   Row(
@@ -190,14 +190,14 @@ class ProfileScreen extends ConsumerWidget {
                           '\u2066${user['handle']}\u2069',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Ax.body.copyWith(color: Ax.muted),
+                          style: Hp.body.copyWith(color: Hp.muted),
                         ),
                       ),
                       if (gym.isNotEmpty) ...[
                         SizedBox(width: NxSpace.xxs),
                         // The badge: a member of a gym on NEXUS.
                         Icon(Icons.verified_rounded,
-                            size: NxIconSize.sm, color: Ax.orange),
+                            size: NxIconSize.sm, color: Hp.orange),
                       ],
                     ],
                   ),
@@ -206,7 +206,7 @@ class ProfileScreen extends ConsumerWidget {
                     Text(
                       bio,
                       textAlign: TextAlign.center,
-                      style: Ax.body,
+                      style: Hp.body,
                     ),
                   ],
                   if (gym.isNotEmpty || tags.isNotEmpty) ...[
@@ -217,12 +217,12 @@ class ProfileScreen extends ConsumerWidget {
                           if (gym.isNotEmpty)
                             TextSpan(
                               text: gym,
-                              style: Ax.caption.copyWith(color: Ax.inkSoft),
+                              style: Hp.caption.copyWith(color: Hp.inkSoft),
                             ),
                           if (gym.isNotEmpty && tags.isNotEmpty)
-                            TextSpan(text: ' · ', style: Ax.caption),
+                            TextSpan(text: ' · ', style: Hp.caption),
                           if (tags.isNotEmpty)
-                            TextSpan(text: tags.join(' · '), style: Ax.caption),
+                            TextSpan(text: tags.join(' · '), style: Hp.caption),
                         ],
                       ),
                       textAlign: TextAlign.center,
@@ -273,7 +273,7 @@ class ProfileScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
-                boxShadow: Ax.cardShadow,
+                boxShadow: Hp.cardShadow,
               ),
               child: UserAvatar(
                 size: size - ring * 2,
@@ -293,7 +293,7 @@ class ProfileScreen extends ConsumerWidget {
                 width: 8.w,
                 height: 8.w,
                 decoration: BoxDecoration(
-                  color: Ax.orange,
+                  color: Hp.orange,
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2.5),
                 ),
@@ -301,7 +301,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: Icon(
                   Icons.photo_camera_rounded,
                   // Navy on orange (6:1); white was 2.8:1.
-                  color: Ax.onOrange,
+                  color: Hp.onOrange,
                   size: 12.5.sp,
                 ),
               ),
@@ -348,7 +348,7 @@ class ProfileScreen extends ConsumerWidget {
       margin: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: NxRadius.mdAll,
       ),
       child: Row(
@@ -383,7 +383,7 @@ class ProfileScreen extends ConsumerWidget {
           decoration: BoxDecoration(
             color: isSelected ? Colors.white : Colors.transparent,
             borderRadius: BorderRadius.circular(NxRadius.md - 3),
-            boxShadow: isSelected ? Ax.cardShadow : const [],
+            boxShadow: isSelected ? Hp.cardShadow : const [],
           ),
           alignment: Alignment.center,
           child: Text(
@@ -392,7 +392,7 @@ class ProfileScreen extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
             style: NxType.body.copyWith(
               fontWeight: isSelected ? NxType.strong : NxType.emphasis,
-              color: isSelected ? Ax.ink : Ax.muted,
+              color: isSelected ? Hp.ink : Hp.muted,
             ),
           ),
         ),
@@ -469,10 +469,10 @@ class ProfileScreen extends ConsumerWidget {
                       border: BorderDirectional(
                         end: isRowEnd
                             ? BorderSide.none
-                            : const BorderSide(color: Ax.line),
+                            : const BorderSide(color: Hp.line),
                         bottom: isLastRow
                             ? BorderSide.none
-                            : const BorderSide(color: Ax.line),
+                            : const BorderSide(color: Hp.line),
                       ),
                     ),
                     padding: EdgeInsets.all(NxSpace.sm),
@@ -480,7 +480,7 @@ class ProfileScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Text(m['label'] as String, style: Ax.caption),
+                        Text(m['label'] as String, style: Hp.caption),
                         SizedBox(height: NxSpace.xxs * 0.5),
                         FittedBox(
                           fit: BoxFit.scaleDown,
@@ -490,12 +490,12 @@ class ProfileScreen extends ConsumerWidget {
                               children: [
                                 TextSpan(
                                   text: m['val'] as String,
-                                  style: Ax.title,
+                                  style: Hp.title,
                                 ),
                                 TextSpan(
                                   text: ' ${m['unit']}',
                                   style: NxType.caption.copyWith(
-                                    color: Ax.muted,
+                                    color: Hp.muted,
                                     fontWeight: NxType.emphasis,
                                   ),
                                 ),
@@ -510,10 +510,10 @@ class ProfileScreen extends ConsumerWidget {
                             style: NxType.caption.copyWith(
                               fontWeight: NxType.strong,
                               color: m['isNeutral'] as bool
-                                  ? Ax.muted
+                                  ? Hp.muted
                                   : (m['isUp'] as bool
-                                        ? Ax.goodText
-                                        : Ax.danger),
+                                        ? Hp.goodText
+                                        : Hp.danger),
                             ),
                           ),
                         ],
@@ -537,7 +537,7 @@ class ProfileScreen extends ConsumerWidget {
   Widget _buildProgressLinks(BuildContext context) {
     return Container(
       margin: EdgeInsets.fromLTRB(NxSpace.gutter, 0, NxSpace.gutter, NxSpace.md),
-      decoration: Ax.card,
+      decoration: Hp.card,
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
@@ -551,7 +551,7 @@ class ProfileScreen extends ConsumerWidget {
           Divider(
             height: 1,
             thickness: 1,
-            color: Ax.line,
+            color: Hp.line,
             indent: NxSpace.md + 11.w + NxSpace.sm,
           ),
           _progressLinkRow(
@@ -582,18 +582,18 @@ class ProfileScreen extends ConsumerWidget {
               width: 11.w,
               height: 11.w,
               decoration: const BoxDecoration(
-                color: Ax.orangeBg,
+                color: Hp.orangeBg,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: Ax.orangeText, size: NxIconSize.sm),
+              child: Icon(icon, color: Hp.orangeText, size: NxIconSize.sm),
             ),
             SizedBox(width: NxSpace.sm),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: Ax.heading),
-                  Text(subtitle, style: Ax.caption),
+                  Text(title, style: Hp.heading),
+                  Text(subtitle, style: Hp.caption),
                 ],
               ),
             ),
@@ -601,7 +601,7 @@ class ProfileScreen extends ConsumerWidget {
               L.isAr
                   ? Icons.chevron_left_rounded
                   : Icons.chevron_right_rounded,
-              color: Ax.faint,
+              color: Hp.faint,
               size: NxIconSize.md,
             ),
           ],
@@ -632,43 +632,43 @@ class ProfileScreen extends ConsumerWidget {
                 _buildActivityBar(
                   L.t('S', 'سبت'),
                   activity[5],
-                  Ax.ink,
+                  Hp.ink,
                   isToday: DateTime.now().weekday == 6,
                 ),
                 _buildActivityBar(
                   L.t('S', 'أحد'),
                   activity[6],
-                  Ax.ink,
+                  Hp.ink,
                   isToday: DateTime.now().weekday == 7,
                 ),
                 _buildActivityBar(
                   L.t('M', 'إثنين'),
                   activity[0],
-                  Ax.ink,
+                  Hp.ink,
                   isToday: DateTime.now().weekday == 1,
                 ),
                 _buildActivityBar(
                   L.t('T', 'ثلاثاء'),
                   activity[1],
-                  Ax.ink,
+                  Hp.ink,
                   isToday: DateTime.now().weekday == 2,
                 ),
                 _buildActivityBar(
                   L.t('W', 'أربعاء'),
                   activity[2],
-                  Ax.ink,
+                  Hp.ink,
                   isToday: DateTime.now().weekday == 3,
                 ),
                 _buildActivityBar(
                   L.t('T', 'خميس'),
                   activity[3],
-                  Ax.ink,
+                  Hp.ink,
                   isToday: DateTime.now().weekday == 4,
                 ),
                 _buildActivityBar(
                   L.t('F', 'جمعة'),
                   activity[4],
-                  Ax.ink,
+                  Hp.ink,
                   isToday: DateTime.now().weekday == 5,
                 ),
               ],
@@ -713,7 +713,7 @@ class ProfileScreen extends ConsumerWidget {
                       padding: EdgeInsets.all(4.w),
                       child: Text(
                         'no_data_yet'.tr(context),
-                        style: const TextStyle(color: Ax.muted),
+                        style: const TextStyle(color: Hp.muted),
                       ),
                     ),
                   )
@@ -739,7 +739,7 @@ class ProfileScreen extends ConsumerWidget {
                                     style: TextStyle(
                                       fontSize: 12.5.sp,
                                       fontWeight: FontWeight.w700,
-                                      color: Ax.ink,
+                                      color: Hp.ink,
                                     ),
                                   ),
                                 ),
@@ -747,7 +747,7 @@ class ProfileScreen extends ConsumerWidget {
                                   child: Container(
                                     height: 0.8.h,
                                     decoration: BoxDecoration(
-                                      color: Ax.fill,
+                                      color: Hp.fill,
                                       borderRadius: BorderRadius.circular(1.w),
                                     ),
                                     alignment: AlignmentDirectional.centerStart,
@@ -773,7 +773,7 @@ class ProfileScreen extends ConsumerWidget {
                                     style: TextStyle(
                                       fontSize: 12.5.sp,
                                       fontWeight: FontWeight.w800,
-                                      color: Ax.ink,
+                                      color: Hp.ink,
                                     ),
                                   ),
                                 ),
@@ -801,7 +801,7 @@ class ProfileScreen extends ConsumerWidget {
     return Container(
       decoration: BoxDecoration(
         border: BorderDirectional(
-          end: isLast ? BorderSide.none : const BorderSide(color: Ax.line),
+          end: isLast ? BorderSide.none : const BorderSide(color: Hp.line),
         ),
       ),
       padding: EdgeInsets.all(NxSpace.sm),
@@ -812,11 +812,11 @@ class ProfileScreen extends ConsumerWidget {
           Text(
             val,
             style: valSize == null
-                ? Ax.title
-                : Ax.title.copyWith(fontSize: valSize),
+                ? Hp.title
+                : Hp.title.copyWith(fontSize: valSize),
           ),
           SizedBox(height: NxSpace.xxs * 0.5),
-          Text(lbl, style: Ax.caption),
+          Text(lbl, style: Hp.caption),
           // Only when there is one: every caller passes '', and the empty
           // line still took its height under each figure.
           if (trend.isNotEmpty) ...[
@@ -825,7 +825,7 @@ class ProfileScreen extends ConsumerWidget {
               trend,
               style: NxType.caption.copyWith(
                 fontWeight: NxType.strong,
-                color: neutral ? Ax.muted : Ax.goodText,
+                color: neutral ? Hp.muted : Hp.goodText,
               ),
             ),
           ],
@@ -855,7 +855,7 @@ class ProfileScreen extends ConsumerWidget {
                 margin: EdgeInsets.symmetric(horizontal: 0.5.w),
                 decoration: BoxDecoration(
                   color: isToday
-                      ? Ax.orange
+                      ? Hp.orange
                       : color.withValues(alpha: val == 0 ? 0.2 : 1.0),
                   borderRadius: BorderRadius.vertical(
                     top: Radius.circular(1.w),
@@ -876,7 +876,7 @@ class ProfileScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: isToday ? FontWeight.w800 : FontWeight.w700,
-                color: isToday ? Ax.ink : Ax.muted,
+                color: isToday ? Hp.ink : Hp.muted,
               ),
             ),
           ),
@@ -1035,7 +1035,7 @@ class ProfileScreen extends ConsumerWidget {
                       width: 12.w,
                       height: 0.6.h,
                       decoration: BoxDecoration(
-                        color: Ax.line,
+                        color: Hp.line,
                         borderRadius: BorderRadius.circular(1.w),
                       ),
                     ),
@@ -1046,7 +1046,7 @@ class ProfileScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 19.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                   SizedBox(height: 3.h),
@@ -1060,13 +1060,13 @@ class ProfileScreen extends ConsumerWidget {
                       decoration: BoxDecoration(
                         // Was a blue-to-violet gradient — a colour pair that
                         // appears nowhere else in the app.
-                        color: Ax.orange,
+                        color: Hp.orange,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: isAnalyzing
                           ? const Center(
                               child: CircularProgressIndicator(
-                                color: Ax.onOrange,
+                                color: Hp.onOrange,
                               ),
                             )
                           : Row(
@@ -1074,7 +1074,7 @@ class ProfileScreen extends ConsumerWidget {
                               children: [
                                 Icon(
                                   Icons.document_scanner_rounded,
-                                  color: Ax.onOrange,
+                                  color: Hp.onOrange,
                                   size: 18.sp,
                                 ),
                                 SizedBox(width: 2.w),
@@ -1083,7 +1083,7 @@ class ProfileScreen extends ConsumerWidget {
                                   style: TextStyle(
                                     fontSize: 14.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: Ax.onOrange,
+                                    color: Hp.onOrange,
                                   ),
                                 ),
                               ],
@@ -1096,7 +1096,7 @@ class ProfileScreen extends ConsumerWidget {
                       'extracts_scan_file_desc'.tr(context),
                       style: TextStyle(
                         fontSize: 14.sp,
-                        color: Ax.muted,
+                        color: Hp.muted,
                       ),
                     ),
                   ),
@@ -1242,7 +1242,7 @@ class ProfileScreen extends ConsumerWidget {
                         if (context.mounted) context.pop();
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Ax.ink,
+                        backgroundColor: Hp.ink,
                         padding: EdgeInsets.symmetric(vertical: 1.8.h),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w),
@@ -1277,7 +1277,7 @@ class ProfileScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
-            color: Ax.muted,
+            color: Hp.muted,
           ),
         ),
         SizedBox(height: 0.8.h),
@@ -1287,11 +1287,11 @@ class ProfileScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 19.sp,
             fontWeight: FontWeight.w800,
-            color: Ax.ink,
+            color: Hp.ink,
           ),
           decoration: InputDecoration(
             filled: true,
-            fillColor: Ax.fill,
+            fillColor: Hp.fill,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(3.w),
               borderSide: BorderSide.none,
@@ -1340,7 +1340,7 @@ class _ProfileSection extends StatelessWidget {
             actionText!,
             style: NxType.body.copyWith(
               fontWeight: NxType.emphasis,
-              color: onActionTap == null ? Ax.muted : Ax.blueText,
+              color: onActionTap == null ? Hp.muted : Hp.blueText,
             ),
           );
 
@@ -1351,7 +1351,7 @@ class _ProfileSection extends StatelessWidget {
         NxSpace.gutter,
         NxSpace.md,
       ),
-      decoration: Ax.card,
+      decoration: Hp.card,
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1365,7 +1365,7 @@ class _ProfileSection extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Expanded(child: Text(title, style: Ax.heading)),
+                Expanded(child: Text(title, style: Hp.heading)),
                 if (action != null)
                   onActionTap == null
                       ? action
@@ -1431,7 +1431,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                   padding: EdgeInsets.all(4.w),
                   child: Text(
                     'no_records_yet_go_lift'.tr(context),
-                    style: const TextStyle(color: Ax.muted),
+                    style: const TextStyle(color: Hp.muted),
                   ),
                 ),
               )
@@ -1449,7 +1449,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                         padding: EdgeInsets.symmetric(vertical: 1.5.h),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: Ax.fill,
+                          color: Hp.fill,
                           borderRadius: BorderRadius.circular(3.w),
                         ),
                         child: Text(
@@ -1459,7 +1459,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                           style: TextStyle(
                             fontSize: 12.5.sp,
                             fontWeight: FontWeight.w700,
-                            color: Ax.orangeText,
+                            color: Hp.orangeText,
                           ),
                         ),
                       ),
@@ -1475,7 +1475,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
       margin: EdgeInsets.only(bottom: 1.h),
       padding: EdgeInsets.all(3.w),
       decoration: BoxDecoration(
-        color: Ax.fill,
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Row(
@@ -1507,13 +1507,13 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 0.2.h),
                 Text(
                   r['date'] as String,
-                  style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                  style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                 ),
               ],
             ),
@@ -1526,14 +1526,14 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w800,
-                  color: Ax.ink,
+                  color: Hp.ink,
                 ),
               ),
               SizedBox(height: 0.3.h),
               Container(
                 padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
                 decoration: BoxDecoration(
-                  color: Ax.good.withValues(alpha: 0.12),
+                  color: Hp.good.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(1.5.w),
                 ),
                 child: Text(
@@ -1541,7 +1541,7 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.goodText,
+                    color: Hp.goodText,
                   ),
                 ),
               ),
@@ -1584,7 +1584,7 @@ class _HeroStatsState extends State<_HeroStats> {
         progress,
         L.t('Progress', 'تقدّم'),
         false,
-        progress.startsWith('-') ? Ax.goodText : null,
+        progress.startsWith('-') ? Hp.goodText : null,
       ),
     ];
     final shown = stats.skip(_offset).take(3).toList();
@@ -1601,7 +1601,7 @@ class _HeroStatsState extends State<_HeroStats> {
               child: Icon(
                 icon,
                 size: NxIconSize.md,
-                color: enabled ? Ax.muted : Ax.line,
+                color: enabled ? Hp.muted : Hp.line,
               ),
             ),
           ),
@@ -1616,7 +1616,7 @@ class _HeroStatsState extends State<_HeroStats> {
           -1,
         ),
         for (final (i, s) in shown.indexed) ...[
-          if (i > 0) Container(width: 1, height: 9.w, color: Ax.line),
+          if (i > 0) Container(width: 1, height: 9.w, color: Hp.line),
           Expanded(
             child: Column(
               children: [
@@ -1635,9 +1635,9 @@ class _HeroStatsState extends State<_HeroStats> {
                         Text(
                           s.$1,
                           textDirection: TextDirection.ltr,
-                          style: Ax.numeral.copyWith(
+                          style: Hp.numeral.copyWith(
                             fontSize: numberSize,
-                            color: s.$4 ?? Ax.ink,
+                            color: s.$4 ?? Hp.ink,
                           ),
                         ),
                       ],
@@ -1647,7 +1647,7 @@ class _HeroStatsState extends State<_HeroStats> {
                 SizedBox(height: NxSpace.xxs),
                 FittedBox(
                   fit: BoxFit.scaleDown,
-                  child: Text(s.$2, style: Ax.body.copyWith(color: Ax.muted)),
+                  child: Text(s.$2, style: Hp.body.copyWith(color: Hp.muted)),
                 ),
               ],
             ),

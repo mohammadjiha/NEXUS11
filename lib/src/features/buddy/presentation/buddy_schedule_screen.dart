@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/buddy_repository.dart';
@@ -66,10 +66,10 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
     final now = DateTime.now();
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       appBar: AppBar(
-        backgroundColor: Ax.ground,
-        foregroundColor: Ax.ink,
+        backgroundColor: Hp.ground,
+        foregroundColor: Hp.ink,
         elevation: 0,
         title: Text(
           L.t('When can you train?', 'متى بتقدر تتمرّن؟'),
@@ -77,7 +77,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
         ),
       ),
       body: p == null || !p.active
-          ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+          ? const Center(child: CircularProgressIndicator(color: Hp.orange))
           : ListView(
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 6.h),
               children: [
@@ -102,7 +102,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
     decoration: BoxDecoration(
       color: color ?? Colors.white,
       borderRadius: BorderRadius.circular(4.w),
-      border: color == null ? Border.all(color: Ax.line) : null,
+      border: color == null ? Border.all(color: Hp.line) : null,
     ),
     child: child,
   );
@@ -111,7 +111,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
     padding: EdgeInsets.symmetric(horizontal: 2.w),
     child: Text(
       text,
-      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.5),
+      style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.5),
     ),
   );
 
@@ -119,7 +119,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
     final cell = TextStyle(
       fontSize: 12.5.sp,
       fontWeight: FontWeight.w700,
-      color: Ax.muted,
+      color: Hp.muted,
     );
     return _card(
       Column(
@@ -130,13 +130,13 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w900,
-              color: Ax.ink,
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.3.h),
           Text(
             L.t('Tap the times that suit you.', 'اكبس عالأوقات اللي بتناسبك.'),
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
           ),
           SizedBox(height: 1.2.h),
           Row(
@@ -179,8 +179,8 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
           Wrap(
             spacing: 4.w,
             children: [
-              _legend(Ax.blueBg, L.t('You', 'إنت')),
-              _legend(Ax.good, L.t('Both of you', 'إنتو التنين')),
+              _legend(Hp.blueBg, L.t('You', 'إنت')),
+              _legend(Hp.good, L.t('Both of you', 'إنتو التنين')),
             ],
           ),
           SizedBox(height: 0.6.h),
@@ -189,7 +189,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
               'Your buddy never sees your whole week — only where you overlap.',
               'رفيقك ما بيشوف جدولك كامل، بس الأوقات اللي بتلتقوا فيها.',
             ),
-            style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.4),
           ),
           if (_dirty) ...[
             SizedBox(height: 1.2.h),
@@ -210,7 +210,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
                         });
                       }
                     },
-              style: FilledButton.styleFrom(backgroundColor: Ax.ink),
+              style: FilledButton.styleFrom(backgroundColor: Hp.ink),
               child: Text(
                 L.t('Save my times', 'احفظ أوقاتي'),
                 style: TextStyle(
@@ -260,14 +260,14 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
         height: 4.2.h,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: both ? Ax.good : (mine ? Ax.blueBg : Ax.fill),
+          color: both ? Hp.good : (mine ? Hp.blueBg : Hp.fill),
           borderRadius: BorderRadius.circular(2.w),
         ),
         child: mine
             ? Icon(
                 both ? Icons.done_all_rounded : Icons.check_rounded,
                 size: 13.sp,
-                color: both ? Colors.white : Ax.blue,
+                color: both ? Colors.white : Hp.blue,
               )
             : null,
       ),
@@ -290,7 +290,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
     final other = p.nameOf(p.otherOf(me));
     final light = TextStyle(
       fontSize: 12.5.sp,
-      color: Ax.onHeroMuted,
+      color: Hp.onHeroMuted,
       height: 1.4,
     );
     final today = DateTime(now.year, now.month, now.day);
@@ -303,7 +303,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
         child: Container(
           padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
           decoration: BoxDecoration(
-            color: on ? Ax.orange : Ax.heroRaised,
+            color: on ? Hp.orange : Hp.heroRaised,
             borderRadius: BorderRadius.circular(99),
           ),
           child: Text(
@@ -311,7 +311,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
             style: TextStyle(
               fontSize: 12.5.sp,
               fontWeight: FontWeight.w800,
-              color: on ? Ax.ink : Colors.white,
+              color: on ? Hp.onOrange : Colors.white,
             ),
           ),
         ),
@@ -321,7 +321,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
     return Container(
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.circular(5.w),
       ),
       child: Column(
@@ -399,7 +399,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
                           if (ok && mounted) Navigator.of(context).maybePop();
                         },
                   style: FilledButton.styleFrom(
-                    backgroundColor: Ax.orange,
+                    backgroundColor: Hp.orange,
                     padding: EdgeInsets.symmetric(vertical: 1.5.h),
                   ),
                   child: Text(
@@ -407,7 +407,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.onOrange,
+                      color: Hp.onOrange,
                     ),
                   ),
                 ),
@@ -429,7 +429,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
                 },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: Colors.white,
-                  side: const BorderSide(color: Ax.heroRaised),
+                  side: const BorderSide(color: Hp.heroRaised),
                   padding: EdgeInsets.symmetric(
                     vertical: 1.5.h,
                     horizontal: 3.w,
@@ -456,7 +456,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
                     },
               child: Text(
                 L.t('No fixed time for now', 'بدون موعد ثابت هلّق'),
-                style: TextStyle(fontSize: 12.5.sp, color: Ax.onHeroMuted),
+                style: TextStyle(fontSize: 12.5.sp, color: Hp.onHeroMuted),
               ),
             ),
           ],
