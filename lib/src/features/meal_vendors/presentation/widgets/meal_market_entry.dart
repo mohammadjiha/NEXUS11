@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/design/app_glyph.dart';
 
 /// The one way into the prepared-meals market, placed in four screens.
 ///
@@ -207,10 +208,10 @@ class MealMarketEntry extends ConsumerWidget {
                                   ),
                                 ),
                                 SizedBox(width: 1.4.w),
-                                Icon(
+                                AppGlyph(
                                   // Carries matchTextDirection, so it mirrors
                                   // in Arabic. The _ios_ variants do not.
-                                  Icons.arrow_forward_rounded,
+                                  PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                                   size: 13.sp,
                                   color: NexusPalette.brand,
                                 ),
@@ -252,8 +253,8 @@ class _BannerFallback extends StatelessWidget {
       alignment: Alignment.topLeft,
       child: Padding(
         padding: EdgeInsets.all(6.w),
-        child: Icon(
-          Icons.restaurant_menu_rounded,
+        child: AppGlyph(
+          PhosphorIconsDuotone.forkKnife,
           size: 30.sp,
           color: Colors.white.withValues(alpha: 0.22),
         ),

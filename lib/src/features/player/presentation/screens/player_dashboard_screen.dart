@@ -72,6 +72,7 @@ import 'fitness_score_screen.dart';
 import 'steps_detail_screen.dart';
 import '../../../journey/journey_widgets.dart';
 import '../../../spotter/auto_attendance.dart';
+import '../../../../core/design/app_glyph.dart';
 
 // ── Dashboard palette — "clean athletic" ─────────────────────────────────────
 // The player's own identity, distinct from the kitchen's warm cream: an ice
@@ -635,8 +636,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                             if (daysLeft != null && daysLeft <= 7)
                               _notice(
                                 icon: daysLeft < 0
-                                    ? Icons.error_outline_rounded
-                                    : Icons.schedule_rounded,
+                                    ? PhosphorIconsDuotone.warningCircle
+                                    : PhosphorIconsDuotone.clock,
                                 // One sentence per case, with the Arabic
                                 // count agreeing with its noun — «1 أيام» and
                                 // «0 أيام» were what the splice produced.
@@ -651,7 +652,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                               ),
                             if (owes > 0)
                               _notice(
-                                icon: Icons.payments_outlined,
+                                icon: PhosphorIconsDuotone.money,
                                 // toStringAsFixed(2) — owes is a double built
                                 // from subtraction/addition elsewhere, so
                                 // interpolating it raw could show floating-point
@@ -925,7 +926,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
 
   /// One account notice: a tinted status pill, not a bordered banner.
   Widget _notice({
-    required IconData icon,
+    required DuoIcon icon,
     required String text,
     required Color fg,
     required Color bg,
@@ -955,7 +956,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: Icon(icon, size: NxIconSize.sm, color: fg),
+          child: AppGlyph(icon, size: NxIconSize.sm, color: fg),
         ),
         SizedBox(width: NxSpace.xs),
         Expanded(
@@ -1048,7 +1049,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         if (hasMissingProfileData) ...[
                           SizedBox(height: NxSpace.xxs),
                           _headerChip(
-                            Icons.error_outline_rounded,
+                            PhosphorIconsDuotone.warningCircle,
                             L.t('Complete profile', 'أكمل ملفك'),
                             _kBlueText,
                             _kBlueBg,
@@ -1125,14 +1126,14 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   end: NxSpace.xxs,
                 ),
                 child: _circleAction(
-                  icon: Icons.admin_panel_settings_outlined,
+                  icon: PhosphorIconsDuotone.shieldCheck,
                   onTap: () => context.push('/admin'),
                 ),
               );
             },
           ),
           _circleAction(
-            icon: Icons.notifications_none_rounded,
+            icon: PhosphorIconsDuotone.bell,
             onTap: () => _showNotificationsModal(context, ref),
             badge: Consumer(
               builder: (context, ref, child) {
@@ -1231,7 +1232,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
 
   /// Round button used for the header's admin / bell actions.
   Widget _circleAction({
-    required IconData icon,
+    required DuoIcon icon,
     required VoidCallback onTap,
     Widget? badge,
   }) {
@@ -1246,7 +1247,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            Icon(icon, color: _kInk, size: NxIconSize.md),
+            AppGlyph(icon, color: _kInk, size: NxIconSize.md),
             ?badge,
           ],
         ),
@@ -1254,7 +1255,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     );
   }
 
-  Widget _headerChip(IconData icon, String label, Color fg, Color bg) {
+  Widget _headerChip(DuoIcon icon, String label, Color fg, Color bg) {
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: NxSpace.xs,
@@ -1267,7 +1268,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: NxIconSize.xs, color: fg),
+          AppGlyph(icon, size: NxIconSize.xs, color: fg),
           SizedBox(width: NxSpace.xxs),
           Text(
             label,
@@ -1320,8 +1321,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   shape: BoxShape.circle,
                   boxShadow: _kCardShadow,
                 ),
-                child: Icon(
-                  Icons.arrow_forward_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                   size: NxIconSize.sm,
                   color: _kInk,
                 ),
@@ -1382,7 +1383,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           children: [
             Expanded(
               child: _MonitorTile(
-                icon: Icons.local_fire_department_rounded,
+                icon: PhosphorIconsDuotone.fire,
                 label: L.t('Calories', 'السعرات'),
                 value: cKcal > 0 || tKcal > 0 ? _groupedInt(cKcal) : null,
                 unit: kcalUnit,
@@ -1402,7 +1403,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             SizedBox(width: NxSpace.sm),
             Expanded(
               child: _MonitorTile(
-                icon: Icons.favorite_rounded,
+                icon: PhosphorIconsDuotone.heart,
                 label: L.t('Heart rate', 'النبض'),
                 value: heartRate != null && heartRate > 0 ? '$heartRate' : null,
                 unit: L.t('bpm', 'ن/د'),
@@ -1419,7 +1420,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           children: [
             Expanded(
               child: _MonitorTile(
-                icon: Icons.bedtime_rounded,
+                icon: PhosphorIconsDuotone.moon,
                 label: L.t('Sleep', 'النوم'),
                 value: sleepText,
                 status: 'dash_sleep_last_night'.tr(context),
@@ -1430,7 +1431,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             SizedBox(width: NxSpace.sm),
             Expanded(
               child: _MonitorTile(
-                icon: Icons.bolt_rounded,
+                icon: PhosphorIconsDuotone.lightning,
                 label: L.t('Active energy', 'طاقة محروقة'),
                 value: burned > 0 ? _groupedInt(burned) : null,
                 unit: kcalUnit,
@@ -1462,8 +1463,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     color: _kFill,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    Icons.watch_outlined,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.watch,
                     size: NxIconSize.md,
                     color: _kInk,
                   ),
@@ -1489,8 +1490,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_rounded,
+                AppGlyph(
+                  PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                   size: NxIconSize.sm,
                   color: _kMuted,
                 ),
@@ -1794,8 +1795,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                 color: _kFill,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.chat_bubble_outline_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.chatCircle,
                 size: NxIconSize.sm,
                 color: _kInk,
               ),
@@ -1895,8 +1896,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       _buildNavItem(
-                        Icons.home_outlined,
-                        Icons.home_rounded,
+                        PhosphorIconsDuotone.house,
+                        PhosphorIconsDuotone.house,
                         L.t('Home', 'الرئيسية'),
                         0,
                         currentIndex,
@@ -1904,8 +1905,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         touring: touring,
                       ),
                       _buildNavItem(
-                        Icons.fitness_center_outlined,
-                        Icons.fitness_center_rounded,
+                        PhosphorIconsDuotone.barbell,
+                        PhosphorIconsDuotone.barbell,
                         L.t('Workout', 'التمرين'),
                         1,
                         currentIndex,
@@ -1915,8 +1916,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       // No Hub tab: its tools live in the «+» sheet. Index 2
                       // still opens HubScreen for a notification link.
                       _buildNavItem(
-                        Icons.eco_outlined,
-                        Icons.eco_rounded,
+                        PhosphorIconsDuotone.leaf,
+                        PhosphorIconsDuotone.leaf,
                         L.t('Nutrition', 'التغذية'),
                         3,
                         currentIndex,
@@ -1924,8 +1925,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         touring: touring,
                       ),
                       _buildNavItem(
-                        Icons.people_alt_outlined,
-                        Icons.people_alt_rounded,
+                        PhosphorIconsDuotone.users,
+                        PhosphorIconsDuotone.users,
                         L.t('Community', 'المجتمع'),
                         4,
                         currentIndex,
@@ -1983,7 +1984,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   Widget _plusButton(BuildContext context, WidgetRef ref) => _floatingDisc(
     label: L.t('Quick actions', 'إجراءات سريعة'),
     onTap: () => _showQuickActions(context, ref),
-    child: Icon(Icons.add_rounded, size: 26.sp, color: _kInk),
+    child: AppGlyph(PhosphorIconsDuotone.plus, size: 26.sp, color: _kInk),
   );
 
   /// The collapsed bar: home (back to the top) and «ask the smart coach» —
@@ -1999,7 +2000,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             duration: NxMotion.slow,
             curve: Curves.easeOutCubic,
           ),
-          child: Icon(Icons.home_rounded, size: 24.sp, color: _kInk),
+          child: AppGlyph(PhosphorIconsDuotone.house, size: 24.sp, color: _kInk),
         ),
         SizedBox(width: NxSpace.xs),
         Expanded(
@@ -2076,9 +2077,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     final foodScanOpen = ref.read(proFeatureProvider(ProFeature.foodScan));
     final formOpen = ref.read(proFeatureProvider(ProFeature.formCheck));
 
-    final actions = <(IconData, String, bool, VoidCallback)>[
+    final actions = <(DuoIcon, String, bool, VoidCallback)>[
       (
-        Icons.qr_code_scanner_rounded,
+        PhosphorIconsDuotone.scan,
         'food_scanner'.tr(context),
         !foodScanOpen,
         () => pushIfPro(
@@ -2089,7 +2090,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
         ),
       ),
       (
-        Icons.videocam_rounded,
+        PhosphorIconsDuotone.videoCamera,
         'form_coach'.tr(context),
         !formOpen,
         () => pushIfPro(
@@ -2100,7 +2101,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
         ),
       ),
       (
-        Icons.auto_awesome_rounded,
+        PhosphorIconsDuotone.sparkle,
         'ai_tracking'.tr(context),
         // Gated on formCheck — the same gate the Hub gave it.
         !formOpen,
@@ -2112,7 +2113,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
         ),
       ),
       (
-        Icons.fitness_center_rounded,
+        PhosphorIconsDuotone.barbell,
         'exercises_label'.tr(context),
         false,
         () => ref.read(trialLockedProvider(TrialFeature.exerciseLibrary))
@@ -2120,7 +2121,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             : push(const ExercisesScreen()),
       ),
       (
-        Icons.shopping_bag_rounded,
+        PhosphorIconsDuotone.shoppingBag,
         'nexus_shop'.tr(context),
         false,
         () => push(const NexusShopScreen()),
@@ -2219,7 +2220,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   _floatingDisc(
                     label: L.t('Close', 'إغلاق'),
                     onTap: close,
-                    child: Icon(Icons.close_rounded, size: 24.sp, color: _kInk),
+                    child: AppGlyph(PhosphorIconsDuotone.x, size: 24.sp, color: _kInk),
                   ),
                 ],
               ),
@@ -2250,7 +2251,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   /// One tile of the «+» card: a dark glyph on a white disc, its name under.
   /// A PRO tool carries a small lock before the tap, as on the Hub.
   Widget _quickAction({
-    required IconData icon,
+    required DuoIcon icon,
     required String label,
     required bool locked,
     required VoidCallback onTap,
@@ -2274,7 +2275,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   shape: BoxShape.circle,
                   boxShadow: _kCardShadow,
                 ),
-                child: Icon(icon, size: NxIconSize.lg, color: _kInk),
+                child: AppGlyph(icon, size: NxIconSize.lg, color: _kInk),
               ),
               if (locked)
                 PositionedDirectional(
@@ -2287,8 +2288,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 2),
                     ),
-                    child: Icon(
-                      Icons.lock_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.lock,
                       size: 13.sp,
                       color: Colors.white,
                     ),
@@ -2313,8 +2314,8 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   );
 
   Widget _buildNavItem(
-    IconData inactiveIcon,
-    IconData activeIcon,
+    DuoIcon inactiveIcon,
+    DuoIcon activeIcon,
     String label,
     int index,
     int currentIndex,
@@ -2345,7 +2346,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
             // centred in the bar instead of riding high above the
             // "you are here" mark.
             SizedBox(height: 3 + 0.6.h),
-            Icon(
+            AppGlyph(
               isSelected ? activeIcon : inactiveIcon,
               size: 24.sp,
               color: color,
@@ -2384,10 +2385,10 @@ class _StatusPills extends ConsumerWidget {
     final locale = Localizations.localeOf(context).languageCode;
     final weather = ref.watch(todayWeatherProvider).value;
 
-    final (IconData icon, Color tint, String title, String sub) =
+    final (DuoIcon icon, Color tint, String title, String sub) =
         switch (state) {
       TodayWorkoutState.scheduled => (
-          CupertinoIcons.bolt_fill,
+          PhosphorIconsDuotone.lightning,
           _kAccent,
           routine == null
               ? 'todays_workout'.tr(context)
@@ -2395,25 +2396,25 @@ class _StatusPills extends ConsumerWidget {
           L.t('Training day', 'يوم تمرين'),
         ),
       TodayWorkoutState.restDay => (
-          CupertinoIcons.moon_stars_fill,
+          PhosphorIconsDuotone.moonStars,
           _kOnline,
           L.t('Rest day', 'يوم راحة'),
           L.t('Recovery is part of the plan', 'الراحة جزء من الخطة'),
         ),
       TodayWorkoutState.coachEmpty => (
-          CupertinoIcons.person_fill,
+          PhosphorIconsDuotone.user,
           _kMuted,
           L.t('Nothing today', 'ما في تمرين اليوم'),
           L.t('From your coach', 'من مدرّبك'),
         ),
       TodayWorkoutState.noPlan => (
-          CupertinoIcons.sparkles,
+          PhosphorIconsDuotone.sparkle,
           _kAccent,
           L.t('No plan yet', 'لسّا ما في خطة'),
           L.t('Build one in a minute', 'ابنِها بدقيقة'),
         ),
       TodayWorkoutState.loading => (
-          CupertinoIcons.bolt_fill,
+          PhosphorIconsDuotone.lightning,
           _kLine,
           '…',
           '',
@@ -2429,8 +2430,8 @@ class _StatusPills extends ConsumerWidget {
             disc: _disc(tint, icon),
             title: title,
             sub: sub,
-            trailing: Icon(
-              Icons.keyboard_arrow_down_rounded,
+            trailing: AppGlyph(
+              PhosphorIconsDuotone.caretDown,
               size: NxIconSize.md,
               color: _kMuted,
             ),
@@ -2459,7 +2460,7 @@ class _StatusPills extends ConsumerWidget {
                     context,
                     MaterialPageRoute(builder: (_) => const ProfileScreen()),
                   ),
-                  disc: _disc(_kBlue, CupertinoIcons.gauge),
+                  disc: _disc(_kBlue, PhosphorIconsDuotone.gauge),
                   title: weight > 0
                       ? '${weight.toStringAsFixed(1)} ${'kg_upper'.tr(context).toLowerCase()}'
                       : '—',
@@ -2473,7 +2474,7 @@ class _StatusPills extends ConsumerWidget {
   }
 
   /// A pill's round badge: a white glyph on a soft gradient of [tint].
-  Widget _disc(Color tint, IconData icon) => Container(
+  Widget _disc(Color tint, DuoIcon icon) => Container(
     decoration: BoxDecoration(
       shape: BoxShape.circle,
       gradient: LinearGradient(
@@ -2489,35 +2490,35 @@ class _StatusPills extends ConsumerWidget {
         ),
       ],
     ),
-    child: Icon(icon, size: NxIconSize.sm, color: Colors.white),
+    child: AppGlyph(icon, size: NxIconSize.sm, color: Colors.white),
   );
 
   /// Glyph, tint and name for a WMO weather code.
-  static (IconData, Color, String) _weatherLook(int code) => switch (code) {
-    0 => (CupertinoIcons.sun_max_fill, _kAccent, L.t('Clear', 'صافي')),
+  static (DuoIcon, Color, String) _weatherLook(int code) => switch (code) {
+    0 => (PhosphorIconsDuotone.sun, _kAccent, L.t('Clear', 'صافي')),
     1 || 2 => (
-      CupertinoIcons.cloud_sun_fill,
+      PhosphorIconsDuotone.cloudSun,
       _kAccent,
       L.t('Partly cloudy', 'غيم خفيف'),
     ),
-    3 => (CupertinoIcons.cloud_fill, _kMuted, L.t('Cloudy', 'غايم')),
-    45 || 48 => (CupertinoIcons.cloud_fog_fill, _kMuted, L.t('Fog', 'ضباب')),
+    3 => (PhosphorIconsDuotone.cloud, _kMuted, L.t('Cloudy', 'غايم')),
+    45 || 48 => (PhosphorIconsDuotone.cloudFog, _kMuted, L.t('Fog', 'ضباب')),
     >= 51 && <= 67 || >= 80 && <= 82 => (
-      CupertinoIcons.cloud_rain_fill,
+      PhosphorIconsDuotone.cloudRain,
       _kBlue,
       L.t('Rain', 'مطر'),
     ),
     >= 71 && <= 77 || 85 || 86 => (
-      CupertinoIcons.cloud_snow_fill,
+      PhosphorIconsDuotone.cloudSnow,
       _kBlue,
       L.t('Snow', 'ثلج'),
     ),
     >= 95 => (
-      CupertinoIcons.cloud_bolt_rain_fill,
+      PhosphorIconsDuotone.cloudLightning,
       _kBlue,
       L.t('Storm', 'عاصفة'),
     ),
-    _ => (CupertinoIcons.cloud_sun_fill, _kAccent, L.t('Today', 'اليوم')),
+    _ => (PhosphorIconsDuotone.cloudSun, _kAccent, L.t('Today', 'اليوم')),
   };
 
   Widget _pill({
@@ -2653,9 +2654,9 @@ class _WeekStrip extends ConsumerWidget {
   Widget _day(String label, DayOutcome outcome) {
     final today = outcome == DayOutcome.today;
     // Solid discs: trained green, missed red, today orange, later grey.
-    final (Color fill, IconData? mark) = switch (outcome) {
-      DayOutcome.done => (_kWorkout, Icons.check_rounded),
-      DayOutcome.rest => (_kMissed, Icons.close_rounded),
+    final (Color fill, DuoIcon? mark) = switch (outcome) {
+      DayOutcome.done => (_kWorkout, PhosphorIconsDuotone.check),
+      DayOutcome.rest => (_kMissed, PhosphorIconsDuotone.x),
       DayOutcome.today => (_kAccent, null),
       DayOutcome.upcoming => (_kFill, null),
     };
@@ -2668,7 +2669,7 @@ class _WeekStrip extends ConsumerWidget {
           decoration: BoxDecoration(shape: BoxShape.circle, color: fill),
           child: mark == null
               ? null
-              : Icon(mark, size: NxIconSize.md, color: Colors.white),
+              : AppGlyph(mark, size: NxIconSize.md, color: Colors.white),
         ),
         SizedBox(height: NxSpace.xs),
         Text(
@@ -2704,8 +2705,8 @@ BoxDecoration get _softCard => BoxDecoration(
 );
 
 /// The thin arrow Bevel puts in a card's top corner. Mirrors in Arabic.
-Widget _cornerArrow() => Icon(
-  Icons.arrow_forward_rounded,
+Widget _cornerArrow() => AppGlyph(
+  PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
   size: NxIconSize.sm,
   color: _kMuted.withValues(alpha: 0.7),
 );
@@ -2910,8 +2911,8 @@ class _StepsBarCard extends ConsumerWidget {
           decoration: _softCard,
           child: Row(
             children: [
-              Icon(
-                Icons.directions_walk_rounded,
+              AppGlyph(
+                PhosphorIconsDuotone.personSimpleWalk,
                 size: NxIconSize.md,
                 color: reached ? _kOnline : _kBlue,
               ),
@@ -2969,7 +2970,7 @@ class _MonitorTile extends StatelessWidget {
     this.fill,
   });
 
-  final IconData icon;
+  final DuoIcon icon;
   final String label;
   final String? value;
   final String? unit;
@@ -2998,7 +2999,7 @@ class _MonitorTile extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(
+                      AppGlyph(
                         icon,
                         size: NxIconSize.sm,
                         color: hasValue ? color : _kMuted.withValues(alpha: 0.5),
@@ -3333,37 +3334,37 @@ class _TodayRingsCard extends ConsumerWidget {
     // "done" flag — so it shows today's answer instead. A rest day is the
     // plan kept, so its ring is full.
     final (
-      IconData wIcon,
+      DuoIcon wIcon,
       Color wColor,
       double wValue,
       String wSub,
     ) = switch (state) {
       TodayWorkoutState.scheduled => (
-        CupertinoIcons.bolt_fill,
+        PhosphorIconsDuotone.lightning,
         _kWorkout,
         0.0,
         _exerciseCount(routine?.exercises.length ?? 0),
       ),
       TodayWorkoutState.restDay => (
-        CupertinoIcons.moon_stars_fill,
+        PhosphorIconsDuotone.moonStars,
         _kWorkout,
         1.0,
         L.t('Rest day', 'يوم راحة'),
       ),
       TodayWorkoutState.coachEmpty => (
-        CupertinoIcons.person_fill,
+        PhosphorIconsDuotone.user,
         _kMuted,
         0.0,
         L.t('Nothing today', 'ما في تمرين'),
       ),
       TodayWorkoutState.noPlan => (
-        CupertinoIcons.sparkles,
+        PhosphorIconsDuotone.sparkle,
         _kWorkout,
         0.0,
         L.t('No plan yet', 'ما في خطة'),
       ),
       TodayWorkoutState.loading => (
-        CupertinoIcons.bolt_fill,
+        PhosphorIconsDuotone.lightning,
         _kLine,
         0.0,
         '—',
@@ -3411,8 +3412,8 @@ class _TodayRingsCard extends ConsumerWidget {
                                 '${(kcalFraction * 100).round()}%',
                                 style: _ringNumber,
                               )
-                            : Icon(
-                                CupertinoIcons.flame_fill,
+                            : AppGlyph(
+                                PhosphorIconsDuotone.fire,
                                 size: NxIconSize.md,
                                 color: _kCalories,
                               ),
@@ -3455,7 +3456,7 @@ class _TodayRingsCard extends ConsumerWidget {
                       child: _ring(
                         value: wValue,
                         color: wColor,
-                        center: Icon(wIcon, size: NxIconSize.md, color: wColor),
+                        center: AppGlyph(wIcon, size: NxIconSize.md, color: wColor),
                         label: L.t('Workout', 'التمرين'),
                         sub: wSub,
                         onTap: () => toTab(1),
@@ -3574,8 +3575,8 @@ class _MealVisual extends StatelessWidget {
       // Decoded at roughly the on-screen width rather than full size.
       cacheWidth: 500,
       errorBuilder: (c, e, st) => _panel(
-        child: Icon(
-          Icons.restaurant_rounded,
+        child: AppGlyph(
+          PhosphorIconsDuotone.forkKnife,
           size: 26.sp,
           color: _kAccent.withValues(alpha: 0.55),
         ),
