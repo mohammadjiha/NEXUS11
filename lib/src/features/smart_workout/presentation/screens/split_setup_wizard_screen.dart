@@ -1372,7 +1372,7 @@ class _SplitSetupWizardScreenState
               duration: const Duration(milliseconds: 150),
               margin: EdgeInsetsDirectional.only(end: 1.5.w),
               width: 12.w,
-              padding: EdgeInsets.symmetric(vertical: 1.6.h),
+              padding: EdgeInsets.symmetric(vertical: 1.5.h),
               decoration: BoxDecoration(
                 color: isOn ? Hp.ink : Colors.white,
                 borderRadius: BorderRadius.circular(3.5.w),
@@ -1384,7 +1384,7 @@ class _SplitSetupWizardScreenState
                   Text(
                     _dayShort(dayId),
                     style: TextStyle(
-                      fontSize: 12.5.sp,
+                      fontSize: 11.5.sp,
                       fontWeight: FontWeight.w800,
                       color: isOn
                           ? Colors.white.withValues(alpha: 0.55)
@@ -1395,7 +1395,7 @@ class _SplitSetupWizardScreenState
                   Text(
                     info['date']!,
                     style: TextStyle(
-                      fontSize: 18.sp,
+                      fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
                       color: isOn ? Colors.white : Hp.ink,
                     ),
