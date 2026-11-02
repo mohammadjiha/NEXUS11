@@ -281,7 +281,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
   Widget _buildSummaryRing(AICoachPlan plan, BuildContext context) {
     int currentCalories = 0;
     for (final m in plan.meals) {
-      if (m.isEaten) currentCalories += m.totalCalories;
+      currentCalories += m.eatenCalories;
     }
     int caloriesLeft = plan.totalCalories - currentCalories;
     if (caloriesLeft < 0) caloriesLeft = 0;
@@ -521,7 +521,14 @@ class AiCoachPlanScreen extends ConsumerWidget {
               iconBg: isPostWorkout ? Hp.goodBg : Hp.fill,
               color: isPostWorkout ? Hp.good : Hp.blueText,
               border: !isPostWorkout, // If post-workout, we handle border differently
-              foods: meal.foods.map((food) => _buildFoodItem(food.emoji, food.name, food.macros, '${food.calories}')).toList(),
+              foods: [
+                for (var f = 0; f < meal.foods.length; f++)
+                  _buildFoodItem(
+                    food: meal.foods[f],
+                    color: isPostWorkout ? Hp.good : Hp.blueText,
+                    onToggle: () => ref.read(aiCoachPlanProvider.notifier).toggleFoodEaten(idx, f),
+                  ),
+              ],
             );
 
             if (isPostWorkout) {
@@ -574,20 +581,17 @@ class AiCoachPlanScreen extends ConsumerWidget {
             padding: EdgeInsets.all(4.w),
             child: Row(
               children: [
-                GestureDetector(
-                  onTap: () => ref.read(aiCoachPlanProvider.notifier).toggleMealEaten(idx),
-                  child: Container(
-                    width: 7.w, height: 7.w,
-                    margin: EdgeInsetsDirectional.only(end: 3.w),
-                    decoration: BoxDecoration(
-                      color: meal.isEaten ? color : Colors.transparent,
-                      borderRadius: BorderRadius.circular(1.5.w),
-                      border: Border.all(color: meal.isEaten ? color : Hp.line, width: 1.5),
+                // Foods are ticked one by one below; only a meal with no food
+                // list keeps a tick of its own.
+                if (meal.foods.isEmpty)
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(end: 3.w),
+                    child: _tickBox(
+                      checked: meal.isEaten,
+                      color: color,
+                      onTap: () => ref.read(aiCoachPlanProvider.notifier).toggleMealEaten(idx),
                     ),
-                    alignment: Alignment.center,
-                    child: meal.isEaten ? Icon(Icons.check, color: Colors.white, size: 16.sp) : null,
                   ),
-                ),
                 Container(
                   width: 10.w, height: 10.w,
                   decoration: BoxDecoration(color: iconBg, borderRadius: BorderRadius.circular(2.5.w)),
@@ -715,13 +719,41 @@ class AiCoachPlanScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildFoodItem(String emoji, String name, String macros, String cal) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(5.w, 1.5.h, 4.w, 1.5.h),
+  Widget _tickBox({required bool checked, required Color color, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Container(
+        width: 7.w,
+        height: 7.w,
+        decoration: BoxDecoration(
+          color: checked ? color : Colors.transparent,
+          borderRadius: BorderRadius.circular(1.5.w),
+          border: Border.all(color: checked ? color : Hp.faint, width: 1.5),
+        ),
+        alignment: Alignment.center,
+        child: checked ? Icon(Icons.check, color: Colors.white, size: 15.sp) : null,
+      ),
+    );
+  }
+
+  Widget _buildFoodItem({required AIPlanFood food, required Color color, required VoidCallback onToggle}) {
+    final eaten = food.isEaten;
+    final name = food.name;
+    final macros = food.macros;
+    final cal = '${food.calories}';
+    return InkWell(
+      onTap: onToggle,
+      child: Container(
+      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.5.h),
       decoration: const BoxDecoration(border: Border(top: BorderSide(color: Hp.line, width: 0.5))),
+      child: Opacity(
+      opacity: eaten ? 0.55 : 1,
       child: Row(
         children: [
-          Text(emoji, style: TextStyle(fontSize: 24.sp)),
+          _tickBox(checked: eaten, color: color, onTap: onToggle),
+          SizedBox(width: 3.w),
+          Text(food.emoji, style: TextStyle(fontSize: 22.sp)),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
@@ -729,7 +761,13 @@ class AiCoachPlanScreen extends ConsumerWidget {
               children: [
                 Text(
                   name,
-                  style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Hp.ink),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Hp.ink,
+                    decoration: eaten ? TextDecoration.lineThrough : null,
+                    decorationColor: Hp.muted,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -751,6 +789,8 @@ class AiCoachPlanScreen extends ConsumerWidget {
             overflow: TextOverflow.ellipsis,
           ),
         ],
+      ),
+      ),
       ),
     );
   }
