@@ -50,6 +50,9 @@ class Hp {
   static const danger = Ax.danger;
   static const dangerBg = Ax.dangerBg;
 
+  /// Green that still reads on the navy header (rest day, done).
+  static const goodOnHero = Ax.goodOnHero;
+
   static final List<BoxShadow> cardShadow = [
     BoxShadow(
       color: ink.withValues(alpha: 0.04),
