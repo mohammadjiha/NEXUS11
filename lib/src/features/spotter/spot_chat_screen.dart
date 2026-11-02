@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import 'spotter_service.dart';
@@ -190,7 +191,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                     Text(r.summary,
                         style: TextStyle(color: Hp.onHeroMuted, fontSize: 14.sp, fontWeight: FontWeight.w700)),
                     if (r.whereText.isNotEmpty)
-                      Text('📍 ${r.whereText}', style: TextStyle(color: Hp.onHeroMuted, fontSize: 12.5.sp)),
+                      GlyphLabel(PhosphorIconsDuotone.mapPin, r.whereText, style: TextStyle(color: Hp.onHeroMuted, fontSize: 12.5.sp)),
                   ]),
                 ),
                 if (live && r.doneRequestedBy.isEmpty)
@@ -260,7 +261,8 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                   SizedBox(
                     height: 4.6.h,
                     child: ListView(scrollDirection: Axis.horizontal, children: [
-                      _quick('📍 ${L.t('Share where I am', 'شارك مكاني')}', _shareSpot),
+                      _quick(L.t('Share where I am', 'شارك مكاني'), _shareSpot,
+                          icon: PhosphorIconsDuotone.mapPin),
                       for (final q in [
                         L.t("I'm here", 'أنا وصلت'),
                         L.t('Standing by the machine', 'واقف عند الجهاز'),
@@ -308,9 +310,10 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     );
   }
 
-  Widget _quick(String label, VoidCallback onTap) => Padding(
+  Widget _quick(String label, VoidCallback onTap, {DuoIcon? icon}) => Padding(
         padding: EdgeInsetsDirectional.only(end: 2.w),
         child: ActionChip(
+          avatar: icon == null ? null : AppGlyph(icon, size: 16),
           label: Text(label, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Hp.inkSoft)),
           backgroundColor: Hp.fill,
           side: BorderSide.none,

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
@@ -210,11 +211,9 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                           children: [
                                             Row(
                                               children: [
-                                                Text(
+                                                AppGlyph.emoji(
                                                   medal,
-                                                  style: TextStyle(
-                                                    fontSize: 16.sp,
-                                                  ),
+                                                  size: 18.sp,
                                                 ),
                                                 SizedBox(width: 2.w),
                                                 Text(

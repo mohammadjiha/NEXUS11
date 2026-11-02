@@ -208,7 +208,7 @@ class PlayerProfileSheet extends ConsumerWidget {
                       if (d['buddyBadge'] == true) ...[
                         SizedBox(height: 1.2.h),
                         _chip(
-                          L.t('🏅 Active workout buddy', '🏅 رفيق تمرين نشط'),
+                          L.t('Active workout buddy', 'رفيق تمرين نشط'),
                           Hp.goodBg,
                           Hp.goodText,
                         ),

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/units/weight_unit.dart';
 import '../../../core/widgets/app_snackbar.dart';
@@ -336,7 +337,7 @@ class _AchievementCard extends StatelessWidget {
                                 fontWeight: FontWeight.w900,
                                 fontSize: 18))),
                     const Spacer(),
-                    Text(a.emoji, style: const TextStyle(fontSize: 22)),
+                    AppGlyph.emoji(a.emoji, size: 24, onDark: true),
                   ],
                 ),
                 // The middle shrinks to fit, so a long exercise name or a
@@ -378,8 +379,8 @@ class _AchievementCard extends StatelessWidget {
                               SizedBox(height: tall ? 16 : 8),
                             ] else ...[
                               Center(
-                                child: Text(a.emoji,
-                                    style: TextStyle(fontSize: tall ? 84 : 54)),
+                                child: AppGlyph.emoji(a.emoji,
+                                    size: tall ? 92 : 60, onDark: true),
                               ),
                               SizedBox(height: tall ? 18 : 8),
                             ],

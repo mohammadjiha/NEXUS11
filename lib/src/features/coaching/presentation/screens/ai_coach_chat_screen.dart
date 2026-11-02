@@ -213,13 +213,13 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
           ..add({
             'type': 'bot',
             'text': L.t(
-                '$hello $name! 💪\n\nYour **Recovery Score is $recovery%** today. I\'m NEXUS AI, ready to help you crush your goals.\n\nWhat can I help you with?',
-                '$hello $name! 💪\n\n**درجة تعافيك $recovery%** اليوم. أنا NEXUS AI، جاهز أساعدك تحقق أهدافك.\n\nكيف أقدر أساعدك؟'),
+                '$hello $name!\n\nYour **Recovery Score is $recovery%** today. I\'m NEXUS AI, ready to help you crush your goals.\n\nWhat can I help you with?',
+                '$hello $name!\n\n**درجة تعافيك $recovery%** اليوم. أنا NEXUS AI، جاهز أساعدك تحقق أهدافك.\n\nكيف أقدر أساعدك؟'),
             'time': DateFormat('h:mm a').format(DateTime.now()),
             'chips': [
-              L.t('📋 Today\'s workout', '📋 تمرين اليوم'),
-              L.t('🍗 Nutrition', '🍗 التغذية'),
-              L.t('📊 Progress', '📊 التقدّم'),
+              L.t('Today\'s workout', 'تمرين اليوم'),
+              L.t('Nutrition', 'التغذية'),
+              L.t('Progress', 'التقدّم'),
             ],
           });
       });

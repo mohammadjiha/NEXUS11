@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/router/app_router.dart';
 import 'spotter_service.dart';
@@ -117,7 +118,7 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Ax.inkSoft)),
             if (r.whereText.isNotEmpty)
-              Text('📍 ${r.whereText}',
+              GlyphLabel(PhosphorIconsDuotone.mapPin, r.whereText,
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
             SizedBox(height: 2.4.h),

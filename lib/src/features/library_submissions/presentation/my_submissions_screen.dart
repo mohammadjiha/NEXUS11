@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../data/library_submissions_repository.dart';
 import 'suggest_exercise_screen.dart';
@@ -104,9 +105,9 @@ class _SubmissionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color, bg) = switch (s.status) {
-      'approved' => (L.t('Added to the library', 'انضاف للمكتبة ✅'), Hp.goodText, Hp.goodBg),
+      'approved' => (L.t('Added to the library', 'انضاف للمكتبة'), Hp.goodText, Hp.goodBg),
       'rejected' => (L.t('Not accepted', 'ما انقبل'), Hp.danger, Hp.dangerBg),
-      _ => (L.t('Awaiting approval', 'بانتظار الموافقة ⏳'), Hp.orangeText, Hp.orangeBg),
+      _ => (L.t('Awaiting approval', 'بانتظار الموافقة'), Hp.orangeText, Hp.orangeBg),
     };
     final emoji = s.isExercise ? '🏋️' : '${s.item['emoji'] ?? '🍽️'}';
     return Container(
@@ -118,7 +119,7 @@ class _SubmissionCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Text(emoji, style: TextStyle(fontSize: 20.sp)),
+              AppGlyph.emoji(emoji, size: 22.sp),
               SizedBox(width: 3.w),
               Expanded(
                 child: Column(

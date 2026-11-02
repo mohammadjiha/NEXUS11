@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../providers/payment_provider.dart';
 
@@ -104,7 +105,7 @@ class SuccessStep extends ConsumerWidget {
       decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(3.w)),
       child: Row(
         children: [
-          Text(emoji, style: TextStyle(fontSize: 16.sp)),
+          AppGlyph.emoji(emoji, size: 18.sp),
           SizedBox(width: 3.w),
           Text(text, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: Ax.ink)),
         ],

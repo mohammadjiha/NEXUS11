@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../achievements/presentation/achievements_section.dart';
@@ -1488,14 +1489,16 @@ class _RecordsTabState extends ConsumerState<_RecordsTab> {
               borderRadius: BorderRadius.circular(2.w),
             ),
             alignment: Alignment.center,
-            child: Text(
-              r['rank'] as String,
-              style: TextStyle(
-                fontSize: 12.5.sp,
-                fontWeight: FontWeight.w800,
-                color: Color(r['rankColor'] as int),
-              ),
-            ),
+            child: r['rank'] == '🏆'
+                ? AppGlyph.emoji('🏆', size: 15.sp)
+                : Text(
+                    r['rank'] as String,
+                    style: TextStyle(
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w800,
+                      color: Color(r['rankColor'] as int),
+                    ),
+                  ),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -1631,7 +1634,8 @@ class _HeroStatsState extends State<_HeroStats> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (s.$3)
-                          Text('🔥', style: TextStyle(fontSize: numberSize * 0.8)),
+                          AppGlyph(PhosphorIconsDuotone.fire,
+                              size: numberSize * 0.85),
                         Text(
                           s.$1,
                           textDirection: TextDirection.ltr,

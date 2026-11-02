@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -271,9 +272,18 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
     return [
       SizedBox(height: 1.h),
       for (final t in injuries) ...[
-        Text(
-          '🩹 ${_isAr ? t.ar : t.en}',
-          style: Ax.body.copyWith(fontWeight: FontWeight.w900),
+        Row(
+          children: [
+            const AppGlyph(PhosphorIconsDuotone.bandaids,
+                size: 18, color: Ax.danger),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                _isAr ? t.ar : t.en,
+                style: Ax.body.copyWith(fontWeight: FontWeight.w900),
+              ),
+            ),
+          ],
         ),
         SizedBox(height: 0.5.h),
         line(L.t('Out of the plan', 'طلع من الخطة'),

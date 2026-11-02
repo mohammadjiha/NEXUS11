@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/units/weight_unit.dart';
 import '../../core/widgets/app_snackbar.dart';
@@ -666,8 +667,9 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
             style: TextStyle(fontSize: 14.sp, color: Hp.ink),
           ),
           if (r.whereText.isNotEmpty)
-            Text(
-              '📍 ${r.whereText}',
+            GlyphLabel(
+              PhosphorIconsDuotone.mapPin,
+              r.whereText,
               style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
             ),
         ],

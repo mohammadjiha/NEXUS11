@@ -9,6 +9,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/units/weight_unit.dart';
@@ -1485,7 +1486,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 children: [
                   for (final o in <(int, String, String)>[
                     (1, L.t('Easy', 'سهل'), '😌'),
-                    (2, L.t('Just right', 'مناسب'), '💪'),
+                    (2, L.t('Just right', 'مناسب'), '👍'),
                     (3, L.t('Hard', 'صعب'), '😤'),
                     (4, L.t('Too hard', 'صعب كثير'), '🥵'),
                   ]) ...[
@@ -1503,7 +1504,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           ),
                           child: Column(
                             children: [
-                              Text(o.$3, style: TextStyle(fontSize: 16.sp)),
+                              AppGlyph.emoji(o.$3, size: 18.sp, onDark: rating == o.$1),
                               SizedBox(height: 0.3.h),
                               FittedBox(
                                 fit: BoxFit.scaleDown,
@@ -1682,8 +1683,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   ),
                   child: Column(
                     children: [
+                      AppGlyph.emoji(_achievements.first.emoji, size: 26),
+                      SizedBox(height: 0.6.h),
                       Text(
-                        '${_achievements.first.emoji} ${_achievements.first.headline(ar: L.isAr)}',
+                        _achievements.first.headline(ar: L.isAr),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 14.sp,
@@ -1854,7 +1857,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       key: const ValueKey('practice-done'),
       target: _practiceRow,
       targetTappable: false,
-      title: L.t('That\'s how you log a set 👏', 'هيك بتسجّل كل جولة 👏'),
+      title: L.t('That\'s how you log a set', 'هيك بتسجّل كل جولة'),
       body: L.t(
         'In a real workout the rest timer starts by itself after each set, and «Not for me» swaps an exercise that doesn\'t suit you.',
         'بالتمرين الحقيقي، بعد كل جولة مؤقت الراحة بيشتغل لحاله، و«ما بناسبني» بيبدّل أي تمرين ما بناسبك.'),
@@ -3689,7 +3692,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         !widget.practice;
 
     final title = set == null
-        ? L.t('All sets logged 👏', 'خلصت جولات هالتمرين 👏')
+        ? L.t('All sets logged', 'خلصت جولات هالتمرين')
         : '${L.t('Set', 'جولة')} ${focusIdx! + 1} ${L.t('of', 'من')} ${sets.length}';
     final state = set == null
         ? null

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../providers/payment_provider.dart';
 
@@ -194,7 +195,9 @@ class _CheckoutStepState extends ConsumerState<CheckoutStep> {
               height: 8.w,
               decoration: BoxDecoration(color: _pmColor(pm), borderRadius: BorderRadius.circular(2.w)),
               alignment: Alignment.center,
-              child: FittedBox(fit: BoxFit.scaleDown, child: Text(_pmIcon(pm), style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.bold, color: Colors.white))),
+              child: AppGlyphs.of(_pmIcon(pm)) != null
+                  ? AppGlyph.emoji(_pmIcon(pm), size: 18.sp, color: Colors.white)
+                  : FittedBox(fit: BoxFit.scaleDown, child: Text(_pmIcon(pm), style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.bold, color: Colors.white))),
             ),
             SizedBox(width: 3.w),
             Expanded(

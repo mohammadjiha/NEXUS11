@@ -144,8 +144,8 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
     'handle': handle,
     'gym': gym,
     'bio': L.isAr
-        ? '${_goalLabel(goalName)} 🔥 ${_levelLabel(levelName)}'
-        : '${_goalLabel(goalName)} journey 🔥 ${_levelLabel(levelName)} lifter',
+        ? '${_goalLabel(goalName)} · ${_levelLabel(levelName)}'
+        : '${_goalLabel(goalName)} journey · ${_levelLabel(levelName)} lifter',
     'tags': tags,
     'workouts': workoutsCount.toString(),
     'streak': '$streak🔥',

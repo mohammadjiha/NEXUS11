@@ -623,7 +623,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 top: 1.8.h,
                 end: 4.w,
                 child: _muscleTag(
-                  L.t('⏳ Awaiting approval', '⏳ بانتظار الموافقة'),
+                  L.t('Awaiting approval', 'بانتظار الموافقة'),
                 ),
               ),
             PositionedDirectional(

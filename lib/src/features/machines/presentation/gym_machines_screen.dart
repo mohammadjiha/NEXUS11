@@ -356,7 +356,7 @@ class _MachineTile extends StatelessWidget {
                     Padding(
                       padding: EdgeInsets.only(top: 0.4.h),
                       child: Text(
-                        L.t('⚠ $reports reports', '⚠ $reports بلاغ'),
+                        L.t('$reports reports', '$reports بلاغ'),
                         style: TextStyle(
                             fontSize: 11.sp,
                             fontWeight: FontWeight.w800,

@@ -1105,11 +1105,11 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     return _todayShell(
       context: context,
-      tag: isAr ? 'تمّ ✅' : 'DONE ✅',
+      tag: isAr ? 'تمّ' : 'DONE',
       tagColor: Hp.goodText,
       icon: Icons.check_circle_rounded,
       iconColor: Hp.good,
-      title: isAr ? 'خلصت تمرين اليوم 💪' : "Today's workout is done 💪",
+      title: isAr ? 'خلصت تمرين اليوم' : "Today's workout is done",
       subtitle: remainingCount == 0
           ? (isAr
               ? 'خلصت كل تمارين الأسبوع'
@@ -1336,7 +1336,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';
     return _todayShell(
       context: context,
-      tag: isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫",
+      tag: isArabic ? 'خطة مدرّبك' : "YOUR COACH'S PLAN",
       icon: Icons.hourglass_empty_rounded,
       iconColor: Hp.orangeText,
       title: isArabic ? 'لسا ما حط تمارين' : 'Not set yet',
@@ -1363,7 +1363,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     return _todayShell(
       context: context,
       tag: fromCoach
-          ? (isArabic ? 'خطة مدرّبك 🧑‍🏫' : "YOUR COACH'S PLAN 🧑‍🏫")
+          ? (isArabic ? 'خطة مدرّبك' : "YOUR COACH'S PLAN")
           : 'today_ai_coach_plan'.tr(context),
       icon: Icons.fitness_center_rounded,
       iconColor: Hp.orangeText,

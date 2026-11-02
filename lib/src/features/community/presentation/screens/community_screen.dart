@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../../core/design/app_glyph.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/home_palette.dart';
@@ -792,7 +793,7 @@ class CommunityScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Text(
-                      L.t('💪  Strength Rank', '💪  رانك القوة'),
+                      L.t('Strength Rank', 'رانك القوة'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14.sp,
@@ -910,9 +911,9 @@ class CommunityScreen extends ConsumerWidget {
                                 ),
                               ),
                               if (badge.isNotEmpty)
-                                Text(
-                                  badge,
-                                  style: TextStyle(fontSize: 12.5.sp),
+                                Padding(
+                                  padding: EdgeInsetsDirectional.only(start: 1.w),
+                                  child: AppGlyph.emoji(badge, size: 14.sp),
                                 ),
                             ],
                           ),
@@ -1034,7 +1035,7 @@ class CommunityScreen extends ConsumerWidget {
           ),
           SizedBox(height: 1.5.h),
           Text(
-            '💪 30-Day Squat Challenge',
+            '30-Day Squat Challenge',
             style: TextStyle(
               fontSize: 19.sp,
               fontWeight: FontWeight.w900,
@@ -1044,7 +1045,7 @@ class CommunityScreen extends ConsumerWidget {
           ),
           SizedBox(height: 0.5.h),
           Text(
-            'Complete 100 squats every day. 847 members competing. Iron Peak Gym leads! 🏆',
+            'Complete 100 squats every day. 847 members competing. Iron Peak Gym leads!',
             style: TextStyle(
               fontSize: 12.5.sp,
               color: Colors.white.withValues(alpha: 0.6),

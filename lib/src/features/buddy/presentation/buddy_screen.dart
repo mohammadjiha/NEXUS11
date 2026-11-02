@@ -508,8 +508,8 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             SizedBox(height: 0.4.h),
             Text(
               p.once
-                  ? L.t('One workout together 🗓️', 'تمرين مشترك مرة وحدة 🗓️')
-                  : L.t('Standing buddy 🤝', 'رفيق التزام دائم 🤝'),
+                  ? L.t('One workout together', 'تمرين مشترك مرة وحدة')
+                  : L.t('Standing buddy', 'رفيق التزام دائم'),
               style: TextStyle(
                 fontSize: 12.5.sp,
                 color: Hp.muted,
@@ -519,14 +519,14 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
             if (p.badgeOn) ...[
               SizedBox(height: 0.8.h),
               _pill(
-                L.t('🏅 Active workout buddy', '🏅 رفيق تمرين نشط'),
+                L.t('Active workout buddy', 'رفيق تمرين نشط'),
                 Hp.goodBg,
                 Hp.goodText,
               ),
             ],
             if (p.hideProgress[other] != true && p.doneToday(other, now)) ...[
               SizedBox(height: 0.8.h),
-              _pill(L.t('Trained today 💪', 'تمرّن اليوم 💪'), Hp.fill, Hp.ink),
+              _pill(L.t('Trained today', 'تمرّن اليوم'), Hp.fill, Hp.ink),
             ],
           ],
         ),

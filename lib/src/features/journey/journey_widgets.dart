@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/whatsapp_dues_button.dart';
 import '../auth/data/auth_repository.dart';
@@ -242,15 +243,11 @@ class PlayerJourneyCard extends ConsumerWidget {
       decoration: Ax.card,
       child: Row(
         children: [
-          Container(
-            width: 12.w,
-            height: 12.w,
-            alignment: Alignment.center,
-            decoration: const BoxDecoration(
-              color: Color(0xFFEEF0FF), // indigo tint (palette trial)
-              shape: BoxShape.circle,
-            ),
-            child: Text(emoji, style: TextStyle(fontSize: 19.sp)),
+          AppGlyph.emoji(
+            emoji,
+            size: 6.w,
+            badge: true,
+            badgeSize: 12.w,
           ),
           SizedBox(width: 3.w),
           Expanded(

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -175,10 +176,12 @@ class PlanSuggestionsPanel extends ConsumerWidget {
         children: [
           Row(
             children: [
+              const AppGlyph(PhosphorIconsDuotone.lightbulb, size: 20),
+              SizedBox(width: 1.5.w),
               Text(
                 coachView
-                    ? L.t('💡 Plan suggestions', '💡 اقتراحات تعديل الخطة')
-                    : L.t('💡 Your plan can adapt', '💡 خطتك جاهزة تتطوّر'),
+                    ? L.t('Plan suggestions', 'اقتراحات تعديل الخطة')
+                    : L.t('Your plan can adapt', 'خطتك جاهزة تتطوّر'),
                 style: TextStyle(
                   fontSize: 16.sp,
                   fontWeight: FontWeight.w900,

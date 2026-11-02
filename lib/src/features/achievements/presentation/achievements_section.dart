@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/design/nexus_tokens.dart';
 import '../../../core/widgets/pressable.dart';
@@ -121,10 +122,7 @@ class AchievementsSummaryCard extends ConsumerWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: Ax.surface, width: 3),
                         ),
-                        child: Text(
-                          shown[i].emoji,
-                          style: TextStyle(fontSize: 19.sp),
-                        ),
+                        child: AppGlyph.emoji(shown[i].emoji, size: 20.sp),
                       ),
                     ),
                 ],
@@ -202,7 +200,7 @@ class AchievementsSection extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(a.emoji, style: TextStyle(fontSize: 19.sp)),
+                        AppGlyph.emoji(a.emoji, size: 20.sp, onDark: true),
                         const Spacer(),
                         Text(
                           a.headline(ar: L.isAr),

@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../models/routine_model.dart';
@@ -459,7 +460,7 @@ class _AiCoachDashboardScreenState
       ),
       child: Row(
         children: [
-          Text(emoji, style: TextStyle(fontSize: 12.sp)),
+          AppGlyph.emoji(emoji, size: 14.sp, onDark: true),
           SizedBox(width: 1.5.w),
           Text(
             text,
@@ -604,7 +605,7 @@ class _AiCoachDashboardScreenState
                         ],
                       ),
                       Text(
-                        '${routine.routineName} 🔥',
+                        routine.routineName,
                         style: TextStyle(
                           fontSize: 22.sp,
                           fontWeight: FontWeight.w900,
@@ -870,7 +871,7 @@ class _AiCoachDashboardScreenState
               borderRadius: BorderRadius.circular(4.w),
             ),
             alignment: Alignment.center,
-            child: Text('🧘', style: TextStyle(fontSize: 20.sp)),
+            child: AppGlyph(PhosphorIconsDuotone.flowerLotus, size: 22.sp),
           ),
           SizedBox(width: 3.5.w),
           Expanded(

@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../user/data/user_repository.dart';
 import '../controllers/signup_controller.dart';
@@ -1068,7 +1069,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SizedBox(height: 7.h),
-          Text('🎉', style: TextStyle(fontSize: 36.sp)),
+          AppGlyph(PhosphorIconsDuotone.confetti, size: 40.sp),
           SizedBox(height: 2.h),
           Container(
             width: 26.w,

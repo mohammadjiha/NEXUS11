@@ -468,7 +468,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
         children: [
           if (r.prs.isNotEmpty) ...[
             Text(
-              L.t('New personal records 🏆', 'أرقام شخصية جديدة 🏆'),
+              L.t('New personal records', 'أرقام شخصية جديدة'),
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
