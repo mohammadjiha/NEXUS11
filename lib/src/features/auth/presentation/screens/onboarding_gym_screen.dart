@@ -9,8 +9,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/home_palette.dart';
 import '../../../user/data/user_repository.dart';
 
 /// Step 1 of joining: enter the gym's code.
@@ -18,7 +17,7 @@ import '../../../user/data/user_repository.dart';
 /// REDESIGN NOTE — this file was restyled only. Every handler, provider write,
 /// route push, validation branch and translation key below is byte-for-byte
 /// what it was before; the changes are colour, layout and typography. The
-/// screen is white with orange accents, matching the rest of the app's light
+/// screen is white with indigo accents, matching the rest of the app's light
 /// theme; only the accent colour changed from the old red to #F97316.
 class OnboardingGymScreen extends ConsumerStatefulWidget {
   const OnboardingGymScreen({super.key});
@@ -309,8 +308,8 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w800,
-                      // Orange as text needs the deep shade to read on white.
-                      color: Ax.orangeText,
+                      // Indigo text, 6.3:1 on white.
+                      color: Hp.orangeText,
                       letterSpacing: 0.4,
                     ),
                   ),
@@ -321,7 +320,7 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                     style: TextStyle(
                       fontSize: 26.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.ink,
+                      color: Hp.ink,
                       height: 1.25,
                       letterSpacing: -0.3,
                     ),
@@ -333,7 +332,7 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w500,
                       height: 1.6,
-                      color: Ax.muted,
+                      color: Hp.muted,
                     ),
                   ),
 
@@ -343,7 +342,7 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
                     style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.inkSoft,
+                      color: Hp.inkSoft,
                       letterSpacing: 0.3,
                     ),
                   ),
@@ -384,7 +383,7 @@ class _StepBar extends StatelessWidget {
             height: 0.45.h,
             margin: EdgeInsetsDirectional.only(end: i == total - 1 ? 0 : 1.5.w),
             decoration: BoxDecoration(
-              color: done ? kBrandOrange : Ax.line,
+              color: done ? Hp.orange : Hp.line,
               borderRadius: BorderRadius.circular(99),
             ),
           ),
@@ -404,7 +403,7 @@ class _CircleBack extends StatelessWidget {
       width: 12.w,
       height: 12.w,
       child: Material(
-        color: Ax.fill,
+        color: Hp.fill,
         shape: const CircleBorder(),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -414,7 +413,7 @@ class _CircleBack extends StatelessWidget {
           child: AppGlyph(
             PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
             size: 16.sp,
-            color: Ax.ink,
+            color: Hp.ink,
           ),
         ),
       ),
@@ -454,18 +453,18 @@ class _CodeFieldState extends State<_CodeField> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       decoration: BoxDecoration(
-        color: focused ? Colors.white : Ax.fill,
+        color: focused ? Colors.white : Hp.fill,
         borderRadius: BorderRadius.circular(4.w),
         border: Border.all(
-          color: focused ? kBrandOrange : Ax.line,
+          color: focused ? Hp.orange : Hp.line,
           width: focused ? 1.6 : 1,
         ),
-        // A soft orange halo on focus, so the field that is waiting for
+        // A soft indigo halo on focus, so the field that is waiting for
         // input is unmistakable.
         boxShadow: focused
             ? [
                 BoxShadow(
-                  color: kBrandOrange.withValues(alpha: 0.16),
+                  color: Hp.orange.withValues(alpha: 0.16),
                   blurRadius: 0,
                   spreadRadius: 4,
                 ),
@@ -485,14 +484,14 @@ class _CodeFieldState extends State<_CodeField> {
         style: TextStyle(
           fontSize: 22.sp,
           fontWeight: FontWeight.w800,
-          color: Ax.ink,
+          color: Hp.ink,
           letterSpacing: 6,
         ),
-        cursorColor: kBrandOrange,
+        cursorColor: Hp.orange,
         decoration: InputDecoration(
           hintText: '1001',
           hintStyle: TextStyle(
-            color: Ax.faint,
+            color: Hp.faint,
             fontSize: 22.sp,
             fontWeight: FontWeight.w800,
             letterSpacing: 6,
@@ -542,10 +541,10 @@ class _ContinueButton extends StatelessWidget {
         style: ElevatedButton.styleFrom(
           // Waiting for a code: a quiet grey pill with readable text, not
           // a washed-out orange with white on it (which read as nothing).
-          // Ready: orange with navy — white on this orange is 2.8:1.
-          backgroundColor: enabled ? kBrandOrange : Ax.fill,
-          disabledBackgroundColor: Ax.fill,
-          foregroundColor: enabled ? Ax.onOrange : Ax.muted,
+          // Ready: indigo with white (6.3:1).
+          backgroundColor: enabled ? Hp.orange : Hp.fill,
+          disabledBackgroundColor: Hp.fill,
+          foregroundColor: enabled ? Hp.onOrange : Hp.muted,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(99),
@@ -556,7 +555,7 @@ class _ContinueButton extends StatelessWidget {
                 width: 5.w,
                 height: 5.w,
                 child: const CircularProgressIndicator(
-                  color: Ax.ink,
+                  color: Hp.onOrange,
                   strokeWidth: 2,
                 ),
               )

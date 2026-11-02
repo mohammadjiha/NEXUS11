@@ -5,9 +5,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/utils/image_decode.dart';
-import 'splash_screen.dart' show kBrandOrange;
 
 /// One onboarding page: a full-bleed photo with copy over its dark lower half.
 class _Slide {
@@ -137,7 +136,7 @@ class _OnboardingViewState extends State<OnboardingView> {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
-      backgroundColor: Ax.ink,
+      backgroundColor: Hp.ink,
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -164,10 +163,10 @@ class _OnboardingViewState extends State<OnboardingView> {
                   end: Alignment.bottomCenter,
                   stops: const [0.0, 0.4, 0.66, 1.0],
                   colors: [
-                    Ax.ink.withValues(alpha: 0.55),
-                    Ax.ink.withValues(alpha: 0),
-                    Ax.ink.withValues(alpha: 0.85),
-                    Ax.ink,
+                    Hp.ink.withValues(alpha: 0.55),
+                    Hp.ink.withValues(alpha: 0),
+                    Hp.ink.withValues(alpha: 0.85),
+                    Hp.ink,
                   ],
                 ),
               ),
@@ -275,7 +274,7 @@ class _SlideImage extends StatelessWidget {
         );
       },
       // A missing file must not leave a blank screen with unreadable text.
-      errorBuilder: (_, _, _) => const ColoredBox(color: Ax.ink),
+      errorBuilder: (_, _, _) => const ColoredBox(color: Hp.ink),
     );
   }
 }
@@ -298,7 +297,7 @@ class _ProgressBar extends StatelessWidget {
             margin: EdgeInsets.symmetric(horizontal: 0.6.w),
             decoration: BoxDecoration(
               color: done
-                  ? kBrandOrange
+                  ? Hp.onHeroAccent
                   : Colors.white.withValues(alpha: 0.22),
               borderRadius: BorderRadius.circular(99),
             ),
@@ -342,12 +341,12 @@ class _SlideCopy extends StatelessWidget {
           ),
         ),
         SizedBox(height: 1.2.h),
-        // The splash screen's orange rule, carried onto every page.
+        // The splash screen's accent rule, carried onto every page.
         Container(
           width: 10.w,
           height: 3.5,
           decoration: BoxDecoration(
-            color: kBrandOrange,
+            color: Hp.onHeroAccent,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -382,9 +381,9 @@ class _WelcomeActions extends StatelessWidget {
           child: ElevatedButton(
             onPressed: onStart,
             style: ElevatedButton.styleFrom(
-              backgroundColor: kBrandOrange,
-              // Navy, not white: white on this orange is 2.8:1.
-              foregroundColor: Ax.onOrange,
+              backgroundColor: Hp.orange,
+              // White on indigo is 6.3:1.
+              foregroundColor: Hp.onOrange,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(99),
@@ -463,8 +462,8 @@ class _PagerControls extends StatelessWidget {
             child: ElevatedButton(
               onPressed: onNext,
               style: ElevatedButton.styleFrom(
-                backgroundColor: kBrandOrange,
-                foregroundColor: Ax.onOrange,
+                backgroundColor: Hp.orange,
+                foregroundColor: Hp.onOrange,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(99),
@@ -509,7 +508,7 @@ class _CircleButton extends StatelessWidget {
       width: 14.w,
       height: 6.4.h,
       child: Material(
-        color: filled ? kBrandOrange : Colors.white.withValues(alpha: 0.12),
+        color: filled ? Hp.orange : Colors.white.withValues(alpha: 0.12),
         shape: CircleBorder(
           side: BorderSide(color: Colors.white.withValues(alpha: 0.22)),
         ),
@@ -579,13 +578,13 @@ class _WelcomeWordmark extends StatelessWidget {
           width: 12.w,
           height: 3.5,
           decoration: BoxDecoration(
-            color: kBrandOrange,
+            color: Hp.onHeroAccent,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
         SizedBox(height: 1.6.h),
         // A backronym of the name, so it stays in English and left to right
-        // in both locales; the initials in orange spell N-E-X-U-S.
+        // in both locales; the initials in the accent spell N-E-X-U-S.
         Text.rich(
           TextSpan(
             children: [
@@ -599,7 +598,7 @@ class _WelcomeWordmark extends StatelessWidget {
                 TextSpan(
                   text: word.substring(0, 1),
                   style: const TextStyle(
-                    color: kBrandOrange,
+                    color: Hp.onHeroAccent,
                     fontWeight: FontWeight.w900,
                   ),
                 ),
