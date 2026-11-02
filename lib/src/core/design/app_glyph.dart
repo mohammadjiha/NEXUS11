@@ -24,7 +24,7 @@ class AppGlyph extends StatelessWidget {
     this.badgeSize,
     this.badgeColor,
     this.filled = false,
-    this.matchTextDirection = false,
+    this.matchTextDirection,
   }) : _fallback = null;
 
   const AppGlyph._fallback(
@@ -101,7 +101,46 @@ class AppGlyph extends StatelessWidget {
   final bool filled;
 
   /// Mirror in right-to-left text, as Material's arrow_forward does.
-  final bool matchTextDirection;
+  ///
+  /// Left unset, directional glyphs (arrows, carets, send, sign out — see
+  /// [_directional]) mirror on their own, so a back arrow points right in
+  /// Arabic without every call site remembering to ask. Pass `false` to keep
+  /// a directional glyph as drawn.
+  final bool? matchTextDirection;
+
+  /// Glyphs whose meaning depends on reading direction (back/forward, next,
+  /// send, exit). Material mirrors its equivalents in RTL; the bundled
+  /// Phosphor font does not, so [AppGlyph] does it.
+  static final _directional = {
+    for (final i in const [
+      PhosphorIconsDuotone.arrowLeft,
+      PhosphorIconsDuotone.arrowRight,
+      PhosphorIconsDuotone.arrowLineLeft,
+      PhosphorIconsDuotone.arrowLineRight,
+      PhosphorIconsDuotone.arrowCircleLeft,
+      PhosphorIconsDuotone.arrowCircleRight,
+      PhosphorIconsDuotone.arrowFatLeft,
+      PhosphorIconsDuotone.arrowFatRight,
+      PhosphorIconsDuotone.arrowSquareLeft,
+      PhosphorIconsDuotone.arrowSquareRight,
+      PhosphorIconsDuotone.arrowBendUpLeft,
+      PhosphorIconsDuotone.arrowBendUpRight,
+      PhosphorIconsDuotone.arrowElbowDownLeft,
+      PhosphorIconsDuotone.arrowElbowDownRight,
+      PhosphorIconsDuotone.caretLeft,
+      PhosphorIconsDuotone.caretRight,
+      PhosphorIconsDuotone.caretDoubleLeft,
+      PhosphorIconsDuotone.caretDoubleRight,
+      PhosphorIconsDuotone.caretCircleLeft,
+      PhosphorIconsDuotone.caretCircleRight,
+      PhosphorIconsDuotone.caretLineLeft,
+      PhosphorIconsDuotone.caretLineRight,
+      PhosphorIconsDuotone.paperPlaneRight,
+      PhosphorIconsDuotone.signIn,
+      PhosphorIconsDuotone.signOut,
+    ])
+      i.line.codePoint,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -126,7 +165,9 @@ class AppGlyph extends StatelessWidget {
               ],
             ),
           );
-    final shown = matchTextDirection &&
+    final mirror = matchTextDirection ??
+        (icon != null && _directional.contains(icon!.line.codePoint));
+    final shown = mirror &&
             Directionality.maybeOf(context) == TextDirection.rtl
         ? Transform.flip(flipX: true, child: glyph)
         : glyph;

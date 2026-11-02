@@ -627,11 +627,8 @@ class PlanQuestionnaireProfileSection extends ConsumerWidget {
                             ],
                           ),
                           if (q.complete)
-                            // chevron_left/right do not flip.
-                            AppGlyph(
-                                L.isAr
-                                    ? PhosphorIconsDuotone.caretLeft
-                                    : PhosphorIconsDuotone.caretRight,
+                            // Mirrors on its own in Arabic.
+                            AppGlyph(PhosphorIconsDuotone.caretRight,
                                 size: NxIconSize.md,
                                 color: Ax.muted),
                         ],

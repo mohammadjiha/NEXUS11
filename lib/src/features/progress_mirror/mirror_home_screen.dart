@@ -148,7 +148,7 @@ class MirrorHomeScreen extends ConsumerWidget {
                   child: Text(L.t('Add this week\'s photo', 'أضف صورة هالأسبوع'),
                       style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w900)),
                 ),
-                AppGlyph(L.isAr ? PhosphorIconsDuotone.caretLeft : PhosphorIconsDuotone.caretRight,
+                AppGlyph(PhosphorIconsDuotone.caretRight,
                     color: Colors.white, size: 20.sp),
               ]),
             ),
