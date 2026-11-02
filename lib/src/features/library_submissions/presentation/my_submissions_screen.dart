@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../data/library_submissions_repository.dart';
 import 'suggest_exercise_screen.dart';
 import 'suggest_food_screen.dart';
@@ -53,7 +53,7 @@ class MySubmissionsScreen extends ConsumerWidget {
           Padding(
             padding: EdgeInsets.only(top: 10.h),
             child: const Center(
-              child: CircularProgressIndicator(color: Ax.orange),
+              child: CircularProgressIndicator(color: Hp.orange),
             ),
           )
         else if (list.isEmpty)
@@ -65,7 +65,7 @@ class MySubmissionsScreen extends ConsumerWidget {
                 'ما في اقتراحات لسا. ما لقيت تمرين أو أكلة؟ اقترحها من تحت.',
               ),
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.5),
+              style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.5),
             ),
           )
         else
@@ -85,7 +85,7 @@ class _NewButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return FilledButton.icon(
       style: FilledButton.styleFrom(
-        backgroundColor: Ax.orange,
+        backgroundColor: Hp.orange,
         padding: EdgeInsets.symmetric(vertical: 1.6.h),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
       ),
@@ -104,15 +104,15 @@ class _SubmissionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color, bg) = switch (s.status) {
-      'approved' => (L.t('Added to the library', 'انضاف للمكتبة ✅'), Ax.goodText, Ax.goodBg),
-      'rejected' => (L.t('Not accepted', 'ما انقبل'), Ax.danger, Ax.dangerBg),
-      _ => (L.t('Awaiting approval', 'بانتظار الموافقة ⏳'), Ax.orangeText, Ax.orangeBg),
+      'approved' => (L.t('Added to the library', 'انضاف للمكتبة ✅'), Hp.goodText, Hp.goodBg),
+      'rejected' => (L.t('Not accepted', 'ما انقبل'), Hp.danger, Hp.dangerBg),
+      _ => (L.t('Awaiting approval', 'بانتظار الموافقة ⏳'), Hp.orangeText, Hp.orangeBg),
     };
     final emoji = s.isExercise ? '🏋️' : '${s.item['emoji'] ?? '🍽️'}';
     return Container(
       margin: EdgeInsets.only(bottom: 1.4.h),
       padding: EdgeInsets.all(4.w),
-      decoration: Ax.card,
+      decoration: Hp.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -129,12 +129,12 @@ class _SubmissionCard extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                       ),
                     ),
                     Text(
                       s.isExercise ? L.t('Exercise', 'تمرين') : L.t('Food', 'طعام'),
-                      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                      style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                     ),
                   ],
                 ),
@@ -163,7 +163,7 @@ class _SubmissionCard extends StatelessWidget {
                 'You can already use it yourself.',
                 'بتقدر تستخدمه انت من هلأ.',
               ),
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
             ),
           ],
           if (s.status == 'rejected' &&
@@ -171,7 +171,7 @@ class _SubmissionCard extends StatelessWidget {
             SizedBox(height: 1.h),
             Text(
               '${L.t('Reason', 'السبب')}: ${s.rejectReason}',
-              style: TextStyle(fontSize: 13.sp, color: Ax.danger, height: 1.45),
+              style: TextStyle(fontSize: 13.sp, color: Hp.danger, height: 1.45),
             ),
           ],
         ],
@@ -222,7 +222,7 @@ Future<void> showSubmittedDialog(BuildContext context, {required bool exercise})
       ),
       actions: [
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: Ax.orange),
+          style: FilledButton.styleFrom(backgroundColor: Hp.orange),
           onPressed: () => Navigator.pop(ctx),
           child: Text(L.t('OK', 'تمام')),
         ),

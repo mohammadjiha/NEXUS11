@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
-import '../../core/design/nexus_athletic.dart';
+import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
 import '../profile/providers/body_metrics_provider.dart';
@@ -102,9 +102,9 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
     final share = ref.watch(mirrorShareProvider).asData?.value ?? false;
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       appBar: AppBar(
-        backgroundColor: Ax.hero,
+        backgroundColor: Hp.hero,
         foregroundColor: Colors.white,
         title: Text(L.t('This week\'s photo', 'صورة الأسبوع'),
             style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Colors.white)),
@@ -128,7 +128,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
                   child: ChoiceChip(
                     label: Text(p.label, style: TextStyle(fontSize: 14.sp)),
                     selected: _pose == p,
-                    selectedColor: Ax.orangeBg,
+                    selectedColor: Hp.orangeBg,
                     onSelected: (_) => setState(() => _pose = p),
                   ),
                 ),
@@ -138,7 +138,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
           _label(L.t('Weight & measurements (optional)', 'الوزن والقياسات (اختياري)')),
           Container(
             padding: EdgeInsets.all(3.5.w),
-            decoration: Ax.card,
+            decoration: Hp.card,
             child: Column(children: [
               Row(children: [
                 Expanded(child: _field(_weight, L.t('Weight', 'الوزن'), L.t('kg', 'كغ'))),
@@ -162,7 +162,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
               ActionChip(
                 label: Text(q, style: TextStyle(fontSize: 14.sp)),
                 backgroundColor: Colors.white,
-                side: const BorderSide(color: Ax.line),
+                side: const BorderSide(color: Hp.line),
                 onPressed: () {
                   final t = _note.text.trim();
                   _note.text = t.isEmpty ? q : L.t('$t, $q', '$t، $q');
@@ -181,25 +181,25 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
               fillColor: Colors.white,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(3.w),
-                borderSide: const BorderSide(color: Ax.line),
+                borderSide: const BorderSide(color: Hp.line),
               ),
             ),
           ),
           Row(children: [
             Icon(share ? Icons.visibility_rounded : Icons.lock_rounded,
-                size: 16.sp, color: share ? Ax.blueText : Ax.goodText),
+                size: 16.sp, color: share ? Hp.blueText : Hp.goodText),
             SizedBox(width: 2.w),
             Expanded(
               child: Text(
                 share ? L.t('Your coach can see this photo (change it in privacy)', 'مدربك بيقدر يشوف هالصورة (غيّرها من الإعدادات)') : L.t('Private to you — nobody else sees it', 'خاصة إلك بس — ما حدا بيشوفها'),
-                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
               ),
             ),
           ]),
           SizedBox(height: 2.h),
           FilledButton(
             style: FilledButton.styleFrom(
-              backgroundColor: Ax.orange,
+              backgroundColor: Hp.orange,
               padding: EdgeInsets.symmetric(vertical: 1.8.h),
             ),
             onPressed: _busy ? null : _save,
@@ -219,7 +219,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
   Widget _label(String t) => Padding(
     padding: EdgeInsets.only(bottom: 1.h),
     child: Text(t,
-        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+        style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
   );
 
   Widget _field(TextEditingController c, String label, String unit) => TextField(
@@ -231,7 +231,7 @@ class _MirrorSaveScreenState extends ConsumerState<MirrorSaveScreen> {
       suffixText: unit,
       isDense: true,
       filled: true,
-      fillColor: Ax.fill,
+      fillColor: Hp.fill,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(2.5.w),
         borderSide: BorderSide.none,

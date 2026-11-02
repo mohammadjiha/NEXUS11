@@ -4,7 +4,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../gym/data/exercises_repository.dart';
 import '../../gym/models/exercise_model.dart';
@@ -426,7 +426,7 @@ class _VideoPreview extends StatelessWidget {
                 Image.network(
                   'https://img.youtube.com/vi/$id/hqdefault.jpg',
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Container(color: Ax.fill),
+                  errorBuilder: (_, _, _) => Container(color: Hp.fill),
                 ),
                 const Center(
                   child: Icon(Icons.play_circle_fill_rounded,
@@ -459,13 +459,13 @@ class _DuplicateWarning extends StatelessWidget {
           margin: EdgeInsets.only(bottom: 2.h),
           padding: EdgeInsets.all(4.w),
           decoration: BoxDecoration(
-            color: Ax.warnBg,
+            color: Hp.warnBg,
             borderRadius: BorderRadius.circular(4.w),
           ),
           child: Text(
             '⚠️ في تمرين بالمكتبة بنفس الاسم: «${e.localizedName('ar')}» '
             '(${e.name}). إذا نشرته بنفس الاسم الإنجليزي رح يحلّ محلّه عند الكل.',
-            style: TextStyle(fontSize: 13.sp, color: Ax.warn, height: 1.5),
+            style: TextStyle(fontSize: 13.sp, color: Hp.warn, height: 1.5),
           ),
         );
       },

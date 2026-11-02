@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
-import '../../core/design/nexus_athletic.dart';
+import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
 import 'mirror_camera_screen.dart';
@@ -25,13 +25,13 @@ class MirrorHomeScreen extends ConsumerWidget {
     final me = ref.watch(currentUserModelProvider).asData?.value;
     final owner = uid ?? me?.uid;
     if (owner == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: Ax.orange)));
+      return const Scaffold(body: Center(child: CircularProgressIndicator(color: Hp.orange)));
     }
     final async = ref.watch(mirrorPhotosProvider((uid: owner, coachView: coachView)));
     final photos = async.asData?.value ?? const <MirrorPhoto>[];
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: Column(children: [
         _Header(
           photos: photos,
@@ -42,14 +42,14 @@ class MirrorHomeScreen extends ConsumerWidget {
         ),
         Expanded(
           child: async.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+              ? const Center(child: CircularProgressIndicator(color: Hp.orange))
               : async.hasError
                   ? Center(
                       child: Padding(
                         padding: EdgeInsets.all(8.w),
                         child: Text(L.t('Could not load the photos.${coachView ? '\nThe player may have stopped sharing.' : ''}', 'ما قدرنا نجيب الصور.${coachView ? '\nيمكن اللاعب وقّف المشاركة.' : ''}'),
                             textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
+                            style: TextStyle(fontSize: 14.sp, color: Hp.muted)),
                       ),
                     )
                   : photos.isEmpty
@@ -84,19 +84,19 @@ class MirrorHomeScreen extends ConsumerWidget {
         Container(
           width: 22.w,
           height: 22.w,
-          decoration: const BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
-          child: Icon(Icons.photo_camera_front_rounded, color: Ax.orangeText, size: 32.sp),
+          decoration: const BoxDecoration(color: Hp.orangeBg, shape: BoxShape.circle),
+          child: Icon(Icons.photo_camera_front_rounded, color: Hp.orangeText, size: 32.sp),
         ),
         SizedBox(height: 2.h),
         Text(coachView ? L.t('No shared photos', 'ما في صور مشاركة') : L.t('Start your mirror', 'ابدأ مرآتك'),
-            style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+            style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
         SizedBox(height: 1.h),
         Text(
           coachView
               ? L.t('This player has not shared photos with you yet.', 'اللاعب ما شارك صوره معك لسا.')
               : L.t('One photo a week, same spot and light. Over time you will see the change even when the scale does not move.\n\nYour photos are private — nobody sees them unless you share them with your coach.', 'صورة وحدة بالأسبوع، بنفس المكان والإضاءة. مع الوقت بتشوف التغيير حتى لو الميزان ما تحرّك.\n\nصورك خاصة إلك — ما حدا بيشوفها إلا إذا إنت شاركتها مع مدربك.'),
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.6),
+          style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.6),
         ),
         if (!coachView) ...[
           SizedBox(height: 3.h),
@@ -104,7 +104,7 @@ class MirrorHomeScreen extends ConsumerWidget {
             width: double.infinity,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: Ax.orange,
+                backgroundColor: Hp.orange,
                 padding: EdgeInsets.symmetric(vertical: 1.8.h),
               ),
               onPressed: () => _capture(context, const []),
@@ -136,9 +136,9 @@ class MirrorHomeScreen extends ConsumerWidget {
             child: Container(
               padding: EdgeInsets.all(4.w),
               decoration: BoxDecoration(
-                color: Ax.orange,
+                color: Hp.orange,
                 borderRadius: BorderRadius.circular(4.w),
-                boxShadow: Ax.orangeShadow,
+                boxShadow: Hp.orangeShadow,
               ),
               child: Row(children: [
                 Icon(Icons.add_a_photo_rounded, color: Colors.white, size: 22.sp),
@@ -162,14 +162,14 @@ class MirrorHomeScreen extends ConsumerWidget {
             child: Container(
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(
-                color: Ax.hero,
+                color: Hp.hero,
                 borderRadius: BorderRadius.circular(4.w),
-                boxShadow: Ax.heroShadow,
+                boxShadow: Hp.heroShadow,
               ),
               child: Row(children: [
                 _thumb(first, 20.w),
                 SizedBox(width: 2.w),
-                Icon(Icons.arrow_back_rounded, color: Ax.orange, size: 18.sp),
+                Icon(Icons.arrow_back_rounded, color: Hp.onHeroAccent, size: 18.sp),
                 SizedBox(width: 2.w),
                 _thumb(photos.last, 20.w),
                 SizedBox(width: 3.w),
@@ -180,10 +180,10 @@ class MirrorHomeScreen extends ConsumerWidget {
                       Text(L.t('Compare your journey', 'قارن رحلتك'),
                           style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w900)),
                       Text(L.t('From ${mirrorDate(first.takenAt)} to today', 'من ${mirrorDate(first.takenAt)} لليوم'),
-                          style: TextStyle(color: Ax.onHeroMuted, fontSize: 12.5.sp)),
+                          style: TextStyle(color: Hp.onHeroMuted, fontSize: 12.5.sp)),
                       SizedBox(height: 0.6.h),
                       Text(L.t('Slider or side by side →', 'خط سحب أو جنب بعض ←'),
-                          style: TextStyle(color: Ax.orange, fontSize: 14.sp, fontWeight: FontWeight.w800)),
+                          style: TextStyle(color: Hp.onHeroAccent, fontSize: 14.sp, fontWeight: FontWeight.w800)),
                     ],
                   ),
                 ),
@@ -194,7 +194,7 @@ class MirrorHomeScreen extends ConsumerWidget {
           Padding(
             padding: EdgeInsets.fromLTRB(1.w, 2.2.h, 1.w, 1.h),
             child: Text(L.t('Week of ${mirrorDate(e.key)}', 'أسبوع ${mirrorDate(e.key)}'),
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
           ),
           GridView.count(
             crossAxisCount: 3,
@@ -217,7 +217,7 @@ class MirrorHomeScreen extends ConsumerWidget {
                     SizedBox(height: 0.4.h),
                     Text(
                       [p.pose.label, if (p.weight != null) L.t('${_f(p.weight!)} kg', '${_f(p.weight!)} كغ')].join(' · '),
-                      style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                      style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
                     ),
                   ]),
                 ),
@@ -254,14 +254,14 @@ class MirrorHomeScreen extends ConsumerWidget {
           padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 3.h),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(L.t('Privacy', 'الخصوصية'),
-                style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
             SizedBox(height: 1.h),
             Text(L.t('Your photos are private. Nobody sees them — not the gym, not anyone — except your coach, and only if you turn sharing on.', 'صورك خاصة إلك. ما حدا بيشوفها — لا إدارة النادي ولا غيرها — إلا مدربك وبس إذا شغّلت المشاركة.'),
-                style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.5)),
+                style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.5)),
             SizedBox(height: 1.5.h),
             SwitchListTile.adaptive(
               contentPadding: EdgeInsets.zero,
-              activeTrackColor: Ax.orange,
+              activeTrackColor: Hp.orange,
               title: Text(L.t('Share my photos with my coach', 'شارك صوري مع مدربي'),
                   style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               subtitle: Text(
@@ -282,9 +282,9 @@ class MirrorHomeScreen extends ConsumerWidget {
             const Divider(),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.delete_forever_rounded, color: Ax.danger),
+              leading: const Icon(Icons.delete_forever_rounded, color: Hp.danger),
               title: Text(L.t('Delete all my photos', 'احذف كل صوري'),
-                  style: TextStyle(fontSize: 14.sp, color: Ax.danger, fontWeight: FontWeight.w800)),
+                  style: TextStyle(fontSize: 14.sp, color: Hp.danger, fontWeight: FontWeight.w800)),
               subtitle: Text(L.t('Permanent — cannot be undone', 'نهائي — ما بترجع'), style: TextStyle(fontSize: 12.5.sp)),
               onTap: photos.isEmpty
                   ? null
@@ -298,7 +298,7 @@ class MirrorHomeScreen extends ConsumerWidget {
                             TextButton(onPressed: () => Navigator.pop(d, false), child: Text(L.t('No', 'لا'))),
                             TextButton(
                               onPressed: () => Navigator.pop(d, true),
-                              child: Text(L.t('Delete', 'احذف'), style: const TextStyle(color: Ax.danger)),
+                              child: Text(L.t('Delete', 'احذف'), style: const TextStyle(color: Hp.danger)),
                             ),
                           ],
                         ),
@@ -334,9 +334,9 @@ class _Header extends StatelessWidget {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(3.w, top + 1.h, 4.w, 2.h),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(6.w)),
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       child: Row(children: [
         IconButton(
@@ -350,7 +350,7 @@ class _Header extends StatelessWidget {
                 style: TextStyle(color: Colors.white, fontSize: 19.sp, fontWeight: FontWeight.w900)),
             Text(
               photos.isEmpty ? L.t('A photo a week tells the story', 'صورة بالأسبوع بتحكي القصة') : L.t('${photos.length} photos · $weeks weeks', '${photos.length} صورة · $weeks أسبوع'),
-              style: TextStyle(color: Ax.onHeroMuted, fontSize: 14.sp),
+              style: TextStyle(color: Hp.onHeroMuted, fontSize: 14.sp),
             ),
           ]),
         ),
@@ -417,7 +417,7 @@ class _PhotoScreen extends StatelessWidget {
                       TextButton(onPressed: () => Navigator.pop(d, false), child: Text(L.t('No', 'لا'))),
                       TextButton(
                         onPressed: () => Navigator.pop(d, true),
-                        child: Text(L.t('Delete', 'احذف'), style: const TextStyle(color: Ax.danger)),
+                        child: Text(L.t('Delete', 'احذف'), style: const TextStyle(color: Hp.danger)),
                       ),
                     ],
                   ),

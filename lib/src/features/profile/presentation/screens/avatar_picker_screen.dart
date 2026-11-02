@@ -5,8 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/home_palette.dart';
 import '../../data/avatar_catalog.dart';
 
 /// Pick one of the bundled avatars, or upload a photo instead.
@@ -72,7 +71,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
           content: Text(
             L.t("Couldn't save ($e).", 'تعذّر الحفظ ($e).'),
           ),
-          backgroundColor: NexusPalette.bad,
+          backgroundColor: Hp.danger,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 5),
         ),
@@ -101,7 +100,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                       width: 11.w,
                       height: 11.w,
                       decoration: const BoxDecoration(
-                        color: NexusPalette.fill,
+                        color: Hp.fill,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
@@ -109,7 +108,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                         // Carries matchTextDirection and flips in Arabic.
                         Icons.arrow_back_rounded,
                         size: 15.sp,
-                        color: NexusPalette.ink,
+                        color: Hp.ink,
                       ),
                     ),
                   ),
@@ -123,7 +122,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
-                          color: NexusPalette.muted,
+                          color: Hp.muted,
                         ),
                       ),
                     ),
@@ -142,7 +141,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                       style: TextStyle(
                         fontSize: 25.sp,
                         fontWeight: FontWeight.w900,
-                        color: NexusPalette.ink,
+                        color: Hp.ink,
                         letterSpacing: -0.9,
                       ),
                     ),
@@ -155,7 +154,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w600,
-                        color: NexusPalette.muted,
+                        color: Hp.muted,
                         height: 1.5,
                       ),
                     ),
@@ -168,7 +167,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                       Container(
                         padding: EdgeInsets.all(3.5.w),
                         decoration: BoxDecoration(
-                          color: kBrandOrange.withValues(alpha: 0.10),
+                          color: Hp.orange.withValues(alpha: 0.10),
                           borderRadius: BorderRadius.circular(4.w),
                         ),
                         child: Row(
@@ -176,7 +175,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                             Icon(
                               Icons.info_rounded,
                               size: 16.sp,
-                              color: kBrandOrange,
+                              color: Hp.orange,
                             ),
                             SizedBox(width: 2.5.w),
                             Expanded(
@@ -188,7 +187,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                                 style: TextStyle(
                                   fontSize: 12.sp,
                                   fontWeight: FontWeight.w700,
-                                  color: kBrandOrange,
+                                  color: Hp.orange,
                                   height: 1.5,
                                 ),
                               ),
@@ -221,7 +220,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                               // OPAQUE backgrounds, so a tinted circle behind
                               // them would never show.
                               borderColor: on
-                                  ? kBrandOrange
+                                  ? Hp.orange
                                   : Colors.transparent,
                               borderWidth: on ? 3 : 3,
                             ),
@@ -240,7 +239,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                         width: double.infinity,
                         padding: EdgeInsets.symmetric(vertical: 2.5.h),
                         decoration: BoxDecoration(
-                          color: NexusPalette.fill,
+                          color: Hp.fill,
                           borderRadius: BorderRadius.circular(5.w),
                         ),
                         child: Column(
@@ -248,7 +247,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                             Icon(
                               Icons.file_upload_outlined,
                               size: 22.sp,
-                              color: kBrandOrange,
+                              color: Hp.orange,
                             ),
                             SizedBox(height: 1.h),
                             Text(
@@ -256,7 +255,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                               style: TextStyle(
                                 fontSize: 14.sp,
                                 fontWeight: FontWeight.w900,
-                                color: NexusPalette.ink,
+                                color: Hp.ink,
                               ),
                             ),
                             SizedBox(height: 0.3.h),
@@ -265,7 +264,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                               style: TextStyle(
                                 fontSize: 11.5.sp,
                                 fontWeight: FontWeight.w600,
-                                color: NexusPalette.muted,
+                                color: Hp.muted,
                               ),
                             ),
                           ],
@@ -289,9 +288,9 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                   // _selected to null and this is what commits it.
                   onPressed: _saving ? null : _save,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: kBrandOrange,
+                    backgroundColor: Hp.orange,
                     disabledBackgroundColor:
-                        kBrandOrange.withValues(alpha: 0.35),
+                        Hp.orange.withValues(alpha: 0.35),
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(99),

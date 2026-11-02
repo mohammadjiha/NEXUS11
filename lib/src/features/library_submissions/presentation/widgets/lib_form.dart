@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../domain/library_rules.dart';
 
 /// The pieces the suggest-an-exercise / suggest-a-food forms and the super
@@ -32,7 +32,7 @@ class LibFormScaffold extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         body: Column(
           children: [
             Container(
@@ -44,10 +44,10 @@ class LibFormScaffold extends StatelessWidget {
                 bottom: 2.4.h,
               ),
               decoration: BoxDecoration(
-                color: Ax.hero,
+                color: Hp.hero,
                 borderRadius:
                     BorderRadius.vertical(bottom: Radius.circular(7.w)),
-                boxShadow: Ax.heroShadow,
+                boxShadow: Hp.heroShadow,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -76,7 +76,7 @@ class LibFormScaffold extends StatelessWidget {
                     subtitle,
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: Ax.onHeroMuted,
+                      color: Hp.onHeroMuted,
                       height: 1.45,
                     ),
                   ),
@@ -116,7 +116,7 @@ class LibSection extends StatelessWidget {
     return Padding(
       padding: EdgeInsets.only(bottom: 2.h),
       child: Container(
-        decoration: Ax.card,
+        decoration: Hp.card,
         padding: EdgeInsets.fromLTRB(4.w, 1.8.h, 4.w, 0.6.h),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -126,7 +126,7 @@ class LibSection extends StatelessWidget {
               style: TextStyle(
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
             SizedBox(height: 1.4.h),
@@ -146,22 +146,22 @@ InputDecoration _decoration(String label, {String? hint, String? helper}) =>
       helperMaxLines: 3,
       errorMaxLines: 3,
       filled: true,
-      fillColor: Ax.fill,
+      fillColor: Hp.fill,
       isDense: true,
-      labelStyle: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
-      hintStyle: TextStyle(fontSize: 13.sp, color: Ax.faint),
-      helperStyle: TextStyle(fontSize: 12.sp, color: Ax.muted),
+      labelStyle: TextStyle(fontSize: 13.5.sp, color: Hp.muted),
+      hintStyle: TextStyle(fontSize: 13.sp, color: Hp.faint),
+      helperStyle: TextStyle(fontSize: 12.sp, color: Hp.muted),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
         borderSide: BorderSide.none,
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Ax.orange, width: 1.5),
+        borderSide: const BorderSide(color: Hp.orange, width: 1.5),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(3.w),
-        borderSide: const BorderSide(color: Ax.danger),
+        borderSide: const BorderSide(color: Hp.danger),
       ),
     );
 
@@ -205,7 +205,7 @@ class LibTextField extends StatelessWidget {
             ? const TextInputType.numberWithOptions(decimal: true)
             : (maxLines > 1 ? TextInputType.multiline : TextInputType.text),
         onChanged: onChanged,
-        style: TextStyle(fontSize: 14.5.sp, color: Ax.ink),
+        style: TextStyle(fontSize: 14.5.sp, color: Hp.ink),
         decoration: _decoration(label, hint: hint, helper: helper)
             .copyWith(counterText: maxLength == null ? null : ''),
         validator: validator == null
@@ -266,7 +266,7 @@ class LibPicker extends FormField<String> {
                   ),
                   child: Text(
                     current.isEmpty ? '' : current.first.label(L.isAr),
-                    style: TextStyle(fontSize: 14.5.sp, color: Ax.ink),
+                    style: TextStyle(fontSize: 14.5.sp, color: Hp.ink),
                   ),
                 ),
               ),
@@ -299,7 +299,7 @@ class _OptionSheet extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
           ),
@@ -311,16 +311,16 @@ class _OptionSheet extends StatelessWidget {
                   ListTile(
                     title: Text(
                       o.label(L.isAr),
-                      style: TextStyle(fontSize: 14.5.sp, color: Ax.ink),
+                      style: TextStyle(fontSize: 14.5.sp, color: Hp.ink),
                     ),
                     // The English key too, so an Arabic speaker sees the term
                     // a coach or a video will use.
                     subtitle: L.isAr
                         ? Text(o.key,
-                            style: TextStyle(fontSize: 12.sp, color: Ax.muted))
+                            style: TextStyle(fontSize: 12.sp, color: Hp.muted))
                         : null,
                     trailing: o.key == selected
-                        ? const Icon(Icons.check_rounded, color: Ax.orangeText)
+                        ? const Icon(Icons.check_rounded, color: Hp.orangeText)
                         : null,
                     onTap: () => Navigator.of(context).pop(o.key),
                   ),
@@ -357,7 +357,7 @@ class LibMultiChips extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label, style: TextStyle(fontSize: 13.5.sp, color: Ax.muted)),
+          Text(label, style: TextStyle(fontSize: 13.5.sp, color: Hp.muted)),
           SizedBox(height: 0.8.h),
           Wrap(
             spacing: 1.6.w,
@@ -368,8 +368,8 @@ class LibMultiChips extends StatelessWidget {
                   label: Text(o.label(L.isAr),
                       style: TextStyle(fontSize: 12.5.sp)),
                   selected: selected.contains(o.key),
-                  selectedColor: Ax.orangeBg,
-                  checkmarkColor: Ax.orangeText,
+                  selectedColor: Hp.orangeBg,
+                  checkmarkColor: Hp.orangeText,
                   onSelected: (on) {
                     final next = {...selected};
                     if (on) {
@@ -430,7 +430,7 @@ class LibStepsEditor extends StatelessWidget {
                     onChanged();
                   },
                   icon: const Icon(Icons.remove_circle_outline_rounded,
-                      color: Ax.muted),
+                      color: Hp.muted),
                 ),
             ],
           ),
@@ -442,11 +442,11 @@ class LibStepsEditor extends StatelessWidget {
                 controllers.add(TextEditingController());
                 onChanged();
               },
-              icon: const Icon(Icons.add_rounded, color: Ax.orangeText),
+              icon: const Icon(Icons.add_rounded, color: Hp.orangeText),
               label: Text(
                 L.t('Add a step', 'أضف خطوة'),
                 style: TextStyle(
-                  color: Ax.orangeText,
+                  color: Hp.orangeText,
                   fontWeight: FontWeight.w800,
                   fontSize: 13.5.sp,
                 ),
@@ -465,7 +465,7 @@ class LibPrimaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.busy = false,
-    this.color = Ax.orange,
+    this.color = Hp.orange,
   });
 
   final String label;

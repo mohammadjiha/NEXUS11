@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
-import '../../core/design/nexus_athletic.dart';
+import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../admin/data/admin_repository.dart';
 import '../auth/data/auth_repository.dart';
@@ -78,8 +78,8 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
     final player = widget.player ?? me;
     if (player == null) {
       return const Scaffold(
-        backgroundColor: Ax.ground,
-        body: Center(child: CircularProgressIndicator(color: Ax.orange)),
+        backgroundColor: Hp.ground,
+        body: Center(child: CircularProgressIndicator(color: Hp.orange)),
       );
     }
     final coachView = me != null && me.uid != player.uid;
@@ -101,7 +101,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
     }
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       // The navy hero (name + month chips) is pinned; only the report scrolls.
       body: Column(
         children: [
@@ -116,13 +116,13 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               loading: () => Padding(
                 padding: EdgeInsets.symmetric(vertical: 10.h),
                 child: const Center(
-                  child: CircularProgressIndicator(color: Ax.orange),
+                  child: CircularProgressIndicator(color: Hp.orange),
                 ),
               ),
               error: (e, _) => _card(
                 child: Text(
                   L.t('Could not load the report.', 'تعذّر تحميل التقرير.'),
-                  style: Ax.body,
+                  style: Hp.body,
                 ),
               ),
               data: (r) => Column(
@@ -159,7 +159,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
     return Container(
       padding: EdgeInsets.fromLTRB(4.w, top + 1.h, 4.w, 2.2.h),
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(7.w)),
       ),
       child: Column(
@@ -173,7 +173,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                   width: 10.w,
                   height: 10.w,
                   decoration: const BoxDecoration(
-                    color: Ax.heroRaised,
+                    color: Hp.heroRaised,
                     shape: BoxShape.circle,
                   ),
                   child: Icon(Icons.arrow_back_rounded,
@@ -184,7 +184,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               Text(
                 L.t('Progress report', 'تقرير التقدّم'),
                 style: TextStyle(
-                  color: Ax.onHeroMuted,
+                  color: Hp.onHeroMuted,
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w700,
                 ),
@@ -212,7 +212,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                       padding: EdgeInsets.symmetric(
                           horizontal: 3.6.w, vertical: 0.9.h),
                       decoration: BoxDecoration(
-                        color: m == _month ? Ax.orange : Ax.heroRaised,
+                        color: m == _month ? Hp.orange : Hp.heroRaised,
                         borderRadius: BorderRadius.circular(99),
                       ),
                       child: Text(
@@ -220,7 +220,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                             ? L.t('This month', 'هالشهر')
                             : _monthLabel(m),
                         style: TextStyle(
-                          color: m == _month ? Ax.onOrange : Colors.white,
+                          color: m == _month ? Hp.onOrange : Colors.white,
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
                         ),
@@ -240,27 +240,27 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
   // ── Building blocks ───────────────────────────────────────────────────────
   Widget _card({required Widget child, String? title, Color? tint}) => Container(
     padding: EdgeInsets.all(4.w),
-    decoration: Ax.card.copyWith(color: tint),
+    decoration: Hp.card.copyWith(color: tint),
     child: title == null
         ? child
         : Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: Ax.heading),
+              Text(title, style: Hp.heading),
               SizedBox(height: 1.2.h),
               child,
             ],
           ),
   );
 
-  Widget _empty(String text) => Text(text, style: Ax.caption);
+  Widget _empty(String text) => Text(text, style: Hp.caption);
 
   Widget _stat(String value, String label, {String? sub, Color? subColor}) =>
       Expanded(
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 1.4.h, horizontal: 2.w),
           decoration: BoxDecoration(
-            color: Ax.fill,
+            color: Hp.fill,
             borderRadius: BorderRadius.circular(3.w),
           ),
           child: Column(
@@ -272,14 +272,14 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                   style: TextStyle(
                     fontSize: 19.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
               ),
               Text(
                 label,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
               ),
               if (sub != null)
                 Text(
@@ -288,7 +288,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    color: subColor ?? Ax.muted,
+                    color: subColor ?? Hp.muted,
                   ),
                 ),
             ],
@@ -319,7 +319,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                 sub: r.prevSessions == 0
                     ? null
                     : '${delta >= 0 ? '+' : '−'}${delta.abs()} ${L.t('vs last month', 'عن الشهر الماضي')}',
-                subColor: delta >= 0 ? Ax.goodText : Ax.warn,
+                subColor: delta >= 0 ? Hp.goodText : Hp.warn,
               ),
               SizedBox(width: 2.w),
               _stat('${r.activeWeeks}/${r.weeks}',
@@ -366,15 +366,15 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
         padding: EdgeInsets.only(bottom: 1.h),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: Ax.body)),
+            Expanded(child: Text(label, style: Hp.body)),
             if (has) ...[
-              Text('${_kg(a)}$unit', style: Ax.caption),
+              Text('${_kg(a)}$unit', style: Hp.caption),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 1.5.w),
                 child: Icon(
                   L.isAr ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
                   size: 12.sp,
-                  color: Ax.faint,
+                  color: Hp.faint,
                 ),
               ),
             ],
@@ -383,7 +383,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.ink,
+                color: Hp.ink,
               ),
             ),
             if (has && d != 0) ...[
@@ -393,7 +393,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
-                  color: good == true ? Ax.goodText : Ax.warn,
+                  color: good == true ? Hp.goodText : Hp.warn,
                 ),
               ),
             ],
@@ -424,13 +424,13 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             decoration: BoxDecoration(
-              color: stale ? Ax.warnBg : Ax.fill,
+              color: stale ? Hp.warnBg : Hp.fill,
               borderRadius: BorderRadius.circular(2.5.w),
             ),
             child: Row(
               children: [
                 Icon(Icons.monitor_weight_outlined,
-                    size: 14.sp, color: stale ? Ax.warn : Ax.muted),
+                    size: 14.sp, color: stale ? Hp.warn : Hp.muted),
                 SizedBox(width: 2.w),
                 Expanded(
                   child: Text(
@@ -439,7 +439,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                         : lastLine,
                     style: TextStyle(
                       fontSize: 12.5.sp,
-                      color: stale ? Ax.warn : Ax.muted,
+                      color: stale ? Hp.warn : Hp.muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -472,7 +472,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.orangeText,
+                color: Hp.orangeText,
               ),
             ),
             SizedBox(height: 0.8.h),
@@ -485,7 +485,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                     padding: EdgeInsets.symmetric(
                         horizontal: 3.w, vertical: 0.6.h),
                     decoration: BoxDecoration(
-                      color: Ax.orangeBg,
+                      color: Hp.orangeBg,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
@@ -493,7 +493,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.orangeText,
+                        color: Hp.orangeText,
                       ),
                     ),
                   ),
@@ -511,7 +511,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                       l.name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Ax.body,
+                      style: Hp.body,
                     ),
                   ),
                   Text(
@@ -519,7 +519,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                     style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                   SizedBox(
@@ -532,7 +532,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: (l.gain ?? 0) > 0 ? Ax.goodText : Ax.warn,
+                        color: (l.gain ?? 0) > 0 ? Hp.goodText : Hp.warn,
                       ),
                     ),
                   ),
@@ -543,7 +543,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
             Text(
               L.t('Change is against last month\'s best.',
                   'الفرق مقارنة بأفضل وزن بالشهر الماضي.'),
-              style: Ax.caption,
+              style: Hp.caption,
             ),
         ],
       ),
@@ -613,10 +613,10 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
             : Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(r.note!.text, style: Ax.body.copyWith(height: 1.5)),
+                  Text(r.note!.text, style: Hp.body.copyWith(height: 1.5)),
                   if (r.note!.coachName.isNotEmpty) ...[
                     SizedBox(height: 0.8.h),
-                    Text('— ${r.note!.coachName}', style: Ax.caption),
+                    Text('— ${r.note!.coachName}', style: Hp.caption),
                   ],
                 ],
               ),
@@ -632,15 +632,15 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
             maxLines: 5,
             minLines: 3,
             maxLength: 1500,
-            style: Ax.body,
+            style: Hp.body,
             decoration: InputDecoration(
               hintText: L.t(
                 'What went well, what to focus on next month…',
                 'شو كان منيح، وعلى شو نركّز الشهر الجاي…',
               ),
-              hintStyle: Ax.caption,
+              hintStyle: Hp.caption,
               filled: true,
-              fillColor: Ax.fill,
+              fillColor: Hp.fill,
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(3.w),
                 borderSide: BorderSide.none,
@@ -653,7 +653,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                 ? null
                 : () => _saveNote(r.month, me),
             style: ElevatedButton.styleFrom(
-              backgroundColor: Ax.ink,
+              backgroundColor: Hp.ink,
               foregroundColor: Colors.white,
               elevation: 0,
               padding: EdgeInsets.symmetric(vertical: 1.4.h),
@@ -728,9 +728,9 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 1.8.h),
         decoration: BoxDecoration(
-          color: Ax.orange,
+          color: Hp.orange,
           borderRadius: BorderRadius.circular(4.w),
-          boxShadow: Ax.orangeShadow,
+          boxShadow: Hp.orangeShadow,
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -741,16 +741,16 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                 height: 16.sp,
                 child: const CircularProgressIndicator(
                   strokeWidth: 2,
-                  color: Ax.onOrange,
+                  color: Hp.onOrange,
                 ),
               )
             else
-              Icon(Icons.ios_share_rounded, color: Ax.onOrange, size: 17.sp),
+              Icon(Icons.ios_share_rounded, color: Hp.onOrange, size: 17.sp),
             SizedBox(width: 2.5.w),
             Text(
               L.t('Share report (PDF)', 'شارك التقرير (PDF)'),
               style: TextStyle(
-                color: Ax.onOrange,
+                color: Hp.onOrange,
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
               ),
