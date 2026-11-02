@@ -84,6 +84,27 @@ class GeminiProxy {
     }
   }
 
+  static DateTime? _lastWarm;
+
+  /// Wakes NEXUS's own model on the server (Cloud Run) so the next chat
+  /// message doesn't also wait for its cold start. Fire and forget: never
+  /// throws, and asks at most once every few minutes.
+  static void warmUp() {
+    final now = DateTime.now();
+    if (_lastWarm != null &&
+        now.difference(_lastWarm!) < const Duration(minutes: 4)) {
+      return;
+    }
+    _lastWarm = now;
+    _functions
+        .httpsCallable(
+          'warmNexusLlm',
+          options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+        )
+        .call<dynamic>()
+        .then<void>((_) {}, onError: (Object _) {});
+  }
+
   static String _readText(dynamic data) {
     if (data is Map && data['text'] != null) return data['text'].toString();
     return '';

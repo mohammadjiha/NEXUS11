@@ -95,3 +95,18 @@ test("broken JSON, errors and disabled tasks fall back (null)", async () => {
   }, reply("x", 503));
   assert.equal(await n.tryComplete("nutrition_plan", [], {}, ON), null);
 });
+
+test("warm: off without a URL, GETs /health, false on failure", async () => {
+  assert.equal(await n.warm({}), false);
+  const realFetch = global.fetch;
+  try {
+    let url;
+    global.fetch = async (u) => { url = u; return { ok: true }; };
+    assert.equal(await n.warm(ON), true);
+    assert.equal(url, "https://nexus-llm.run.app/health");
+    global.fetch = async () => { throw new Error("down"); };
+    assert.equal(await n.warm(ON), false);
+  } finally {
+    global.fetch = realFetch;
+  }
+});

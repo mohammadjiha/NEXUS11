@@ -160,4 +160,29 @@ async function tryComplete(task, messages, opts, env = process.env) {
   }
 }
 
-module.exports = { taskOfPrompt, taskOfChat, enabledTasks, isEnabledFor, toMessages, complete, tryComplete };
+// Wakes the model's Cloud Run service before a question needs it: the AI
+// coach chat calls warmNexusLlm when it opens, so the first message doesn't
+// also wait for a cold start (the model loading, tens of seconds on
+// --min-instances 0). A GET of /health starts an instance and answers once
+// the model is loaded. true when it answered, false when off or it failed.
+async function warm(env = process.env, timeoutMs = 50000) {
+  const base = String(env.NEXUS_LLM_URL || "").trim().replace(/\/+$/, "");
+  if (!base) return false;
+  const headers = {};
+  if (String(env.NEXUS_LLM_AUTH || "").trim().toLowerCase() !== "none") {
+    headers.Authorization = "Bearer " + (await _idToken(base));
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(base + "/health", { headers, signal: ctrl.signal });
+    return resp.ok;
+  } catch (e) {
+    console.warn("[nexus-llm:warm] " + (e.message || e));
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+module.exports = { taskOfPrompt, taskOfChat, enabledTasks, isEnabledFor, toMessages, complete, tryComplete, warm };
