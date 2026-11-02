@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../models/routine_model.dart';
@@ -109,7 +109,7 @@ class _BackupWeekSheetState extends ConsumerState<_BackupWeekSheet> {
           Text(
             L.t('A busy week', 'أسبوع مشغول'),
             style: TextStyle(
-                fontSize: 18.sp, fontWeight: FontWeight.w900, color: Ax.ink),
+                fontSize: 18.sp, fontWeight: FontWeight.w900, color: Hp.ink),
           ),
           SizedBox(height: 0.5.h),
           Text(
@@ -117,13 +117,13 @@ class _BackupWeekSheetState extends ConsumerState<_BackupWeekSheet> {
               '${widget.remaining.length} workouts left, ${widget.openDays.length} days. How many days can you come?',
               'باقي ${widget.remaining.length} تمارين و${widget.openDays.length} أيام. كم يوم بتقدر تجي؟',
             ),
-            style: TextStyle(fontSize: 13.5.sp, color: Ax.muted, height: 1.45),
+            style: TextStyle(fontSize: 13.5.sp, color: Hp.muted, height: 1.45),
           ),
           SizedBox(height: 1.6.h),
           if (max < 1)
             Text(
               L.t('No days left this week.', 'ما ضل أيام هالأسبوع.'),
-              style: TextStyle(fontSize: 14.sp, color: Ax.ink),
+              style: TextStyle(fontSize: 14.sp, color: Hp.ink),
             )
           else
             Wrap(
@@ -132,7 +132,7 @@ class _BackupWeekSheetState extends ConsumerState<_BackupWeekSheet> {
                 for (var n = 1; n <= max; n++)
                   ChoiceChip(
                     selected: n == days,
-                    selectedColor: Ax.orangeBg,
+                    selectedColor: Hp.orangeBg,
                     label: Text(
                       L.t('$n ${n == 1 ? 'day' : 'days'}',
                           n == 1 ? 'يوم واحد' : n == 2 ? 'يومين' : '$n أيام'),
@@ -150,7 +150,7 @@ class _BackupWeekSheetState extends ConsumerState<_BackupWeekSheet> {
                 'The key exercises of the missed workouts move into these — never two sessions a day, within your session time, and no muscle two days in a row.',
                 'أهم تمارين الحصص اللي ما رح تلحقها بتنضاف لهدول — بدون حصتين بيوم، على قد وقت حصتك، وبدون نفس العضلة يومين ورا بعض.',
               ),
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.45),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.45),
             ),
             SizedBox(height: 1.4.h),
             for (final (i, r) in week.sessions.indexed)
@@ -165,14 +165,14 @@ class _BackupWeekSheetState extends ConsumerState<_BackupWeekSheet> {
                 L.t('Left out this week: ', 'بيضلّوا هالأسبوع: ') +
                     week.left.map(cleanExerciseName).join(L.isAr ? '، ' : ', '),
                 style:
-                    TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.45),
+                    TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.45),
               ),
             ],
             SizedBox(height: 2.h),
             FilledButton(
               onPressed: take,
               style: FilledButton.styleFrom(
-                backgroundColor: Ax.orange,
+                backgroundColor: Hp.orange,
                 padding: EdgeInsets.symmetric(vertical: 1.7.h),
               ),
               child: Text(
@@ -180,7 +180,7 @@ class _BackupWeekSheetState extends ConsumerState<_BackupWeekSheet> {
                 style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.onOrange),
+                    color: Hp.onOrange),
               ),
             ),
           ],
@@ -205,7 +205,7 @@ class _SessionCard extends StatelessWidget {
         margin: EdgeInsets.only(bottom: 1.h),
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
-          color: Ax.fill,
+          color: Hp.fill,
           borderRadius: BorderRadius.circular(3.5.w),
         ),
         child: Column(
@@ -219,7 +219,7 @@ class _SessionCard extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink),
+                        color: Hp.ink),
                   ),
                 ),
                 Text(
@@ -227,7 +227,7 @@ class _SessionCard extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
-                      color: Ax.muted),
+                      color: Hp.muted),
                 ),
               ],
             ),
@@ -235,7 +235,7 @@ class _SessionCard extends StatelessWidget {
             Text(
               L.t('${routine.exercises.length} exercises',
                   '${routine.exercises.length} تمارين'),
-              style: TextStyle(fontSize: 12.5.sp, color: Ax.muted),
+              style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
             ),
             if (moved.isNotEmpty)
               Text(
@@ -243,7 +243,7 @@ class _SessionCard extends StatelessWidget {
                 style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,
-                    color: Ax.orangeText,
+                    color: Hp.orangeText,
                     height: 1.4),
               ),
           ],
