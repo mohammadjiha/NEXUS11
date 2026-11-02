@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
@@ -83,8 +84,8 @@ class FitnessScoreScreen extends ConsumerWidget {
                         shape: BoxShape.circle,
                       ),
                       // Mirrors itself under an RTL Directionality.
-                      child: Icon(
-                        Icons.arrow_back_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                         size: 15.sp,
                         color: _kInk,
                       ),
@@ -242,7 +243,7 @@ class _NotEnoughData extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Icon(Icons.watch_outlined, size: 26.sp, color: _kMuted),
+          AppGlyph(PhosphorIconsDuotone.watch, size: 26.sp, color: _kMuted),
           SizedBox(height: 1.2.h),
           Text(
             L.t('Not enough data yet', 'البيانات غير كافية بعد'),
@@ -394,9 +395,9 @@ class _AxisRow extends StatelessWidget {
             width: 5.w,
             child: target == null
                 ? null
-                : Icon(
+                : AppGlyph(
                     // Mirrors itself under an RTL Directionality.
-                    Icons.arrow_forward_ios_rounded,
+                    PhosphorIconsDuotone.caretRight, matchTextDirection: true,
                     size: 11.sp,
                     color: _kMuted,
                   ),

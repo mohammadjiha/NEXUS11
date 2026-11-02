@@ -181,7 +181,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
               child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 IconButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  icon: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20.sp),
+                  icon: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Colors.white, size: 20.sp),
                 ),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -299,7 +299,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
                         _text.clear();
                         _send(t);
                       },
-                      icon: const Icon(Icons.send_rounded, color: Colors.white),
+                      icon: const AppGlyph(PhosphorIconsDuotone.paperPlaneRight, matchTextDirection: true, color: Colors.white),
                     ),
                   ]),
                 ]),
@@ -313,7 +313,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
   Widget _quick(String label, VoidCallback onTap, {DuoIcon? icon}) => Padding(
         padding: EdgeInsetsDirectional.only(end: 2.w),
         child: ActionChip(
-          avatar: icon == null ? null : AppGlyph(icon, size: 16),
+          avatar: icon == null ? null : AppGlyph(icon, size: 16, color: Hp.orange),
           label: Text(label, style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Hp.inkSoft)),
           backgroundColor: Hp.fill,
           side: BorderSide.none,
@@ -419,7 +419,7 @@ class _RatingCardState extends State<_RatingCard> {
           for (var i = 1; i <= 5; i++)
             IconButton(
               onPressed: () => setState(() => _stars = i),
-              icon: Icon(i <= _stars ? Icons.star_rounded : Icons.star_outline_rounded,
+              icon: AppGlyph(i <= _stars ? PhosphorIconsDuotone.star : PhosphorIconsDuotone.star,
                   color: const Color(0xFFF5A524), size: 26.sp),
             ),
         ]),
@@ -506,7 +506,7 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 IconButton(
                   onPressed: () => context.canPop() ? context.pop() : Navigator.of(context).maybePop(),
-                  icon: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20.sp),
+                  icon: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Colors.white, size: 20.sp),
                 ),
                 Text(L.t('Spotting chats', 'محادثات المساندة'),
                     style: TextStyle(color: Colors.white, fontSize: 19.sp, fontWeight: FontWeight.w900)),
@@ -585,8 +585,8 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
           CircleAvatar(
             radius: 5.5.w,
             backgroundColor: r.status == 'done' ? Hp.goodBg : Hp.orangeBg,
-            child: Icon(
-              r.status == 'done' ? Icons.check_rounded : Icons.back_hand_rounded,
+            child: AppGlyph(
+              r.status == 'done' ? PhosphorIconsDuotone.check : PhosphorIconsDuotone.hand,
               color: r.status == 'done' ? Hp.goodText : Hp.orangeText,
               size: 17.sp,
             ),
@@ -601,7 +601,7 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
                     style: TextStyle(fontSize: 12.5.sp, color: Hp.faint)),
             ]),
           ),
-          Icon(Icons.chevron_left_rounded, color: Hp.muted, size: 20.sp),
+          AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, color: Hp.muted, size: 20.sp),
         ]),
       ),
     );
@@ -629,7 +629,7 @@ class SpotRecordCard extends ConsumerWidget {
           Container(
             padding: EdgeInsets.all(2.6.w),
             decoration: BoxDecoration(color: Hp.goodBg, borderRadius: BorderRadius.circular(12)),
-            child: Icon(Icons.verified_rounded, color: Hp.goodText, size: 19.sp),
+            child: AppGlyph(PhosphorIconsDuotone.sealCheck, color: Hp.goodText, size: 19.sp),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -646,7 +646,7 @@ class SpotRecordCard extends ConsumerWidget {
                     style: TextStyle(fontSize: 12.5.sp, color: Hp.orangeText, fontWeight: FontWeight.w700)),
             ]),
           ),
-          if (onTap != null) Icon(Icons.chevron_left_rounded, color: Hp.muted, size: 20.sp),
+          if (onTap != null) AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, color: Hp.muted, size: 20.sp),
         ]),
       ),
     );

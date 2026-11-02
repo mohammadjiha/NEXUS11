@@ -127,7 +127,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
               shape: BoxShape.circle,
               border: Border.all(color: const Color(0xFFE5E5EA)),
             ),
-            child: const Icon(Icons.arrow_back_ios_new_rounded, size: 16, color: Color(0xFF1C1C1E)),
+            child: const AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, size: 16, color: Color(0xFF1C1C1E)),
           ),
         ),
         Container(
@@ -331,7 +331,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const AppGlyph(PhosphorIconsDuotone.rocketLaunch, size: 20),
+            const AppGlyph(PhosphorIconsDuotone.rocketLaunch, size: 20, color: AppGlyphs.brand),
             SizedBox(width: 2.w),
             Text(
               'onboarding_complete_setup'.tr(context),

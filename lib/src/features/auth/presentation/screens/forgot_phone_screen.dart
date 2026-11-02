@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/services/device_id_service.dart';
 import '../../../../core/utils/otp_rate_limiter.dart';
@@ -392,8 +393,8 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
                 color: Ax.fill,
                 shape: BoxShape.circle,
               ),
-              child: Icon(
-                Icons.arrow_back_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                 size: 15.sp,
                 color: Ax.ink,
               ),
@@ -462,7 +463,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           controller: _phoneController,
           label: 'phone_number_label'.tr(context),
           hint: '+9627xxxxxxxx',
-          icon: Icons.phone_iphone_rounded,
+          icon: PhosphorIconsDuotone.deviceMobile,
           keyboard: TextInputType.phone,
         ),
         _errorWidget(),
@@ -489,7 +490,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           controller: _otpController,
           label: 'otp_code_label'.tr(context),
           hint: '123456',
-          icon: Icons.password_rounded,
+          icon: PhosphorIconsDuotone.password,
           keyboard: TextInputType.number,
           formatters: [FilteringTextInputFormatter.digitsOnly],
         ),
@@ -591,7 +592,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     required TextEditingController controller,
     required String label,
     required String hint,
-    required IconData icon,
+    required DuoIcon icon,
     TextInputType? keyboard,
     List<TextInputFormatter>? formatters,
   }) {
@@ -606,7 +607,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
         fontWeight: FontWeight.w600,
         color: Ax.ink,
       ),
-      decoration: _decoration(label: label, hint: hint, prefix: Icon(icon)),
+      decoration: _decoration(label: label, hint: hint, prefix: AppGlyph(icon)),
     );
   }
 
@@ -629,9 +630,9 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       decoration: _decoration(
         label: label,
         hint: '••••••',
-        prefix: const Icon(Icons.lock_outline_rounded),
+        prefix: const AppGlyph(PhosphorIconsDuotone.lock),
         suffix: IconButton(
-          icon: Icon(show ? Icons.visibility_off_outlined : Icons.visibility_outlined),
+          icon: AppGlyph(show ? PhosphorIconsDuotone.eyeSlash : PhosphorIconsDuotone.eye),
           onPressed: onToggle,
         ),
       ),

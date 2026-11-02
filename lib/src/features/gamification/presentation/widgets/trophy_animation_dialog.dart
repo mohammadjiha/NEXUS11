@@ -117,8 +117,8 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                         // Spinning rays
                         Transform.rotate(
                           angle: _controller.value * 2 * math.pi,
-                          child: Icon(
-                            Icons.wb_sunny_rounded,
+                          child: AppGlyph(
+                            PhosphorIconsDuotone.sun,
                             size: 35.w,
                             color: const Color(0xFFFFD60A).withValues(alpha: 0.3),
                           ),

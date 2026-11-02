@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/design/app_glyph.dart';
 
 class GymDashboardScreen extends StatelessWidget {
   const GymDashboardScreen({super.key});
@@ -10,7 +11,7 @@ class GymDashboardScreen extends StatelessWidget {
         title: const Text('Dashboard'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.person),
+            icon: const AppGlyph(PhosphorIconsDuotone.user),
             onPressed: () {},
           )
         ],
@@ -34,7 +35,7 @@ class GymDashboardScreen extends StatelessWidget {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.directions_run, size: 40, color: Color(0xFFE53935)),
+                  AppGlyph(PhosphorIconsDuotone.personSimpleRun, size: 40, color: Color(0xFFE53935)),
                   SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -46,7 +47,7 @@ class GymDashboardScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: Colors.grey),
+                  AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, color: Colors.grey),
                 ],
               ),
             ),
@@ -59,7 +60,7 @@ class GymDashboardScreen extends StatelessWidget {
               ),
               child: const Row(
                 children: [
-                  Icon(Icons.restaurant_menu, size: 40, color: Colors.greenAccent),
+                  AppGlyph(PhosphorIconsDuotone.forkKnife, size: 40, color: Colors.greenAccent),
                   SizedBox(width: 16),
                   Expanded(
                     child: Column(
@@ -71,7 +72,7 @@ class GymDashboardScreen extends StatelessWidget {
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right, color: Colors.grey),
+                  AppGlyph(PhosphorIconsDuotone.caretRight, matchTextDirection: true, color: Colors.grey),
                 ],
               ),
             ),

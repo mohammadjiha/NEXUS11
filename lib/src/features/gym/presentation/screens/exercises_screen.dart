@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -157,7 +158,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           // back arrow that pops nothing is worse than no arrow.
           if (Navigator.of(context).canPop()) ...[
             _circleButton(
-              icon: Icons.arrow_back_rounded,
+              icon: PhosphorIconsDuotone.arrowLeft,
               onTap: () => Navigator.of(context).maybePop(),
             ),
             SizedBox(height: 2.h),
@@ -185,13 +186,13 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               // Suggest an exercise the library lacks — reviewed by the super
               // admin before anyone else sees it.
               _circleButton(
-                icon: Icons.add_rounded,
+                icon: PhosphorIconsDuotone.plus,
                 onTap: () => _openSuggest(context),
                 size: 12.w,
               ),
               SizedBox(width: 2.5.w),
               _circleButton(
-                icon: Icons.tune_rounded,
+                icon: PhosphorIconsDuotone.slidersHorizontal,
                 onTap: () => _showFilterBottomSheet(context, ref),
                 size: 12.w,
               ),
@@ -213,7 +214,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
   }
 
   Widget _circleButton({
-    required IconData icon,
+    required DuoIcon icon,
     required VoidCallback onTap,
     double? size,
   }) {
@@ -228,7 +229,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: Icon(icon, color: Colors.white, size: 18.sp),
+        child: AppGlyph(icon, color: Colors.white, size: 18.sp),
       ),
     );
   }
@@ -262,8 +263,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
           // WHITE fillColor, which would paint a white slab over the dark
           // field. Turned off here so the Container's own colour shows.
           filled: false,
-          suffixIcon: Icon(
-            Icons.search_rounded,
+          suffixIcon: AppGlyph(
+            PhosphorIconsDuotone.magnifyingGlass,
             color: Colors.white,
             size: 19.sp,
           ),
@@ -358,8 +359,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 // menu look like a form to fill in rather than a choice
                 // already made.
                 if (option == sort)
-                  Icon(
-                    Icons.check_rounded,
+                  AppGlyph(
+                    PhosphorIconsDuotone.check,
                     size: 16.sp,
                     color: Hp.orangeText,
                   ),
@@ -377,8 +378,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.sort_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.sortAscending,
               size: 15.sp,
               color: Hp.ink,
             ),
@@ -392,8 +393,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
               ),
             ),
             SizedBox(width: 1.w),
-            Icon(
-              Icons.keyboard_arrow_down_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.caretDown,
               size: 16.sp,
               color: Hp.muted,
             ),
@@ -489,8 +490,8 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.search_off_rounded,
+                AppGlyph(
+                  PhosphorIconsDuotone.magnifyingGlass,
                   size: 40.sp,
                   color: Hp.faint,
                 ),
@@ -506,7 +507,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                 SizedBox(height: 2.h),
                 TextButton.icon(
                   onPressed: () => _openSuggest(context),
-                  icon: Icon(Icons.add_circle_outline_rounded,
+                  icon: AppGlyph(PhosphorIconsDuotone.plusCircle,
                       size: 16.sp, color: Hp.orangeText),
                   label: Text(
                     L.t('Suggest this exercise', 'اقترح هالتمرين'),
@@ -652,12 +653,12 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
                   // by middots they read as one caption.
                   Row(
                     children: [
-                      _metaChip(Icons.fitness_center_rounded, equipment),
+                      _metaChip(PhosphorIconsDuotone.barbell, equipment),
                       _metaDot(),
-                      _metaChip(Icons.signal_cellular_alt_rounded, level),
+                      _metaChip(PhosphorIconsDuotone.cellSignalFull, level),
                       _metaDot(),
                       Flexible(
-                        child: _metaChip(Icons.bolt_rounded, type),
+                        child: _metaChip(PhosphorIconsDuotone.lightning, type),
                       ),
                     ],
                   ),
@@ -682,11 +683,11 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     ),
   );
 
-  Widget _metaChip(IconData icon, String label) {
+  Widget _metaChip(DuoIcon icon, String label) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 12.sp, color: const Color(0xCCFFFFFF)),
+        AppGlyph(icon, size: 12.sp, color: const Color(0xCCFFFFFF)),
         SizedBox(width: 1.2.w),
         Flexible(
           child: Text(

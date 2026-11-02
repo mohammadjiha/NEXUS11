@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../auth/data/auth_repository.dart';
 import 'app_tour_state.dart';
@@ -69,7 +70,7 @@ class TourHomeCard extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.explore_rounded, color: Ax.orange, size: 20.sp),
+          AppGlyph(PhosphorIconsDuotone.compass, color: Ax.orange, size: 20.sp),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
@@ -102,7 +103,7 @@ class TourHomeCard extends ConsumerWidget {
                   .dismissCard(uid)
                   .catchError((Object _) {});
             },
-            icon: const Icon(Icons.close_rounded, color: Colors.white54),
+            icon: const AppGlyph(PhosphorIconsDuotone.x, color: Colors.white54),
           ),
         ],
       ),

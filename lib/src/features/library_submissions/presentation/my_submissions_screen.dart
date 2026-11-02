@@ -32,7 +32,7 @@ class MySubmissionsScreen extends ConsumerWidget {
         children: [
           Expanded(
             child: _NewButton(
-              icon: Icons.fitness_center_rounded,
+              icon: PhosphorIconsDuotone.barbell,
               label: L.t('Exercise', 'اقترح تمرين'),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const SuggestExerciseScreen())),
@@ -41,7 +41,7 @@ class MySubmissionsScreen extends ConsumerWidget {
           SizedBox(width: 3.w),
           Expanded(
             child: _NewButton(
-              icon: Icons.restaurant_rounded,
+              icon: PhosphorIconsDuotone.forkKnife,
               label: L.t('Food', 'اقترح طعام'),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(
                   builder: (_) => const SuggestFoodScreen())),
@@ -78,7 +78,7 @@ class MySubmissionsScreen extends ConsumerWidget {
 
 class _NewButton extends StatelessWidget {
   const _NewButton({required this.icon, required this.label, required this.onTap});
-  final IconData icon;
+  final DuoIcon icon;
   final String label;
   final VoidCallback onTap;
 
@@ -91,7 +91,7 @@ class _NewButton extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
       ),
       onPressed: onTap,
-      icon: Icon(icon, size: 16.sp),
+      icon: AppGlyph(icon, size: 16.sp),
       label: Text(label,
           style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900)),
     );
@@ -191,7 +191,7 @@ class MySubmissionsAction extends StatelessWidget {
       onPressed: () => Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const MySubmissionsScreen()),
       ),
-      icon: const Icon(Icons.history_rounded, color: Colors.white),
+      icon: const AppGlyph(PhosphorIconsDuotone.clockCounterClockwise, color: Colors.white),
       label: Text(
         L.t('My suggestions', 'اقتراحاتي'),
         style: TextStyle(

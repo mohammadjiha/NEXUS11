@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
@@ -136,8 +137,8 @@ class ChatVideoCard extends ConsumerWidget {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
-                        Icons.play_arrow_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.play,
                         color: Colors.white,
                         size: 22.sp,
                       ),
@@ -225,8 +226,8 @@ class ChatScoreCard extends ConsumerWidget {
       return _shell(
         child: Row(
           children: [
-            Icon(
-              Icons.insights_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.chartLineUp,
               size: 18.sp,
               color: NexusPalette.muted,
             ),
@@ -393,7 +394,7 @@ class ChatSwapCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _ActionShell(
-      icon: Icons.swap_horiz_rounded,
+      icon: PhosphorIconsDuotone.arrowsLeftRight,
       title: L.t('Swap in your plan', 'تبديل بخطتك'),
       subtitle: swap.before.routineName,
       children: [
@@ -407,7 +408,7 @@ class ChatSwapCard extends StatelessWidget {
         SizedBox(height: 0.4.h),
         Row(
           children: [
-            Icon(Icons.subdirectory_arrow_left_rounded,
+            AppGlyph(PhosphorIconsDuotone.arrowElbowDownLeft, matchTextDirection: true,
                 size: 16.sp, color: Ax.orangeText),
             SizedBox(width: 1.5.w),
             Expanded(
@@ -442,18 +443,18 @@ class ChatSwapCard extends StatelessWidget {
               ],
             ),
           'done' => _Outcome(
-              icon: Icons.check_circle_rounded,
+              icon: PhosphorIconsDuotone.checkCircle,
               color: Ax.goodText,
               text: L.t('Swapped in your plan', 'تم التبديل بخطتك'),
             ),
           'stale' => _Outcome(
-              icon: Icons.info_rounded,
+              icon: PhosphorIconsDuotone.info,
               color: Ax.warn,
               text: L.t('Your plan changed since. Ask again.',
                   'خطتك تغيّرت من وقتها، اطلب التبديل مرة ثانية.'),
             ),
           _ => _Outcome(
-              icon: Icons.remove_circle_outline_rounded,
+              icon: PhosphorIconsDuotone.minusCircle,
               color: Ax.muted,
               text: L.t('Nothing changed', 'ما تغيّر إشي'),
             ),
@@ -473,7 +474,7 @@ class ChatNewPlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _ActionShell(
-      icon: Icons.calendar_month_rounded,
+      icon: PhosphorIconsDuotone.calendar,
       title: L.t('A new plan', 'خطة جديدة'),
       children: [
         Text(
@@ -503,7 +504,7 @@ class ChatActionNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: EdgeInsets.only(top: 1.2.h),
-      child: _Outcome(icon: Icons.info_rounded, color: Ax.muted, text: text),
+      child: _Outcome(icon: PhosphorIconsDuotone.info, color: Ax.muted, text: text),
     );
   }
 }
@@ -516,7 +517,7 @@ class _ActionShell extends StatelessWidget {
     required this.children,
   });
 
-  final IconData icon;
+  final DuoIcon icon;
   final String title;
   final String? subtitle;
   final List<Widget> children;
@@ -545,7 +546,7 @@ class _ActionShell extends StatelessWidget {
                     color: Ax.orangeBg,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, size: 16.sp, color: Ax.orangeText),
+                  child: AppGlyph(icon, size: 16.sp, color: Ax.orangeText),
                 ),
                 SizedBox(width: 2.5.w),
                 Expanded(
@@ -608,7 +609,7 @@ class _ActionButton extends StatelessWidget {
 class _Outcome extends StatelessWidget {
   const _Outcome({required this.icon, required this.color, required this.text});
 
-  final IconData icon;
+  final DuoIcon icon;
   final Color color;
   final String text;
 
@@ -616,7 +617,7 @@ class _Outcome extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, size: 16.sp, color: color),
+        AppGlyph(icon, size: 16.sp, color: color),
         SizedBox(width: 2.w),
         Expanded(
           child: Text(text, style: Ax.caption.copyWith(color: color)),

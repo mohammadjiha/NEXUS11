@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/my_plan_provider.dart';
 
@@ -65,8 +66,8 @@ class MyPlanScreen extends ConsumerWidget {
         body: TabBarView(
           children: [
             _buildFavoritesTab(ref),
-            _buildComingSoonTab(Icons.sports_rounded, 'Coach Plan Coming Soon', 'Your personal trainer will assign your workouts here.'),
-            _buildComingSoonTab(Icons.auto_awesome_rounded, 'AI Plan Coming Soon', 'Nexus AI will generate a personalized plan for you based on your goals.'),
+            _buildComingSoonTab(PhosphorIconsDuotone.soccerBall, 'Coach Plan Coming Soon', 'Your personal trainer will assign your workouts here.'),
+            _buildComingSoonTab(PhosphorIconsDuotone.sparkle, 'AI Plan Coming Soon', 'Nexus AI will generate a personalized plan for you based on your goals.'),
           ],
         ),
       ),
@@ -81,7 +82,7 @@ class MyPlanScreen extends ConsumerWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.favorite_border_rounded, size: 40.sp, color: const Color(0xFFD1D1D6)),
+            AppGlyph(PhosphorIconsDuotone.heart, size: 40.sp, color: const Color(0xFFD1D1D6)),
             SizedBox(height: 2.h),
             Text(
               'No Favorites Yet',
@@ -124,7 +125,7 @@ class MyPlanScreen extends ConsumerWidget {
                       color: const Color(0xFF0A64B0).withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
-                    child: Icon(Icons.accessibility_new_rounded, color: const Color(0xFF0A64B0), size: 20.sp),
+                    child: AppGlyph(PhosphorIconsDuotone.personArmsSpread, color: const Color(0xFF0A64B0), size: 20.sp),
                   ),
                   SizedBox(width: 3.w),
                   Text(
@@ -184,7 +185,7 @@ class MyPlanScreen extends ConsumerWidget {
                 borderRadius: BorderRadius.circular(3.w),
                 border: Border.all(color: const Color(0xFFF0F0F5)),
               ),
-              child: Icon(Icons.fitness_center_rounded, color: const Color(0xFF1C1C1E), size: 20.sp),
+              child: AppGlyph(PhosphorIconsDuotone.barbell, color: const Color(0xFF1C1C1E), size: 20.sp),
             ),
             SizedBox(width: 4.w),
             Expanded(
@@ -209,7 +210,7 @@ class MyPlanScreen extends ConsumerWidget {
               onPressed: () {
                 ref.read(myPlanProvider.notifier).toggleFavorite(exercise);
               },
-              icon: Icon(Icons.favorite_rounded, color: const Color(0xFFFF3B30), size: 18.sp),
+              icon: AppGlyph(PhosphorIconsDuotone.heart, color: const Color(0xFFFF3B30), size: 18.sp),
               style: IconButton.styleFrom(
                 backgroundColor: const Color(0xFFFFF5F5),
               ),
@@ -220,7 +221,7 @@ class MyPlanScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildComingSoonTab(IconData icon, String title, String subtitle) {
+  Widget _buildComingSoonTab(DuoIcon icon, String title, String subtitle) {
     return Center(
       child: Padding(
         padding: EdgeInsets.all(8.w),
@@ -236,7 +237,7 @@ class MyPlanScreen extends ConsumerWidget {
                   BoxShadow(color: const Color(0xFF8CFB17).withValues(alpha: 0.3), blurRadius: 20, offset: const Offset(0, 10)),
                 ],
               ),
-              child: Icon(icon, size: 35.sp, color: const Color(0xFF8CFB17)),
+              child: AppGlyph(icon, size: 35.sp, color: const Color(0xFF8CFB17)),
             ),
             SizedBox(height: 3.h),
             Text(

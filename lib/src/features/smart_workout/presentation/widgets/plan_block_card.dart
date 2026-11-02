@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/split_setup_provider.dart';
@@ -141,10 +142,10 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                   color: pos.deload ? Ax.blueBg : Ax.orangeBg,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
+                child: AppGlyph(
                   pos.deload
-                      ? Icons.spa_rounded
-                      : Icons.stacked_line_chart_rounded,
+                      ? PhosphorIconsDuotone.flowerLotus
+                      : PhosphorIconsDuotone.chartLine,
                   size: 15.sp,
                   color: pos.deload ? Ax.blueText : Ax.orangeText,
                 ),

@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
@@ -183,7 +184,7 @@ class _AutoAttendanceCardState extends ConsumerState<AutoAttendanceCard> {
                   color: Ax.blueBg,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.location_on_rounded,
+                child: AppGlyph(PhosphorIconsDuotone.mapPin,
                     size: 16.sp, color: Ax.blueText),
               ),
               SizedBox(width: 3.w),

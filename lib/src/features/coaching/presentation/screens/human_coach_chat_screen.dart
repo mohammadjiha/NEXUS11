@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../community/data/repositories/community_repository.dart';
@@ -308,10 +309,10 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(
+            child: AppGlyph(
               // Carries matchTextDirection and flips in Arabic. The old
               // arrow_back_ios_new_rounded does NOT.
-              Icons.arrow_back_rounded,
+              PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
               color: Hp.ink,
               size: 18.sp,
             ),
@@ -374,7 +375,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(Icons.flag_outlined,
+              child: AppGlyph(PhosphorIconsDuotone.flag,
                   color: Hp.muted, size: 18.sp),
             ),
           ),
@@ -392,7 +393,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
               ),
               alignment: Alignment.center,
               // Red stays: this deletes the conversation.
-              child: Icon(Icons.delete_outline_rounded,
+              child: AppGlyph(PhosphorIconsDuotone.trash,
                   color: Hp.danger, size: 18.sp),
             ),
           ),
@@ -682,7 +683,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                       SizedBox(width: 1.w),
                       // Green stays: this is a read receipt, and green means
                       // "done" everywhere in the app.
-                      Icon(Icons.done_all_rounded,
+                      AppGlyph(PhosphorIconsDuotone.checks,
                           size: 17.sp, color: Hp.goodText),
                     ],
                   ),
@@ -777,11 +778,11 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
                               boxShadow: ready ? Hp.orangeShadow : null,
                             ),
                             alignment: Alignment.center,
-                            child: Icon(
+                            child: AppGlyph(
                               // Mirrors itself under an RTL Directionality —
                               // send_rounded does not, and pointed left in
                               // Arabic.
-                              Icons.arrow_forward_rounded,
+                              PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                               color: Hp.onOrange,
                               size: 19.sp,
                             ),

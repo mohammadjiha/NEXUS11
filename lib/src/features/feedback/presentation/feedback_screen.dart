@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/services/store_review_service.dart';
 import '../../auth/data/auth_repository.dart';
@@ -30,11 +31,11 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
 
   // (key, icon) — labels come from localization via _catLabel.
   static const _categories = [
-    ('bug', Icons.bug_report_rounded),
-    ('idea', Icons.lightbulb_outline_rounded),
-    ('support', Icons.support_agent_rounded),
-    ('app_issue', Icons.phonelink_erase_rounded),
-    ('sponsor', Icons.handshake_rounded),
+    ('bug', PhosphorIconsDuotone.bug),
+    ('idea', PhosphorIconsDuotone.lightbulb),
+    ('support', PhosphorIconsDuotone.headset),
+    ('app_issue', PhosphorIconsDuotone.deviceMobileSlash),
+    ('sponsor', PhosphorIconsDuotone.handshake),
   ];
 
   String _catLabel(BuildContext context, String key) {
@@ -153,7 +154,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                             height: 11.w,
                             decoration: const BoxDecoration(
                                 color: Ax.orange, shape: BoxShape.circle),
-                            child: Icon(Icons.forum_rounded,
+                            child: AppGlyph(PhosphorIconsDuotone.chats,
                                 color: Colors.white, size: 17.sp),
                           ),
                           SizedBox(width: 3.w),
@@ -172,7 +173,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                               ],
                             ),
                           ),
-                          Icon(Icons.chevron_left_rounded,
+                          AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
                               color: Colors.white, size: 20.sp),
                         ]),
                       ),
@@ -205,7 +206,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(
+                                AppGlyph(
                                   c.$2,
                                   size: 16.sp,
                                   color: selected ? Ax.orange : Ax.orangeText,
@@ -289,8 +290,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                             : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
-                                    Icons.send_rounded,
+                                  AppGlyph(
+                                    PhosphorIconsDuotone.paperPlaneRight, matchTextDirection: true,
                                     size: 16.sp,
                                     color: Ax.onOrange,
                                   ),
@@ -327,8 +328,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                 color: const Color(0xFFFFF4D6),
                                 borderRadius: BorderRadius.circular(3.8.w),
                               ),
-                              child: Icon(
-                                Icons.star_rounded,
+                              child: AppGlyph(
+                                PhosphorIconsDuotone.star,
                                 size: 20.sp,
                                 color: const Color(0xFFF5A524),
                               ),
@@ -366,8 +367,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                 shape: BoxShape.circle,
                               ),
                               // Mirrors itself under RTL.
-                              child: Icon(
-                                Icons.chevron_right_rounded,
+                              child: AppGlyph(
+                                PhosphorIconsDuotone.caretRight, matchTextDirection: true,
                                 color: Ax.inkSoft,
                                 size: 16.sp,
                               ),
@@ -414,8 +415,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                 shape: BoxShape.circle,
               ),
               // Mirrors itself under RTL.
-              child: Icon(
-                Icons.arrow_back_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                 size: 16.sp,
                 color: Colors.white,
               ),
@@ -455,8 +456,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
               color: Ax.orange,
               borderRadius: BorderRadius.circular(3.5.w),
             ),
-            child: Icon(
-              Icons.forum_rounded,
+            child: AppGlyph(
+              PhosphorIconsDuotone.chats,
               size: 17.sp,
               color: Ax.onOrange,
             ),

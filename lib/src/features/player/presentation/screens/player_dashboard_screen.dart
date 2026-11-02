@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
@@ -72,7 +73,6 @@ import 'fitness_score_screen.dart';
 import 'steps_detail_screen.dart';
 import '../../../journey/journey_widgets.dart';
 import '../../../spotter/auto_attendance.dart';
-import '../../../../core/design/app_glyph.dart';
 
 // ── Dashboard palette — "clean athletic" ─────────────────────────────────────
 // The player's own identity, distinct from the kitchen's warm cream: an ice
@@ -2350,6 +2350,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               isSelected ? activeIcon : inactiveIcon,
               size: 24.sp,
               color: color,
+              filled: isSelected,
             ),
             SizedBox(height: 0.6.h),
             // The "you are here" mark: a short orange bar under the open tab.

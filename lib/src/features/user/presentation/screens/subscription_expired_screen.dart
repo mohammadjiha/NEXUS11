@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -19,7 +20,7 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
     final end = user?.subscriptionEnd;
 
     return AccountBlockLayout(
-      icon: Icons.timer_off_rounded,
+      icon: PhosphorIconsDuotone.timer,
       accent: Ax.orange,
       badge: L.t('Membership', 'الاشتراك'),
       title: L.t('Your membership has ended', 'اشتراكك انتهى'),
@@ -30,27 +31,27 @@ class SubscriptionExpiredScreen extends ConsumerWidget {
       heroExtra: end == null
           ? null
           : AccountBlockChip(
-              icon: Icons.event_busy_rounded,
+              icon: PhosphorIconsDuotone.calendarX,
               text:
                   '${L.t('Ended ', 'انتهى ')}${accountBlockDate(end, isAr)}',
             ),
       steps: [
         AccountBlockStep(
-          Icons.support_agent_rounded,
+          PhosphorIconsDuotone.headset,
           L.t(
             'Your coach or the gym can renew it for you.',
             'مدربك أو إدارة النادي بيجددولك الاشتراك.',
           ),
         ),
         AccountBlockStep(
-          Icons.lock_open_rounded,
+          PhosphorIconsDuotone.lockOpen,
           L.t(
             'Once it is renewed the app opens by itself — no need to sign out.',
             'أول ما يتجدد، التطبيق بيفتح لحاله — ما في داعي تطلع من حسابك.',
           ),
         ),
         AccountBlockStep(
-          Icons.verified_user_outlined,
+          PhosphorIconsDuotone.shieldCheck,
           L.t(
             'Your workouts, measurements and progress are all kept.',
             'تمارينك وقياساتك وتقدّمك كلها محفوظة.',

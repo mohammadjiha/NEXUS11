@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -264,8 +265,8 @@ class _SplitSetupWizardScreenState
                   ),
                   // arrow_back carries matchTextDirection — Flutter mirrors it
                   // for Arabic on its own, so it must not be swapped manually.
-                  child: Icon(
-                    Icons.arrow_back_rounded,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                     size: 15.sp,
                     color: _currentPage > 0
                         ? Colors.white
@@ -386,7 +387,7 @@ class _SplitSetupWizardScreenState
           _buildLevelCard(
             id: 'beginner',
             selected: setupData.experienceLevel == 'beginner',
-            icon: Icons.eco_rounded,
+            icon: PhosphorIconsDuotone.leaf,
             iconBg: Hp.goodBg,
             iconColor: Hp.goodText,
             title: _isAr ? 'مبتدئ' : 'Beginner',
@@ -397,7 +398,7 @@ class _SplitSetupWizardScreenState
           _buildLevelCard(
             id: 'intermediate',
             selected: setupData.experienceLevel == 'intermediate',
-            icon: Icons.bolt_rounded,
+            icon: PhosphorIconsDuotone.lightning,
             iconBg: Hp.blueBg,
             iconColor: Hp.blueText,
             title: _isAr ? 'متوسط' : 'Intermediate',
@@ -408,7 +409,7 @@ class _SplitSetupWizardScreenState
           _buildLevelCard(
             id: 'advanced',
             selected: setupData.experienceLevel == 'advanced',
-            icon: Icons.local_fire_department_rounded,
+            icon: PhosphorIconsDuotone.fire,
             iconBg: Hp.dangerBg,
             iconColor: Hp.danger,
             title: _isAr ? 'متقدم' : 'Advanced',
@@ -424,7 +425,7 @@ class _SplitSetupWizardScreenState
   Widget _buildLevelCard({
     required String id,
     required bool selected,
-    required IconData icon,
+    required DuoIcon icon,
     required Color iconBg,
     required Color iconColor,
     required String title,
@@ -457,7 +458,7 @@ class _SplitSetupWizardScreenState
                 color: iconBg,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Icon(icon, size: 18.sp, color: iconColor),
+              child: AppGlyph(icon, size: 18.sp, color: iconColor),
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -498,7 +499,7 @@ class _SplitSetupWizardScreenState
                 ),
               ),
               child: selected
-                  ? Icon(Icons.check, size: 14.sp, color: Colors.white)
+                  ? AppGlyph(PhosphorIconsDuotone.check, size: 14.sp, color: Colors.white)
                   : null,
             ),
           ],
@@ -740,7 +741,7 @@ class _SplitSetupWizardScreenState
     // — the description names that fallback before it is chosen.
     options.add({
       'id': 'ai_decide',
-      'icon': Icons.tips_and_updates_rounded,
+      'icon': PhosphorIconsDuotone.lightbulb,
       'title': _isAr ? 'الذكاء يختار لك' : 'Let the AI pick',
       'desc': _autoPickDesc(days),
       'bg': Hp.blueBg,
@@ -751,7 +752,7 @@ class _SplitSetupWizardScreenState
       options.addAll([
         {
           'id': 'fb',
-          'icon': Icons.loop_rounded,
+          'icon': PhosphorIconsDuotone.repeat,
           'title': _isAr ? 'الجسم كامل ×2' : 'Full Body 2x',
           'desc': _isAr
               ? 'تمرّن كل مجموعة عضلية بكل جلسة. ممتاز للمبتدئين والجداول المزحومة.'
@@ -761,7 +762,7 @@ class _SplitSetupWizardScreenState
         },
         {
           'id': 'ul',
-          'icon': Icons.swap_vert_rounded,
+          'icon': PhosphorIconsDuotone.arrowsDownUp,
           'title': _isAr ? 'علوي / سفلي' : 'Upper / Lower',
           'desc': _isAr
               ? 'اليوم 1: صدر، ظهر، أكتاف، ذراعين. اليوم 2: رباعية، خلفية، مؤخرة، سمانة.'
@@ -774,7 +775,7 @@ class _SplitSetupWizardScreenState
       options.addAll([
         {
           'id': 'ppl',
-          'icon': Icons.fitness_center_rounded,
+          'icon': PhosphorIconsDuotone.barbell,
           'title': _isAr ? 'دفع / سحب / أرجل' : 'Push / Pull / Legs',
           'desc': _isAr
               ? 'دفع = صدر وأكتاف وتراي. سحب = ظهر وباي. أرجل. كل عضلة مرة بالأسبوع.'
@@ -784,7 +785,7 @@ class _SplitSetupWizardScreenState
         },
         {
           'id': 'fb',
-          'icon': Icons.loop_rounded,
+          'icon': PhosphorIconsDuotone.repeat,
           'title': _isAr ? 'الجسم كامل ×3' : 'Full Body 3x',
           'desc': _isAr
               ? 'تمرّن كل عضلة 3 مرات بالأسبوع بحجم أقل لكل جلسة. مثالي للمبتدئين.'
@@ -797,7 +798,7 @@ class _SplitSetupWizardScreenState
       options.addAll([
         {
           'id': 'ul',
-          'icon': Icons.swap_vert_rounded,
+          'icon': PhosphorIconsDuotone.arrowsDownUp,
           'title': _isAr ? 'علوي / سفلي ×2' : 'Upper / Lower 2x',
           'desc': _isAr
               ? 'الجزء العلوي مرتين والسفلي مرتين بالأسبوع. أفضل تكرار لنمو العضلات.'
@@ -807,7 +808,7 @@ class _SplitSetupWizardScreenState
         },
         {
           'id': 'bro_split',
-          'icon': Icons.sports_gymnastics,
+          'icon': PhosphorIconsDuotone.personSimpleTaiChi,
           'title': _isAr ? 'برو سبليت' : 'Bro Split',
           'desc': _isAr
               ? 'عضلة وحدة كل يوم — مثلاً الاثنين صدر، الثلاثاء ظهر، الأربعاء أكتاف، الخميس أرجل.'
@@ -820,7 +821,7 @@ class _SplitSetupWizardScreenState
       options.addAll([
         {
           'id': 'bro_split',
-          'icon': Icons.sports_gymnastics,
+          'icon': PhosphorIconsDuotone.personSimpleTaiChi,
           'title': _isAr ? 'برو سبليت' : 'Bro Split',
           'desc': _isAr
               ? 'تقسيم كمال الأجسام الكلاسيكي. كل جلسة تستهدف عضلة وحدة بحجم عالٍ.'
@@ -830,7 +831,7 @@ class _SplitSetupWizardScreenState
         },
         {
           'id': 'ppl_ul',
-          'icon': Icons.fitness_center_rounded,
+          'icon': PhosphorIconsDuotone.barbell,
           'title': _isAr ? 'دفع/سحب/أرجل + علوي/سفلي' : 'PPL + Upper/Lower',
           'desc': _isAr
               ? 'دفع، سحب، أرجل، وبعدها يوم علوي ويوم أرجل. كل عضلة مرتين بالأسبوع.'
@@ -843,7 +844,7 @@ class _SplitSetupWizardScreenState
       options.addAll([
         {
           'id': 'ppl',
-          'icon': Icons.fitness_center_rounded,
+          'icon': PhosphorIconsDuotone.barbell,
           'title': _isAr ? 'دفع/سحب/أرجل ×2' : 'PPL 2x',
           'desc': _isAr
               ? 'دورة دفع/سحب/أرجل كاملة مرتين بالأسبوع. أقصى حجم للمتمرّسين فقط.'
@@ -856,7 +857,7 @@ class _SplitSetupWizardScreenState
       options.addAll([
         {
           'id': 'advanced',
-          'icon': Icons.emoji_events_rounded,
+          'icon': PhosphorIconsDuotone.trophy,
           'title': _isAr ? 'تقسيم متقدّم' : 'Advanced Split',
           'desc': _isAr
               ? 'بدون أيام راحة. مصمّم للرياضيين المنافسين مع خطة استشفاء بإشراف مدرّب.'
@@ -902,7 +903,7 @@ class _SplitSetupWizardScreenState
                 ...splits.map(
                   (s) => _buildSplitCard(
                     s['id'] as String,
-                    s['icon'] as IconData,
+                    s['icon'] as DuoIcon,
                     s['title'] as String,
                     s['desc'] as String,
                     s['bg'] as Color,
@@ -915,7 +916,7 @@ class _SplitSetupWizardScreenState
                 ),
                 _buildSplitCard(
                   'custom',
-                  Icons.tune_rounded,
+                  PhosphorIconsDuotone.slidersHorizontal,
                   _isAr ? 'ابنِ خطتك بنفسك' : 'Build My Own',
                   _isAr
                       ? 'اختر بالضبط أي عضلات تتمرّن كل يوم. تحكّم كامل.'
@@ -933,7 +934,7 @@ class _SplitSetupWizardScreenState
 
   Widget _buildSplitCard(
     String id,
-    IconData icon,
+    DuoIcon icon,
     String title,
     String desc,
     Color iconBg,
@@ -980,7 +981,7 @@ class _SplitSetupWizardScreenState
                 color: iconBg,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Icon(icon, size: 18.sp, color: Hp.inkSoft),
+              child: AppGlyph(icon, size: 18.sp, color: Hp.inkSoft),
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -1001,7 +1002,7 @@ class _SplitSetupWizardScreenState
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.verified_rounded,
+                          AppGlyph(PhosphorIconsDuotone.sealCheck,
                               size: 11.5.sp, color: Hp.goodText),
                           SizedBox(width: 1.w),
                           Text(
@@ -1080,7 +1081,7 @@ class _SplitSetupWizardScreenState
                       children: [
                         Padding(
                           padding: EdgeInsets.only(top: 0.2.h),
-                          child: Icon(Icons.lock_rounded,
+                          child: AppGlyph(PhosphorIconsDuotone.lock,
                               size: 12.5.sp, color: Hp.inkSoft),
                         ),
                         SizedBox(width: 1.4.w),
@@ -1104,7 +1105,7 @@ class _SplitSetupWizardScreenState
             if (locked != null)
               Padding(
                 padding: EdgeInsets.only(top: 0.5.h),
-                child: Icon(Icons.lock_rounded, size: 16.sp, color: Hp.faint),
+                child: AppGlyph(PhosphorIconsDuotone.lock, size: 16.sp, color: Hp.faint),
               )
             else
               Container(
@@ -1120,7 +1121,7 @@ class _SplitSetupWizardScreenState
                   ),
                 ),
                 child: isSel
-                    ? Icon(Icons.check, size: 14.sp, color: Colors.white)
+                    ? AppGlyph(PhosphorIconsDuotone.check, size: 14.sp, color: Colors.white)
                     : null,
               ),
           ],
@@ -1156,7 +1157,7 @@ class _SplitSetupWizardScreenState
           children: [
             Padding(
               padding: EdgeInsets.only(top: 0.2.h),
-              child: Icon(Icons.calendar_view_week_rounded,
+              child: AppGlyph(PhosphorIconsDuotone.calendar,
                   size: 13.sp, color: Hp.inkSoft),
             ),
             SizedBox(width: 1.6.w),
@@ -1256,8 +1257,8 @@ class _SplitSetupWizardScreenState
                       color: Hp.ink,
                       borderRadius: BorderRadius.circular(2.w),
                     ),
-                    child: Icon(
-                      Icons.auto_awesome,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.sparkle,
                       color: Colors.white,
                       size: 14.sp,
                     ),
@@ -1679,7 +1680,7 @@ class _SplitSetupWizardScreenState
               children: [
                 Padding(
                   padding: EdgeInsets.only(top: 0.2.h),
-                  child: Icon(Icons.info_outline_rounded,
+                  child: AppGlyph(PhosphorIconsDuotone.info,
                       size: 13.sp, color: Hp.warn),
                 ),
                 SizedBox(width: 1.6.w),
@@ -1956,8 +1957,8 @@ class _SplitSetupWizardScreenState
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
               color: Hp.faint,
               size: 18.sp,
             ),
@@ -2023,7 +2024,7 @@ class _SplitSetupWizardScreenState
                   height: 18,
                   child: CircularProgressIndicator(
                       color: Colors.white, strokeWidth: 2))
-              : const Icon(Icons.auto_awesome_rounded, size: 18),
+              : const AppGlyph(PhosphorIconsDuotone.sparkle, size: 18),
           label: Text(
             generating
                 ? (_isAr ? 'الذكاء يبني خطتك…' : 'AI is building…')
@@ -2117,10 +2118,10 @@ class _SplitSetupWizardScreenState
                               () => _openDay = open ? null : r.id),
                           child: Row(children: [
                             Expanded(child: row),
-                            Icon(
+                            AppGlyph(
                               open
-                                  ? Icons.keyboard_arrow_up_rounded
-                                  : Icons.keyboard_arrow_down_rounded,
+                                  ? PhosphorIconsDuotone.caretUp
+                                  : PhosphorIconsDuotone.caretDown,
                               color: Colors.white.withValues(alpha: 0.6),
                               size: 20.sp,
                             ),
@@ -2192,8 +2193,8 @@ class _SplitSetupWizardScreenState
                   color: Hp.goodBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: Icon(
-                  Icons.trending_up_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.trendUp,
                   size: 18.sp,
                   color: Hp.goodText,
                 ),
@@ -2293,8 +2294,8 @@ class _SplitSetupWizardScreenState
                   color: Hp.blueBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: Icon(
-                  Icons.timer_outlined,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.timer,
                   size: 18.sp,
                   color: Hp.blueText,
                 ),
@@ -2429,8 +2430,8 @@ class _SplitSetupWizardScreenState
               color: Hp.orangeBg,
               borderRadius: BorderRadius.circular(3.w),
             ),
-            child: Icon(
-              Icons.alarm_rounded,
+            child: AppGlyph(
+              PhosphorIconsDuotone.alarm,
               size: 18.sp,
               color: Hp.orangeText,
             ),
@@ -2729,7 +2730,7 @@ class _SplitSetupWizardScreenState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            Icon(Icons.lightbulb_outline_rounded,
+            AppGlyph(PhosphorIconsDuotone.lightbulb,
                 color: Hp.orangeText, size: 18.sp),
             SizedBox(width: 2.w),
             Text(
@@ -2811,7 +2812,7 @@ class _SplitSetupWizardScreenState
               color: Hp.orange,
               borderRadius: BorderRadius.circular(2.w),
             ),
-            child: Icon(Icons.auto_awesome, color: Colors.white, size: 14.sp),
+            child: AppGlyph(PhosphorIconsDuotone.sparkle, color: Colors.white, size: 14.sp),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -2927,8 +2928,8 @@ class _SplitSetupWizardScreenState
             if (_currentPage == 5)
               Padding(
                 padding: EdgeInsetsDirectional.only(end: 2.w),
-                child: Icon(
-                  Icons.rocket_launch_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.rocketLaunch,
                   color: Colors.white,
                   size: 16.sp,
                 ),
@@ -3021,8 +3022,8 @@ class _SplitSetupWizardScreenState
                       color: Colors.white.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.x,
                       color: Colors.white,
                       size: 16.sp,
                     ),

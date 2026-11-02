@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/utils/image_decode.dart';
 import '../../gym/models/exercise_model.dart';
@@ -69,7 +70,7 @@ class MachineExerciseScreen extends ConsumerWidget {
     final rest = (detail?.restSec ?? 0) > 0 ? detail!.restSec : 90;
     final warnings = ex?.localizedWarnings(lang) ?? '';
 
-    Widget card(IconData icon, String title, Widget child) => Container(
+    Widget card(DuoIcon icon, String title, Widget child) => Container(
       width: double.infinity,
       margin: EdgeInsets.only(top: 1.8.h),
       padding: EdgeInsets.all(4.w),
@@ -86,7 +87,7 @@ class MachineExerciseScreen extends ConsumerWidget {
                   color: Ax.orangeBg,
                   borderRadius: BorderRadius.circular(2.8.w),
                 ),
-                child: Icon(icon, size: 15.sp, color: Ax.orangeText),
+                child: AppGlyph(icon, size: 15.sp, color: Ax.orangeText),
               ),
               SizedBox(width: 2.8.w),
               Expanded(
@@ -152,8 +153,8 @@ class MachineExerciseScreen extends ConsumerWidget {
                 ),
               if (coachVideo.isNotEmpty || (detail?.tips ?? '').isNotEmpty)
                 Chip(
-                  avatar: Icon(
-                    Icons.verified_rounded,
+                  avatar: AppGlyph(
+                    PhosphorIconsDuotone.sealCheck,
                     size: 14.sp,
                     color: Ax.goodText,
                   ),
@@ -185,7 +186,7 @@ class MachineExerciseScreen extends ConsumerWidget {
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
                 onPressed: () => ExerciseVideoSheet.show(context, exercise),
-                icon: const Icon(Icons.ondemand_video_rounded),
+                icon: const AppGlyph(PhosphorIconsDuotone.monitorPlay),
                 label: Text(
                   L.t('NEXUS library video', 'فيديو مكتبة NEXUS'),
                   style: TextStyle(
@@ -198,7 +199,7 @@ class MachineExerciseScreen extends ConsumerWidget {
 
           // ── The target, as the session states it ──
           card(
-            Icons.flag_rounded,
+            PhosphorIconsDuotone.flag,
             L.t('Target', 'الهدف'),
             Text.rich(
               TextSpan(
@@ -222,13 +223,13 @@ class MachineExerciseScreen extends ConsumerWidget {
 
           if ((detail?.tips ?? '').isNotEmpty)
             card(
-              Icons.record_voice_over_rounded,
+              PhosphorIconsDuotone.microphone,
               L.t("Coach's notes", 'ملاحظات المدرب'),
               Text(detail!.tips, style: body()),
             ),
 
           card(
-            Icons.lightbulb_rounded,
+            PhosphorIconsDuotone.lightbulb,
             'tips'.tr(context),
             Text(
               warnings.isNotEmpty && warnings != 'None'
@@ -240,7 +241,7 @@ class MachineExerciseScreen extends ConsumerWidget {
 
           if (howTo.isNotEmpty)
             card(
-              Icons.settings_rounded,
+              PhosphorIconsDuotone.gear,
               L.t('Setting up the machine', 'طريقة استخدام الجهاز'),
               Text(howTo, style: body()),
             ),
@@ -253,7 +254,7 @@ class MachineExerciseScreen extends ConsumerWidget {
                 backgroundColor: Ax.orange,
                 padding: EdgeInsets.symmetric(vertical: 1.7.h),
               ),
-              icon: const Icon(Icons.play_arrow_rounded, color: Ax.onOrange),
+              icon: const AppGlyph(PhosphorIconsDuotone.play, color: Ax.onOrange),
               label: Text(
                 L.t('Start this exercise', 'ابدأ هالتمرين'),
                 style: TextStyle(
@@ -311,10 +312,10 @@ class _LibraryVideoTile extends ConsumerWidget {
                       color: Ax.orange,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
+                    child: AppGlyph(
                       available
-                          ? Icons.play_arrow_rounded
-                          : Icons.info_outline_rounded,
+                          ? PhosphorIconsDuotone.play
+                          : PhosphorIconsDuotone.info,
                       color: Ax.onOrange,
                       size: 26.sp,
                     ),
@@ -418,7 +419,7 @@ class _CoachVideoPlayerState extends State<CoachVideoPlayer> {
         child: Center(
           child: TextButton.icon(
             onPressed: _openOutside,
-            icon: const Icon(Icons.open_in_new_rounded, color: Colors.white),
+            icon: const AppGlyph(PhosphorIconsDuotone.arrowSquareOut, color: Colors.white),
             label: Text(
               L.t('Open the video', 'افتح الفيديو'),
               style: TextStyle(
@@ -463,8 +464,8 @@ class _CoachVideoPlayerState extends State<CoachVideoPlayer> {
                       color: Ax.orange,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.play_arrow_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.play,
                       color: Ax.onOrange,
                       size: 26.sp,
                     ),

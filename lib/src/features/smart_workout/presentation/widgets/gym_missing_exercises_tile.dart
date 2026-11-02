@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/exercise_prefs_provider.dart';
@@ -34,8 +35,8 @@ class GymMissingExercisesTile extends ConsumerWidget {
                 color: Ax.fill,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Icon(
-                Icons.store_mall_directory_outlined,
+              child: AppGlyph(
+                PhosphorIconsDuotone.storefront,
                 color: Ax.orangeText,
                 size: 16.sp,
               ),
@@ -70,7 +71,7 @@ class GymMissingExercisesTile extends ConsumerWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_left_rounded, color: Ax.faint, size: 18.sp),
+            AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, color: Ax.faint, size: 18.sp),
           ],
         ),
       ),

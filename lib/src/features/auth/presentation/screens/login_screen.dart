@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart' show NxMotion;
 import '../../../../core/providers/shared_preferences_provider.dart';
@@ -182,7 +183,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     bool isOk = false,
     bool hasError = false,
     bool enabled = true,
-    IconData? prefixIcon,
+    DuoIcon? prefixIcon,
     Color? prefixIconColor,
     bool obscureText = false,
     VoidCallback? onToggleVisibility,
@@ -228,7 +229,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           child: Row(
             children: [
               if (prefixIcon != null) ...[
-                Icon(
+                AppGlyph(
                   prefixIcon,
                   color: prefixIconColor ?? Ax.muted,
                   size: 18,
@@ -280,8 +281,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               if (isOk && !isPassword)
-                const Icon(
-                  Icons.check_circle_rounded,
+                const AppGlyph(
+                  PhosphorIconsDuotone.checkCircle,
                   color: Ax.orangeText,
                   size: 20,
                 ),
@@ -298,10 +299,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     minHeight: 44,
                   ),
                   padding: EdgeInsets.zero,
-                  icon: Icon(
+                  icon: AppGlyph(
                     obscureText
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
+                        ? PhosphorIconsDuotone.eyeSlash
+                        : PhosphorIconsDuotone.eye,
                     color: Ax.muted,
                     size: 20,
                   ),
@@ -439,8 +440,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                       // arrow_back carries matchTextDirection — Flutter mirrors
                       // it for Arabic. Do not swap it manually as well.
-                      child: Icon(
-                        Icons.arrow_back_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                         size: 16.sp,
                         color: Ax.ink,
                       ),
@@ -473,8 +474,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       'assets/images/nexus_logo_white.png',
                       // 20.w box less 4.w padding on each side.
                       cacheWidth: decodePx(context, 12.w),
-                      errorBuilder: (c, e, s) => Icon(
-                        Icons.fitness_center_rounded,
+                      errorBuilder: (c, e, s) => AppGlyph(
+                        PhosphorIconsDuotone.barbell,
                         color: Colors.white,
                         size: 9.w,
                       ),
@@ -515,7 +516,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   isOk: _isEmailOk,
                   hasError: _emailMissing,
                   enabled: !isLoading,
-                  prefixIcon: Icons.email_outlined,
+                  prefixIcon: PhosphorIconsDuotone.envelope,
                   keyboardType: TextInputType.emailAddress,
                   // Orange once valid, matching the border and the check mark
                   // beside it — one signal, one colour.
@@ -537,7 +538,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   onToggleVisibility: () => ref
                       .read(loginPasswordVisibilityProvider.notifier)
                       .toggle(),
-                  prefixIcon: Icons.lock_outline,
+                  prefixIcon: PhosphorIconsDuotone.lock,
                   prefixIconColor: _isPasswordOk ? Ax.orangeText : Ax.muted,
                 ),
 
@@ -631,8 +632,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  const Icon(
-                                    Icons.error_outline_rounded,
+                                  const AppGlyph(
+                                    PhosphorIconsDuotone.warningCircle,
                                     color: Ax.danger,
                                     size: 20,
                                   ),

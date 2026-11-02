@@ -8,6 +8,7 @@ import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/machines_repository.dart';
@@ -232,7 +233,7 @@ class _MachineScanScreenState extends ConsumerState<MachineScanScreen> {
             style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900)),
         actions: [
           IconButton(
-            icon: Icon(_torch ? Icons.flash_on_rounded : Icons.flash_off_rounded),
+            icon: AppGlyph(_torch ? PhosphorIconsDuotone.lightning : PhosphorIconsDuotone.lightningSlash),
             onPressed: _toggleTorch,
           ),
         ],
@@ -283,7 +284,7 @@ class _MachineScanScreenState extends ConsumerState<MachineScanScreen> {
                 SizedBox(height: 1.4.h),
                 FilledButton.icon(
                   onPressed: _search,
-                  icon: const Icon(Icons.search_rounded),
+                  icon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),
                   label: Text(
                     L.t("Won't scan? Search the machines",
                         'ما زبط المسح؟ دوّر على الجهاز'),
@@ -364,7 +365,7 @@ class _MachineSearchSheetState extends ConsumerState<_MachineSearchSheet> {
               decoration: InputDecoration(
                 hintText: L.t('Name, number (LP-02) or place',
                     'الاسم، الرقم (LP-02) أو المكان'),
-                prefixIcon: const Icon(Icons.search_rounded),
+                prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),
                 filled: true,
                 fillColor: Ax.fill,
                 border: OutlineInputBorder(

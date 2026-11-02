@@ -65,8 +65,8 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                       color: const Color(0xFFF5F5F7),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
-                    child: Icon(
-                      Icons.fitness_center_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.barbell,
                       color: const Color(0xFF8E8E93),
                       size: 18.sp,
                     ),
@@ -255,8 +255,8 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                           ],
                                         ),
                                       ),
-                                      Icon(
-                                        Icons.swap_horiz_rounded,
+                                      AppGlyph(
+                                        PhosphorIconsDuotone.arrowsLeftRight,
                                         color: const Color(0xFFC7C7CC),
                                         size: 24.sp,
                                       ),
@@ -323,8 +323,8 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                 color: Colors.white,
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.info_outline_rounded,
+                    AppGlyph(
+                      PhosphorIconsDuotone.info,
                       color: const Color(0xFF8E8E93),
                       size: 16.sp,
                     ),

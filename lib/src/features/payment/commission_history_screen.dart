@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/skeleton.dart';
@@ -100,7 +101,7 @@ class _CommissionHistoryScreenState
                         width: 11.w,
                         height: 11.w,
                         decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-                        child: Icon(Icons.arrow_back_rounded, color: Ax.ink, size: 18.sp),
+                        child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Ax.ink, size: 18.sp),
                       ),
                     ),
                     SizedBox(width: 3.w),
@@ -174,7 +175,7 @@ class _CommissionHistoryScreenState
           hintText: L.t('Search invoice # or player…', 'ابحث برقم الفاتورة أو اسم اللاعب…'),
           hintStyle: const TextStyle(color: Ax.muted),
           prefixIcon:
-              const Icon(Icons.search, color: Ax.muted),
+              const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Ax.muted),
           filled: true,
           fillColor: _card,
           border: OutlineInputBorder(
@@ -208,7 +209,7 @@ class _CommissionHistoryScreenState
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.receipt_long,
+                const AppGlyph(PhosphorIconsDuotone.receipt,
                     color: Ax.faint, size: 56),
                 const SizedBox(height: 12),
                 Text(L.t('No invoices yet', 'ما في فواتير لسا'),
@@ -339,18 +340,18 @@ class _CommissionHistoryScreenState
                 ),
                 const SizedBox(height: 6),
                 if (inv.playerName.isNotEmpty)
-                  _row(Icons.person_outline,
+                  _row(PhosphorIconsDuotone.user,
                       inv.playerName, Ax.inkSoft),
                 if (inv.gymName.isNotEmpty)
-                  _row(Icons.sports_gymnastics,
+                  _row(PhosphorIconsDuotone.personSimpleTaiChi,
                       inv.gymName, Ax.inkSoft),
                 if (inv.months > 0)
-                  _row(Icons.calendar_today_outlined,
+                  _row(PhosphorIconsDuotone.calendarBlank,
                       '${inv.months} month${inv.months > 1 ? 's' : ''}'
                       ' × ${inv.monthlyPrice.toStringAsFixed(2)} JOD',
                       Ax.muted),
                 if (inv.creditUsed > 0)
-                  _row(Icons.account_balance_wallet_outlined,
+                  _row(PhosphorIconsDuotone.wallet,
                       'Credit used: ${inv.creditUsed.toStringAsFixed(3)} JOD',
                       Ax.goodText),
                 const SizedBox(height: 6),
@@ -362,7 +363,7 @@ class _CommissionHistoryScreenState
                             color: Ax.muted, fontSize: 12.sp)),
                     TextButton.icon(
                       onPressed: () => printCommissionInvoice(inv),
-                      icon: const Icon(Icons.picture_as_pdf,
+                      icon: const AppGlyph(PhosphorIconsDuotone.filePdf,
                           color: _cyan, size: 16),
                       label: Text('print_btn'.tr(context),
                           style: TextStyle(
@@ -384,12 +385,12 @@ class _CommissionHistoryScreenState
     );
   }
 
-  Widget _row(IconData icon, String text, Color color) {
+  Widget _row(DuoIcon icon, String text, Color color) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 3),
       child: Row(
         children: [
-          Icon(icon, size: 13, color: color),
+          AppGlyph(icon, size: 13, color: color),
           const SizedBox(width: 6),
           Expanded(
             child: Text(text,

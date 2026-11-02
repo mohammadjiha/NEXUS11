@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
@@ -229,7 +230,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
           child: _roundButton(
             // Carries matchTextDirection and flips in Arabic. The old
             // arrow_back_ios_new_rounded does NOT and pointed the wrong way.
-            Icons.arrow_back_rounded,
+            PhosphorIconsDuotone.arrowLeft,
             () => widget.navigatorKey.currentState!.pop(),
           ),
         ),
@@ -244,10 +245,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
         ),
         centerTitle: true,
         actions: [
-          _roundButton(Icons.tune_rounded, () => _showSortBottomSheet(context)),
+          _roundButton(PhosphorIconsDuotone.slidersHorizontal, () => _showSortBottomSheet(context)),
           SizedBox(width: 2.w),
           // Barcode scanner — scans a packaged product and opens its details.
-          _roundButton(Icons.qr_code_scanner_rounded, () async {
+          _roundButton(PhosphorIconsDuotone.scan, () async {
             final result = await Navigator.of(context, rootNavigator: true)
                 .push<FoodModel?>(
                   MaterialPageRoute(
@@ -265,7 +266,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             // database" is reported by the scanner itself.
           }),
           SizedBox(width: 2.w),
-          _roundButton(Icons.center_focus_strong_rounded, () async {
+          _roundButton(PhosphorIconsDuotone.crosshair, () async {
             // Pro gate. Not pushIfPro() here because this call site needs the
             // scanner's result back, which that helper discards.
             if (!ref.read(proFeatureProvider(ProFeature.foodScan))) {
@@ -308,12 +309,12 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                     )
                   : _errorMessage != null
                   ? _buildMessage(
-                      Icons.cloud_off_rounded,
+                      PhosphorIconsDuotone.cloudSlash,
                       _errorMessage!,
                     )
                   : _sortedResults.isEmpty
                   ? _buildMessage(
-                      Icons.search_off_rounded,
+                      PhosphorIconsDuotone.magnifyingGlass,
                       'no_foods_found_try_another'.tr(context),
                     )
                   : ListView.builder(
@@ -371,7 +372,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   }
 
   /// Circular icon button on the page fill.
-  Widget _roundButton(IconData icon, VoidCallback onTap) {
+  Widget _roundButton(DuoIcon icon, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -380,7 +381,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
         height: 11.w,
         decoration: const BoxDecoration(color: _kFill, shape: BoxShape.circle),
         alignment: Alignment.center,
-        child: Icon(icon, size: 17.sp, color: _kInk),
+        child: AppGlyph(icon, size: 17.sp, color: _kInk),
       ),
     );
   }
@@ -389,7 +390,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
   ///
   /// Both used to be a bare grey sentence floating in the middle of an empty
   /// screen, with nothing to anchor it.
-  Widget _buildMessage(IconData icon, String text) {
+  Widget _buildMessage(DuoIcon icon, String text) {
     return Center(
       child: Padding(
         padding: EdgeInsets.all(9.w),
@@ -404,7 +405,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                 borderRadius: BorderRadius.circular(6.w),
               ),
               alignment: Alignment.center,
-              child: Icon(icon, size: 28.sp, color: Ax.faint),
+              child: AppGlyph(icon, size: 28.sp, color: Ax.faint),
             ),
             SizedBox(height: 2.5.h),
             Text(
@@ -445,8 +446,8 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    on ? Icons.star_rounded : Icons.star_outline_rounded,
+                  AppGlyph(
+                    on ? PhosphorIconsDuotone.star : PhosphorIconsDuotone.star,
                     size: 15.sp,
                     color: on ? Colors.white : _kMuted,
                   ),
@@ -479,7 +480,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.add_rounded, size: 15.sp, color: Ax.orangeText),
+                  AppGlyph(PhosphorIconsDuotone.plus, size: 15.sp, color: Ax.orangeText),
                   SizedBox(width: 1.w),
                   Text(
                     L.t('Suggest a food', 'اقترح طعام'),
@@ -540,7 +541,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.search_rounded, color: _kMuted, size: 20.sp),
+          AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: _kMuted, size: 20.sp),
           SizedBox(width: 3.w),
           Expanded(
             child: Directionality(
@@ -589,8 +590,8 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
               onTap: () => _searchController.clear(),
               child: Padding(
                 padding: EdgeInsets.all(2.w),
-                child: Icon(
-                  Icons.cancel_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.xCircle,
                   size: 17.sp,
                   color: Ax.faint,
                 ),
@@ -613,20 +614,20 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
     // off the badge's baseline. Material icons instead, tinted to match.
     final Color scoreColor;
     final Color scoreBg;
-    final IconData scoreIcon;
+    final DuoIcon scoreIcon;
 
     if (food.gymScore >= 9.0) {
       scoreColor = NexusPalette.scoreHigh;
       scoreBg = NexusPalette.scoreHighBg;
-      scoreIcon = Icons.emoji_events_rounded;
+      scoreIcon = PhosphorIconsDuotone.trophy;
     } else if (food.gymScore >= 7.0) {
       scoreColor = NexusPalette.scoreMid;
       scoreBg = NexusPalette.scoreMidBg;
-      scoreIcon = Icons.check_rounded;
+      scoreIcon = PhosphorIconsDuotone.check;
     } else {
       scoreColor = NexusPalette.scoreLow;
       scoreBg = NexusPalette.scoreLowBg;
-      scoreIcon = Icons.close_rounded;
+      scoreIcon = PhosphorIconsDuotone.x;
     }
 
     // Determine primary tag if available, or just use serving size and protein
@@ -748,7 +749,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                         ),
                       ),
                       SizedBox(width: 1.2.w),
-                      Icon(scoreIcon, size: 13.sp, color: scoreColor),
+                      AppGlyph(scoreIcon, size: 13.sp, color: scoreColor),
                     ],
                   ),
                 ),
@@ -852,8 +853,8 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.check_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.check,
                   color: Ax.onOrange,
                   size: 14.sp,
                 ),

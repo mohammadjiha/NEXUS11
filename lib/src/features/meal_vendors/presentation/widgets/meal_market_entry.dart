@@ -5,8 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/theme/nexus_palette.dart';
 
 /// The one way into the prepared-meals market, placed in four screens.
 ///

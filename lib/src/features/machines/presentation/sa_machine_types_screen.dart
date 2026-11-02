@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../data/machines_repository.dart';
@@ -36,7 +37,7 @@ class SaMachineTypesScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Ax.orange,
         onPressed: () => _edit(context, ref, null),
-        icon: const Icon(Icons.add_rounded, color: Ax.onOrange),
+        icon: const AppGlyph(PhosphorIconsDuotone.plus, color: Ax.onOrange),
         label: Text('نوع جديد',
             style: TextStyle(
                 fontSize: 14.sp,
@@ -67,7 +68,7 @@ class SaMachineTypesScreen extends ConsumerWidget {
                   '${t.en} · ${t.muscles.join(', ')}',
                   style: TextStyle(fontSize: 12.sp, color: Ax.muted),
                 ),
-                trailing: const Icon(Icons.edit_rounded),
+                trailing: const AppGlyph(PhosphorIconsDuotone.pencilSimple),
                 onTap: () => _edit(context, ref, t),
               ),
             ),

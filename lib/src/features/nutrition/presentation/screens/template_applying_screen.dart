@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../domain/models/diet_template_model.dart';
 import 'template_overview_screen.dart';
@@ -149,7 +150,7 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                               ),
                               alignment: Alignment.center,
                               child: isDone
-                                  ? Icon(Icons.check, color: Colors.white, size: 5.w)
+                                  ? AppGlyph(PhosphorIconsDuotone.check, color: Colors.white, size: 5.w)
                                   : isCurrent
                                       ? SizedBox(
                                           width: 4.w,
@@ -211,7 +212,7 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.rocket_launch_rounded, color: Ax.onOrange, size: 20.sp),
+                        AppGlyph(PhosphorIconsDuotone.rocketLaunch, color: Ax.onOrange, size: 20.sp),
                         SizedBox(width: 3.w),
                         Text(
                           'plan_ready_overview'.tr(context),

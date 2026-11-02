@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -95,7 +96,7 @@ class NutritionSettingsSheet {
           if (currentPath == '/build_own') ...[
             _buildOption(
               context,
-              icon: Icons.edit_note_rounded,
+              icon: PhosphorIconsDuotone.notePencil,
               title: 'edit_goal_macros'.tr(context),
               subtitle: 'edit_goal_macros_desc'.tr(context),
               color: Hp.blueText,
@@ -107,7 +108,7 @@ class NutritionSettingsSheet {
           ] else if (currentPath == '/templates') ...[
             _buildOption(
               context,
-              icon: Icons.list_alt_rounded,
+              icon: PhosphorIconsDuotone.listBullets,
               title: 'change_template'.tr(context),
               subtitle: 'change_template_desc'.tr(context),
               color: Hp.blueText,
@@ -119,7 +120,7 @@ class NutritionSettingsSheet {
           ] else if (currentPath == '/ai_coach' || currentPath == '/coach_plan') ...[
              _buildOption(
               context,
-              icon: Icons.refresh_rounded,
+              icon: PhosphorIconsDuotone.arrowClockwise,
               title: 'request_new_plan'.tr(context),
               subtitle: 'request_new_plan_desc'.tr(context),
               color: Hp.blueText,
@@ -181,7 +182,7 @@ class NutritionSettingsSheet {
 
           _buildOption(
             context,
-            icon: Icons.sync_problem_rounded,
+            icon: PhosphorIconsDuotone.warning,
             title: 'change_entire_strategy'.tr(context),
             subtitle: 'change_entire_strategy_desc'.tr(context),
             color: Hp.danger,
@@ -201,7 +202,7 @@ class NutritionSettingsSheet {
 
   static Widget _buildOption(
     BuildContext context, {
-    required IconData icon,
+    required DuoIcon icon,
     required String title,
     required String subtitle,
     required Color color,
@@ -233,7 +234,7 @@ class NutritionSettingsSheet {
                 color: isDestructive ? Hp.dangerBg : Colors.white,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: color, size: NxIconSize.md),
+              child: AppGlyph(icon, color: color, size: NxIconSize.md),
             ),
             SizedBox(width: NxSpace.sm),
             Expanded(
@@ -254,8 +255,8 @@ class NutritionSettingsSheet {
               ),
             ),
             SizedBox(width: NxSpace.xs),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
               color: isDestructive ? Hp.danger : Hp.faint,
               size: NxIconSize.xs * 0.8,
             ),
@@ -273,7 +274,7 @@ class NutritionSettingsSheet {
         shape: RoundedRectangleBorder(borderRadius: NxRadius.lgAll),
         title: Row(
           children: [
-            Icon(Icons.warning_rounded, color: Hp.danger, size: 20.sp),
+            AppGlyph(PhosphorIconsDuotone.warning, color: Hp.danger, size: 20.sp),
             SizedBox(width: 2.w),
             Text('warning'.tr(context), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.danger)),
           ],

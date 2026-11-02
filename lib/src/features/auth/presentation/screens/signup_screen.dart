@@ -221,7 +221,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     bool isFocusedBlue = false,
     bool isOk = false,
     bool showBlueDot = true,
-    IconData? prefixIcon,
+    DuoIcon? prefixIcon,
     Color? prefixIconColor,
     String? prefixText,
     bool obscureText = false,
@@ -275,7 +275,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           child: Row(
             children: [
               if (prefixIcon != null) ...[
-                Icon(
+                AppGlyph(
                   prefixIcon,
                   color: prefixIconColor ?? const Color(0xFF8E8E93),
                   size: 18.sp,
@@ -335,15 +335,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 children: [
                   ?suffixWidget,
                   if (suffixWidget == null && isOk && !isPassword)
-                    Icon(Icons.check, color: const Color(0xFF34C759), size: 18.sp),
+                    AppGlyph(PhosphorIconsDuotone.check, color: const Color(0xFF34C759), size: 18.sp),
                   if (isPassword && onToggleVisibility != null) ...[
                     if (suffixWidget != null) SizedBox(width: 3.w),
                     GestureDetector(
                       onTap: onToggleVisibility,
-                      child: Icon(
+                      child: AppGlyph(
                         obscureText
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                            ? PhosphorIconsDuotone.eyeSlash
+                            : PhosphorIconsDuotone.eye,
                         color: const Color(0xFFC7C7CC),
                         size: 20.sp,
                       ),
@@ -432,7 +432,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     required String id,
     required String title,
     required String subtitle,
-    required IconData icon,
+    required DuoIcon icon,
     required Color iconColor,
     required Color iconBg,
     required String selectedRole,
@@ -462,7 +462,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 color: iconBg,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Icon(icon, color: iconColor, size: 24.sp),
+              child: AppGlyph(icon, color: iconColor, size: 24.sp),
             ),
             SizedBox(width: 4.w),
             Expanded(
@@ -556,7 +556,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               hint: 'auth_email_hint'.tr(context),
               controller: _emailController,
               isFocusedBlue: _isEmailOk,
-              prefixIcon: Icons.email_outlined,
+              prefixIcon: PhosphorIconsDuotone.envelope,
               prefixIconColor: _isEmailOk
                   ? const Color(0xFFFA4D5E)
                   : const Color(0xFF8E8E93),
@@ -567,7 +567,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               hint: '962 79 123 4567',
               controller: _phoneController,
               isFocusedBlue: _isPhoneOk,
-              prefixIcon: Icons.phone_iphone_outlined,
+              prefixIcon: PhosphorIconsDuotone.deviceMobile,
               prefixIconColor: _isPhoneOk
                   ? const Color(0xFFFA4D5E)
                   : const Color(0xFF8E8E93),
@@ -591,7 +591,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               obscureText: isObscured,
               onToggleVisibility: () =>
                   ref.read(signupPasswordVisibilityProvider.notifier).toggle(),
-              prefixIcon: Icons.lock_outline,
+              prefixIcon: PhosphorIconsDuotone.lock,
               prefixIconColor: _isPasswordOk
                   ? const Color(0xFF34C759)
                   : const Color(0xFF8E8E93),
@@ -673,7 +673,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               obscureText: isObscured,
               onToggleVisibility: () =>
                   ref.read(signupPasswordVisibilityProvider.notifier).toggle(),
-              prefixIcon: Icons.lock_outline,
+              prefixIcon: PhosphorIconsDuotone.lock,
               prefixIconColor: _isConfirmPasswordOk
                   ? const Color(0xFF34C759)
                   : const Color(0xFF8E8E93),
@@ -709,7 +709,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       borderRadius: BorderRadius.circular(1.5.w),
                     ),
                     child: _termsAccepted
-                        ? Icon(Icons.check, color: Colors.white, size: 14.sp)
+                        ? AppGlyph(PhosphorIconsDuotone.check, color: Colors.white, size: 14.sp)
                         : null,
                   ),
                 ),
@@ -746,7 +746,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             id: 'player',
             title: 'auth_role_player'.tr(context),
             subtitle: 'auth_role_player_desc'.tr(context),
-            icon: Icons.person_outline,
+            icon: PhosphorIconsDuotone.user,
             iconColor: const Color(0xFFFA4D5E),
             iconBg: const Color(0xFFE8F5FF),
             selectedRole: selectedRole,
@@ -755,7 +755,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             id: 'coach',
             title: 'auth_role_coach'.tr(context),
             subtitle: 'auth_role_coach_desc'.tr(context),
-            icon: Icons.sports,
+            icon: PhosphorIconsDuotone.soccerBall,
             iconColor: const Color(0xFFFF3B30),
             iconBg: const Color(0xFFFFF0F0),
             selectedRole: selectedRole,
@@ -764,7 +764,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             id: 'owner',
             title: 'auth_role_owner'.tr(context),
             subtitle: 'auth_role_owner_desc'.tr(context),
-            icon: Icons.business,
+            icon: PhosphorIconsDuotone.buildings,
             iconColor: const Color(0xFF34C759),
             iconBg: const Color(0xFFF0FFF4),
             selectedRole: selectedRole,
@@ -773,7 +773,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             id: 'independent',
             title: 'auth_role_independent'.tr(context),
             subtitle: 'auth_role_independent_desc'.tr(context),
-            icon: Icons.auto_awesome,
+            icon: PhosphorIconsDuotone.sparkle,
             iconColor: const Color(0xFF7B5CF0),
             iconBg: const Color(0xFFF0EEFF),
             selectedRole: selectedRole,
@@ -807,8 +807,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 borderRadius: BorderRadius.circular(5.w),
                 border: Border.all(color: const Color(0xFFE5E5EA)),
               ),
-              child: Icon(
-                Icons.mark_email_read_outlined,
+              child: AppGlyph(
+                PhosphorIconsDuotone.envelopeOpen,
                 size: 36.sp,
                 color: const Color(0xFF1C1C1E),
               ),
@@ -842,10 +842,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      AppGlyph(
                         state.emailVerified
-                            ? Icons.check_circle_outline
-                            : Icons.link,
+                            ? PhosphorIconsDuotone.checkCircle
+                            : PhosphorIconsDuotone.link,
                         color: state.emailVerified
                             ? const Color(0xFF34C759)
                             : const Color(0xFFFA4D5E),
@@ -923,7 +923,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.info_outline, color: const Color(0xFFFA4D5E), size: 20.sp),
+                AppGlyph(PhosphorIconsDuotone.info, color: const Color(0xFFFA4D5E), size: 20.sp),
                 SizedBox(width: 4.w),
                 Expanded(
                   child: Text(
@@ -1019,8 +1019,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     color: const Color(0xFF1C1C1E),
                     borderRadius: BorderRadius.circular(4.w),
                   ),
-                  child: Icon(
-                    Icons.fitness_center,
+                  child: AppGlyph(
+                    PhosphorIconsDuotone.barbell,
                     color: Colors.white,
                     size: 24.sp,
                   ),
@@ -1069,7 +1069,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SizedBox(height: 7.h),
-          AppGlyph(PhosphorIconsDuotone.confetti, size: 40.sp),
+          AppGlyph(PhosphorIconsDuotone.confetti, size: 40.sp, color: AppGlyphs.brand),
           SizedBox(height: 2.h),
           Container(
             width: 26.w,
@@ -1078,7 +1078,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               color: const Color(0xFF1C1C1E),
               borderRadius: BorderRadius.circular(8.w),
             ),
-            child: Icon(Icons.check, color: Colors.white, size: 40.sp),
+            child: AppGlyph(PhosphorIconsDuotone.check, color: Colors.white, size: 40.sp),
           ),
           SizedBox(height: 3.h),
           Text(
@@ -1199,8 +1199,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         shape: BoxShape.circle,
                         border: Border.all(color: const Color(0xFFE5E5EA)),
                       ),
-                      child: Icon(
-                        Icons.arrow_back_ios_new,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
                         size: 14.sp,
                         color: const Color(0xFF1C1C1E),
                       ),

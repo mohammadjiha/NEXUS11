@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 
 class MealTimingScreen extends StatelessWidget {
@@ -18,7 +19,7 @@ class MealTimingScreen extends StatelessWidget {
         scrolledUnderElevation: 0,
         leading: GestureDetector(
           onTap: () => navigatorKey.currentState!.pop(),
-          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: Ax.ink),
+          child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, size: 16.sp, color: Ax.ink),
         ),
         title: Text(
           'meal_timing'.tr(context),

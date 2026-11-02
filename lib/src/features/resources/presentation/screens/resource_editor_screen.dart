@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
@@ -213,8 +214,8 @@ class _ResourceEditorScreenState extends ConsumerState<ResourceEditorScreen> {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
-                        Icons.arrow_back_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                         size: 15.sp,
                         color: NexusPalette.ink,
                       ),
@@ -270,8 +271,8 @@ class _ResourceEditorScreenState extends ConsumerState<ResourceEditorScreen> {
                             ? Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
-                                    Icons.add_photo_alternate_outlined,
+                                  AppGlyph(
+                                    PhosphorIconsDuotone.imageSquare,
                                     size: 24.sp,
                                     color: kBrandOrange,
                                   ),
@@ -355,7 +356,7 @@ class _ResourceEditorScreenState extends ConsumerState<ResourceEditorScreen> {
                     ),
 
                     _switchRow(
-                      icon: Icons.star_rounded,
+                      icon: PhosphorIconsDuotone.star,
                       title: L.t('Featured', 'مميّزة'),
                       subtitle: L.t(
                         'Shown large at the top of the tab.',
@@ -367,8 +368,8 @@ class _ResourceEditorScreenState extends ConsumerState<ResourceEditorScreen> {
                     SizedBox(height: 1.2.h),
                     _switchRow(
                       icon: _published
-                          ? Icons.visibility_rounded
-                          : Icons.visibility_off_rounded,
+                          ? PhosphorIconsDuotone.eye
+                          : PhosphorIconsDuotone.eyeSlash,
                       title: L.t('Published', 'منشورة'),
                       subtitle: _published
                           ? L.t('Visible to everyone.', 'مرئية للجميع.')
@@ -487,7 +488,7 @@ class _ResourceEditorScreenState extends ConsumerState<ResourceEditorScreen> {
   );
 
   Widget _switchRow({
-    required IconData icon,
+    required DuoIcon icon,
     required String title,
     required String subtitle,
     required bool value,
@@ -504,7 +505,7 @@ class _ResourceEditorScreenState extends ConsumerState<ResourceEditorScreen> {
         ),
         child: Row(
           children: [
-            Icon(
+            AppGlyph(
               icon,
               size: 16.sp,
               color: value ? kBrandOrange : NexusPalette.muted,

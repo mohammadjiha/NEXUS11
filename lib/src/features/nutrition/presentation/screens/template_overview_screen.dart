@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/theme/nexus_palette.dart';
@@ -28,8 +29,8 @@ class TemplateOverviewScreen extends ConsumerWidget {
         scrolledUnderElevation: 0,
         leading: GestureDetector(
           onTap: () => Navigator.pop(context),
-          child: Icon(
-            Icons.arrow_back_ios_new_rounded,
+          child: AppGlyph(
+            PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
             size: 16.sp,
             color: Ax.ink,
           ),
@@ -107,7 +108,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.calendar_month_rounded, color: Ax.onOrange, size: 20.sp),
+                    AppGlyph(PhosphorIconsDuotone.calendar, color: Ax.onOrange, size: 20.sp),
                     SizedBox(width: 3.w),
                     Text(
                       'see_my_meal_plan'.tr(context),

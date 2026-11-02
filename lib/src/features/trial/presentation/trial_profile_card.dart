@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../auth/data/auth_repository.dart';
 import '../domain/trial_info.dart';
@@ -37,7 +38,7 @@ class TrialProfileCard extends ConsumerWidget {
         decoration: Ax.card,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Icon(Icons.hourglass_top_rounded, color: Ax.orangeText, size: 18.sp),
+            AppGlyph(PhosphorIconsDuotone.hourglassHigh, color: Ax.orangeText, size: 18.sp),
             SizedBox(width: 2.w),
             Text('تجربة NEXUS',
                 style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Ax.ink)),

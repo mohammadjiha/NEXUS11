@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -249,7 +250,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         // one quiet line under it. The old ListTiles had bare icons in three
         // colours (ink, iOS blue, ink) and subtitles too small to read.
         Widget row({
-          required IconData icon,
+          required DuoIcon icon,
           required String title,
           String? subtitle,
           required VoidCallback onTap,
@@ -270,7 +271,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     color: Hp.orangeBg,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(icon, color: Hp.orangeText, size: NxIconSize.sm),
+                  child: AppGlyph(icon, color: Hp.orangeText, size: NxIconSize.sm),
                 ),
                 SizedBox(width: NxSpace.sm),
                 Expanded(
@@ -283,8 +284,8 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
+                AppGlyph(
+                  PhosphorIconsDuotone.caretRight, matchTextDirection: true,
                   size: NxIconSize.xs * 0.8,
                   color: Hp.faint,
                 ),
@@ -312,7 +313,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
               ),
               SizedBox(height: NxSpace.xs),
               row(
-                icon: Icons.add_comment_rounded,
+                icon: PhosphorIconsDuotone.chatCircleText,
                 title: 'ai_chat_new'.tr(sheetCtx),
                 subtitle: 'ai_chat_new_desc'.tr(sheetCtx),
                 onTap: () {
@@ -321,7 +322,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 },
               ),
               row(
-                icon: Icons.ios_share_rounded,
+                icon: PhosphorIconsDuotone.export,
                 title: 'ai_chat_share'.tr(sheetCtx),
                 subtitle: 'ai_chat_share_desc'.tr(sheetCtx),
                 onTap: () {
@@ -330,7 +331,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                 },
               ),
               row(
-                icon: Icons.record_voice_over_rounded,
+                icon: PhosphorIconsDuotone.microphone,
                 title: 'ai_chat_tone'.tr(sheetCtx),
                 subtitle: 'ai_tone_$_tone'.tr(sheetCtx),
                 onTap: () {
@@ -398,15 +399,15 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetCtx) {
-        Widget option(String key, IconData icon, Color color) => ListTile(
-              leading: Icon(icon, color: color),
+        Widget option(String key, DuoIcon icon, Color color) => ListTile(
+              leading: AppGlyph(icon, color: color),
               title: Text('ai_tone_$key'.tr(sheetCtx),
                   style: TextStyle(
                       fontSize: 14.sp,
                       fontWeight:
                           _tone == key ? FontWeight.w800 : FontWeight.w600)),
               trailing: _tone == key
-                  ? Icon(Icons.check_rounded, color: color)
+                  ? AppGlyph(PhosphorIconsDuotone.check, color: color)
                   : null,
               onTap: () {
                 setState(() => _tone = key);
@@ -428,11 +429,11 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   style:
                       TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               SizedBox(height: 1.h),
-              option('friendly', Icons.sentiment_satisfied_rounded,
+              option('friendly', PhosphorIconsDuotone.smiley,
                   Hp.goodText),
-              option('motivational', Icons.local_fire_department_rounded,
+              option('motivational', PhosphorIconsDuotone.fire,
                   Hp.orangeText),
-              option('strict', Icons.gavel_rounded, Hp.danger),
+              option('strict', PhosphorIconsDuotone.gavel, Hp.danger),
               SizedBox(height: 1.h),
             ],
           ),
@@ -698,7 +699,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     );
   }
 
-  Widget _roundButton(IconData icon, VoidCallback onTap) {
+  Widget _roundButton(DuoIcon icon, VoidCallback onTap) {
     return Pressable(
       onTap: onTap,
       child: Container(
@@ -709,7 +710,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: Icon(icon, color: Hp.ink, size: 18.sp),
+        child: AppGlyph(icon, color: Hp.ink, size: 18.sp),
       ),
     );
   }
@@ -732,7 +733,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
         // Carries matchTextDirection and flips in Arabic. The old
         // arrow_back_ios_new_rounded does NOT.
         child: _roundButton(
-          Icons.arrow_back_rounded,
+          PhosphorIconsDuotone.arrowLeft,
           () => Navigator.pop(context),
         ),
       ),
@@ -799,7 +800,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       actions: [
         Padding(
           padding: EdgeInsetsDirectional.only(end: 3.w),
-          child: _roundButton(Icons.tune_rounded, _showChatMenu),
+          child: _roundButton(PhosphorIconsDuotone.slidersHorizontal, _showChatMenu),
         ),
       ],
       // One soft line under the white header, so it sits above the grey page.
@@ -1135,11 +1136,11 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     // Material icons instead of emoji (app rule: no emoji). Same labels are
     // still what get sent to _sendMessage.
     final actions = [
-      (Icons.eco_rounded, L.t('Nutrition', 'التغذية')),
-      (Icons.fitness_center_rounded, L.t('Today\'s workout', 'تمرين اليوم')),
-      (Icons.show_chart_rounded, L.t('Progress', 'تقدّمي')),
-      (Icons.healing_rounded, L.t('Injury or pain', 'إصابة أو ألم')),
-      (Icons.videocam_outlined, L.t('Form check', 'فحص الأداء')),
+      (PhosphorIconsDuotone.leaf, L.t('Nutrition', 'التغذية')),
+      (PhosphorIconsDuotone.barbell, L.t('Today\'s workout', 'تمرين اليوم')),
+      (PhosphorIconsDuotone.chartLine, L.t('Progress', 'تقدّمي')),
+      (PhosphorIconsDuotone.bandaids, L.t('Injury or pain', 'إصابة أو ألم')),
+      (PhosphorIconsDuotone.videoCamera, L.t('Form check', 'فحص الأداء')),
     ];
 
     return SingleChildScrollView(
@@ -1164,7 +1165,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(icon, size: 16.sp, color: Hp.orange),
+                      AppGlyph(icon, size: 16.sp, color: Hp.orange),
                       SizedBox(width: 1.6.w),
                       Text(
                         label,
@@ -1246,10 +1247,10 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                         boxShadow: ready ? Hp.orangeShadow : null,
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
+                      child: AppGlyph(
                         // Mirrors itself under an RTL Directionality —
                         // send_rounded does not, and pointed left in Arabic.
-                        Icons.arrow_forward_rounded,
+                        PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                         color: Hp.onOrange,
                         size: 19.sp,
                       ),

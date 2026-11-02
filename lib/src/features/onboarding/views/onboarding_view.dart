@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/utils/image_decode.dart';
 import 'splash_screen.dart' show kBrandOrange;
@@ -214,8 +215,8 @@ class _OnboardingViewState extends State<OnboardingView> {
                       cacheWidth: decodePx(context, 18.w),
                       // White, as on the splash screen and the app icon.
                       color: Colors.white,
-                      errorBuilder: (_, _, _) => Icon(
-                        Icons.fitness_center_rounded,
+                      errorBuilder: (_, _, _) => AppGlyph(
+                        PhosphorIconsDuotone.barbell,
                         size: 14.w,
                         color: Colors.white,
                       ),
@@ -451,7 +452,7 @@ class _PagerControls extends StatelessWidget {
     return Row(
       children: [
         _CircleButton(
-          icon: Icons.arrow_back_rounded,
+          icon: PhosphorIconsDuotone.arrowLeft,
           onTap: onBack,
           filled: false,
         ),
@@ -496,7 +497,7 @@ class _CircleButton extends StatelessWidget {
     required this.filled,
   });
 
-  final IconData icon;
+  final DuoIcon icon;
   final VoidCallback onTap;
   final bool filled;
 
@@ -515,7 +516,7 @@ class _CircleButton extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Icon(icon, color: Colors.white, size: 15.sp),
+          child: AppGlyph(icon, color: Colors.white, size: 15.sp),
         ),
       ),
     );

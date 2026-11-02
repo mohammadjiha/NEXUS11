@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import 'mirror_data.dart';
 
@@ -182,22 +183,22 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
             padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
             child: Column(children: [
               Row(children: [
-                _round(Icons.close_rounded, () => Navigator.of(context).maybePop()),
+                _round(PhosphorIconsDuotone.x, () => Navigator.of(context).maybePop()),
                 const Spacer(),
                 _round(
-                  _timer == 0 ? Icons.timer_off_rounded : Icons.timer_rounded,
+                  _timer == 0 ? PhosphorIconsDuotone.timer : PhosphorIconsDuotone.timer,
                   () => setState(() => _timer = _timer == 0 ? 3 : (_timer == 3 ? 10 : 0)),
                   label: _timer == 0 ? null : L.t('${_timer}s', '$_timerث'),
                 ),
                 SizedBox(width: 2.w),
                 if (last != null)
                   _round(
-                    _ghost ? Icons.layers_rounded : Icons.layers_clear_rounded,
+                    _ghost ? PhosphorIconsDuotone.stack : PhosphorIconsDuotone.stack,
                     () => setState(() => _ghost = !_ghost),
                   ),
                 SizedBox(width: 2.w),
                 if (_cams.length > 1)
-                  _round(Icons.cameraswitch_rounded, _flip),
+                  _round(PhosphorIconsDuotone.cameraRotate, _flip),
               ]),
               SizedBox(height: 1.2.h),
               Container(
@@ -254,7 +255,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    _round(Icons.photo_library_rounded, _gallery),
+                    _round(PhosphorIconsDuotone.images, _gallery),
                     GestureDetector(
                       onTap: _shoot,
                       child: Container(
@@ -284,7 +285,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
     );
   }
 
-  Widget _round(IconData icon, VoidCallback onTap, {String? label}) => GestureDetector(
+  Widget _round(DuoIcon icon, VoidCallback onTap, {String? label}) => GestureDetector(
     onTap: onTap,
     child: Container(
       height: 12.w,
@@ -295,7 +296,7 @@ class _MirrorCameraScreenState extends State<MirrorCameraScreen> {
         borderRadius: BorderRadius.circular(99),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, color: Colors.white, size: 18.sp),
+        AppGlyph(icon, color: Colors.white, size: 18.sp),
         if (label != null) ...[
           SizedBox(width: 1.w),
           Text(label, style: TextStyle(color: Colors.white, fontSize: 12.5.sp)),

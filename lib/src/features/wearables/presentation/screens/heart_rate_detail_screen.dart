@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
@@ -99,7 +100,7 @@ class _HeartRateDetailScreenState extends ConsumerState<HeartRateDetailScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.favorite_rounded, color: Colors.white, size: 14),
+              const AppGlyph(PhosphorIconsDuotone.heart, color: Colors.white, size: 14),
               SizedBox(width: 1.5.w),
               Text(
                 'last_reading_label'.tr(context),

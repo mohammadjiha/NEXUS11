@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../profile/data/avatar_catalog.dart';
@@ -117,7 +118,7 @@ class PlayerProfileSheet extends ConsumerWidget {
         children: [
           _grabber(onInk: false),
           SizedBox(height: 3.h),
-          Icon(Icons.person_off_outlined,
+          AppGlyph(PhosphorIconsDuotone.userMinus,
               size: 30.sp, color: Hp.line),
           SizedBox(height: 1.5.h),
           Text(
@@ -273,8 +274,8 @@ class PlayerProfileSheet extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.fitness_center_rounded,
+                          AppGlyph(
+                            PhosphorIconsDuotone.barbell,
                             size: NxIconSize.sm,
                             color: Hp.faint,
                           ),
@@ -448,7 +449,7 @@ class PlayerProfileSheet extends ConsumerWidget {
               borderRadius: BorderRadius.circular(3.w),
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.fitness_center_rounded,
+            child: AppGlyph(PhosphorIconsDuotone.barbell,
                 size: 16.sp, color: Hp.orangeText),
           ),
           SizedBox(width: 3.w),

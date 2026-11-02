@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import 'mirror_data.dart';
 
@@ -22,7 +23,7 @@ class MirrorImage extends StatelessWidget {
         return Container(
           color: Hp.fill,
           alignment: Alignment.center,
-          child: const Icon(Icons.lock_rounded, color: Hp.faint),
+          child: const AppGlyph(PhosphorIconsDuotone.lock, color: Hp.faint),
         );
       }
       if (!s.hasData) return Container(color: Hp.fill);
@@ -33,7 +34,7 @@ class MirrorImage extends StatelessWidget {
         errorWidget: (_, _, _) => Container(
           color: Hp.fill,
           alignment: Alignment.center,
-          child: const Icon(Icons.broken_image_rounded, color: Hp.faint),
+          child: const AppGlyph(PhosphorIconsDuotone.imageBroken, color: Hp.faint),
         ),
       );
     },
@@ -145,7 +146,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
         actions: [
           IconButton(
             tooltip: _slider ? L.t('Side by side', 'جنب بعض') : L.t('Slider', 'خط سحب'),
-            icon: Icon(_slider ? Icons.view_column_rounded : Icons.compare_rounded),
+            icon: AppGlyph(_slider ? PhosphorIconsDuotone.columns : PhosphorIconsDuotone.columns),
             onPressed: () => setState(() => _slider = !_slider),
           ),
         ],
@@ -187,7 +188,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
                   borderRadius: BorderRadius.circular(4.w),
                 ),
                 child: Row(children: [
-                  Icon(Icons.fitness_center_rounded, color: Hp.onHeroAccent, size: 22.sp),
+                  AppGlyph(PhosphorIconsDuotone.barbell, color: Hp.onHeroAccent, size: 22.sp),
                   SizedBox(width: 3.w),
                   Expanded(
                     child: Text(
@@ -254,7 +255,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
               width: 10.w,
               height: 10.w,
               decoration: const BoxDecoration(color: Hp.orange, shape: BoxShape.circle),
-              child: Icon(Icons.code_rounded, color: Colors.white, size: 16.sp),
+              child: AppGlyph(PhosphorIconsDuotone.code, color: Colors.white, size: 16.sp),
             ),
           ),
           Positioned(left: 8, top: 8, child: _tag(L.t('Before', 'قبل'))),

@@ -10,6 +10,7 @@ import 'package:google_mlkit_pose_detection/google_mlkit_pose_detection.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../feedback/presentation/contact_developer_screen.dart';
 import 'ai_coach_analyzing_screen.dart';
@@ -261,7 +262,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, color: Colors.white),
+          icon: const AppGlyph(PhosphorIconsDuotone.x, color: Colors.white),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
       ),
@@ -278,7 +279,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                   color: const Color(0xFF34C759).withValues(alpha: 0.12),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.workspace_premium_rounded,
+                child: AppGlyph(PhosphorIconsDuotone.crown,
                     color: const Color(0xFF34C759), size: 12.w),
               ),
               SizedBox(height: 3.h),
@@ -313,7 +314,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(3.w)),
                   ),
-                  icon: const Icon(Icons.support_agent_rounded,
+                  icon: const AppGlyph(PhosphorIconsDuotone.headset,
                       color: Colors.white),
                   label: Text(
                     isAr ? 'تواصل مع المطوّر' : 'Contact the developer',
@@ -354,7 +355,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.videocam_off_rounded, color: Colors.white54, size: 15.w),
+                AppGlyph(PhosphorIconsDuotone.videoCameraSlash, color: Colors.white54, size: 15.w),
                 SizedBox(height: 3.h),
                 Text(
                   'camera_unavailable_title'.tr(context),
@@ -508,7 +509,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(Icons.close, color: Colors.white, size: 16.sp),
+                    child: AppGlyph(PhosphorIconsDuotone.x, color: Colors.white, size: 16.sp),
                   ),
                 ),
                 if (_isRecording)
@@ -557,8 +558,8 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          goodForm ? Icons.check : Icons.warning_amber_rounded,
+                        AppGlyph(
+                          goodForm ? PhosphorIconsDuotone.check : PhosphorIconsDuotone.warning,
                           color: Colors.white,
                           size: 16.sp,
                         ),
@@ -638,8 +639,8 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(
-                          Icons.smart_toy_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.robot,
                           color: const Color(0xFF007AFF),
                           size: 18.sp,
                         ),
@@ -687,7 +688,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                       color: Colors.white.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.cameraswitch, color: Colors.white),
+                    child: const AppGlyph(PhosphorIconsDuotone.cameraRotate, color: Colors.white),
                   ),
                 ),
                 SizedBox(width: 6.w),
@@ -724,7 +725,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
                     color: Colors.white.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.flash_off, color: Colors.white),
+                  child: const AppGlyph(PhosphorIconsDuotone.lightningSlash, color: Colors.white),
                 ),
               ],
             ),

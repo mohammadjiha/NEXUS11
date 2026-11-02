@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/widgets/logout_loader.dart';
 import '../../auth/data/auth_repository.dart';
@@ -25,7 +26,7 @@ class TrialExpiredScreen extends ConsumerWidget {
     final phone = (user?.phone ?? '').trim();
 
     return AccountBlockLayout(
-      icon: Icons.hourglass_bottom_rounded,
+      icon: PhosphorIconsDuotone.hourglassLow,
       accent: Ax.orange,
       badge: 'تجربة NEXUS',
       title: 'انتهت تجربتك',
@@ -34,22 +35,22 @@ class TrialExpiredScreen extends ConsumerWidget {
       heroExtra: end == null
           ? null
           : AccountBlockChip(
-              icon: Icons.event_busy_rounded,
+              icon: PhosphorIconsDuotone.calendarX,
               text: 'انتهت ${accountBlockDate(end, isAr)}',
             ),
       steps: [
         const AccountBlockStep(
-          Icons.support_agent_rounded,
+          PhosphorIconsDuotone.headset,
           'تواصل مع فريق NEXUS من الدعم المباشر فوق.',
         ),
         AccountBlockStep(
-          Icons.groups_rounded,
+          PhosphorIconsDuotone.usersThree,
           phone.isEmpty
               ? 'إذا انضميت لنادٍ يستعمل NEXUS، النادي بيربط حسابك نفسه بعضويتك.'
               : 'إذا انضميت لنادٍ يستعمل NEXUS، أعطِهم رقمك \u2066$phone\u2069 ليربطوا حسابك نفسه بعضويتك.',
         ),
         const AccountBlockStep(
-          Icons.verified_user_outlined,
+          PhosphorIconsDuotone.shieldCheck,
           'ما بننشئ لك حساب ثاني وما بينحذف حسابك.',
         ),
       ],

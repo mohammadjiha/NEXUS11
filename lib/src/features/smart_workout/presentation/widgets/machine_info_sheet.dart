@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -74,12 +75,12 @@ class _MachineInfoDialog extends ConsumerWidget {
         ? info.location
         : (live?.location ?? '');
 
-    Widget line(IconData icon, String label, String value) => Padding(
+    Widget line(DuoIcon icon, String label, String value) => Padding(
       padding: EdgeInsets.only(bottom: 1.2.h),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16.sp, color: Hp.orange),
+          AppGlyph(icon, size: 16.sp, color: Hp.orange),
           SizedBox(width: 2.5.w),
           Expanded(
             child: Column(
@@ -132,8 +133,8 @@ class _MachineInfoDialog extends ConsumerWidget {
                     height: 12.h,
                     color: Hp.fill,
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.image_not_supported_outlined,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.imageBroken,
                       color: Hp.muted,
                       size: 22.sp,
                     ),
@@ -158,19 +159,19 @@ class _MachineInfoDialog extends ConsumerWidget {
                   SizedBox(height: 1.8.h),
                   if (info.number.isNotEmpty)
                     line(
-                      Icons.tag_rounded,
+                      PhosphorIconsDuotone.hash,
                       L.t('Machine number', 'رقم الجهاز'),
                       info.number,
                     ),
                   if (location.isNotEmpty)
                     line(
-                      Icons.place_rounded,
+                      PhosphorIconsDuotone.mapPin,
                       L.t('Where it is', 'مكانه بالنادي'),
                       location,
                     ),
                   if (info.note.isNotEmpty)
                     line(
-                      Icons.sticky_note_2_rounded,
+                      PhosphorIconsDuotone.note,
                       L.t("Coach's note", 'ملاحظة المدرب'),
                       info.note,
                     ),
@@ -256,7 +257,7 @@ class MachineInfoChip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.place_rounded, color: fg, size: 15.sp),
+            AppGlyph(PhosphorIconsDuotone.mapPin, color: fg, size: 15.sp),
             SizedBox(width: 1.w),
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: 26.w),
@@ -380,8 +381,8 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                           width: 12.w,
                           height: 12.w,
                           color: Hp.fill,
-                          child: const Icon(
-                            Icons.fitness_center_rounded,
+                          child: const AppGlyph(
+                            PhosphorIconsDuotone.barbell,
                             color: Hp.muted,
                           ),
                         )
@@ -406,7 +407,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                   style: TextStyle(fontSize: 12.sp, color: Hp.muted),
                 ),
                 trailing: m.has(widget.exercise.name)
-                    ? const Icon(Icons.check_circle_rounded, color: Hp.good)
+                    ? const AppGlyph(PhosphorIconsDuotone.checkCircle, color: Hp.good)
                     : null,
                 onTap: () => Navigator.pop(c, m),
               ),
@@ -506,7 +507,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
             SizedBox(height: 1.6.h),
             OutlinedButton.icon(
               onPressed: _pickClubMachine,
-              icon: const Icon(Icons.qr_code_2_rounded),
+              icon: const AppGlyph(PhosphorIconsDuotone.qrCode),
               label: Text(
                 _machineId.isEmpty
                     ? L.t('Pick from club machines', 'اختار من أجهزة النادي')
@@ -558,8 +559,8 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                   IconButton(
                     tooltip: L.t('Remove the photo', 'شيل الصورة'),
                     onPressed: () => setState(() => _photo = ''),
-                    icon: const Icon(
-                      Icons.delete_outline_rounded,
+                    icon: const AppGlyph(
+                      PhosphorIconsDuotone.trash,
                       color: Hp.danger,
                     ),
                   ),
@@ -597,7 +598,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                     onPressed: _uploading
                         ? null
                         : () => _pickPhoto(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera_rounded),
+                    icon: const AppGlyph(PhosphorIconsDuotone.camera),
                     label: Text(L.t('Take a photo', 'صوّر')),
                   ),
                 ),
@@ -607,7 +608,7 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
                     onPressed: _uploading
                         ? null
                         : () => _pickPhoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_rounded),
+                    icon: const AppGlyph(PhosphorIconsDuotone.images),
                     label: Text(L.t('From gallery', 'من المعرض')),
                   ),
                 ),

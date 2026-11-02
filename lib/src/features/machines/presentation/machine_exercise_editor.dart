@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
@@ -268,7 +269,7 @@ class _MachineExerciseEditorState
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: uploading ? null : _upload,
-                  icon: const Icon(Icons.video_library_rounded),
+                  icon: const AppGlyph(PhosphorIconsDuotone.filmStrip),
                   label: Text(
                     link.isEmpty
                         ? L.t('Upload a video', 'ارفع فيديو')
@@ -290,8 +291,8 @@ class _MachineExerciseEditorState
                           _video.clear();
                           _preview = '';
                         }),
-                  icon: const Icon(
-                    Icons.delete_outline_rounded,
+                  icon: const AppGlyph(
+                    PhosphorIconsDuotone.trash,
                     color: Ax.danger,
                   ),
                 ),

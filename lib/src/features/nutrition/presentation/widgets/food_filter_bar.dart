@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../domain/food_categories.dart';
 import '../../domain/models/food_model.dart';
@@ -48,7 +49,7 @@ class FoodFilterBar extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: 5.w),
             children: [
               _pill(
-                icon: Icons.tune_rounded,
+                icon: PhosphorIconsDuotone.slidersHorizontal,
                 label: tagCount == 0
                     ? L.t('Filters', 'فلاتر')
                     : '${L.t('Filters', 'فلاتر')} · $tagCount',
@@ -108,7 +109,7 @@ class FoodFilterBar extends StatelessWidget {
     required String label,
     required bool selected,
     required VoidCallback onTap,
-    IconData? icon,
+    DuoIcon? icon,
     bool small = false,
   }) {
     final fg = selected ? Hp.orangeText : Hp.inkSoft;
@@ -133,7 +134,7 @@ class FoodFilterBar extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 16.sp, color: fg),
+                AppGlyph(icon, size: 16.sp, color: fg),
                 SizedBox(width: 1.5.w),
               ],
               Text(

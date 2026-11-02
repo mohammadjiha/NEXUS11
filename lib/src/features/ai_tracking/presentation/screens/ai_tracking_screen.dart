@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
@@ -236,7 +237,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
           Row(
             children: [
               _panelButton(
-                icon: Icons.arrow_back_rounded,
+                icon: PhosphorIconsDuotone.arrowLeft,
                 onTap: () => Navigator.of(context).maybePop(),
               ),
               const Spacer(),
@@ -244,7 +245,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
               // an app bar — it is the one thing on this page that costs a
               // model call, so it should look like something you press.
               _panelButton(
-                icon: Icons.autorenew_rounded,
+                icon: PhosphorIconsDuotone.arrowsClockwise,
                 onTap: _analyzing ? null : _analyzeNow,
                 busy: _analyzing,
                 filled: true,
@@ -283,7 +284,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
   }
 
   Widget _panelButton({
-    required IconData icon,
+    required DuoIcon icon,
     required VoidCallback? onTap,
     bool busy = false,
     bool filled = false,
@@ -305,7 +306,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 child: const CircularProgressIndicator(
                     strokeWidth: 2, color: Colors.white),
               )
-            : Icon(icon, color: Colors.white, size: 18.sp),
+            : AppGlyph(icon, color: Colors.white, size: 18.sp),
       ),
     );
   }
@@ -355,7 +356,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
         : null;
     final hr = health?['heartRateBpm'];
 
-    Widget chip(String label, String value, IconData icon, Color color) {
+    Widget chip(String label, String value, DuoIcon icon, Color color) {
       return Expanded(
         child: Container(
           padding: EdgeInsets.symmetric(vertical: 1.8.h, horizontal: 2.w),
@@ -365,7 +366,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
           ),
           child: Column(
             children: [
-              Icon(icon, color: color, size: 20.sp),
+              AppGlyph(icon, color: color, size: 20.sp),
               SizedBox(height: 0.8.h),
               Text(
                 value,
@@ -398,14 +399,14 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
         chip(
           'ai_readiness_score'.tr(context),
           analysis != null ? '${analysis.score}' : '—',
-          Icons.speed_rounded,
+          PhosphorIconsDuotone.gauge,
           _accent,
         ),
         SizedBox(width: 2.5.w),
         chip(
           'ai_workouts_7d'.tr(context),
           '$workouts7d',
-          Icons.fitness_center_rounded,
+          PhosphorIconsDuotone.barbell,
           _blue,
         ),
         SizedBox(width: 2.5.w),
@@ -414,14 +415,14 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
           weightDelta != null
               ? '${weightDelta >= 0 ? '+' : ''}${weightDelta.toStringAsFixed(1)}'
               : '—',
-          Icons.monitor_weight_rounded,
+          PhosphorIconsDuotone.scales,
           _green,
         ),
         SizedBox(width: 2.5.w),
         chip(
           'ai_latest_hr'.tr(context),
           hr != null ? '$hr' : '—',
-          Icons.favorite_rounded,
+          PhosphorIconsDuotone.heart,
           _red,
         ),
       ],
@@ -462,7 +463,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
       decoration: _cardDeco,
       child: Column(
         children: [
-          Icon(Icons.insights_rounded, color: _accent, size: 30.sp),
+          AppGlyph(PhosphorIconsDuotone.chartLineUp, color: _accent, size: 30.sp),
           SizedBox(height: 1.5.h),
           Text(
             'ai_no_analysis'.tr(context),
@@ -489,7 +490,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                   borderRadius: BorderRadius.circular(99)),
               padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
             ),
-            icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+            icon: const AppGlyph(PhosphorIconsDuotone.sparkle, size: 18),
             label: Text(
               'ai_analyze_now'.tr(context),
               style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
@@ -515,7 +516,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.auto_awesome_rounded,
+              const AppGlyph(PhosphorIconsDuotone.sparkle,
                   color: Colors.white, size: 18),
               SizedBox(width: 2.w),
               Text(
@@ -543,20 +544,20 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     );
   }
 
-  IconData _categoryIcon(String category) {
+  DuoIcon _categoryIcon(String category) {
     switch (category) {
       case 'nutrition':
-        return Icons.restaurant_rounded;
+        return PhosphorIconsDuotone.forkKnife;
       case 'performance':
-        return Icons.fitness_center_rounded;
+        return PhosphorIconsDuotone.barbell;
       case 'heart':
-        return Icons.favorite_rounded;
+        return PhosphorIconsDuotone.heart;
       case 'body':
-        return Icons.monitor_weight_rounded;
+        return PhosphorIconsDuotone.scales;
       case 'recovery':
-        return Icons.bedtime_rounded;
+        return PhosphorIconsDuotone.moon;
       default:
-        return Icons.link_rounded;
+        return PhosphorIconsDuotone.link;
     }
   }
 
@@ -588,7 +589,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
               color: color.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: Icon(_categoryIcon(insight.category),
+            child: AppGlyph(_categoryIcon(insight.category),
                 color: color, size: 17.sp),
           ),
           SizedBox(width: 3.5.w),
@@ -657,10 +658,10 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     }
 
     final typeIcon = suggestion.type == 'exercise_swap'
-        ? Icons.swap_horiz_rounded
+        ? PhosphorIconsDuotone.arrowsLeftRight
         : suggestion.type == 'nutrition'
-            ? Icons.restaurant_rounded
-            : Icons.tune_rounded;
+            ? PhosphorIconsDuotone.forkKnife
+            : PhosphorIconsDuotone.slidersHorizontal;
 
     return Container(
       margin: EdgeInsets.only(bottom: 1.5.h),
@@ -679,7 +680,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                   color: _green.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(typeIcon, color: _green, size: 17.sp),
+                child: AppGlyph(typeIcon, color: _green, size: 17.sp),
               ),
               SizedBox(width: 3.5.w),
               Expanded(
@@ -874,7 +875,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                     child: const CircularProgressIndicator(
                         strokeWidth: 2, color: _accent),
                   )
-                : const Icon(Icons.auto_awesome_rounded,
+                : const AppGlyph(PhosphorIconsDuotone.sparkle,
                     color: _accent, size: 15),
             SizedBox(width: 1.5.w),
             Text(
@@ -915,7 +916,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
         decoration: _cardDeco,
         child: Row(
           children: [
-            const Icon(Icons.calendar_month_rounded, color: _gray),
+            const AppGlyph(PhosphorIconsDuotone.calendar, color: _gray),
             SizedBox(width: 3.w),
             Expanded(
               child: Text(
@@ -1010,7 +1011,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.lock_clock_rounded,
+                            AppGlyph(PhosphorIconsDuotone.lockKey,
                                 color: _gray, size: 16.sp),
                             SizedBox(width: 2.w),
                             Text(
@@ -1034,7 +1035,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(Icons.check_circle_rounded,
+                                AppGlyph(PhosphorIconsDuotone.checkCircle,
                                     color: _green, size: 16.sp),
                                 SizedBox(width: 2.w),
                                 Text(
@@ -1066,7 +1067,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                                   borderRadius: BorderRadius.circular(99)),
                               padding: EdgeInsets.symmetric(vertical: 1.5.h),
                             ),
-                            icon: const Icon(Icons.play_arrow_rounded),
+                            icon: const AppGlyph(PhosphorIconsDuotone.play),
                             label: Text(
                               'ai_start_workout'.tr(context),
                               style: TextStyle(
@@ -1095,7 +1096,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
         decoration: _cardDeco,
         child: Row(
           children: [
-            const Icon(Icons.restaurant_rounded, color: _gray),
+            const AppGlyph(PhosphorIconsDuotone.forkKnife, color: _gray),
             SizedBox(width: 3.w),
             Expanded(
               child: Text(
@@ -1229,8 +1230,8 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                         color: done ? _green : _gray.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        Icons.check_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.check,
                         size: 15.sp,
                         color: done ? Colors.white : _gray,
                       ),
@@ -1319,7 +1320,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                     color: _accent.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.check_rounded,
+                  child: const AppGlyph(PhosphorIconsDuotone.check,
                       color: _accent, size: 18),
                 ),
                 title: Text(

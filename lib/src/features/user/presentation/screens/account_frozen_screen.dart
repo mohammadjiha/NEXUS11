@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/utils/subscription_dates.dart';
@@ -31,7 +32,7 @@ class AccountFrozenScreen extends ConsumerWidget {
         : (until.difference(DateTime.now()).inHours / 24).ceil().clamp(1, 9999);
 
     return AccountBlockLayout(
-      icon: Icons.ac_unit_rounded,
+      icon: PhosphorIconsDuotone.snowflake,
       accent: _iceOnHero,
       badge: L.t('Membership', 'الاشتراك'),
       title: L.t('Your membership is on hold', 'اشتراكك مجمّد'),
@@ -65,7 +66,7 @@ class AccountFrozenScreen extends ConsumerWidget {
             SizedBox(height: NxSpace.sm),
           ],
           AccountBlockChip(
-            icon: Icons.event_available_rounded,
+            icon: PhosphorIconsDuotone.calendarCheck,
             text: until != null
                 ? '${L.t('Back on ', 'بيرجع يشتغل ')}${accountBlockDate(until, isAr)}'
                 : L.t('Until the gym lifts it', 'لحد ما النادي يفك التجميد'),
@@ -74,21 +75,21 @@ class AccountFrozenScreen extends ConsumerWidget {
       ),
       steps: [
         AccountBlockStep(
-          Icons.event_repeat_rounded,
+          PhosphorIconsDuotone.calendarBlank,
           L.t(
             'The frozen days are added to the end of your membership — you lose none.',
             'أيام التجميد انضافت لآخر اشتراكك، فما بتخسر ولا يوم.',
           ),
         ),
         AccountBlockStep(
-          Icons.lock_open_rounded,
+          PhosphorIconsDuotone.lockOpen,
           L.t(
             'It lifts by itself on the last day and the app opens straight away.',
             'التجميد بينفك لحاله بآخر يوم، والتطبيق بيفتح مباشرة.',
           ),
         ),
         AccountBlockStep(
-          Icons.support_agent_rounded,
+          PhosphorIconsDuotone.headset,
           L.t(
             'Want it lifted early? Contact the gym.',
             'بدك تفك التجميد بكير؟ تواصل مع إدارة النادي.',

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/presentation/controllers/auth_controller.dart';
 import '../widgets/account_block_layout.dart';
@@ -17,7 +18,7 @@ class AccountSuspendedScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return AccountBlockLayout(
-      icon: Icons.block_rounded,
+      icon: PhosphorIconsDuotone.prohibit,
       accent: _redOnHero,
       badge: L.t('Account', 'الحساب'),
       title: L.t('Your account is paused', 'حسابك موقوف'),
@@ -27,21 +28,21 @@ class AccountSuspendedScreen extends ConsumerWidget {
       ),
       steps: [
         AccountBlockStep(
-          Icons.support_agent_rounded,
+          PhosphorIconsDuotone.headset,
           L.t(
             'Contact the gym to find out why and get it back.',
             'تواصل مع إدارة النادي تعرف السبب وترجّع حسابك.',
           ),
         ),
         AccountBlockStep(
-          Icons.lock_open_rounded,
+          PhosphorIconsDuotone.lockOpen,
           L.t(
             'Once it is reactivated the app opens by itself.',
             'أول ما يرجع يتفعّل، التطبيق بيفتح لحاله.',
           ),
         ),
         AccountBlockStep(
-          Icons.verified_user_outlined,
+          PhosphorIconsDuotone.shieldCheck,
           L.t(
             'Your workouts and progress are kept.',
             'تمارينك وتقدّمك محفوظين.',

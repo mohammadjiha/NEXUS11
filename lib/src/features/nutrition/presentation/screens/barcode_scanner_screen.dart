@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../domain/models/food_model.dart';
 import '../../services/ai_food_service.dart';
@@ -381,7 +382,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(3.w)),
                     ),
-                    icon: const Icon(Icons.auto_awesome_rounded, size: 18),
+                    icon: const AppGlyph(PhosphorIconsDuotone.sparkle, size: 18),
                     label: Text(
                       'barcode_read_label'.tr(sheetCtx),
                       style: TextStyle(
@@ -467,7 +468,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.videocam_off_rounded,
+              AppGlyph(PhosphorIconsDuotone.videoCameraSlash,
                   color: Colors.white54, size: 15.w),
               SizedBox(height: 3.h),
               Text(
@@ -567,8 +568,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
         ),
         actions: [
           IconButton(
-            icon: Icon(
-              _torchOn ? Icons.flash_on_rounded : Icons.flash_off_rounded,
+            icon: AppGlyph(
+              _torchOn ? PhosphorIconsDuotone.lightning : PhosphorIconsDuotone.lightningSlash,
               color: Colors.white,
             ),
             onPressed: _toggleTorch,
@@ -641,7 +642,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.inventory_2_outlined,
+                            AppGlyph(PhosphorIconsDuotone.package,
                                 color: Colors.white, size: 30.sp),
                             SizedBox(height: 2.h),
                             Text(
@@ -672,7 +673,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                                   shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(3.w)),
                                 ),
-                                icon: const Icon(Icons.edit_note_rounded),
+                                icon: const AppGlyph(PhosphorIconsDuotone.notePencil),
                                 label: Text('barcode_add_myself'.tr(context),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,

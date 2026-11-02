@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../data/favorite_foods_provider.dart';
 import '../../domain/models/food_model.dart';
@@ -130,7 +131,7 @@ class FoodDetailScreen extends StatelessWidget {
               _heroButton(
                 // Carries matchTextDirection and flips in Arabic. The old
                 // arrow_back_ios_new_rounded does NOT.
-                Icons.arrow_back_rounded,
+                PhosphorIconsDuotone.arrowLeft,
                 () => navigatorKey.currentState!.pop(),
               ),
               const Spacer(),
@@ -140,7 +141,7 @@ class FoodDetailScreen extends StatelessWidget {
                   final isFav = favorites.any((f) => f.id == food.id);
 
                   return _heroButton(
-                    isFav ? Icons.star_rounded : Icons.star_border_rounded,
+                    isFav ? PhosphorIconsDuotone.star : PhosphorIconsDuotone.star,
                     () {
                       ref
                           .read(favoriteFoodsProvider.notifier)
@@ -196,7 +197,7 @@ class FoodDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _heroButton(IconData icon, VoidCallback onTap) {
+  Widget _heroButton(DuoIcon icon, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
@@ -209,7 +210,7 @@ class FoodDetailScreen extends StatelessWidget {
           border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
         ),
         alignment: Alignment.center,
-        child: Icon(icon, size: 18.sp, color: Colors.white),
+        child: AppGlyph(icon, size: 18.sp, color: Colors.white),
       ),
     );
   }
@@ -247,11 +248,11 @@ class FoodDetailScreen extends StatelessWidget {
               // inside the Arabic layout bidi moved their numbers to the far
               // end ("cup (175g) 1", "kcal 35").
               _metaChip(
-                Icons.restaurant_rounded,
+                PhosphorIconsDuotone.forkKnife,
                 '\u2066${food.servingSize}\u2069',
               ),
               _metaChip(
-                Icons.local_fire_department_rounded,
+                PhosphorIconsDuotone.fire,
                 '${_fmt(food.calories)} ${L.t('kcal', 'سعرة')}',
               ),
               // The score's colour and word, together. The badge used to say
@@ -269,7 +270,7 @@ class FoodDetailScreen extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(_scoreIcon(score), size: 13.sp, color: _scoreColor(score)),
+                    AppGlyph(_scoreIcon(score), size: 13.sp, color: _scoreColor(score)),
                     SizedBox(width: 1.4.w),
                     Text(
                       '${_fmt(score)} · ${_scoreLabel(score, context)}',
@@ -289,7 +290,7 @@ class FoodDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _metaChip(IconData icon, String text) {
+  Widget _metaChip(DuoIcon icon, String text) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 3.2.w, vertical: 0.8.h),
       decoration: BoxDecoration(
@@ -300,7 +301,7 @@ class FoodDetailScreen extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13.sp, color: Ax.orangeText),
+          AppGlyph(icon, size: 13.sp, color: Ax.orangeText),
           SizedBox(width: 1.4.w),
           Text(
             text,
@@ -863,10 +864,10 @@ class FoodDetailScreen extends StatelessWidget {
 
   /// Matches the badge on the search results, so the same food carries the
   /// same mark in the list and on its own page.
-  IconData _scoreIcon(num score) {
-    if (score >= 9) return Icons.emoji_events_rounded;
-    if (score >= 7) return Icons.check_rounded;
-    return Icons.close_rounded;
+  DuoIcon _scoreIcon(num score) {
+    if (score >= 9) return PhosphorIconsDuotone.trophy;
+    if (score >= 7) return PhosphorIconsDuotone.check;
+    return PhosphorIconsDuotone.x;
   }
 
   String _scoreLabel(num score, BuildContext context) {

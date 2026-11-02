@@ -9,6 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/src/features/auth/presentation/screens/login_screen.dart';
 
 import '../../helpers/test_helpers.dart';
+import 'package:nexus/src/core/design/app_glyph.dart';
+
+/// Finds the [AppGlyph] showing [icon].
+Finder findGlyph(DuoIcon icon) =>
+    find.byWidgetPredicate((w) => w is AppGlyph && w.icon == icon);
 
 void main() {
   group('LoginScreen — interactions', () {
@@ -20,14 +25,14 @@ void main() {
       await tester.pump();
 
       // Default: password hidden — eye-off outlined icon
-      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.eyeSlash), findsOneWidget);
 
       // Tap toggle
-      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+      await tester.tap(findGlyph(PhosphorIconsDuotone.eyeSlash));
       await tester.pump();
 
       // Now should show eye icon (password visible)
-      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.eye), findsOneWidget);
     });
 
     testWidgets('typing in email field reflects text', (tester) async {

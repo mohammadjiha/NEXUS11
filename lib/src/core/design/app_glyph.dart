@@ -18,7 +18,7 @@ class AppGlyph extends StatelessWidget {
   const AppGlyph(
     this.icon, {
     super.key,
-    this.size = 22,
+    this.size,
     this.color,
     this.badge = false,
     this.badgeSize,
@@ -30,7 +30,7 @@ class AppGlyph extends StatelessWidget {
   const AppGlyph._fallback(
     String this._fallback, {
     super.key,
-    this.size = 22,
+    this.size,
     this.badge = false,
     this.badgeSize,
     this.badgeColor,
@@ -78,9 +78,10 @@ class AppGlyph extends StatelessWidget {
 
   final DuoIcon? icon;
   final String? _fallback;
-  final double size;
+  /// Defaults to the ambient [IconTheme] size, as [Icon] does.
+  final double? size;
 
-  /// Icon colour. Defaults to the brand indigo.
+  /// Icon colour. Defaults to the ambient [IconTheme] colour, as [Icon] does.
   final Color? color;
 
   /// Wraps the icon in a soft circle of its own colour.
@@ -90,6 +91,12 @@ class AppGlyph extends StatelessWidget {
   final double? badgeSize;
   final Color? badgeColor;
 
+  static final _bare = {
+    PhosphorIconsDuotone.plus.line.codePoint,
+    PhosphorIconsDuotone.minus.line.codePoint,
+    PhosphorIconsDuotone.x.line.codePoint,
+  };
+
   /// Solid fill instead of the soft duotone one — for a selected tab.
   final bool filled;
 
@@ -98,7 +105,9 @@ class AppGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? Hp.orange;
+    final theme = IconTheme.of(context);
+    final size = this.size ?? theme.size ?? 24;
+    final c = color ?? theme.color ?? Hp.ink;
     final Widget glyph = icon == null
         ? Text(_fallback!, style: TextStyle(fontSize: size * 0.9, height: 1))
         : SizedBox(
@@ -107,8 +116,10 @@ class AppGlyph extends StatelessWidget {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                // The duotone fill: the same shape at low opacity.
-                Icon(icon!.fill,
+                // The duotone fill: the same shape at low opacity. Skipped
+                // for the bare marks (+, ×, −), whose fill is a square.
+                if (!_bare.contains(icon!.line.codePoint))
+                  Icon(icon!.fill,
                     size: size,
                     color: filled ? c : c.withValues(alpha: 0.22)),
                 Icon(icon!.line, size: size, color: c),
@@ -141,6 +152,9 @@ typedef Glyph = ({DuoIcon icon, Color color});
 /// AI plans, onboarding goals) renders in the app's icon style.
 class AppGlyphs {
   const AppGlyphs._();
+
+  /// The brand indigo icons are drawn in.
+  static const brand = Hp.orange;
 
   static const bronze = Color(0xFFB4693C);
   static const silver = Color(0xFF8A94A6);

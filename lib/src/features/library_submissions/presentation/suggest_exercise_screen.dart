@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../gym/data/exercises_repository.dart';
@@ -429,7 +430,7 @@ class _VideoPreview extends StatelessWidget {
                   errorBuilder: (_, _, _) => Container(color: Hp.fill),
                 ),
                 const Center(
-                  child: Icon(Icons.play_circle_fill_rounded,
+                  child: AppGlyph(PhosphorIconsDuotone.playCircle,
                       color: Colors.white, size: 56),
                 ),
               ],

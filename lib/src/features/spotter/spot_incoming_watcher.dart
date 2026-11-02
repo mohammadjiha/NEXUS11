@@ -105,7 +105,7 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
             Container(
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
-              child: Icon(Icons.back_hand_rounded, color: Ax.orange, size: 24.sp),
+              child: AppGlyph(PhosphorIconsDuotone.hand, color: Ax.orange, size: 24.sp),
             ),
             SizedBox(height: 1.6.h),
             Text(

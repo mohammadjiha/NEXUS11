@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/services/reminder_defaults.dart';
@@ -102,7 +103,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
         scrolledUnderElevation: 0,
         leading: GestureDetector(
           onTap: () => navigatorKey.currentState!.pop(),
-          child: Icon(Icons.arrow_back_ios_new_rounded, size: 16.sp, color: Hp.ink),
+          child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, size: 16.sp, color: Hp.ink),
         ),
         title: Text(
           'ai_coach_plan'.tr(context),
@@ -121,7 +122,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
             },
             child: Padding(
               padding: EdgeInsetsDirectional.only(end: 3.w),
-              child: Icon(Icons.settings_rounded, color: Hp.ink, size: 20.sp),
+              child: AppGlyph(PhosphorIconsDuotone.gear, color: Hp.ink, size: 20.sp),
             ),
           ),
           GestureDetector(
@@ -130,7 +131,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
             },
             child: Padding(
               padding: EdgeInsetsDirectional.only(end: 4.w),
-              child: Icon(Icons.refresh_rounded, color: Hp.ink, size: 20.sp),
+              child: AppGlyph(PhosphorIconsDuotone.arrowClockwise, color: Hp.ink, size: 20.sp),
             ),
           ),
         ],
@@ -170,7 +171,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.error_outline_rounded, size: 10.w, color: Hp.danger),
+                      AppGlyph(PhosphorIconsDuotone.warningCircle, size: 10.w, color: Hp.danger),
                       SizedBox(height: 2.h),
                       Text(
                         _friendlyPlanError(e, context),
@@ -185,7 +186,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        icon: const Icon(Icons.refresh_rounded, size: 18),
+                        icon: const AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 18),
                         label: Text('retry'.tr(context), style: TextStyle(fontSize: 12.5.sp)),
                       ),
                     ],
@@ -247,7 +248,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                         ),
                         SizedBox(width: 2.w),
                       ] else ...[
-                        Icon(Icons.save_rounded, color: Hp.onOrange, size: 16.sp),
+                        AppGlyph(PhosphorIconsDuotone.floppyDisk, color: Hp.onOrange, size: 16.sp),
                         SizedBox(width: 2.w),
                       ],
                       Text(
@@ -313,7 +314,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.fitness_center_rounded, size: 14.sp, color: Hp.orange),
+                  AppGlyph(PhosphorIconsDuotone.barbell, size: 14.sp, color: Hp.orange),
                   SizedBox(width: 2.w),
                   Text(
                     'todays_workout'.tr(context),
@@ -385,11 +386,11 @@ class AiCoachPlanScreen extends ConsumerWidget {
           SizedBox(height: 2.h),
           Row(
             children: [
-              _buildStatChip(Icons.trending_down_rounded, '${plan.calorieDeficit}', 'deficit_upper'.tr(context)),
+              _buildStatChip(PhosphorIconsDuotone.trendDown, '${plan.calorieDeficit}', 'deficit_upper'.tr(context)),
               SizedBox(width: 2.w),
-              _buildStatChip(Icons.local_fire_department_rounded, '${plan.caloriesBurned}', 'burned_upper'.tr(context)),
+              _buildStatChip(PhosphorIconsDuotone.fire, '${plan.caloriesBurned}', 'burned_upper'.tr(context)),
               SizedBox(width: 2.w),
-              _buildStatChip(Icons.water_drop_rounded, '${plan.waterLiters}L', 'water_upper'.tr(context)),
+              _buildStatChip(PhosphorIconsDuotone.drop, '${plan.waterLiters}L', 'water_upper'.tr(context)),
             ],
           ),
         ],
@@ -397,7 +398,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildStatChip(IconData icon, String val, String lbl) {
+  Widget _buildStatChip(DuoIcon icon, String val, String lbl) {
     return Expanded(
       child: Container(
         padding: EdgeInsets.symmetric(vertical: 1.2.h, horizontal: 2.w),
@@ -410,7 +411,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 13.sp, color: Hp.orange),
+                AppGlyph(icon, size: 13.sp, color: Hp.orange),
                 SizedBox(width: 1.w),
                 Flexible(
                   child: Text(
@@ -653,7 +654,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                               ),
                             ),
                             SizedBox(width: 1.5.w),
-                            Icon(Icons.edit_rounded, size: 12.sp, color: Hp.muted),
+                            AppGlyph(PhosphorIconsDuotone.pencilSimple, size: 12.sp, color: Hp.muted),
                           ],
                         ),
                         SizedBox(height: 0.2.h),
@@ -707,7 +708,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(2.5.w),
                     ),
                     alignment: Alignment.center,
-                    child: Icon(Icons.alarm_add_rounded, color: color, size: 15.sp),
+                    child: AppGlyph(PhosphorIconsDuotone.alarm, color: color, size: 15.sp),
                   ),
                 ),
               ],
@@ -732,7 +733,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
           border: Border.all(color: checked ? color : Hp.faint, width: 1.5),
         ),
         alignment: Alignment.center,
-        child: checked ? Icon(Icons.check, color: Colors.white, size: 15.sp) : null,
+        child: checked ? AppGlyph(PhosphorIconsDuotone.check, color: Colors.white, size: 15.sp) : null,
       ),
     );
   }
@@ -838,7 +839,7 @@ class _AiSummaryCardState extends State<_AiSummaryCard> {
               borderRadius: BorderRadius.circular(2.5.w),
             ),
             alignment: Alignment.center,
-            child: Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 14.sp),
+            child: AppGlyph(PhosphorIconsDuotone.sparkle, color: Colors.white, size: 14.sp),
           ),
           SizedBox(width: 3.w),
           Expanded(

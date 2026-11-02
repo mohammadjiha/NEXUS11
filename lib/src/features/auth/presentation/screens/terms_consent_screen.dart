@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -107,7 +108,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                           borderRadius: BorderRadius.circular(4.5.w),
                           boxShadow: Ax.orangeShadow,
                         ),
-                        child: Icon(Icons.verified_user_rounded,
+                        child: AppGlyph(PhosphorIconsDuotone.shieldCheck,
                             color: Colors.white, size: 8.w),
                       ),
                       SizedBox(height: 2.2.h),
@@ -159,21 +160,21 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                     child: Column(
                       children: [
                         _linkRow(
-                          icon: Icons.description_rounded,
+                          icon: PhosphorIconsDuotone.fileText,
                           label: L.t('Terms of Use', 'شروط الاستخدام'),
                           hint: L.t('How NEXUS may be used', 'قواعد استخدام التطبيق'),
                           onTap: () => _openUrl('https://nexusjo.fit/terms'),
                         ),
                         const Divider(height: 1, color: Ax.line, indent: 16, endIndent: 16),
                         _linkRow(
-                          icon: Icons.privacy_tip_rounded,
+                          icon: PhosphorIconsDuotone.shieldWarning,
                           label: L.t('Privacy Policy', 'سياسة الخصوصية'),
                           hint: L.t('What we keep and why', 'شو منحفظ من بياناتك وليش'),
                           onTap: () => _openUrl('https://nexusjo.fit/privacy'),
                         ),
                         const Divider(height: 1, color: Ax.line, indent: 16, endIndent: 16),
                         _linkRow(
-                          icon: Icons.copyright_rounded,
+                          icon: PhosphorIconsDuotone.copyright,
                           label: L.t('Copyright', 'حقوق النشر'),
                           hint: L.t('Content ownership', 'ملكية المحتوى'),
                           onTap: () => _openUrl('https://nexusjo.fit'),
@@ -212,7 +213,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                                   color: _agreed ? Ax.orange : Ax.faint, width: 1.8),
                             ),
                             child: _agreed
-                                ? Icon(Icons.check_rounded,
+                                ? AppGlyph(PhosphorIconsDuotone.check,
                                     color: Colors.white, size: 5.w)
                                 : null,
                           ),
@@ -295,7 +296,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
   }
 
   Widget _linkRow({
-    required IconData icon,
+    required DuoIcon icon,
     required String label,
     required String hint,
     required VoidCallback onTap,
@@ -315,7 +316,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                   color: Ax.orangeBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: Icon(icon, color: Ax.orangeText, size: 6.w),
+                child: AppGlyph(icon, color: Ax.orangeText, size: 6.w),
               ),
               SizedBox(width: 3.5.w),
               Expanded(
@@ -333,7 +334,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
                   ],
                 ),
               ),
-              Icon(Icons.open_in_new_rounded, color: Ax.muted, size: 5.w),
+              AppGlyph(PhosphorIconsDuotone.arrowSquareOut, color: Ax.muted, size: 5.w),
             ],
           ),
         ),

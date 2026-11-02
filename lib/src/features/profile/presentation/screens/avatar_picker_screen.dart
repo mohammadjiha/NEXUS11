@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../data/avatar_catalog.dart';
 
@@ -104,9 +105,9 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: Icon(
+                      child: AppGlyph(
                         // Carries matchTextDirection and flips in Arabic.
-                        Icons.arrow_back_rounded,
+                        PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                         size: 15.sp,
                         color: Hp.ink,
                       ),
@@ -172,8 +173,8 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                         ),
                         child: Row(
                           children: [
-                            Icon(
-                              Icons.info_rounded,
+                            AppGlyph(
+                              PhosphorIconsDuotone.info,
                               size: 16.sp,
                               color: Hp.orange,
                             ),
@@ -244,8 +245,8 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
                         ),
                         child: Column(
                           children: [
-                            Icon(
-                              Icons.file_upload_outlined,
+                            AppGlyph(
+                              PhosphorIconsDuotone.uploadSimple,
                               size: 22.sp,
                               color: Hp.orange,
                             ),

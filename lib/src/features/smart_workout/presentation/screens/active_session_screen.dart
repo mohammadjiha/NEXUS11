@@ -822,8 +822,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   ),
                 ),
                 trailing: selected
-                    ? Icon(
-                        Icons.check_rounded,
+                    ? AppGlyph(
+                        PhosphorIconsDuotone.check,
                         color: Hp.orangeText,
                         size: 18.sp,
                       )
@@ -1325,8 +1325,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       color: Hp.fill,
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.x,
                       color: Hp.inkSoft,
                       size: 15.sp,
                     ),
@@ -1364,10 +1364,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             isComplete ? Hp.good : Hp.orange,
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
+                      child: AppGlyph(
                         isComplete
-                            ? Icons.check_rounded
-                            : Icons.bookmark_added_rounded,
+                            ? PhosphorIconsDuotone.check
+                            : PhosphorIconsDuotone.bookmarkSimple,
                         color: isComplete ? Colors.white : Hp.onOrange,
                         size: 30.sp,
                       ),
@@ -1537,10 +1537,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 onTap: () => setDialog(() => painOpen = !painOpen),
                 child: Row(
                   children: [
-                    Icon(
+                    AppGlyph(
                       painOpen
-                          ? Icons.expand_less_rounded
-                          : Icons.healing_rounded,
+                          ? PhosphorIconsDuotone.caretUp
+                          : PhosphorIconsDuotone.bandaids,
                       size: 16.sp,
                       color: pain.isEmpty ? Hp.muted : Hp.danger,
                     ),
@@ -1698,7 +1698,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       OutlinedButton.icon(
                         onPressed: () =>
                             openAchievementCard(ctx, _achievements.first),
-                        icon: const Icon(Icons.ios_share_rounded),
+                        icon: const AppGlyph(PhosphorIconsDuotone.export),
                         label: Text(
                           L.t('Make an achievement card',
                               'أنشئ بطاقة إنجاز'),
@@ -1784,8 +1784,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       color: Hp.orange.withValues(alpha: 0.12),
                       child: Row(
                         children: [
-                          Icon(
-                            Icons.info_outline_rounded,
+                          AppGlyph(
+                            PhosphorIconsDuotone.info,
                             color: Hp.warn,
                             size: 16.sp,
                           ),
@@ -1890,7 +1890,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   );
 
   Widget _statChip({
-    required IconData icon,
+    required DuoIcon icon,
     required String text,
     required Color fg,
     required Color bg,
@@ -1904,7 +1904,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 13.sp, color: fg),
+          AppGlyph(icon, size: 13.sp, color: fg),
           SizedBox(width: 1.2.w),
           Text(
             text,
@@ -1938,7 +1938,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         children: [
           // arrow_back_rounded mirrors itself under RTL.
           _circleButton(
-            icon: Icons.arrow_back_rounded,
+            icon: PhosphorIconsDuotone.arrowLeft,
             label: L.t('Back', 'رجوع'),
             onTap: () => context.pop(),
           ),
@@ -1975,8 +1975,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           SizedBox(width: 2.w),
                           // Orange dot while running, a pause mark stopped.
                           if (_isPaused)
-                            Icon(
-                              Icons.pause_circle_filled_rounded,
+                            AppGlyph(
+                              PhosphorIconsDuotone.pauseCircle,
                               size: 17.sp,
                               color: Hp.muted,
                             )
@@ -2055,7 +2055,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   /// White circle for the top bar's controls.
   Widget _circleButton({
-    required IconData icon,
+    required DuoIcon icon,
     required String label,
     required VoidCallback onTap,
   }) {
@@ -2073,7 +2073,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             shape: BoxShape.circle,
             boxShadow: Hp.cardShadow,
           ),
-          child: Icon(icon, size: 16.sp, color: Hp.ink),
+          child: AppGlyph(icon, size: 16.sp, color: Hp.ink),
         ),
       ),
     );
@@ -2097,7 +2097,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
     PopupMenuItem<String> item(
       String value,
-      IconData icon,
+      DuoIcon icon,
       String label, {
       Widget? trailing,
     }) {
@@ -2106,7 +2106,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         height: 6.h,
         child: Row(
           children: [
-            Icon(icon, size: 17.sp, color: Hp.ink),
+            AppGlyph(icon, size: 17.sp, color: Hp.ink),
             SizedBox(width: 3.w),
             Expanded(
               child: Text(
@@ -2187,32 +2187,32 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         if (live)
           item(
             'pause',
-            _isPaused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+            _isPaused ? PhosphorIconsDuotone.play : PhosphorIconsDuotone.pause,
             _isPaused
                 ? L.t('Resume workout', 'كمّل التمرين')
                 : L.t('Pause workout', 'إيقاف مؤقت للتمرين'),
           ),
         item(
           'unit',
-          Icons.scale_outlined,
+          PhosphorIconsDuotone.scales,
           L.t('Unit', 'الوحدة'),
           trailing: unitBadge(),
         ),
         if (live)
           item(
             'rest',
-            Icons.timer_outlined,
+            PhosphorIconsDuotone.timer,
             '${L.t('Rest time', 'وقت الراحة')} · \u2066${_fmtRest(rest)}\u2069',
           ),
         if (!widget.practice)
           item(
             'plates',
-            Icons.calculate_outlined,
+            PhosphorIconsDuotone.calculator,
             L.t('Plates', 'حاسبة الأوزان'),
           ),
         item(
           'why',
-          Icons.help_outline_rounded,
+          PhosphorIconsDuotone.question,
           L.t('Why this exercise?', 'ليش هاد التمرين؟'),
         ),
       ],
@@ -2224,7 +2224,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           shape: BoxShape.circle,
           boxShadow: Hp.cardShadow,
         ),
-        child: Icon(Icons.more_horiz_rounded, size: 18.sp, color: Hp.ink),
+        child: AppGlyph(PhosphorIconsDuotone.dotsThree, size: 18.sp, color: Hp.ink),
       ),
     );
   }
@@ -2237,7 +2237,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   Widget _buildExerciseStrip() {
     final count = _exercises.length;
 
-    Widget arrow(IconData icon, String label, VoidCallback onTap) => Semantics(
+    Widget arrow(DuoIcon icon, String label, VoidCallback onTap) => Semantics(
       button: true,
       label: label,
       excludeSemantics: true,
@@ -2251,7 +2251,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             shape: BoxShape.circle,
             boxShadow: Hp.cardShadow,
           ),
-          child: Icon(icon, size: 17.sp, color: Hp.inkSoft),
+          child: AppGlyph(icon, size: 17.sp, color: Hp.inkSoft),
         ),
       ),
     );
@@ -2293,13 +2293,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           SizedBox(width: 2.6.w),
           // chevron_left/right mirror under RTL on their own.
           arrow(
-            Icons.chevron_left_rounded,
+            PhosphorIconsDuotone.caretLeft,
             L.t('Previous exercise', 'التمرين السابق'),
             _prevExercise,
           ),
           SizedBox(width: 1.6.w),
           arrow(
-            Icons.chevron_right_rounded,
+            PhosphorIconsDuotone.caretRight,
             L.t('Next exercise', 'التمرين التالي'),
             _nextExercise,
           ),
@@ -2319,7 +2319,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     final machine = _machineOf[_currentExerciseIndex];
 
     Widget tool(
-      IconData icon,
+      DuoIcon icon,
       String label,
       VoidCallback onTap, {
       bool lit = false,
@@ -2352,7 +2352,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 14.sp, color: fg),
+              AppGlyph(icon, size: 14.sp, color: fg),
               SizedBox(width: 1.2.w),
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 30.w),
@@ -2380,7 +2380,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           // Always offered: the sheet works from the exercise name, not
           // from whichever image happened to render.
           tool(
-            Icons.play_arrow_rounded,
+            PhosphorIconsDuotone.play,
             L.t('Watch form', 'شاهد الأداء'),
             () => _watchForm(current.name),
             primary: true,
@@ -2396,21 +2396,21 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             SizedBox(width: 1.8.w),
             // «حدا يسنّدني؟» — ask for a spot on this exercise.
             tool(
-              Icons.back_hand_rounded,
+              PhosphorIconsDuotone.hand,
               L.t('Spot me', 'سنّدني'),
               _askForSpot,
             ),
             SizedBox(width: 1.8.w),
             // NEXUS Scan: which machine this is done on, named once scanned.
             tool(
-              Icons.qr_code_scanner_rounded,
+              PhosphorIconsDuotone.scan,
               machine?.name ?? 'Scan',
               _scanMachine,
               lit: machine != null,
             ),
             SizedBox(width: 1.8.w),
             tool(
-              Icons.swap_horiz_rounded,
+              PhosphorIconsDuotone.arrowsLeftRight,
               L.t('Not for me', 'ما بناسبني'),
               _swapCurrentExercise,
             ),
@@ -2513,7 +2513,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.shield_outlined,
+                          AppGlyph(PhosphorIconsDuotone.shield,
                               size: 15.sp, color: Hp.warn),
                           SizedBox(width: 2.w),
                           Expanded(
@@ -2552,7 +2552,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   children: [
                     Expanded(
                       child: _cardFooterButton(
-                        Icons.help_outline_rounded,
+                        PhosphorIconsDuotone.question,
                         L.t('Why this exercise?', 'ليش هاد التمرين؟'),
                         Hp.blueText,
                         _showWhy,
@@ -2566,7 +2566,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       ),
                       Expanded(
                         child: _cardFooterButton(
-                          Icons.add_rounded,
+                          PhosphorIconsDuotone.plus,
                           'add_set'.tr(context),
                           Hp.orangeText,
                           () => _addSet(sets),
@@ -2620,8 +2620,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             errorBuilder: (c, e, st) {
                               final url = hero.thumbnailUrl;
                               if (url == null) {
-                                return Icon(
-                                  Icons.fitness_center_rounded,
+                                return AppGlyph(
+                                  PhosphorIconsDuotone.barbell,
                                   color: Hp.faint,
                                   size: 18.sp,
                                 );
@@ -2648,8 +2648,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 1.5),
                         ),
-                        child: Icon(
-                          Icons.play_arrow_rounded,
+                        child: AppGlyph(
+                          PhosphorIconsDuotone.play,
                           size: 11.sp,
                           color: Hp.onOrange,
                         ),
@@ -2735,7 +2735,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   if (_relieved.contains(_currentExerciseIndex)) ...[
                     SizedBox(height: 0.6.h),
                     _statChip(
-                      icon: Icons.spa_rounded,
+                      icon: PhosphorIconsDuotone.flowerLotus,
                       text: L.t('Lighter week', 'أسبوع أخف'),
                       fg: Hp.warn,
                       bg: Hp.warnBg,
@@ -2759,7 +2759,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.timer_outlined,
+                      AppGlyph(PhosphorIconsDuotone.timer,
                           size: 14.sp, color: Hp.inkSoft),
                       SizedBox(width: 1.2.w),
                       Text(
@@ -2892,7 +2892,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   }
 
   Widget _cardFooterButton(
-    IconData icon,
+    DuoIcon icon,
     String label,
     Color color,
     VoidCallback onTap,
@@ -2905,7 +2905,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 15.sp, color: color),
+            AppGlyph(icon, size: 15.sp, color: color),
             SizedBox(width: 1.4.w),
             Flexible(
               child: Text(
@@ -3029,7 +3029,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
             Row(
               children: [
                 if (resting) ...[
-                  Icon(Icons.timer_outlined, color: Hp.orange, size: 15.sp),
+                  AppGlyph(PhosphorIconsDuotone.timer, color: Hp.orange, size: 15.sp),
                   SizedBox(width: 1.4.w),
                 ],
                 Text(
@@ -3071,12 +3071,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   ),
                 ],
                 if (resting)
-                  Icon(Icons.keyboard_arrow_up_rounded,
+                  AppGlyph(PhosphorIconsDuotone.caretUp,
                       color: Hp.orange, size: 17.sp)
                 else if (showNext) ...[
                   SizedBox(width: 1.4.w),
                   // Mirrors itself under an RTL Directionality.
-                  Icon(Icons.arrow_forward_rounded, color: muted, size: 14.sp),
+                  AppGlyph(PhosphorIconsDuotone.arrowRight, matchTextDirection: true, color: muted, size: 14.sp),
                 ],
               ],
             ),
@@ -3740,7 +3740,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
                 alignment: Alignment.center,
                 child: set == null
-                    ? Icon(Icons.check_rounded,
+                    ? AppGlyph(PhosphorIconsDuotone.check,
                         size: 15.sp, color: Hp.onOrange)
                     : Text(
                         '${focusIdx! + 1}',
@@ -3840,10 +3840,11 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
+                  AppGlyph(
                     set == null
-                        ? Icons.arrow_back_rounded
-                        : Icons.check_rounded,
+                        ? PhosphorIconsDuotone.arrowLeft
+                        : PhosphorIconsDuotone.check,
+                    matchTextDirection: set == null,
                     color: isDone ? Colors.white : Hp.onOrange,
                     size: 18.sp,
                   ),
@@ -3870,7 +3871,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
               children: [
                 Expanded(
                   child: _panelTool(
-                    Icons.calculate_outlined,
+                    PhosphorIconsDuotone.calculator,
                     L.t('Plates', 'حاسبة الأوزان'),
                     () => PlateCalculatorSheet.show(context),
                   ),
@@ -3879,7 +3880,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                   SizedBox(width: 2.w),
                   Expanded(
                     child: _panelTool(
-                      Icons.delete_outline_rounded,
+                      PhosphorIconsDuotone.trash,
                       L.t('Delete set', 'احذف الجولة'),
                       () => _deleteSet(sets, focusIdx!),
                       color: Hp.danger,
@@ -3903,7 +3904,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     required void Function(int dir) onStep,
     bool decimal = false,
   }) {
-    Widget btn(IconData icon, int dir) => GestureDetector(
+    Widget btn(DuoIcon icon, int dir) => GestureDetector(
       onTap: () => setState(() => onStep(dir)),
       child: Container(
         width: 8.4.w,
@@ -3913,7 +3914,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           borderRadius: BorderRadius.circular(3.w),
           boxShadow: Hp.cardShadow,
         ),
-        child: Icon(icon, size: 17.sp, color: Hp.ink),
+        child: AppGlyph(icon, size: 17.sp, color: Hp.ink),
       ),
     );
     return Container(
@@ -3937,7 +3938,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
           SizedBox(height: 0.4.h),
           Row(
             children: [
-              btn(Icons.remove_rounded, -1),
+              btn(PhosphorIconsDuotone.minus, -1),
               SizedBox(width: 1.w),
               Expanded(
                 child: TextField(
@@ -3968,7 +3969,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                 ),
               ),
               SizedBox(width: 1.w),
-              btn(Icons.add_rounded, 1),
+              btn(PhosphorIconsDuotone.plus, 1),
             ],
           ),
           SizedBox(height: 0.3.h),
@@ -3989,7 +3990,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
 
   /// Plates · delete, under the open row's button.
   Widget _panelTool(
-    IconData icon,
+    DuoIcon icon,
     String label,
     VoidCallback onTap, {
     Color color = Hp.inkSoft,
@@ -4006,7 +4007,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 15.sp, color: color),
+            AppGlyph(icon, size: 15.sp, color: color),
             SizedBox(width: 1.4.w),
             Flexible(
               child: Text(
@@ -4149,14 +4150,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           width: 1.5,
                         ),
                 ),
-                child: Icon(
+                child: AppGlyph(
                   isDone
-                      ? Icons.check_rounded
+                      ? PhosphorIconsDuotone.check
                       : isSkipped
-                      ? Icons.close_rounded
+                      ? PhosphorIconsDuotone.x
                       : isPending
-                      ? Icons.timer_outlined
-                      : Icons.play_arrow_rounded,
+                      ? PhosphorIconsDuotone.timer
+                      : PhosphorIconsDuotone.play,
                   size: 17.sp,
                   color: solid
                       ? Colors.white
@@ -4356,8 +4357,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                       color: Colors.white.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
                     ),
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.x,
                       color: Colors.white,
                       size: 16.sp,
                     ),
@@ -4464,8 +4465,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                     color: Colors.white.withValues(alpha: 0.10),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: Icon(
-                                    Icons.timer_outlined,
+                                  child: AppGlyph(
+                                    PhosphorIconsDuotone.timer,
                                     size: 17.sp,
                                     color: Colors.white,
                                   ),
@@ -4596,8 +4597,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                   color: Hp.orange.withValues(alpha: 0.25),
                                   borderRadius: BorderRadius.circular(3.5.w),
                                 ),
-                                child: Icon(
-                                  Icons.fitness_center_rounded,
+                                child: AppGlyph(
+                                  PhosphorIconsDuotone.barbell,
                                   color: const Color(0xFFC7C9FF),
                                   size: 17.sp,
                                 ),
@@ -4668,8 +4669,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.play_arrow_rounded,
+                                AppGlyph(
+                                  PhosphorIconsDuotone.play,
                                   color: Hp.onOrange,
                                   size: 20.sp,
                                 ),

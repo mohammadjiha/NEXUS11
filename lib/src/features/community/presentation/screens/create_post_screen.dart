@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
@@ -267,8 +268,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   borderRadius: BorderRadius.circular(5.w),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.check_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.check,
                   color: Hp.good,
                   size: 26.sp,
                 ),
@@ -387,9 +388,9 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: Icon(
+              child: AppGlyph(
                 // Carries matchTextDirection and flips in Arabic.
-                Icons.arrow_back_rounded,
+                PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                 size: 17.sp,
                 color: Hp.ink,
               ),
@@ -471,7 +472,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
+                    AppGlyph(
                       _categoryIcon(c),
                       size: 16.sp,
                       color: on ? Hp.orangeText : Hp.muted,
@@ -666,7 +667,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             // and then silently ignored.
             if (!_isPoll) ...[
               _chip(
-                icon: Icons.image_rounded,
+                icon: PhosphorIconsDuotone.image,
                 label: _image == null
                     ? L.t('Photo', 'صورة')
                     : L.t('Change', 'تغيير'),
@@ -675,7 +676,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
               SizedBox(width: 2.w),
             ],
             _chip(
-              icon: Icons.bar_chart_rounded,
+              icon: PhosphorIconsDuotone.chartBar,
               label: L.t('Poll', 'استطلاع'),
               active: _isPoll,
               onTap: _sending ? null : _togglePoll,
@@ -710,8 +711,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.x,
                       color: Colors.white,
                       size: 15.sp,
                     ),
@@ -728,7 +729,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
 
         // ── Visibility ──
         _switchRow(
-          icon: _private ? Icons.lock_rounded : Icons.public_rounded,
+          icon: _private ? PhosphorIconsDuotone.lock : PhosphorIconsDuotone.globe,
           title: L.t('Hide from community', 'إخفاء من المجتمع'),
           subtitle: _private
               ? L.t('Only you will see this post.',
@@ -749,7 +750,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         // control greyed out with a reason is clearer than a control that
         // silently doesn't exist for them.
         _switchRow(
-          icon: Icons.push_pin_rounded,
+          icon: PhosphorIconsDuotone.pushPin,
           title: L.t('Pin to top of feed', 'تثبيت أعلى الخطّ الزمني'),
           subtitle: !_isStaff
               ? L.t('Gym staff only.', 'لطاقم النادي فقط.')
@@ -833,8 +834,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                   onTap: () => _removeOption(i),
                   child: Padding(
                     padding: EdgeInsets.symmetric(horizontal: 1.5.w),
-                    child: Icon(
-                      Icons.close_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.x,
                       size: 15.sp,
                       color: Hp.muted,
                     ),
@@ -852,7 +853,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
             padding: EdgeInsets.symmetric(vertical: 0.6.h),
             child: Row(
               children: [
-                Icon(Icons.add_rounded, size: 15.sp, color: Hp.orangeText),
+                AppGlyph(PhosphorIconsDuotone.plus, size: 15.sp, color: Hp.orangeText),
                 SizedBox(width: 1.5.w),
                 Text(
                   L.t('Add option', 'أضِف خياراً'),
@@ -917,8 +918,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
                       ),
                     ),
                     SizedBox(width: 2.w),
-                    Icon(
-                      Icons.arrow_forward_rounded,
+                    AppGlyph(
+                      PhosphorIconsDuotone.arrowRight, matchTextDirection: true,
                       color: enabled ? Hp.onOrange : Hp.orangeText,
                       size: 17.sp,
                     ),
@@ -932,7 +933,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   // ── Small parts ────────────────────────────────────────────────────────────
 
   Widget _chip({
-    required IconData icon,
+    required DuoIcon icon,
     required String label,
     required VoidCallback? onTap,
     bool active = false,
@@ -950,7 +951,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: active ? Hp.onOrange : Hp.orangeText, size: 16.sp),
+            AppGlyph(icon, color: active ? Hp.onOrange : Hp.orangeText, size: 16.sp),
             SizedBox(width: 1.6.w),
             Text(
               label,
@@ -967,7 +968,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   }
 
   Widget _switchRow({
-    required IconData icon,
+    required DuoIcon icon,
     required String title,
     required String subtitle,
     required bool value,
@@ -987,7 +988,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
           ),
           child: Row(
             children: [
-              Icon(
+              AppGlyph(
                 icon,
                 size: 16.sp,
                 color: value ? Hp.orangeText : Hp.muted,
@@ -1034,17 +1035,17 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> {
   };
 }
 
-IconData _categoryIcon(PostCategory c) => switch (c) {
-  PostCategory.general => Icons.chat_bubble_rounded,
-  PostCategory.fitness => Icons.fitness_center_rounded,
-  PostCategory.healthcare => Icons.local_hospital_rounded,
-  PostCategory.weightLoss => Icons.monitor_weight_rounded,
-  PostCategory.recipe => Icons.receipt_long_rounded,
-  PostCategory.nutrition => Icons.restaurant_rounded,
-  PostCategory.diet => Icons.eco_rounded,
-  PostCategory.meditation => Icons.self_improvement_rounded,
-  PostCategory.supplement => Icons.medication_liquid_rounded,
-  PostCategory.aiMl => Icons.auto_awesome_rounded,
+DuoIcon _categoryIcon(PostCategory c) => switch (c) {
+  PostCategory.general => PhosphorIconsDuotone.chatCircle,
+  PostCategory.fitness => PhosphorIconsDuotone.barbell,
+  PostCategory.healthcare => PhosphorIconsDuotone.firstAid,
+  PostCategory.weightLoss => PhosphorIconsDuotone.scales,
+  PostCategory.recipe => PhosphorIconsDuotone.receipt,
+  PostCategory.nutrition => PhosphorIconsDuotone.forkKnife,
+  PostCategory.diet => PhosphorIconsDuotone.leaf,
+  PostCategory.meditation => PhosphorIconsDuotone.personSimpleTaiChi,
+  PostCategory.supplement => PhosphorIconsDuotone.pill,
+  PostCategory.aiMl => PhosphorIconsDuotone.sparkle,
 };
 
 String _categoryLabel(PostCategory c) => switch (c) {

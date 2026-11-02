@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/app_glyph.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/reminder_defaults.dart';
@@ -427,8 +428,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                 color: Hp.heroRaised,
                                 shape: BoxShape.circle,
                               ),
-                              child: Icon(
-                                Icons.history_rounded,
+                              child: AppGlyph(
+                                PhosphorIconsDuotone.clockCounterClockwise,
                                 color: Colors.white,
                                 size: 20.sp,
                               ),
@@ -481,8 +482,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                                   color: Hp.heroRaised,
                                   shape: BoxShape.circle,
                                 ),
-                                child: Icon(
-                                  Icons.tune_rounded,
+                                child: AppGlyph(
+                                  PhosphorIconsDuotone.slidersHorizontal,
                                   color: Colors.white,
                                   size: 20.sp,
                                 ),
@@ -703,7 +704,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(3.w),
             ),
-            child: Icon(Icons.alarm_rounded, color: Colors.white, size: 18.sp),
+            child: AppGlyph(PhosphorIconsDuotone.alarm, color: Colors.white, size: 18.sp),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -880,7 +881,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
           ),
         );
 
-    Widget circle(IconData icon, VoidCallback? onTap, {String? label}) =>
+    Widget circle(DuoIcon icon, VoidCallback? onTap, {String? label}) =>
         Pressable(
           onTap: onTap,
           child: Container(
@@ -891,7 +892,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               shape: BoxShape.circle,
             ),
             child: label == null
-                ? Icon(icon, color: Hp.inkSoft, size: 16.sp)
+                ? AppGlyph(icon, color: Hp.inkSoft, size: 16.sp)
                 : Center(
                     child: Text(
                       label,
@@ -1051,7 +1052,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Icon(Icons.play_arrow_rounded,
+                            AppGlyph(PhosphorIconsDuotone.play,
                                 color: Hp.onOrange, size: 18.sp),
                             SizedBox(width: 1.4.w),
                             Text(
@@ -1072,7 +1073,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   ...[
                     SizedBox(width: 2.w),
                     circle(
-                      Icons.alarm_add_rounded,
+                      PhosphorIconsDuotone.alarm,
                       openDays.isEmpty
                           ? null
                           : () => _pickSlotReminder(
@@ -1107,7 +1108,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       context: context,
       tag: isAr ? 'تمّ' : 'DONE',
       tagColor: Hp.goodText,
-      icon: Icons.check_circle_rounded,
+      icon: PhosphorIconsDuotone.checkCircle,
       iconColor: Hp.good,
       title: isAr ? 'خلصت تمرين اليوم' : "Today's workout is done",
       subtitle: remainingCount == 0
@@ -1128,7 +1129,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     return _todayShell(
       context: context,
       tag: 'today_ai_coach_plan'.tr(context),
-      icon: Icons.nightlight_round,
+      icon: PhosphorIconsDuotone.moon,
       iconColor: Hp.good,
       title: 'rest_day'.tr(context),
       subtitle: 'rest_day_desc'.tr(context),
@@ -1151,8 +1152,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  Icons.swap_horiz_rounded,
+                AppGlyph(
+                  PhosphorIconsDuotone.arrowsLeftRight,
                   size: 17.sp,
                   color: Hp.orangeText,
                 ),
@@ -1181,7 +1182,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   Widget _todayShell({
     required BuildContext context,
     required String tag,
-    required IconData icon,
+    required DuoIcon icon,
     required Color iconColor,
     required String title,
     required String subtitle,
@@ -1255,7 +1256,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   color: iconColor.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(4.w),
                 ),
-                child: Icon(
+                child: AppGlyph(
                   icon,
                   // The accent for a glyph on a pale tile.
                   color: iconColor == Hp.orange ? Hp.orangeText : iconColor,
@@ -1288,7 +1289,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.swap_horiz_rounded,
+                          AppGlyph(PhosphorIconsDuotone.arrowsLeftRight,
                               size: 13.sp, color: Hp.muted),
                           SizedBox(width: 1.4.w),
                           Flexible(
@@ -1337,7 +1338,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     return _todayShell(
       context: context,
       tag: isArabic ? 'خطة مدرّبك' : "YOUR COACH'S PLAN",
-      icon: Icons.hourglass_empty_rounded,
+      icon: PhosphorIconsDuotone.hourglass,
       iconColor: Hp.orangeText,
       title: isArabic ? 'لسا ما حط تمارين' : 'Not set yet',
       subtitle: isArabic
@@ -1365,7 +1366,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       tag: fromCoach
           ? (isArabic ? 'خطة مدرّبك' : "YOUR COACH'S PLAN")
           : 'today_ai_coach_plan'.tr(context),
-      icon: Icons.fitness_center_rounded,
+      icon: PhosphorIconsDuotone.barbell,
       iconColor: Hp.orangeText,
       title: routine.routineName,
       subtitle: routine.description,
@@ -1569,8 +1570,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.play_arrow_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.play,
                           color: Hp.onOrange,
                           size: 18.sp,
                         ),
@@ -1619,10 +1620,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     color: Hp.fill,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
+                  child: AppGlyph(
                     canEditRoutine
-                        ? Icons.edit_outlined
-                        : Icons.swap_horiz_rounded,
+                        ? PhosphorIconsDuotone.pencilSimple
+                        : PhosphorIconsDuotone.arrowsLeftRight,
                     color: Hp.inkSoft,
                     size: 16.sp,
                   ),
@@ -1687,8 +1688,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 color: Hp.fill,
                 borderRadius: BorderRadius.circular(2.5.w),
               ),
-              child: Icon(
-                Icons.add_rounded,
+              child: AppGlyph(
+                PhosphorIconsDuotone.plus,
                 color: Hp.orangeText,
                 size: 20.sp,
               ),
@@ -1719,8 +1720,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.arrow_forward_ios_rounded,
+            AppGlyph(
+              PhosphorIconsDuotone.caretRight, matchTextDirection: true,
               color: Hp.line,
               size: 14.sp,
             ),
@@ -1759,8 +1760,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       color: Hp.fill,
                       borderRadius: BorderRadius.circular(2.5.w),
                     ),
-                    child: Icon(
-                      Icons.add_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.plus,
                       color: Hp.orangeText,
                       size: 20.sp,
                     ),
@@ -1789,8 +1790,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  Icon(
-                    Icons.chevron_right_rounded,
+                  AppGlyph(
+                    PhosphorIconsDuotone.caretRight, matchTextDirection: true,
                     color: Hp.faint,
                     size: 18.sp,
                   ),
@@ -1915,7 +1916,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          Icon(Icons.check_circle_rounded,
+                          AppGlyph(PhosphorIconsDuotone.checkCircle,
                               size: 14.sp, color: Hp.good),
                           SizedBox(width: 1.4.w),
                           Expanded(
@@ -1997,7 +1998,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.event_repeat_rounded, color: Hp.blueText, size: 17.sp),
+            AppGlyph(PhosphorIconsDuotone.calendarBlank, color: Hp.blueText, size: 17.sp),
             SizedBox(width: 2.5.w),
             Expanded(
               child: Text(
@@ -2080,7 +2081,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         padding: EdgeInsetsDirectional.only(start: 2.w, bottom: 0.4.h),
         child: TextButton.icon(
           onPressed: open,
-          icon: Icon(Icons.event_busy_rounded, size: 15.sp),
+          icon: AppGlyph(PhosphorIconsDuotone.calendarX, size: 15.sp),
           label: Text(
             L.t('Busy week? Make a backup', 'أسبوع مشغول؟ رتّب جدول احتياطي'),
             style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800),
@@ -2196,7 +2197,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
               onTimeTap: openDays.isEmpty
                   ? null
                   : () => _pickSlotReminder(context, ref, r, openDays, at),
-              icon: Icons.fitness_center_rounded,
+              icon: PhosphorIconsDuotone.barbell,
               title: r.routineName,
               chips: [
                 isAr ? '${r.exercises.length} تمارين' : '${r.exercises.length} exercises',
@@ -2350,8 +2351,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         color: Hp.orangeBg,
                         borderRadius: BorderRadius.circular(3.5.w),
                       ),
-                      child: Icon(
-                        Icons.alarm_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.alarm,
                         color: Hp.orangeText,
                         size: 18.sp,
                       ),
@@ -2458,8 +2459,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     decoration: Hp.card,
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.schedule_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.clock,
                           color: Hp.orangeText,
                           size: 18.sp,
                         ),
@@ -2483,8 +2484,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           ),
                         ),
                         SizedBox(width: 2.w),
-                        Icon(
-                          Icons.edit_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.pencilSimple,
                           color: Hp.muted,
                           size: 15.sp,
                         ),
@@ -2502,8 +2503,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                     ),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.info_outline_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.info,
                           size: 15.sp,
                           color: Hp.warn,
                         ),
@@ -2717,7 +2718,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     required BuildContext context,
     required String time,
     required String subLabel,
-    required IconData icon,
+    required DuoIcon icon,
     required String title,
     required List<String> chips,
     required bool isLast,
@@ -2753,10 +2754,10 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                               : Hp.orange.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
+                        child: AppGlyph(
                           onTimeTap == null
-                              ? Icons.schedule_rounded
-                              : Icons.edit_calendar_rounded,
+                              ? PhosphorIconsDuotone.clock
+                              : PhosphorIconsDuotone.calendarPlus,
                           size: 13.sp,
                           color: onTimeTap == null
                               ? Hp.muted
@@ -2813,7 +2814,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(3.w),
                       ),
-                      child: Icon(icon, size: 18.sp, color: accent),
+                      child: AppGlyph(icon, size: 18.sp, color: accent),
                     ),
                     SizedBox(width: 3.w),
                     Expanded(
@@ -2979,8 +2980,8 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           color: Hp.fill,
                           shape: BoxShape.circle,
                         ),
-                        child: Icon(
-                          Icons.close_rounded,
+                        child: AppGlyph(
+                          PhosphorIconsDuotone.x,
                           color: Hp.inkSoft,
                           size: 16.sp,
                         ),
@@ -3114,7 +3115,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       tagColor: green,
       tagLabel: L.t('DONE', 'تم'),
       tag: 'today_workout_completed'.tr(context),
-      icon: Icons.check_rounded,
+      icon: PhosphorIconsDuotone.check,
       iconColor: green,
       title: session.routineName,
       note: !fromOtherPlan
@@ -3130,21 +3131,21 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             children: [
               Expanded(
                 child: _buildMiniStat(
-                  Icons.schedule_rounded,
+                  PhosphorIconsDuotone.clock,
                   '${session.durationMinutes}m',
                 ),
               ),
               SizedBox(width: 2.5.w),
               Expanded(
                 child: _buildMiniStat(
-                  Icons.repeat_rounded,
+                  PhosphorIconsDuotone.repeat,
                   '${session.completedSets}/${session.totalSets}',
                 ),
               ),
               SizedBox(width: 2.5.w),
               Expanded(
                 child: _buildMiniStat(
-                  Icons.local_fire_department_rounded,
+                  PhosphorIconsDuotone.fire,
                   '~${session.completedSets * 15} kcal',
                 ),
               ),
@@ -3155,7 +3156,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildMiniStat(IconData icon, String text) {
+  Widget _buildMiniStat(DuoIcon icon, String text) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 1.6.h),
       decoration: BoxDecoration(
@@ -3167,7 +3168,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(icon, size: 16.sp, color: Hp.orange),
+          AppGlyph(icon, size: 16.sp, color: Hp.orange),
           SizedBox(width: 1.5.w),
           Flexible(
             child: Text(

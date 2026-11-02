@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -155,7 +156,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
               decoration: InputDecoration(
                 hintText: L.t('Search any exercise…', 'دوّر على أي تمرين…'),
                 hintStyle: TextStyle(fontSize: 13.sp, color: Hp.faint),
-                prefixIcon: const Icon(Icons.search_rounded, color: Hp.muted),
+                prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted),
                 filled: true,
                 fillColor: Hp.fill,
                 contentPadding: EdgeInsets.symmetric(vertical: 1.2.h),
@@ -252,8 +253,8 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                                 ),
                                 IconButton(
                                   tooltip: L.t('Watch', 'شوف التمرين'),
-                                  icon: Icon(
-                                    Icons.play_circle_outline_rounded,
+                                  icon: AppGlyph(
+                                    PhosphorIconsDuotone.playCircle,
                                     size: 22.sp,
                                     color: Hp.muted,
                                   ),

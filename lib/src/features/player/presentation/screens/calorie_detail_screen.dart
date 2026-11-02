@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../../wearables/providers/wearables_provider.dart';
 import '../../providers/dashboard_providers.dart';
@@ -56,7 +57,7 @@ class _CalorieDetailScreenState extends ConsumerState<CalorieDetailScreen> {
 
     return MetricDetailScaffold(
       title: L.t('Calorie', 'السعرات'),
-      icon: Icons.local_fire_department_rounded,
+      icon: PhosphorIconsDuotone.fire,
       iconColor: kBrandOrange,
       value: NumberFormat('#,##0').format(consumed),
       unit: kcalUnit,
@@ -65,7 +66,7 @@ class _CalorieDetailScreenState extends ConsumerState<CalorieDetailScreen> {
         // ── Chart ────────────────────────────────────────────────────────────
         if (series.isEmpty)
           MetricEmptyState(
-            icon: Icons.restaurant_menu_rounded,
+            icon: PhosphorIconsDuotone.forkKnife,
             title: L.t('Nothing logged yet', 'لم تُسجَّل وجبات بعد'),
             body: L.t(
               'Tick meals off in your nutrition plan and this chart fills in.',

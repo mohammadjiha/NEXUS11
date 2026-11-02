@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../services/exercise_feedback_service.dart';
 
 class ExerciseFeedbackSheet extends ConsumerStatefulWidget {
@@ -115,7 +116,7 @@ class _ExerciseFeedbackSheetState extends ConsumerState<ExerciseFeedbackSheet> {
                     color: Colors.white.withValues(alpha: 0.1),
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.close, color: Colors.white, size: 14.sp),
+                  child: AppGlyph(PhosphorIconsDuotone.x, color: Colors.white, size: 14.sp),
                 ),
               ),
             ],
@@ -150,10 +151,10 @@ class _ExerciseFeedbackSheetState extends ConsumerState<ExerciseFeedbackSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(
+                    AppGlyph(
                       _selectedReason == reason
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
+                          ? PhosphorIconsDuotone.radioButton
+                          : PhosphorIconsDuotone.circle,
                       color: _selectedReason == reason
                           ? const Color(0xFF5E5CE6)
                           : Colors.white.withValues(alpha: 0.3),

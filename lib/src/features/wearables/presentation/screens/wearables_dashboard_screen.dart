@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../providers/wearables_provider.dart';
@@ -86,7 +87,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
                     height: 16.sp,
                     child: const CircularProgressIndicator(strokeWidth: 2, color: Ax.ink),
                   )
-                : Icon(Icons.sync_rounded, color: Ax.ink, size: 18.sp),
+                : AppGlyph(PhosphorIconsDuotone.arrowsClockwise, color: Ax.ink, size: 18.sp),
             onPressed: _syncing ? null : () => _sync(),
           ),
         ],
@@ -134,7 +135,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
           children: [
             Row(
               children: [
-                const Icon(Icons.favorite_rounded, color: Colors.white, size: 18),
+                const AppGlyph(PhosphorIconsDuotone.heart, color: Colors.white, size: 18),
                 SizedBox(width: 1.5.w),
                 Text(
                   'heart_rate'.tr(context),
@@ -211,7 +212,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         children: [
           Expanded(
             child: _statTile(
-              icon: Icons.directions_walk_rounded,
+              icon: PhosphorIconsDuotone.personSimpleWalk,
               color: Ax.blueText,
               label: 'wearables_steps_today'.tr(context),
               // 0 is shown as "--": not measured yet is not "no steps".
@@ -221,7 +222,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
           SizedBox(width: 3.w),
           Expanded(
             child: _statTile(
-              icon: Icons.local_fire_department_rounded,
+              icon: PhosphorIconsDuotone.fire,
               color: Ax.orangeText,
               label: 'wearables_active_kcal'.tr(context),
               value: kcal > 0 ? fmt.format(kcal) : '--',
@@ -234,7 +235,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
   }
 
   Widget _statTile({
-    required IconData icon,
+    required DuoIcon icon,
     required Color color,
     required String label,
     required String value,
@@ -252,7 +253,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         children: [
           Row(
             children: [
-              Icon(icon, color: color, size: 16.sp),
+              AppGlyph(icon, color: color, size: 16.sp),
               SizedBox(width: 1.5.w),
               Flexible(
                 child: Text(
@@ -312,7 +313,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
         children: [
           Row(
             children: [
-              const Icon(Icons.bedtime_rounded, color: Color(0xFF5B3FBF), size: 18),
+              const AppGlyph(PhosphorIconsDuotone.moon, color: Color(0xFF5B3FBF), size: 18),
               SizedBox(width: 1.5.w),
               Text(
                 'last_night_sleep'.tr(context),

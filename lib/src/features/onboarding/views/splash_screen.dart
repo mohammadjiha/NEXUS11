@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/utils/image_decode.dart';
 
@@ -112,8 +113,8 @@ class _SplashScreenState extends State<SplashScreen>
                     color: Colors.white,
                     // A missing asset must not leave a blank orange screen with
                     // no way to tell what went wrong.
-                    errorBuilder: (_, _, _) => Icon(
-                      Icons.fitness_center_rounded,
+                    errorBuilder: (_, _, _) => AppGlyph(
+                      PhosphorIconsDuotone.barbell,
                       size: 20.w,
                       color: Colors.white,
                     ),

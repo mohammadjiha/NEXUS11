@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../smart_workout/models/routine_model.dart';
 import '../../data/ai_tracking_repository.dart';
@@ -214,7 +215,7 @@ class _AiWorkoutPlayerScreenState extends ConsumerState<AiWorkoutPlayerScreen> {
                           child: const CircularProgressIndicator(
                               strokeWidth: 2, color: Colors.white),
                         )
-                      : const Icon(Icons.flag_rounded),
+                      : const AppGlyph(PhosphorIconsDuotone.flag),
                   label: Text(
                     '${'ai_finish'.tr(context)} ($_completedSets/$_totalSets)',
                     style:
@@ -315,8 +316,8 @@ class _AiWorkoutPlayerScreenState extends ConsumerState<AiWorkoutPlayerScreen> {
                             : _gray.withValues(alpha: 0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: Icon(
-                        Icons.check_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.check,
                         size: 16.sp,
                         color: entry.done ? Colors.white : _gray,
                       ),

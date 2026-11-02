@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../admin/data/admin_repository.dart';
@@ -176,7 +177,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                     color: Hp.heroRaised,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.arrow_back_rounded,
+                  child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                       color: Colors.white, size: 17.sp),
                 ),
               ),
@@ -371,8 +372,9 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               Text('${_kg(a)}$unit', style: Hp.caption),
               Padding(
                 padding: EdgeInsets.symmetric(horizontal: 1.5.w),
-                child: Icon(
-                  L.isAr ? Icons.arrow_back_rounded : Icons.arrow_forward_rounded,
+                child: AppGlyph(
+                  L.isAr ? PhosphorIconsDuotone.arrowLeft : PhosphorIconsDuotone.arrowRight,
+                  matchTextDirection: true,
                   size: 12.sp,
                   color: Hp.faint,
                 ),
@@ -429,7 +431,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
             ),
             child: Row(
               children: [
-                Icon(Icons.monitor_weight_outlined,
+                AppGlyph(PhosphorIconsDuotone.scales,
                     size: 14.sp, color: stale ? Hp.warn : Hp.muted),
                 SizedBox(width: 2.w),
                 Expanded(
@@ -596,7 +598,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
               alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
                 onPressed: () => setState(() => _summaryFor = r.month),
-                icon: const Icon(Icons.auto_awesome_rounded),
+                icon: const AppGlyph(PhosphorIconsDuotone.sparkle),
                 label: Text(L.t('Summarize this month', 'لخّصلي الشهر')),
               ),
             ),
@@ -745,7 +747,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                 ),
               )
             else
-              Icon(Icons.ios_share_rounded, color: Hp.onOrange, size: 17.sp),
+              AppGlyph(PhosphorIconsDuotone.export, color: Hp.onOrange, size: 17.sp),
             SizedBox(width: 2.5.w),
             Text(
               L.t('Share report (PDF)', 'شارك التقرير (PDF)'),

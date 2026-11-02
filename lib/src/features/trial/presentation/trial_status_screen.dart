@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../data/trial_service.dart';
@@ -60,39 +61,39 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
     final r = async.asData?.value;
     final status = r?['status'] as String?;
 
-    final (IconData icon, Color color, String title, String body) = switch (status) {
+    final (DuoIcon icon, Color color, String title, String body) = switch (status) {
       null => (
-          Icons.assignment_outlined,
+          PhosphorIconsDuotone.clipboardText,
           Ax.muted,
           'ما في طلب تجربة',
           'تحقق رقمك، بس ما وصلنا طلب منك. اطلب تجربة NEXUS من هون.',
         ),
       TrialStatus.pending => (
-          Icons.mark_email_read_rounded,
+          PhosphorIconsDuotone.envelopeOpen,
           Ax.goodText,
           'وصل طلبك بنجاح',
           'طلبك الآن بانتظار مراجعة فريق NEXUS. سنرسل لك إشعارًا عند الموافقة أو إذا احتجنا معلومات إضافية.',
         ),
       TrialStatus.needsInfo => (
-          Icons.help_outline_rounded,
+          PhosphorIconsDuotone.question,
           Ax.warn,
           'نحتاج معلومة منك',
           'فريق NEXUS عنده سؤال عن طلبك. ردّ عليه تحت ويرجع طلبك للمراجعة.',
         ),
       TrialStatus.approved || TrialStatus.active => (
-          Icons.celebration_rounded,
+          PhosphorIconsDuotone.confetti,
           Ax.goodText,
           'تمت الموافقة على تجربتك 🎉',
           'ادخل الآن وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.',
         ),
       TrialStatus.rejected => (
-          Icons.block_rounded,
+          PhosphorIconsDuotone.prohibit,
           Ax.danger,
           'ما تمت الموافقة على طلبك',
           'شكرًا لاهتمامك بـ NEXUS. إذا انضميت لنادٍ يستعمل NEXUS، النادي بيفتحلك حساب.',
         ),
       _ => (
-          Icons.timer_off_rounded,
+          PhosphorIconsDuotone.timer,
           Ax.muted,
           'انتهت التجربة',
           'حسابك محفوظ. تواصل مع NEXUS أو انضم لنادٍ لتكمل.',
@@ -119,7 +120,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(icon, color: color, size: 30.sp),
+                          AppGlyph(icon, color: color, size: 30.sp),
                           SizedBox(height: 1.5.h),
                           Text(title,
                               style: TextStyle(

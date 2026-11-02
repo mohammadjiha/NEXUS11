@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../nutrition/data/food_repository.dart';
@@ -334,8 +335,8 @@ class _SuggestFoodScreenState extends ConsumerState<SuggestFoodScreen> {
                   padding: EdgeInsets.only(bottom: 1.4.h),
                   child: Row(
                     children: [
-                      Icon(
-                        c.ok ? Icons.check_circle_rounded : Icons.info_rounded,
+                      AppGlyph(
+                        c.ok ? PhosphorIconsDuotone.checkCircle : PhosphorIconsDuotone.info,
                         size: 16.sp,
                         color: c.ok ? Hp.goodText : Hp.warn,
                       ),

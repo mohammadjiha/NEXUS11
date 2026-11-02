@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
@@ -336,7 +337,7 @@ class _SupportComposerState extends State<SupportComposer> {
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white),
                     )
-                  : Icon(Icons.send_rounded, color: Colors.white, size: 18.sp),
+                  : AppGlyph(PhosphorIconsDuotone.paperPlaneRight, matchTextDirection: true, color: Colors.white, size: 18.sp),
             ),
           ),
         ]),
@@ -446,7 +447,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
       child: Row(children: [
         IconButton(
           // arrow_back mirrors itself in Arabic (points right = back).
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          icon: const AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Colors.white),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         SizedBox(width: 1.w),
@@ -454,7 +455,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
           width: 11.w,
           height: 11.w,
           decoration: const BoxDecoration(color: Ax.orange, shape: BoxShape.circle),
-          child: Icon(Icons.support_agent_rounded, color: Colors.white, size: 18.sp),
+          child: AppGlyph(PhosphorIconsDuotone.headset, color: Colors.white, size: 18.sp),
         ),
         SizedBox(width: 3.w),
         Expanded(
@@ -483,7 +484,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
           width: 20.w,
           height: 20.w,
           decoration: const BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
-          child: Icon(Icons.forum_rounded, color: Ax.orangeText, size: 30.sp),
+          child: AppGlyph(PhosphorIconsDuotone.chats, color: Ax.orangeText, size: 30.sp),
         ),
         SizedBox(height: 2.h),
         Text('كيف فينا نساعدك؟',

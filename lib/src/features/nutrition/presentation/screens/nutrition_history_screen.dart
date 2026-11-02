@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../player/providers/dashboard_providers.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
@@ -163,9 +164,9 @@ class _NutritionHistoryScreenState
                   shape: BoxShape.circle,
                   boxShadow: Ax.cardShadow,
                 ),
-                child: Icon(
+                child: AppGlyph(
                   // Mirrors in Arabic; arrow_back_ios_new does not.
-                  Icons.arrow_back_rounded,
+                  PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                   size: NxIconSize.sm,
                   color: Ax.ink,
                 ),
@@ -189,8 +190,8 @@ class _NutritionHistoryScreenState
                       shape: BoxShape.circle,
                       boxShadow: Ax.cardShadow,
                     ),
-                    child: Icon(
-                      Icons.delete_sweep_outlined,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.broom,
                       size: NxIconSize.sm,
                       color: Ax.muted,
                     ),
@@ -217,8 +218,8 @@ class _NutritionHistoryScreenState
                         shape: BoxShape.circle,
                         boxShadow: Ax.cardShadow,
                       ),
-                      child: Icon(
-                        Icons.history_rounded,
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.clockCounterClockwise,
                         size: NxIconSize.lg,
                         color: Ax.muted,
                       ),
@@ -249,8 +250,8 @@ class _NutritionHistoryScreenState
                     padding: EdgeInsets.only(bottom: NxSpace.sm),
                     child: Row(
                       children: [
-                        Icon(
-                          Icons.swipe_left_rounded,
+                        AppGlyph(
+                          PhosphorIconsDuotone.handSwipeLeft,
                           size: NxIconSize.xs,
                           color: Ax.muted,
                         ),
@@ -279,8 +280,8 @@ class _NutritionHistoryScreenState
                       color: Ax.danger,
                       borderRadius: NxRadius.lgAll,
                     ),
-                    child: Icon(
-                      Icons.delete_outline_rounded,
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.trash,
                       color: Colors.white,
                       size: NxIconSize.md,
                     ),
@@ -346,8 +347,8 @@ class _NutritionHistoryScreenState
         children: [
           Row(
             children: [
-              Icon(
-                Icons.calendar_today_rounded,
+              AppGlyph(
+                PhosphorIconsDuotone.calendarBlank,
                 size: NxIconSize.xs,
                 color: Ax.muted,
               ),

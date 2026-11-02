@@ -73,7 +73,7 @@ class ProfileScreen extends ConsumerWidget {
               width: 11.w,
               height: 11.w,
               // Carries matchTextDirection and flips in Arabic.
-              child: Icon(Icons.arrow_back_rounded,
+              child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
                   size: NxIconSize.md, color: Colors.white),
             ),
           ),
@@ -82,7 +82,7 @@ class ProfileScreen extends ConsumerWidget {
         // One tap straight to settings — no menu in between.
         IconButton(
           tooltip: L.t('Settings', 'الإعدادات'),
-          icon: Icon(Icons.settings_outlined,
+          icon: AppGlyph(PhosphorIconsDuotone.gear,
               size: NxIconSize.md, color: Colors.white),
           onPressed: () => context.push('/profile_settings'),
         ),
@@ -197,7 +197,7 @@ class ProfileScreen extends ConsumerWidget {
                       if (gym.isNotEmpty) ...[
                         SizedBox(width: NxSpace.xxs),
                         // The badge: a member of a gym on NEXUS.
-                        Icon(Icons.verified_rounded,
+                        AppGlyph(PhosphorIconsDuotone.sealCheck,
                             size: NxIconSize.sm, color: Hp.orange),
                       ],
                     ],
@@ -299,8 +299,8 @@ class ProfileScreen extends ConsumerWidget {
                   border: Border.all(color: Colors.white, width: 2.5),
                 ),
                 alignment: Alignment.center,
-                child: Icon(
-                  Icons.photo_camera_rounded,
+                child: AppGlyph(
+                  PhosphorIconsDuotone.camera,
                   // Navy on orange (6:1); white was 2.8:1.
                   color: Hp.onOrange,
                   size: 12.5.sp,
@@ -543,7 +543,7 @@ class ProfileScreen extends ConsumerWidget {
       child: Column(
         children: [
           _progressLinkRow(
-            icon: Icons.insights_rounded,
+            icon: PhosphorIconsDuotone.chartLineUp,
             title: L.t('Monthly progress report', 'تقرير تقدّمك الشهري'),
             subtitle: L.t('Training, body, lifts and your coach\'s note',
                 'التمرين، القياسات، الأوزان وملاحظة مدربك'),
@@ -556,7 +556,7 @@ class ProfileScreen extends ConsumerWidget {
             indent: NxSpace.md + 11.w + NxSpace.sm,
           ),
           _progressLinkRow(
-            icon: Icons.photo_camera_front_rounded,
+            icon: PhosphorIconsDuotone.camera,
             title: L.t('Progress mirror', 'مرآة التقدّم'),
             subtitle: L.t('A weekly photo next to your numbers',
                 'صورة بالأسبوع جنب أرقامك — وقارن التغيير'),
@@ -568,7 +568,7 @@ class ProfileScreen extends ConsumerWidget {
   }
 
   Widget _progressLinkRow({
-    required IconData icon,
+    required DuoIcon icon,
     required String title,
     required String subtitle,
     required VoidCallback onTap,
@@ -586,7 +586,7 @@ class ProfileScreen extends ConsumerWidget {
                 color: Hp.orangeBg,
                 shape: BoxShape.circle,
               ),
-              child: Icon(icon, color: Hp.orangeText, size: NxIconSize.sm),
+              child: AppGlyph(icon, color: Hp.orangeText, size: NxIconSize.sm),
             ),
             SizedBox(width: NxSpace.sm),
             Expanded(
@@ -598,10 +598,10 @@ class ProfileScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            Icon(
+            AppGlyph(
               L.isAr
-                  ? Icons.chevron_left_rounded
-                  : Icons.chevron_right_rounded,
+                  ? PhosphorIconsDuotone.caretLeft
+                  : PhosphorIconsDuotone.caretRight,
               color: Hp.faint,
               size: NxIconSize.md,
             ),
@@ -1073,8 +1073,8 @@ class ProfileScreen extends ConsumerWidget {
                           : Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                Icon(
-                                  Icons.document_scanner_rounded,
+                                AppGlyph(
+                                  PhosphorIconsDuotone.scan,
                                   color: Hp.onOrange,
                                   size: 18.sp,
                                 ),
@@ -1593,7 +1593,7 @@ class _HeroStatsState extends State<_HeroStats> {
     final shown = stats.skip(_offset).take(3).toList();
     final numberSize = NxType.title.fontSize! * 1.15;
 
-    Widget arrow(IconData icon, bool enabled, int delta) => Semantics(
+    Widget arrow(DuoIcon icon, bool enabled, int delta) => Semantics(
           button: true,
           enabled: enabled,
           child: Pressable(
@@ -1601,7 +1601,7 @@ class _HeroStatsState extends State<_HeroStats> {
             child: SizedBox(
               width: 8.w,
               height: 12.w,
-              child: Icon(
+              child: AppGlyph(
                 icon,
                 size: NxIconSize.md,
                 color: enabled ? Hp.muted : Hp.line,
@@ -1614,7 +1614,7 @@ class _HeroStatsState extends State<_HeroStats> {
       children: [
         // chevron_left/right do not flip, so pick by direction.
         arrow(
-          L.isAr ? Icons.chevron_right_rounded : Icons.chevron_left_rounded,
+          L.isAr ? PhosphorIconsDuotone.caretRight : PhosphorIconsDuotone.caretLeft,
           _offset > 0,
           -1,
         ),
@@ -1635,7 +1635,7 @@ class _HeroStatsState extends State<_HeroStats> {
                       children: [
                         if (s.$3)
                           AppGlyph(PhosphorIconsDuotone.fire,
-                              size: numberSize * 0.85),
+                              size: numberSize * 0.85, color: Hp.orange),
                         Text(
                           s.$1,
                           textDirection: TextDirection.ltr,
@@ -1658,7 +1658,7 @@ class _HeroStatsState extends State<_HeroStats> {
           ),
         ],
         arrow(
-          L.isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
+          L.isAr ? PhosphorIconsDuotone.caretLeft : PhosphorIconsDuotone.caretRight,
           _offset + 3 < stats.length,
           1,
         ),
