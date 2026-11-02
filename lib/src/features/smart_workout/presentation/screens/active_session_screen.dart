@@ -3450,109 +3450,162 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     return sets[i];
   }
 
-  /// The six answers, the target highlighted. [onDark] for the rest screen.
-  Widget _rirChoices(
-    Map<String, dynamic> set, {
-    required int target,
-    required bool onDark,
-    VoidCallback? afterPick,
-  }) {
-    const values = [0, 1, 2, 3, 4, -1];
-    return Wrap(
-      alignment: WrapAlignment.center,
-      spacing: 2.w,
-      runSpacing: 1.h,
-      children: [
-        for (final v in values)
-          GestureDetector(
-            onTap: () {
-              setState(() => set['rir'] = v);
-              afterPick?.call();
-            },
-            child: Builder(builder: (_) {
-              final picked = set['rir'] == v;
-              final isTarget = v == target;
-              final bg = picked
-                  ? Hp.orange
-                  : onDark
-                      ? Colors.white.withValues(alpha: 0.10)
-                      : Hp.fill;
-              final fg = picked
-                  ? Hp.onOrange
-                  : onDark
-                      ? Colors.white
-                      : Hp.ink;
-              return Container(
-                constraints: BoxConstraints(minWidth: 12.w),
-                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(99),
-                  border: isTarget && !picked
-                      ? Border.all(color: Hp.orange, width: 1.5)
-                      : null,
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  v == -1 ? L.t('Not sure', 'مش متأكد') : _rirLabel(v),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w900,
-                    color: fg,
-                  ),
-                ),
-              );
-            }),
-          ),
-      ],
-    );
-  }
-
   /// "How many more good reps could you have done?" — on the rest screen.
   Widget _restRirQuestion(Map<String, dynamic> set) {
     final target = _targetRir(_pendingExerciseIndex ?? _currentExerciseIndex);
-    return Column(
-      children: [
-        Text(
-          L.t(
-            'How many more clean reps could you have done?',
-            'كم عدّة كمان كان فيك تعمل بنفس الأداء السليم؟',
+    final unsure = set['rir'] == -1;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(5.5.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Text(
+                  L.t(
+                    'How many more clean reps could you have done?',
+                    'كم عدّة كمان كان فيك تعمل بنفس الأداء السليم؟',
+                  ),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.4,
+                  ),
+                ),
+              ),
+              SizedBox(width: 2.w),
+              Container(
+                padding:
+                    EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
+                decoration: BoxDecoration(
+                  color: Hp.orange.withValues(alpha: 0.25),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  L.t('Target $target', 'الهدف $target'),
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w800,
+                    color: const Color(0xFFC7C9FF),
+                  ),
+                ),
+              ),
+            ],
           ),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14.5.sp,
-            fontWeight: FontWeight.w800,
-            color: Colors.white,
-            height: 1.4,
-          ),
-        ),
-        SizedBox(height: 0.4.h),
-        Text(
-          L.t('Target: leave $target', 'الهدف: تخلّي $target'),
-          style: TextStyle(
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w700,
-            color: Hp.onHeroMuted,
-          ),
-        ),
-        if (_introSession) ...[
-          SizedBox(height: 0.4.h),
-          Text(
-            L.t('Intro week: your weights are worked out from this answer.',
-                'أسبوع التعرّف: من هالجواب بنحسب أوزانك.'),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w800,
-              color: Hp.orange,
+          if (_introSession) ...[
+            SizedBox(height: 0.6.h),
+            Text(
+              L.t('Intro week: your weights are worked out from this answer.',
+                  'أسبوع التعرّف: من هالجواب بنحسب أوزانك.'),
+              style: TextStyle(
+                fontSize: 12.sp,
+                fontWeight: FontWeight.w800,
+                color: const Color(0xFFC7C9FF),
+              ),
             ),
+          ],
+          SizedBox(height: 1.4.h),
+          // 0 · 1 · 2 · 3 · 4+ in one row; "not sure" is the quiet link
+          // under it, so six tall stacked buttons become one line.
+          Row(
+            children: [
+              for (final v in const [0, 1, 2, 3, 4]) ...[
+                if (v != 0) SizedBox(width: 2.w),
+                Expanded(child: _restRirChip(set, v, target)),
+              ],
+            ],
+          ),
+          SizedBox(height: 0.6.h),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  L.t('0 = no reps left', '0 = ما بقي ولا عدّة'),
+                  style: TextStyle(
+                    fontSize: 11.5.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Hp.onHeroMuted,
+                  ),
+                ),
+              ),
+              Semantics(
+                button: true,
+                selected: unsure,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => setState(() => set['rir'] = -1),
+                  child: Container(
+                    constraints: const BoxConstraints(minHeight: 44),
+                    padding: EdgeInsets.symmetric(horizontal: 3.w),
+                    alignment: Alignment.center,
+                    decoration: unsure
+                        ? BoxDecoration(
+                            color: Hp.orange,
+                            borderRadius: BorderRadius.circular(99),
+                          )
+                        : null,
+                    child: Text(
+                      L.t('Not sure', 'مش متأكد'),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                        color:
+                            unsure ? Colors.white : const Color(0xFFC7C9FF),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
-        SizedBox(height: 1.2.h),
-        _rirChoices(set, target: target, onDark: true),
-      ],
+      ),
     );
   }
+
+  /// One reps-left answer on the rest sheet: filled indigo when picked,
+  /// an indigo outline on the coach's target.
+  Widget _restRirChip(Map<String, dynamic> set, int v, int target) {
+    final picked = set['rir'] == v;
+    final isTarget = v == target;
+    return Semantics(
+      button: true,
+      selected: picked,
+      child: GestureDetector(
+        onTap: () => setState(() => set['rir'] = v),
+        child: Container(
+          height: 6.h < 48 ? 48 : 6.h,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: picked ? Hp.orange : Colors.white.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(3.5.w),
+            border: isTarget && !picked
+                ? Border.all(color: Hp.orange, width: 1.5)
+                : null,
+            boxShadow: picked ? Hp.orangeShadow : null,
+          ),
+          child: Text(
+            _rirLabel(v),
+            textDirection: TextDirection.ltr,
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w900,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
 
 
   /// Removes a set that is still to do, with a moment to bring it back.
@@ -4258,6 +4311,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
       nextBadge = '';
     }
 
+    // "Set 2 of 4 done · Bench Press" — which set this rest belongs to.
+    String restSubtitle = '';
+    final pExIdx = _pendingExerciseIndex;
+    final pSetIdx = _pendingSetIndex;
+    if (_pendingSet != null && pExIdx != null && pSetIdx != null) {
+      final n = _exerciseSets[pExIdx]?.length ?? 0;
+      restSubtitle = '${L.t('Set ${pSetIdx + 1} of $n done', 'جولة ${pSetIdx + 1} من $n خلصت')}'
+          ' · ${_exercises[pExIdx].shownName}';
+    }
+
     return Positioned.fill(
       child: Stack(
         children: [
@@ -4353,105 +4416,139 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                           ),
                         ),
                         SizedBox(height: 1.6.h),
-                        // Header
+                        // Header: what this rest is for, and the duration
+                        // picker as one round icon button.
                         Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'rest_time'.tr(context),
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w900,
-                                color: Colors.white,
-                              ),
-                            ),
-                            GestureDetector(
-                              onTap: () => _showRestDurationPicker(context),
-                              child: Container(
-                                padding: EdgeInsets.symmetric(
-                                  horizontal: 3.w,
-                                  vertical: 0.7.h,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(99),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.edit_outlined,
-                                      size: 14.sp,
-                                      color: Hp.onHeroMuted,
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'rest_time'.tr(context),
+                                    style: TextStyle(
+                                      fontSize: 17.sp,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
                                     ),
-                                    SizedBox(width: 1.5.w),
+                                  ),
+                                  if (restSubtitle.isNotEmpty) ...[
+                                    SizedBox(height: 0.2.h),
                                     Text(
-                                      'edit_text'.tr(context),
+                                      restSubtitle,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
                                         fontSize: 12.sp,
-                                        fontWeight: FontWeight.w800,
+                                        fontWeight: FontWeight.w700,
                                         color: Hp.onHeroMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 3.w),
+                            Semantics(
+                              button: true,
+                              label: 'rest_duration_for_exercise'.tr(context),
+                              child: GestureDetector(
+                                onTap: () => _showRestDurationPicker(context),
+                                child: Container(
+                                  width: 44,
+                                  height: 44,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.10),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.timer_outlined,
+                                    size: 17.sp,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 2.h),
+                        // Ring, with −15 / +15 on either side of it. The row
+                        // is always laid out left-to-right so minus sits on
+                        // the left and plus on the right, like a number line.
+                        Row(
+                          textDirection: TextDirection.ltr,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            _restRoundBtn(
+                              L.t('−15', '−١٥'),
+                              L.t('Remove 15 seconds', 'نقّص ١٥ ثانية'),
+                              () => _adjustRestSeconds(-15),
+                            ),
+                            SizedBox(
+                              width: 48.w,
+                              height: 48.w,
+                              child: CustomPaint(
+                                painter: _RestRingPainter(
+                                  progress: progress,
+                                  color: ringColor,
+                                  track: Colors.white.withValues(alpha: 0.10),
+                                ),
+                                // The numeral stays dead centre in the ring;
+                                // the "of 2:00" caption hangs below it on its
+                                // own, so it never pushes the number up.
+                                child: Stack(
+                                  children: [
+                                    Center(
+                                      child: Text(
+                                        _fmtRest(_restSeconds),
+                                        style: TextStyle(
+                                          fontSize: 38.sp,
+                                          fontWeight: FontWeight.w900,
+                                          letterSpacing: -1,
+                                          height: 1,
+                                          color: Colors.white,
+                                          // Tabular figures: the number does
+                                          // not shift sideways as it ticks.
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                        // Forced strut: Tajawal ships no
+                                        // Latin digits, so the fallback face's
+                                        // own metrics must not place it.
+                                        strutStyle: StrutStyle(
+                                          fontSize: 38.sp,
+                                          height: 1,
+                                          forceStrutHeight: true,
+                                          leadingDistribution:
+                                              TextLeadingDistribution.even,
+                                        ),
+                                      ),
+                                    ),
+                                    Align(
+                                      alignment: const Alignment(0, 0.5),
+                                      child: Text(
+                                        L.t('of ${_fmtRest(total)}',
+                                            'من ${_fmtRest(total)}'),
+                                        style: TextStyle(
+                                          fontSize: 11.5.sp,
+                                          fontWeight: FontWeight.w700,
+                                          color: Hp.onHeroMuted,
+                                        ),
                                       ),
                                     ),
                                   ],
                                 ),
                               ),
                             ),
+                            _restRoundBtn(
+                              L.t('+15', '+١٥'),
+                              L.t('Add 15 seconds', 'زيد ١٥ ثانية'),
+                              () => _adjustRestSeconds(15),
+                            ),
                           ],
                         ),
-                        SizedBox(height: 1.6.h),
-                        // Ring
-                        SizedBox(
-                          width: 50.w,
-                          height: 50.w,
-                          child: CustomPaint(
-                            painter: _RestRingPainter(
-                              progress: progress,
-                              color: ringColor,
-                              track: Colors.white.withValues(alpha: 0.10),
-                            ),
-                            // The numeral alone, optically centred.
-                            //
-                            // The "Rest remaining" caption under it said what
-                            // the header two lines above already says ("REST
-                            // TIME") and what a counting-down clock inside a
-                            // draining ring could not possibly be mistaken for.
-                            // It also pushed the numeral off centre: a Column
-                            // centres the PAIR, so the number sat high inside
-                            // a ring that is perfectly symmetrical.
-                            child: Center(
-                              child: Text(
-                                _fmtRest(_restSeconds),
-                                style: TextStyle(
-                                  fontSize: 40.sp,
-                                  fontWeight: FontWeight.w900,
-                                  letterSpacing: -1,
-                                  height: 1,
-                                  color: Colors.white,
-                                  // Tabular figures so the digits keep their
-                                  // own column widths — without it the whole
-                                  // number shifts sideways every time a 1
-                                  // ticks past.
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                                // Forced strut: Tajawal ships no Latin digits,
-                                // so the numeral comes from a fallback face
-                                // whose own line metrics would otherwise
-                                // decide where it sits.
-                                strutStyle: StrutStyle(
-                                  fontSize: 40.sp,
-                                  height: 1,
-                                  forceStrutHeight: true,
-                                  leadingDistribution:
-                                      TextLeadingDistribution.even,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        SizedBox(height: 1.6.h),
+                        SizedBox(height: 2.h),
                         if (_pendingSet != null)
                           _restRirQuestion(_pendingSet!)
                         else
@@ -4476,13 +4573,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             ],
                           ),
                         ),
-                        SizedBox(height: 1.8.h),
-                        // Next-set card
+                        SizedBox(height: 1.6.h),
+                        // Next-set card — outlined, so the answer card above
+                        // stays the one filled block on the sheet.
                         Container(
                           padding: EdgeInsets.all(3.w),
                           decoration: BoxDecoration(
-                            color: Hp.heroRaised,
                             borderRadius: BorderRadius.circular(5.w),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.10),
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -4490,12 +4590,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                                 width: 11.w,
                                 height: 11.w,
                                 decoration: BoxDecoration(
-                                  color: Hp.orange,
+                                  color: Hp.orange.withValues(alpha: 0.25),
                                   borderRadius: BorderRadius.circular(3.5.w),
                                 ),
                                 child: Icon(
                                   Icons.fitness_center_rounded,
-                                  color: Hp.onOrange,
+                                  color: const Color(0xFFC7C9FF),
                                   size: 17.sp,
                                 ),
                               ),
@@ -4550,34 +4650,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             ],
                           ),
                         ),
-                        SizedBox(height: 1.6.h),
-                        // Adjust row
-                        Row(
-                          children: [
-                            Expanded(
-                              child: _restAdjustBtn(
-                                L.t('−15s', '−١٥ث'),
-                                () => _adjustRestSeconds(-15),
-                              ),
-                            ),
-                            SizedBox(width: 2.5.w),
-                            Expanded(
-                              child: _restAdjustBtn(
-                                L.t('+15s', '+١٥ث'),
-                                () => _adjustRestSeconds(15),
-                              ),
-                            ),
-                            SizedBox(width: 2.5.w),
-                            Expanded(
-                              child: _restAdjustBtn(
-                                'skip_rest'.tr(context),
-                                _skipCurrentSet,
-                                muted: true,
-                              ),
-                            ),
-                          ],
-                        ),
-                        SizedBox(height: 1.4.h),
+                        SizedBox(height: 2.h),
                         // Primary CTA
                         GestureDetector(
                           onTap: _closeRestTimer,
@@ -4610,6 +4683,24 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
                             ),
                           ),
                         ),
+                        // Skip — a quiet text button: it marks the set red,
+                        // so it should not look as inviting as the CTA.
+                        GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: _skipCurrentSet,
+                          child: Container(
+                            height: 44,
+                            alignment: Alignment.center,
+                            child: Text(
+                              L.t('Skip this set', 'تخطّي هالجولة'),
+                              style: TextStyle(
+                                fontSize: 13.5.sp,
+                                fontWeight: FontWeight.w800,
+                                color: Hp.onHeroMuted,
+                              ),
+                            ),
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -4629,25 +4720,31 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     return '$m:${x.toString().padLeft(2, '0')}';
   }
 
-  Widget _restAdjustBtn(String text, VoidCallback onTap, {bool muted = false}) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(vertical: 1.5.h),
-        decoration: BoxDecoration(
-          color: Hp.heroRaised,
-          borderRadius: BorderRadius.circular(99),
-          border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
-        ),
-        alignment: Alignment.center,
-        child: Text(
-          text,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: 13.5.sp,
-            fontWeight: FontWeight.w800,
-            color: muted ? Hp.onHeroMuted : Colors.white,
+  /// A round ±15 s button beside the rest ring.
+  Widget _restRoundBtn(String text, String label, VoidCallback onTap) {
+    return Semantics(
+      button: true,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 16.w,
+          height: 16.w,
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.06),
+            shape: BoxShape.circle,
+            border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            text,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
           ),
         ),
       ),
