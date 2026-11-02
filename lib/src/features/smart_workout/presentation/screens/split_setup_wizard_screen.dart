@@ -1353,7 +1353,6 @@ class _SplitSetupWizardScreenState
       final idx = date.weekday - 1;
       return {
         'id': dayNames[idx],
-        'initial': dayNames[idx].substring(0, 2),
         'date': date.day.toString(),
       };
     });
@@ -1373,7 +1372,7 @@ class _SplitSetupWizardScreenState
               duration: const Duration(milliseconds: 150),
               margin: EdgeInsetsDirectional.only(end: 1.5.w),
               width: 12.w,
-              padding: EdgeInsets.symmetric(vertical: 1.4.h),
+              padding: EdgeInsets.symmetric(vertical: 1.6.h),
               decoration: BoxDecoration(
                 color: isOn ? Hp.ink : Colors.white,
                 borderRadius: BorderRadius.circular(3.5.w),
@@ -1383,10 +1382,10 @@ class _SplitSetupWizardScreenState
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    info['initial']!,
+                    _dayShort(dayId),
                     style: TextStyle(
-                      fontSize: 10.sp,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w800,
                       color: isOn
                           ? Colors.white.withValues(alpha: 0.55)
                           : Hp.muted,
@@ -1396,8 +1395,8 @@ class _SplitSetupWizardScreenState
                   Text(
                     info['date']!,
                     style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w900,
                       color: isOn ? Colors.white : Hp.ink,
                     ),
                   ),
