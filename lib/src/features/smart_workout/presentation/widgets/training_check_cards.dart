@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/presentation/widgets/body_data_sheet.dart';
@@ -431,26 +431,26 @@ class TrainingCheckCards extends ConsumerWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(L.t('Has it healed?', 'طابت إصابتك؟'), style: Ax.heading),
+        title: Text(L.t('Has it healed?', 'طابت إصابتك؟'), style: Hp.heading),
         content: Text(
           L.t(
             'The movements come back at 70 % of your last weight for two weeks, then your plan carries on as usual. If the pain comes back, stop and update your health check.',
             'التمارين بترجع بـ70% من آخر وزن لأسبوعين، وبعدها خطتك بتكمّل عادي. إذا رجع الألم، وقّف وحدّث فحصك الصحي.',
           ),
-          style: Ax.body.copyWith(height: 1.5),
+          style: Hp.body.copyWith(height: 1.5),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(L.t('Not yet', 'لسا'),
                 style: const TextStyle(
-                    color: Ax.inkSoft, fontWeight: FontWeight.w800)),
+                    color: Hp.inkSoft, fontWeight: FontWeight.w800)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(L.t('Yes, it has healed', 'إيه، طابت'),
                 style: const TextStyle(
-                    color: Ax.orangeText, fontWeight: FontWeight.w900)),
+                    color: Hp.orangeText, fontWeight: FontWeight.w900)),
           ),
         ],
       ),
@@ -632,9 +632,9 @@ class _CheckCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (fg, bg) = switch (tone) {
-      _Tone.orange => (Ax.orangeText, Ax.orangeBg),
-      _Tone.blue => (Ax.blueText, Ax.blueBg),
-      _Tone.warn => (Ax.warn, Ax.warnBg),
+      _Tone.orange => (Hp.orangeText, Hp.orangeBg),
+      _Tone.blue => (Hp.blueText, Hp.blueBg),
+      _Tone.warn => (Hp.warn, Hp.warnBg),
     };
     // Tinted by its tone, so a note reads as a note and not as one more
     // white card in the stack; the buttons are pills under the text.
@@ -668,14 +668,14 @@ class _CheckCard extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.5.sp,
                     fontWeight: FontWeight.w900,
-                    color: Ax.ink,
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 0.5.h),
                 Text(
                   body,
-                  style: Ax.caption.copyWith(
-                    color: Ax.inkSoft,
+                  style: Hp.caption.copyWith(
+                    color: Hp.inkSoft,
                     height: 1.5,
                   ),
                 ),
@@ -697,7 +697,7 @@ class _CheckCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(99),
-                              border: Border.all(color: Ax.line),
+                              border: Border.all(color: Hp.line),
                             ),
                             child: Text(
                               action!,
@@ -723,7 +723,7 @@ class _CheckCard extends StatelessWidget {
                               style: TextStyle(
                                 fontSize: 13.sp,
                                 fontWeight: FontWeight.w800,
-                                color: Ax.inkSoft,
+                                color: Hp.inkSoft,
                               ),
                             ),
                           ),
@@ -901,24 +901,24 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
         controller: scroll,
         padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
         children: [
-          Text(L.t('Your week', 'أسبوعك'), style: Ax.title),
+          Text(L.t('Your week', 'أسبوعك'), style: Hp.title),
           SizedBox(height: 0.4.h),
-          Text(_rangeLabel(), style: Ax.caption),
+          Text(_rangeLabel(), style: Hp.caption),
           SizedBox(height: 1.6.h),
           Container(
             padding: EdgeInsets.all(3.6.w),
             decoration: BoxDecoration(
-              color: Ax.fill,
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(3.5.w),
             ),
             child: Row(
               children: [
-                Icon(Icons.insights_rounded, size: 17.sp, color: Ax.orangeText),
+                Icon(Icons.insights_rounded, size: 17.sp, color: Hp.orangeText),
                 SizedBox(width: 2.6.w),
                 Expanded(
                   child: Text(
                     '$doneText · $trendText',
-                    style: Ax.body.copyWith(fontWeight: FontWeight.w800),
+                    style: Hp.body.copyWith(fontWeight: FontWeight.w800),
                   ),
                 ),
               ],
@@ -958,7 +958,7 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
                     width: 22.w,
                     child: Text(
                       _areaLabel(a),
-                      style: Ax.body.copyWith(fontWeight: FontWeight.w700),
+                      style: Hp.body.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ),
                   Expanded(
@@ -991,8 +991,8 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
                 'Exercises that load this area are left out for two weeks. If the pain is sharp or lasts, see a doctor.',
                 'التمارين اللي بتضغط على هالمنطقة بتطلع من خطتك أسبوعين. إذا الألم حاد أو مستمر، راجع دكتور.',
               ),
-              style: Ax.caption.copyWith(
-                color: Ax.warn,
+              style: Hp.caption.copyWith(
+                color: Hp.warn,
                 fontWeight: FontWeight.w700,
                 height: 1.45,
               ),
@@ -1017,8 +1017,8 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
                   'Please see a doctor or a physiotherapist. Your coach gets a notification.',
                   'راجع دكتور أو أخصائي علاج طبيعي لو سمحت. ومدربك بيوصله تنبيه.',
                 ),
-                style: Ax.caption.copyWith(
-                  color: Ax.warn,
+                style: Hp.caption.copyWith(
+                  color: Hp.warn,
                   fontWeight: FontWeight.w700,
                   height: 1.45,
                 ),
@@ -1029,8 +1029,8 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
           ElevatedButton(
             onPressed: _ready && !_saving ? () => _save(log, planned) : null,
             style: ElevatedButton.styleFrom(
-              backgroundColor: Ax.orange,
-              disabledBackgroundColor: Ax.line,
+              backgroundColor: Hp.orange,
+              disabledBackgroundColor: Hp.line,
               padding: EdgeInsets.symmetric(vertical: 2.h),
               elevation: 0,
               shape: RoundedRectangleBorder(
@@ -1051,7 +1051,7 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
-                      color: _ready ? Ax.onOrange : Ax.muted,
+                      color: _ready ? Hp.onOrange : Hp.muted,
                     ),
                   ),
           ),
@@ -1069,7 +1069,7 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
 
   Widget _q(String text) => Padding(
         padding: EdgeInsets.only(top: 2.4.h, bottom: 1.h),
-        child: Text(text, style: Ax.heading),
+        child: Text(text, style: Hp.heading),
       );
 
   Widget _chips<T>({
@@ -1089,7 +1089,7 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
               padding:
                   EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 1.h),
               decoration: BoxDecoration(
-                color: selected == e.key ? Ax.orange : Ax.fill,
+                color: selected == e.key ? Hp.orange : Hp.fill,
                 borderRadius: BorderRadius.circular(99),
               ),
               child: Text(
@@ -1097,7 +1097,7 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w800,
-                  color: selected == e.key ? Ax.onOrange : Ax.inkSoft,
+                  color: selected == e.key ? Hp.onOrange : Hp.inkSoft,
                 ),
               ),
             ),

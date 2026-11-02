@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// A group title on the workout tab («خطتك», «أدوات الصالة») — the cards
 /// under it read as one group instead of a stack of equals.
@@ -25,7 +25,7 @@ class WorkoutSectionLabel extends StatelessWidget {
               style: TextStyle(
                 fontSize: 16.5.sp,
                 fontWeight: FontWeight.w900,
-                color: Ax.ink,
+                color: Hp.ink,
                 letterSpacing: -0.3,
               ),
             ),
@@ -36,7 +36,7 @@ class WorkoutSectionLabel extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.muted,
+                color: Hp.muted,
               ),
             ),
         ],

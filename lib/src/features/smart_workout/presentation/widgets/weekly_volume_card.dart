@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/weekly_volume_provider.dart';
 
@@ -62,8 +62,8 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(5.5.w),
-        border: Border.all(color: Ax.line),
-        boxShadow: Ax.cardShadow,
+        border: Border.all(color: Hp.line),
+        boxShadow: Hp.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,7 +74,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
             child: Row(
               children: [
                 Icon(Icons.bar_chart_rounded,
-                    size: 17.sp, color: Ax.orangeText),
+                    size: 17.sp, color: Hp.orangeText),
                 SizedBox(width: 2.4.w),
                 Expanded(
                   child: Text(
@@ -82,7 +82,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                     style: TextStyle(
                       fontSize: 14.5.sp,
                       fontWeight: FontWeight.w900,
-                      color: Ax.ink,
+                      color: Hp.ink,
                     ),
                   ),
                 ),
@@ -93,7 +93,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
-                    color: Ax.muted,
+                    color: Hp.muted,
                   ),
                 ),
                 SizedBox(width: 1.w),
@@ -101,7 +101,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                   _open
                       ? Icons.expand_less_rounded
                       : Icons.expand_more_rounded,
-                  color: Ax.faint,
+                  color: Hp.faint,
                   size: 18.sp,
                 ),
               ],
@@ -117,7 +117,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w600,
-                color: Ax.muted,
+                color: Hp.muted,
                 height: 1.4,
               ),
             ),
@@ -136,7 +136,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                         style: TextStyle(
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
-                          color: Ax.inkSoft,
+                          color: Hp.inkSoft,
                         ),
                       ),
                     ),
@@ -153,7 +153,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                                 Positioned.fill(
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: Ax.fill,
+                                      color: Hp.fill,
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                   ),
@@ -165,7 +165,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                                   top: 0,
                                   bottom: 0,
                                   child: Container(
-                                    color: Ax.goodBg,
+                                    color: Hp.goodBg,
                                   ),
                                 ),
                                 // Planned for the week.
@@ -178,7 +178,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                                     child: Container(
                                       decoration: BoxDecoration(
                                         border: Border.all(
-                                          color: Ax.faint,
+                                          color: Hp.faint,
                                         ),
                                         borderRadius:
                                             BorderRadius.circular(99),
@@ -193,7 +193,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                                   bottom: 0,
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: Ax.orange,
+                                      color: Hp.orange,
                                       borderRadius: BorderRadius.circular(99),
                                     ),
                                   ),
@@ -217,8 +217,8 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                           color: r.planned > 0 &&
                                   (r.planned < range.low ||
                                       r.planned > range.high)
-                              ? Ax.warn
-                              : Ax.muted,
+                              ? Hp.warn
+                              : Hp.muted,
                         ),
                       ),
                     ),
@@ -241,7 +241,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.blueText,
+                      color: Hp.blueText,
                     ),
                   ),
                 ),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 
 /// The week's workouts as cards side by side, swiped through, with a dot
 /// per card under them. The next card peeks in at the edge, which is what
@@ -81,7 +81,7 @@ class _WeekCardsCarouselState extends State<WeekCardsCarousel> {
                   height: 1.6.w,
                   margin: EdgeInsets.symmetric(horizontal: 0.8.w),
                   decoration: BoxDecoration(
-                    color: i == _page ? Ax.orange : Ax.faint,
+                    color: i == _page ? Hp.orange : Hp.faint,
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
