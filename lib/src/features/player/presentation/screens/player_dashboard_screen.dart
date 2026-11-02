@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
@@ -83,7 +84,6 @@ const Color _kMuted = Color(0xFF6B7280); // secondary text
 const Color _kLine = Color(0xFFE5E7EB); // hairlines, empty bars
 const Color _kFill = Color(0xFFF1F3F8); // insets, chips, quiet buttons
 const Color _kGround = Color(0xFFF8F9FC); // the page
-const Color _kDark = _kInk; // the hero card
 const Color _kBlue = Color(0xFF4F46E5); // body metrics — fills and lines
 const Color _kBlueText = Color(0xFF4F46E5); // indigo as text on white
 const Color _kBlueBg = Color(0xFFEEF0FF);
@@ -817,6 +817,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                               ? L.t('Online now', 'متصل الآن')
                               : 'dash_human_coach_preview'.tr(context),
                           isCoachOnline: coach != null && isCoachOnline,
+                          coach: coach,
                           onHumanTap: () =>
                               _openCoachChat(context, userModel, liveName),
                         );
@@ -1641,8 +1642,18 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     required String humanTitle,
     required String humanSubtitle,
     required bool isCoachOnline,
+    UserModel? coach,
     required VoidCallback onHumanTap,
   }) {
+    // The coach's own picture (photo, else their chosen avatar); the generic
+    // coach icon only when they have neither.
+    final coachPhoto = coach?.photoUrl?.trim() ?? '';
+    final coachAvatar = coach?.avatarId?.trim() ?? '';
+    final hasCoachPicture = coachPhoto.isNotEmpty || coachAvatar.isNotEmpty;
+    final coachInitial = humanTitle.trim().isEmpty
+        ? ''
+        : humanTitle.trim().characters.first.toUpperCase();
+
     // White now. It was the third near-black block on the page (with the
     // header and a metric card) — three dark masses competing, none of
     // them the thing to look at first.
@@ -1654,8 +1665,21 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           decoration: _softCard,
           clipBehavior: Clip.antiAlias,
           child: _coachRow(
-            iconOverride: const AppIcon(AppIcons.aiChat, color: Colors.white),
-            iconBg: _kDark,
+            // The AI is the app: its white mark on the indigo tile, the same
+            // face as in the AI coach chat.
+            iconOverride: Padding(
+              padding: EdgeInsets.all(3.1.w),
+              child: Image.asset(
+                'assets/images/nexus_logo_white.png',
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => Image.asset(
+                  'assets/images/nexus_logo.png',
+                  fit: BoxFit.contain,
+                  color: Colors.white,
+                ),
+              ),
+            ),
+            iconBg: Hp.orange,
             title: aiTitle,
             subtitle: aiSubtitle,
             subtitleColor: _kMuted,
@@ -1669,7 +1693,14 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           child: _coachRow(
             // The person, not the plan: this row opens a chat with the
             // assigned human coach.
-            iconOverride: const AppIcon(AppIcons.humanCoach, tintable: false),
+            iconOverride: hasCoachPicture
+                ? UserAvatar(
+                    size: 12.w,
+                    photoUrl: coachPhoto.isEmpty ? null : coachPhoto,
+                    avatarId: coachAvatar.isEmpty ? null : coachAvatar,
+                    initials: coachInitial,
+                  )
+                : const AppIcon(AppIcons.humanCoach, tintable: false),
             iconBg: _kFill,
             title: humanTitle,
             subtitle: humanSubtitle,
