@@ -23,6 +23,10 @@ import re
 
 FOOD = re.compile(r'^- (\w+): .*? — ([\d.]+) kcal, P ([\d.]+), C ([\d.]+), F ([\d.]+) — ([\d.]+) JOD.*? — max (\d+) g a meal$', re.M)
 
+# jordan_meal_plan.dart budgetSlack: up to a fifth over the budget is fine.
+BUDGET_SLACK = 1.2
+
+
 def meal_problems(prompt, plan):
     foods = {m[0]: dict(kcal=float(m[1]), p=float(m[2]), jod=float(m[5]), max=int(m[6])) for m in FOOD.findall(prompt)}
     kcal_t = int(re.search(r'Calories: (\d+) kcal', prompt)[1])
@@ -46,7 +50,7 @@ def meal_problems(prompt, plan):
     if not 4 <= meals <= 6: out.append(f'{meals} meals')
     if abs(kcal - kcal_t) > kcal_t * 0.1: out.append(f'{kcal:.0f} kcal, target {kcal_t}')
     if prot < prot_t * 0.9: out.append(f'protein {prot:.0f} g, target {prot_t}')
-    if cost > budget: out.append(f'{cost:.2f} JOD, budget {budget}')
+    if cost > budget * BUDGET_SLACK: out.append(f'{cost:.2f} JOD, budget {budget}')
     return out
 
 
@@ -130,6 +134,32 @@ def as_app_shows(prompt, plan):
         scale(lambda i: i in PROTEIN, prot_t * 1.03, 'p')
         scale(lambda i: i in FAT, fat_t, 'f')
         scale(lambda i: i not in PROTEIN and i not in FAT and i not in VEG, kcal_t, 'kcal')
+    # Still short of the calories: everything but the vegetables grows, then
+    # a piece of bread joins the meals without one, then a little olive oil
+    # (fitPortions does the same).
+    def short():
+        return total('kcal', lambda i: True) < kcal_t * 0.97
+
+    not_veg = lambda i: i not in VEG  # noqa: E731
+    for _ in range(4):
+        if short():
+            scale(not_veg, kcal_t, 'kcal')
+    fill = lambda i: i not in PROTEIN and i not in FAT and i not in VEG  # noqa: E731
+    for extra, grows in (('bread', fill), ('olive_oil', lambda i: i in FAT)):
+        if extra not in foods:
+            continue
+        for m in plan.get('meals', []):
+            if not short():
+                break
+            have = [x for x in m.get('foods', []) if str(x.get('id')) in foods]
+            if not have or any(x['id'] == extra for x in have):
+                continue
+            x = {'id': extra, 'grams': piece.get(extra, 10)}
+            m['foods'].append(x)
+            items.append(x)
+        for _ in range(4):
+            if short():
+                scale(grows, kcal_t, 'kcal')
     for x in items:
         x['grams'] = fit(x, float(x.get('grams', 0)))
     return plan

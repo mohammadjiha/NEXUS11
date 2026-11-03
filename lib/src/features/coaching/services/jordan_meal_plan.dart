@@ -633,6 +633,11 @@ String buildNutritionPrompt(
   return b.toString();
 }
 
+/// How far over [MealTargets.budgetJod] a day may come before it counts as
+/// a problem: the prompt asks for the budget, the check lets a day that
+/// needs a little more for its calories and protein through.
+const budgetSlack = 1.2;
+
 /// An answer read against the list: the plan to show, what it costs, and
 /// what is wrong with it (empty when it is fine).
 class BasketPlan {
@@ -712,6 +717,31 @@ Map<String, dynamic> fitPortions(Map<String, dynamic> answer, MealTargets t) {
     scale(isProtein, t.protein * 1.03, (f) => f.p);
     scale(isFat, t.fat.toDouble(), (f) => f.f);
     scale(isFill, t.kcal.toDouble(), (f) => f.kcal);
+  }
+  // Still short of the calories when the fill foods hit their max a meal:
+  // every food but the vegetables grows, then a piece of bread joins the
+  // meals without one, then a little olive oil. A day a bit over the
+  // budget beats a hungry one.
+  bool notVeg(String id) => !_vegFoods.contains(id);
+  bool short() => sum((f) => f.kcal, (_) => true) < t.kcal * 0.97;
+  for (var k = 0; k < 4 && short(); k++) {
+    scale(notVeg, t.kcal.toDouble(), (f) => f.kcal);
+  }
+  for (final (id, grows) in [('bread', isFill), ('olive_oil', isFat)]) {
+    final extra = basketFood(id)!;
+    for (var i = 0; i < meals.length && short(); i++) {
+      if (ids[i].any((f) => f?.id == id) || ids[i].every((f) => f == null)) {
+        continue;
+      }
+      final g = extra.pieceGrams ?? 10;
+      (meals[i]['foods'] as List<Map<String, dynamic>>)
+          .add({'id': id, 'grams': g});
+      ids[i].add(extra);
+      grams[i].add(g.toDouble());
+    }
+    for (var k = 0; k < 4 && short(); k++) {
+      scale(grows, t.kcal.toDouble(), (f) => f.kcal);
+    }
   }
   for (var i = 0; i < meals.length; i++) {
     final foods = meals[i]['foods'] as List<Map<String, dynamic>>;
@@ -869,7 +899,9 @@ BasketPlan? readBasketAnswer(
       'the day came to $kcal kcal, not ${t.kcal}.',
     if (protein < t.protein * 0.9)
       'protein came to $protein g, under ${t.protein} g.',
-    if (cost > t.budgetJod)
+    // The budget is the aim; up to a fifth over is fine when the day needs
+    // it to reach its calories and protein.
+    if (cost > t.budgetJod * budgetSlack)
       'the day costs ${cost.toStringAsFixed(2)} JOD, over '
           '${t.budgetJod.toStringAsFixed(1)} JOD: swap to cheaper protein.',
   ];
