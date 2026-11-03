@@ -8,8 +8,15 @@ import '../domain/models/supplement_model.dart';
 import '../services/alarm_service.dart';
 
 final supplementsRepositoryProvider = Provider<SupplementsRepository>((ref) {
-  final user = ref.watch(currentUserModelProvider).asData?.value;
-  return SupplementsRepository(FirebaseFirestore.instance, user?.uid);
+  // Only the uid. Watching the whole user model rebuilt this repository on
+  // EVERY change to users/{uid} — and toggleSupplement() itself writes
+  // lastActivityLogAt there. So each tick rebuilt the repository, which
+  // restarted both supplement streams, which put the screen back into its
+  // loading skeleton for a moment: the "quick refresh" on every tap.
+  final uid = ref.watch(
+    currentUserModelProvider.select((u) => u.asData?.value?.uid),
+  );
+  return SupplementsRepository(FirebaseFirestore.instance, uid);
 });
 
 class SupplementsRepository {
