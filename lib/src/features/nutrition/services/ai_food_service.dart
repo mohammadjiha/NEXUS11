@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/services/gemini_proxy_service.dart';
+import '../domain/models/meal_scan.dart';
 
 final aiFoodServiceProvider = Provider<AIFoodService>((ref) {
   return AIFoodService();
@@ -11,6 +12,49 @@ final aiFoodServiceProvider = Provider<AIFoodService>((ref) {
 /// Analyzes food images via the secure server-side Gemini proxy. The API key
 /// never reaches the client.
 class AIFoodService {
+  /// The plate in [imageBytes] as separate items, each matched to NEXUS's
+  /// food database with grams (server: `analyzeFoodPhoto`). [hint] is what
+  /// the player says is on the plate, for a second, better-informed try.
+  ///
+  /// Returns an empty [MealScan] when the photo shows no food. Falls back to
+  /// the older one-guess path when the server function isn't deployed yet.
+  Future<MealScan> analyzeMeal(
+    Uint8List imageBytes, {
+    String languageCode = 'en',
+    String hint = '',
+  }) async {
+    try {
+      final res = await GeminiProxy.callJson('analyzeFoodPhoto', {
+        'imageBase64': base64Encode(imageBytes),
+        'mimeType': 'image/jpeg',
+        'lang': languageCode,
+        if (hint.trim().isNotEmpty) 'hint': hint.trim(),
+      });
+      final items = (res['items'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(ScannedFoodItem.fromMap)
+          .where((i) => i.grams > 0)
+          .toList();
+      return MealScan(items);
+    } on AiFunctionMissing {
+      final old = await analyzeFoodImage(imageBytes, languageCode: languageCode);
+      if (old == null || old.containsKey('error')) return const MealScan([]);
+      final name = (old['food_name'] ?? '').toString();
+      final grams = old['estimated_weight_g'];
+      return MealScan([
+        ScannedFoodItem(
+          foodId: null,
+          nameEn: languageCode == 'ar' ? '' : name,
+          nameAr: languageCode == 'ar' ? name : '',
+          seenAs: name,
+          emoji: '🍽️',
+          grams: grams is num && grams > 0 ? grams.toDouble() : 100,
+          per100: Per100.fromMap(old['per_100g'] as Map<String, dynamic>?),
+        ),
+      ]);
+    }
+  }
+
   Future<Map<String, dynamic>?> analyzeFoodImage(
     Uint8List imageBytes, {
     String languageCode = 'en',

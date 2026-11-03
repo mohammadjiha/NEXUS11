@@ -2380,6 +2380,56 @@ exports.geminiGenerate = functions
     return { text };
   });
 
+// ─── analyzeFoodPhoto ─────────────────────────────────────────────────────────
+// Meal photo -> the items on the plate, each with grams and Gemini's own
+// calories/macros per 100 g (see food_photo.js for how it is kept accurate).
+// Input: { imageBase64, mimeType?, lang?, hint? }
+// Output: { isFood, items: [{ source "ai", nameEn, nameAr, seenAs, emoji,
+//   grams, gramsLow, gramsHigh, confidence, per100, portions }] }
+const foodPhoto = require("./food_photo");
+
+exports.analyzeFoodPhoto = functions
+  .runWith({
+    timeoutSeconds: 60,
+    memory: "1GB",
+    secrets: ["GEMINI_API_KEY"],
+    enforceAppCheck: false,
+  })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const imageBase64 = data && data.imageBase64 ? String(data.imageBase64) : "";
+    const mimeType = data && data.mimeType ? String(data.mimeType) : "image/jpeg";
+    if (!imageBase64 || !/^image\/(jpeg|png|webp|heic|heif)$/.test(mimeType)) {
+      throw new functions.https.HttpsError("invalid-argument", "An image is required.");
+    }
+    // ~6 MB of base64. The app sends ~1280 px JPEGs, well under this.
+    if (imageBase64.length > 8 * 1024 * 1024) {
+      throw new functions.https.HttpsError("invalid-argument", "Image too large.");
+    }
+    await _enforceGeminiRateLimit(context.auth.uid, "food_photo");
+
+    const prompt = foodPhoto.buildPrompt({
+      lang: data && data.lang === "ar" ? "ar" : "en",
+      hint: data && data.hint ? String(data.hint) : "",
+    });
+    const body = {
+      contents: [{
+        role: "user",
+        parts: [
+          { inline_data: { mime_type: mimeType, data: imageBase64 } },
+          { text: prompt },
+        ],
+      }],
+      // Same photo, same answer: no sampling noise in the grams.
+      generationConfig: { responseMimeType: "application/json", temperature: 0 },
+    };
+    const text = await _callGemini(GEMINI_DEFAULT_MODEL, body);
+    const result = foodPhoto.parseAnalysis(text);
+    return { isFood: result.isFood, items: result.items };
+  });
+
 // ─── aiTrainingText ───────────────────────────────────────────────────────────
 // The AI only EXPLAINS and SUMMARIZES training — it never decides it.
 //   kind "why"     — why an exercise is in the plan, from the facts the app

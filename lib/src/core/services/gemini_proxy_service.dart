@@ -21,6 +21,12 @@ class AiServiceException implements Exception {
   String toString() => message;
 }
 
+/// Thrown by [GeminiProxy.callJson] when the server doesn't have that
+/// function yet (an app update that ships before the functions deploy).
+class AiFunctionMissing implements Exception {
+  const AiFunctionMissing();
+}
+
 /// Calls the secure server-side Gemini proxy (Cloud Functions `geminiGenerate`
 /// and `geminiChat`).
 ///
@@ -103,6 +109,34 @@ class GeminiProxy {
         )
         .call<dynamic>()
         .then<void>((_) {}, onError: (Object _) {});
+  }
+
+  /// Calls an AI callable that answers with structured data rather than text
+  /// (e.g. `analyzeFoodPhoto`). Errors are mapped like [generate]'s. A
+  /// function that isn't deployed yet throws [AiFunctionMissing], so the
+  /// caller can fall back to an older path.
+  static Future<Map<String, dynamic>> callJson(
+    String name,
+    Map<String, dynamic> data, {
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
+    final callable = _functions.httpsCallable(
+      name,
+      options: HttpsCallableOptions(timeout: timeout),
+    );
+    try {
+      final res = await callable.call(data);
+      // The plugin hands back Map<Object?, Object?> all the way down.
+      final decoded = jsonDecode(jsonEncode(res.data));
+      return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'not-found' || e.code == 'unimplemented') {
+        throw const AiFunctionMissing();
+      }
+      throw _mapError(e);
+    } catch (e) {
+      throw _mapError(e);
+    }
   }
 
   static String _readText(dynamic data) {
