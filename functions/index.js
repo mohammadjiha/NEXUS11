@@ -2053,6 +2053,7 @@ exports.onCommunityLike = functions.firestore
 const GEMINI_DEFAULT_MODEL = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
 const nexusLlm = require("./nexus_llm");
 const trainingLog = require("./training_log");
+const geminiConfig = require("./gemini_config");
 
 function _geminiProvider() {
   const p = String(process.env.GEMINI_PROVIDER || "auto").trim().toLowerCase();
@@ -2366,11 +2367,28 @@ exports.geminiGenerate = functions
     }
 
     const body = { contents: [{ role: "user", parts }] };
-    if (data && data.jsonOnly) {
-      body.generationConfig = { responseMimeType: "application/json" };
-    }
+    // JSON when asked; form check videos also think at "low" (gemini_config.js).
+    const generationConfig = geminiConfig.generateConfig({
+      model,
+      mimeType,
+      hasFile: !!fileBase64,
+      jsonOnly: !!(data && data.jsonOnly),
+    });
+    if (generationConfig) body.generationConfig = generationConfig;
 
-    const text = await _callGemini(model, body);
+    let text;
+    try {
+      text = await _callGemini(model, body);
+    } catch (err) {
+      // A model that turns the thinking setting down (rejected with 400,
+      // which is not billed) answers once more with Gemini's defaults, so a
+      // form check never breaks over it.
+      const thinking = body.generationConfig && body.generationConfig.thinkingConfig;
+      if (!thinking || !err || err.message !== "AI_BAD_REQUEST") throw err;
+      console.warn("[gemini] thinkingConfig rejected — retrying without it.");
+      delete body.generationConfig.thinkingConfig;
+      text = await _callGemini(model, body);
+    }
     // Kept as training data for NEXUS's own model when logging is on and the
     // player opted in (training_log.js). Text tasks only, never a photo.
     if (!fileBase64) {
