@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -41,6 +42,15 @@ class _SplitSetupWizardScreenState
 
   /// The day opened in the plan preview (its routine id), if any.
   String? _openDay;
+
+  @override
+  void initState() {
+    super.initState();
+    // Wakes NEXUS's own model while the player is still here: the plan is asked for at the end of these steps,
+    // and a cold start would otherwise eat the time it has to answer
+    // before the server hands the plan to Gemini.
+    GeminiProxy.warmUp();
+  }
 
   bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
 
