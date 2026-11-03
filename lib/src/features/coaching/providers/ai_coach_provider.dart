@@ -1,13 +1,15 @@
-import 'dart:io';
+import 'dart:isolate';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:video_compress/video_compress.dart';
 
 import '../../../../core/providers/locale_provider.dart';
 import '../../../core/constants/app_constants.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../domain/models/ai_coach_report.dart';
 import '../services/ai_coach_service.dart';
+import '../services/form_keyframes.dart';
+import '../services/pose_track.dart';
 
 enum AICoachStateStatus { idle, analyzing, success, error }
 
@@ -47,54 +49,39 @@ class AICoachNotifier extends Notifier<AICoachState> {
     return AICoachState();
   }
 
-  Future<void> analyzeVideo(String videoPath, String exerciseName) async {
+  /// Judges a set from the points the camera tracked ([PoseTrack]); no
+  /// video leaves the phone. A set with no clear movement stops here, before
+  /// any AI call.
+  ///
+  /// [keyFrames], when given, adds one small grey picture of the turn of up
+  /// to three reps, for what the angles can't show (grip, bar path, feet).
+  Future<void> analyzeMovement(
+    PoseTrack track,
+    String exerciseName, {
+    KeyFrameBuffer? keyFrames,
+    int rotationDeg = 0,
+  }) async {
     state = state.copyWith(status: AICoachStateStatus.analyzing, progress: 0.1);
 
     try {
-      // Simulate some processing steps
       await Future.delayed(AppDurations.shortDelay);
-      state = state.copyWith(progress: 0.3);
-
-      // Handle BOTH .mp4 (Android) and .mov (iOS) — the old code only knew
-      // .mp4, so on iOS the video was tagged 'image/jpeg' and analysis failed.
-      final lower = videoPath.toLowerCase();
-      final isVideo = lower.endsWith('.mp4') || lower.endsWith('.mov');
-      String pathToSend = videoPath;
-      String mimeType = lower.endsWith('.mov')
-          ? 'video/quicktime'
-          : (lower.endsWith('.mp4') ? 'video/mp4' : 'image/jpeg');
-
-      // Trim to the first 5 seconds + downscale before sending to Gemini.
-      // Video is BY FAR the heaviest AI input (a full clip can be ~1M+ tokens),
-      // so this cuts token usage/cost drastically. Best-effort: any failure
-      // falls back to the original file so analysis never breaks.
-      if (isVideo) {
-        try {
-          final info = await VideoCompress.compressVideo(
-            videoPath,
-            quality: VideoQuality.LowQuality,
-            includeAudio: false,
-            startTime: 0,
-            duration: 5,
-          );
-          if (info != null && (info.path ?? '').isNotEmpty) {
-            pathToSend = info.path!;
-            mimeType = 'video/mp4'; // compressed output is always mp4
-          }
-        } catch (_) {
-          // keep the original path + its detected mimeType
-        }
+      if (!track.hasMovement) {
+        throw Exception('No Exercise Detected');
       }
-      final file = File(pathToSend);
-      final bytes = await file.readAsBytes();
+      final movement = track.summary();
+      final reps = track.reps();
+      final deviceReps = reps.length;
+      final picture = await _keyMomentsPicture(reps, keyFrames, rotationDeg);
       state = state.copyWith(progress: 0.6);
 
       final aiService = ref.read(aiCoachServiceProvider);
       final bodyMetrics = await ref.read(bodyMetricsProvider.future);
       final languageCode = ref.read(localeProvider).languageCode;
-      final report = await aiService.analyzeVideo(
-        bytes,
-        mimeType,
+      final report = await aiService.analyzeMovement(
+        movement,
+        deviceReps: deviceReps,
+        picture: picture?.jpeg,
+        pictureReps: picture?.reps ?? const [],
         exerciseName: exerciseName,
         experienceLevel: bodyMetrics.experienceLevel,
         languageCode: languageCode,
@@ -110,6 +97,36 @@ class AICoachNotifier extends Notifier<AICoachState> {
       }
     } catch (e) {
       state = state.copyWith(status: AICoachStateStatus.error, errorMessage: e.toString());
+    }
+  }
+
+  /// The turn of the first, middle and last rep side by side, or null when
+  /// there are no frames or building the picture fails (the numbers alone
+  /// still make a report).
+  static Future<({Uint8List jpeg, List<int> reps})?> _keyMomentsPicture(
+    List<PoseRep> reps,
+    KeyFrameBuffer? keyFrames,
+    int rotationDeg,
+  ) async {
+    if (keyFrames == null || keyFrames.frames.isEmpty || reps.isEmpty) {
+      return null;
+    }
+    final moments = keyMoments([for (final r in reps) r.turnMs]);
+    final frames = <KeyFrame>[];
+    final repNumbers = <int>[];
+    for (final m in moments) {
+      final f = keyFrames.nearest(m);
+      if (f == null || frames.contains(f)) continue;
+      frames.add(f);
+      repNumbers.add(reps.indexWhere((r) => r.turnMs == m) + 1);
+    }
+    if (frames.isEmpty) return null;
+    try {
+      final jpeg =
+          await Isolate.run(() => contactSheet(frames, rotationDeg: rotationDeg));
+      return (jpeg: jpeg, reps: repNumbers);
+    } catch (_) {
+      return null;
     }
   }
 

@@ -13,6 +13,8 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../feedback/presentation/contact_developer_screen.dart';
+import '../../services/form_keyframes.dart';
+import '../../services/pose_track.dart';
 import 'ai_coach_analyzing_screen.dart';
 
 class AICoachLiveScreen extends ConsumerStatefulWidget {
@@ -33,10 +35,16 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
   bool _isRecording = false;
   String _detectedExercise = 'Standing';
   DateTime? _recordingStartTime;
-  // Auto-stops the clip after a few seconds — keeps the video short so the AI
-  // (video) token usage/cost stays low. Longer clips add little accuracy.
+  // No video is recorded: during a set the screen keeps the body points ML
+  // Kit already finds for the live skeleton, and the AI reads their angles
+  // as text (pose_track.dart). That is a few hundred tokens where a clip
+  // cost thousands, so a set can run long enough for several reps.
   Timer? _autoStopTimer;
-  static const int _maxRecordSeconds = 5;
+  static const int _maxRecordSeconds = 15;
+  PoseTrack? _track;
+  // A small grey frame every 0.2 s: the key moments are picked from these
+  // once the reps are known (form_keyframes.dart).
+  KeyFrameBuffer? _keyFrames;
   CameraLensDirection _cameraDirection = CameraLensDirection.front;
   // Set on any camera init failure (no camera on device, permission denied,
   // CameraException, etc.) — previously unhandled, which left the screen
@@ -147,6 +155,25 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
       );
       final poses = await _poseDetector.processImage(inputImage);
 
+      final track = _track;
+      final start = _recordingStartTime;
+      if (_isRecording && track != null && start != null) {
+        final tMs = DateTime.now().difference(start).inMilliseconds;
+        track.add(tMs, poses.isEmpty ? null : _pointsOf(poses.first));
+        final keyFrames = _keyFrames;
+        if (keyFrames != null && poses.isNotEmpty && keyFrames.wants(tMs)) {
+          final plane = image.planes.first;
+          keyFrames.add(KeyFrame.fromPlane(
+            tMs: tMs,
+            bytes: plane.bytes,
+            width: image.width,
+            height: image.height,
+            rowStride: plane.bytesPerRow,
+            bgra: inputImageFormat == InputImageFormat.bgra8888,
+          ));
+        }
+      }
+
       if (mounted) {
         setState(() {
           _poses = poses;
@@ -159,6 +186,15 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
     }
   }
 
+  /// The form check's points from one ML Kit pose.
+  static Map<String, PosePoint> _pointsOf(Pose pose) {
+    return {
+      for (final e in pose.landmarks.entries)
+        if (kFormCheckPoints.contains(e.key.name))
+          e.key.name: PosePoint(e.value.x, e.value.y, e.value.likelihood),
+    };
+  }
+
   Future<void> _toggleRecording() async {
     if (_cameraController == null || !_cameraController!.value.isInitialized) {
       return;
@@ -167,21 +203,15 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
     if (_isRecording) {
       await _stopRecordingAndAnalyze();
     } else {
-      // Start recording a REAL video for maximum accuracy
+      // The image stream keeps running: its poses are the recording.
       setState(() {
+        _track = PoseTrack();
+        _keyFrames = KeyFrameBuffer();
         _isRecording = true;
         _recordingStartTime = DateTime.now();
       });
 
-      // Stop the image stream to allow video recording
-      await _cameraController!.stopImageStream();
-      setState(() {
-        _poses.clear(); // Hide skeleton while recording
-      });
-
-      await _cameraController!.startVideoRecording();
-
-      // Auto-stop after _maxRecordSeconds so clips stay short (lower AI cost).
+      // Auto-stop after _maxRecordSeconds.
       _autoStopTimer?.cancel();
       _autoStopTimer = Timer(const Duration(seconds: _maxRecordSeconds), () {
         if (_isRecording) _stopRecordingAndAnalyze();
@@ -191,18 +221,25 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
 
   Future<void> _stopRecordingAndAnalyze() async {
     _autoStopTimer?.cancel();
-    final controller = _cameraController;
-    if (controller == null || !controller.value.isRecordingVideo) return;
+    final track = _track;
+    final keyFrames = _keyFrames;
+    if (!_isRecording || track == null) return;
+    final rotation = _cameraController?.description.sensorOrientation ?? 0;
 
-    setState(() => _isRecording = false);
-    final file = await controller.stopVideoRecording();
+    setState(() {
+      _isRecording = false;
+      _track = null;
+      _keyFrames = null;
+    });
 
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
       MaterialPageRoute(
         builder: (_) => AICoachAnalyzingScreen(
-          videoPath: file.path,
+          track: track,
+          keyFrames: keyFrames,
+          rotationDeg: rotation,
           exerciseName: _detectedExercise == 'Standing'
               ? widget.exerciseName
               : _detectedExercise,
