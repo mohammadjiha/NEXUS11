@@ -10,9 +10,10 @@ test("a form check video thinks at low on Gemini 3", () => {
   assert.deepEqual(c, {
     responseMimeType: "application/json",
     thinkingConfig: { thinkingLevel: "LOW" },
+    maxOutputTokens: 2048,
   });
   const mov = g.generateConfig({ model: "gemini-3-pro", mimeType: "video/quicktime", hasFile: true });
-  assert.deepEqual(mov, { thinkingConfig: { thinkingLevel: "LOW" } });
+  assert.deepEqual(mov, { thinkingConfig: { thinkingLevel: "LOW" }, maxOutputTokens: 2048 });
 });
 
 test("photos and text keep Gemini's default thinking", () => {
@@ -30,15 +31,18 @@ test("older models never get thinkingLevel, which they reject", () => {
   assert.equal(g.supportsThinkingLevel(""), false);
   assert.equal(g.supportsThinkingLevel("gemini-3.8-flash"), true);
   assert.equal(g.supportsThinkingLevel("gemini-10-flash"), true);
-  assert.equal(
-    g.generateConfig({ model: "gemini-2.5-flash", mimeType: "video/mp4", hasFile: true }), null);
+  // The output cap still applies; it exists on every model.
+  assert.deepEqual(
+    g.generateConfig({ model: "gemini-2.5-flash", mimeType: "video/mp4", hasFile: true }),
+    { maxOutputTokens: 2048 });
 });
 
 test("the text form check (pose angles) also thinks at low", () => {
   const prompt = "\n  You are NEXUS Form Coach, an expert coach. MEASUREMENTS: ...";
   assert.deepEqual(
     g.generateConfig({ model: "gemini-3.8-flash", hasFile: false, jsonOnly: true, prompt }),
-    { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } });
+    { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" },
+      maxOutputTokens: 2048 });
   // Other text prompts keep the default.
   assert.deepEqual(
     g.generateConfig({ model: "gemini-3.8-flash", hasFile: false, jsonOnly: true,
@@ -63,6 +67,7 @@ test("the form check picture is read at low resolution, other photos are not", (
       responseMimeType: "application/json",
       thinkingConfig: { thinkingLevel: "LOW" },
       mediaResolution: "MEDIA_RESOLUTION_LOW",
+      maxOutputTokens: 2048,
     });
   // A food or InBody photo keeps every default.
   assert.deepEqual(

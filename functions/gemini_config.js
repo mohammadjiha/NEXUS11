@@ -21,6 +21,11 @@
 const VIDEO_THINKING_LEVEL = "LOW";
 const FORM_PICTURE_RESOLUTION = "MEDIA_RESOLUTION_LOW";
 
+// A cap on the form check's answer. The app asks for a short report (about
+// 400-600 tokens); thinking counts against the cap too, so it leaves room
+// for low thinking and only stops a runaway answer.
+const FORM_CHECK_MAX_OUTPUT_TOKENS = 2048;
+
 function supportsThinkingLevel(model) {
   const m = String(model || "").match(/^gemini-(\d+)/);
   return !!m && Number(m[1]) >= 3;
@@ -49,10 +54,12 @@ function generateConfig({ model, mimeType, hasFile, jsonOnly, prompt }) {
     cfg.thinkingConfig = { thinkingLevel: VIDEO_THINKING_LEVEL };
   }
   if (formCheck && hasFile && !video) cfg.mediaResolution = FORM_PICTURE_RESOLUTION;
+  if (formCheck) cfg.maxOutputTokens = FORM_CHECK_MAX_OUTPUT_TOKENS;
   return Object.keys(cfg).length ? cfg : null;
 }
 
 module.exports = {
   generateConfig, supportsThinkingLevel, isVideo, isFormCheckPrompt,
   FORM_CHECK_PROMPT_START, VIDEO_THINKING_LEVEL, FORM_PICTURE_RESOLUTION,
+  FORM_CHECK_MAX_OUTPUT_TOKENS,
 };
