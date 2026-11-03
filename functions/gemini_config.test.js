@@ -33,3 +33,23 @@ test("older models never get thinkingLevel, which they reject", () => {
   assert.equal(
     g.generateConfig({ model: "gemini-2.5-flash", mimeType: "video/mp4", hasFile: true }), null);
 });
+
+test("the text form check (pose angles) also thinks at low", () => {
+  const prompt = "\n  You are NEXUS Form Coach, an expert coach. MEASUREMENTS: ...";
+  assert.deepEqual(
+    g.generateConfig({ model: "gemini-3.8-flash", hasFile: false, jsonOnly: true, prompt }),
+    { responseMimeType: "application/json", thinkingConfig: { thinkingLevel: "LOW" } });
+  // Other text prompts keep the default.
+  assert.deepEqual(
+    g.generateConfig({ model: "gemini-3.8-flash", hasFile: false, jsonOnly: true,
+      prompt: "You are an elite, highly critical AI personal trainer" }),
+    { responseMimeType: "application/json" });
+});
+
+test("the form check prompt is not routed to NEXUS's own model", () => {
+  const nexusLlm = require("./nexus_llm");
+  const trainingLog = require("./training_log");
+  const prompt = "  " + g.FORM_CHECK_PROMPT_START + ", an expert coach.";
+  assert.equal(nexusLlm.taskOfPrompt(prompt), null);
+  assert.equal(trainingLog.taskForLog(prompt), null);
+});

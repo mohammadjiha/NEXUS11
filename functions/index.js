@@ -2367,12 +2367,13 @@ exports.geminiGenerate = functions
     }
 
     const body = { contents: [{ role: "user", parts }] };
-    // JSON when asked; form check videos also think at "low" (gemini_config.js).
+    // JSON when asked; the form check also thinks at low (gemini_config.js).
     const generationConfig = geminiConfig.generateConfig({
       model,
       mimeType,
       hasFile: !!fileBase64,
       jsonOnly: !!(data && data.jsonOnly),
+      prompt,
     });
     if (generationConfig) body.generationConfig = generationConfig;
 

@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -34,21 +33,34 @@ class AICoachService {
     return '';
   }
 
-  Future<AICoachReport?> analyzeVideo(
-    Uint8List videoBytes,
-    String mimeType, {
+  /// Form check from on-device pose tracking. [movement] is
+  /// `PoseTrack.summary()`: joint angles, counted reps and a timeline, a few
+  /// hundred tokens of text where a video cost thousands. [deviceReps] is the
+  /// device's own rep count, which the report keeps.
+  Future<AICoachReport?> analyzeMovement(
+    String movement, {
+    required int deviceReps,
     String? exerciseName,
     String? experienceLevel,
     String languageCode = 'en',
   }) async {
+    // Must not open like the nutrition prompt ("You are an elite, highly
+    // critical AI personal trainer"): the server routes text prompts by
+    // their first words (functions/nexus_llm.js taskOfPrompt), and the
+    // opening below is how it knows to think at low (functions/
+    // gemini_config.js FORM_CHECK_PROMPT_START): keep them in step.
     String prompt = '''
-  You are an elite, highly critical AI personal trainer. Analyze the attached video (or image) of the user performing an exercise.
+  You are NEXUS Form Coach, an expert, highly critical strength coach. You cannot see the user. Instead you get precise joint-angle measurements that on-device pose tracking took while the user performed ${exerciseName != null && exerciseName.isNotEmpty && exerciseName != 'Standing' ? 'what the app believes is: $exerciseName' : 'an exercise'}.
+  Read the measurements like a coach reading a slow-motion replay: depth, lockout, trunk lean, knees caving (kneeWidth), left/right imbalance, tempo and pauses from the timeline.
+
+  MEASUREMENTS:
+  $movement
   Wait, the user's experience level is: ${experienceLevel ?? 'Unknown'}. Keep this in mind when providing feedback and recommending alternatives.
   If they are a Beginner, recommend simpler, safer variations (e.g. machines or bodyweight).
   If they are Advanced, recommend challenging free-weight alternatives.
 
-  You MUST provide a 100% realistic, dynamic, and brutally honest biomechanical analysis based ONLY on what you actually see in the video. Do NOT use generic or static feedback.
-  Count the total number of repetitions you see ("totalReps") and how many of those were performed with perfect form ("correctReps").
+  You MUST provide a realistic, specific and brutally honest biomechanical analysis based ONLY on these measurements. Do NOT use generic or static feedback, and do not claim things the numbers cannot show (grip, bar path, facial strain).
+  "totalReps" MUST be $deviceReps (counted on the device). Judge each counted rep from its line and say how many were performed with good form ("correctReps").
 
   Provide a JSON report following EXACTLY this structure:
   {
@@ -56,7 +68,7 @@ class AICoachService {
     "totalReps": 8,
     "correctReps": 6,
     "exerciseName": "Barbell Squat",
-    "coachFeedback": "Detailed, specific paragraph about their biomechanics in this exact video.",
+    "coachFeedback": "Detailed, specific paragraph about their biomechanics in this exact set.",
     "issues": [
       {
         "title": "Knees caving in",
@@ -74,12 +86,12 @@ class AICoachService {
 }
 
   IMPORTANT: ALWAYS return a valid JSON in the exact format above. Do not return any error messages outside of the JSON.
-  If you cannot clearly see an exercise being performed (for example, if the user is just sitting, talking, or the camera is pointing at nothing), DO NOT invent an exercise. Instead:
+  If the measurements show no clear exercise movement (for example, the joints barely move), DO NOT invent an exercise. Instead:
   - Set "exerciseName" to "No Exercise Detected"
   - Set "formScore" to 0
   - Set "totalReps" to 0
   - Set "correctReps" to 0
-  - Set "coachFeedback" to "I couldn't detect any exercise in the video. Please record yourself performing a clear movement so I can analyze it."
+  - Set "coachFeedback" to "I couldn't detect any exercise in the movement data. Please record yourself performing a clear movement so I can analyze it."
   - Leave "issues" and "goodPoints" empty.
   ''';
 
@@ -103,12 +115,7 @@ class AICoachService {
     prompt += languageDirective(languageCode);
 
     try {
-      final text = await GeminiProxy.generate(
-        prompt: prompt,
-        fileBytes: videoBytes,
-        mimeType: mimeType,
-        jsonOnly: true,
-      );
+      final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);
       if (text.isEmpty) return null;
 
       String jsonStr = text;
@@ -118,7 +125,13 @@ class AICoachService {
         jsonStr = jsonStr.split('```')[1].split('```')[0].trim();
       }
 
-      final jsonMap = jsonDecode(jsonStr);
+      final jsonMap = jsonDecode(jsonStr) as Map<String, dynamic>;
+      // The device counted the reps; the model only judges them.
+      jsonMap['totalReps'] = deviceReps;
+      final correct = jsonMap['correctReps'];
+      if (correct is num) {
+        jsonMap['correctReps'] = correct.toInt().clamp(0, deviceReps);
+      }
       final report = AICoachReport.fromJson(jsonMap);
 
       if (report.exerciseName == 'No Exercise Detected') {
