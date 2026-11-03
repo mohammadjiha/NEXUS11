@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,7 +13,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/theme/nexus_palette.dart';
@@ -83,45 +83,6 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
     ref.read(aiFoodScanStateProvider.notifier).scanImage(bytes, hint: _hint.text);
   }
 
-  void _showImageSourceActionSheet(BuildContext context) {
-    showModalBottomSheet(useSafeArea: true,
-      context: context,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(5.w))),
-      backgroundColor: Colors.white,
-      builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(height: 2.h),
-            Text('scan_food_title'.tr(context), style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
-            SizedBox(height: 1.h),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 6.w),
-              child: Text('scan_photo_tip'.tr(context), textAlign: TextAlign.center, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
-            ),
-            SizedBox(height: 1.h),
-            ListTile(
-              leading: const AppGlyph(PhosphorIconsDuotone.camera, color: Ax.ink),
-              title: Text('take_photo'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
-              onTap: () {
-                Navigator.pop(context);
-                _pickImage(ImageSource.camera);
-              },
-            ),
-            ListTile(
-              leading: const AppGlyph(PhosphorIconsDuotone.images, color: Ax.ink),
-              title: Text('choose_from_gallery'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w600)),
-              onTap: () {
-                Navigator.pop(context);
-                _pickImage(ImageSource.gallery);
-              },
-            ),
-            SizedBox(height: 3.h),
-          ],
-        ),
-      ),
-    );
-  }
 
   @override
   void initState() {
@@ -137,7 +98,6 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
       if (!mounted) return;
       // A result left over from the last visit must not show under a new photo.
       ref.read(aiFoodScanStateProvider.notifier).reset();
-      _showImageSourceActionSheet(context);
     });
   }
 
@@ -212,6 +172,102 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
     return true;
   }
 
+
+  // ── Picking a photo ────────────────────────────────────────────────────────
+
+  void _showImageSourceActionSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      useSafeArea: true,
+      context: context,
+      backgroundColor: Hp.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(7.w))),
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(5.w, 1.2.h, 5.w, 2.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Center(
+                child: Container(
+                  width: 11.w,
+                  height: 0.55.h,
+                  decoration: BoxDecoration(color: Hp.line, borderRadius: BorderRadius.circular(8)),
+                ),
+              ),
+              SizedBox(height: 2.2.h),
+              Text(
+                'scan_food_title'.tr(sheet),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink, letterSpacing: -0.3),
+              ),
+              SizedBox(height: 0.8.h),
+              Text(
+                'scan_photo_tip'.tr(sheet),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 12.sp, color: Hp.muted, height: 1.4),
+              ),
+              SizedBox(height: 2.4.h),
+              _sourceOption(
+                icon: PhosphorIconsDuotone.camera,
+                label: 'take_photo'.tr(sheet),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _pickImage(ImageSource.camera);
+                },
+              ),
+              SizedBox(height: 1.2.h),
+              _sourceOption(
+                icon: PhosphorIconsDuotone.images,
+                label: 'choose_from_gallery'.tr(sheet),
+                onTap: () {
+                  Navigator.pop(sheet);
+                  _pickImage(ImageSource.gallery);
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// One row of the photo-source sheet: indigo icon tile, label, chevron.
+  Widget _sourceOption({required DuoIcon icon, required String label, required VoidCallback onTap}) {
+    return Material(
+      color: Hp.fill,
+      borderRadius: BorderRadius.circular(5.w),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(5.w),
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.6.h),
+          child: Row(
+            children: [
+              _iconTile(icon, Hp.orange),
+              SizedBox(width: 3.5.w),
+              Expanded(
+                child: Text(label, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Hp.ink)),
+              ),
+              AppGlyph(PhosphorIconsDuotone.caretRight, size: 14.sp, color: Hp.faint, matchTextDirection: true),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _iconTile(DuoIcon icon, Color color, {double? size}) => Container(
+        width: size ?? 11.w,
+        height: size ?? 11.w,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(3.5.w),
+        ),
+        alignment: Alignment.center,
+        child: AppGlyph(icon, size: 16.sp, color: color),
+      );
+
   // ── UI ─────────────────────────────────────────────────────────────────────
 
   @override
@@ -227,119 +283,37 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
       }
     });
 
-    return Scaffold(
-      backgroundColor: Ax.ground,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: GestureDetector(
-          onTap: () => Navigator.pop(context),
-          child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, size: 16.sp, color: Ax.ink),
-        ),
-        title: Text(
-          'ai_food_scanner_title'.tr(context),
-          style: TextStyle(color: Ax.ink, fontSize: 16.sp, fontWeight: FontWeight.w800),
-        ),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: Hp.ground,
+        body: SafeArea(
           child: Column(
             children: [
-              if (_imageBytes == null) ...[
-                SizedBox(height: 10.h),
-                Center(
-                  child: GestureDetector(
-                    onTap: () => _showImageSourceActionSheet(context),
-                    child: Container(
-                      width: 50.w,
-                      height: 50.w,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(10.w),
-                        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 20)],
-                      ),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          AppGlyph(PhosphorIconsDuotone.camera, size: 30.sp, color: Ax.muted),
-                          SizedBox(height: 2.h),
-                          Text('tap_to_scan'.tr(context), style: TextStyle(fontSize: 14.sp, color: Ax.muted, fontWeight: FontWeight.w600)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ] else ...[
-                GestureDetector(
-                  onTap: () => _showImageSourceActionSheet(context),
-                  child: Container(
-                    width: 90.w,
-                    height: 26.h,
-                    margin: EdgeInsets.all(5.w),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(5.w),
-                      image: DecorationImage(image: MemoryImage(_imageBytes!), fit: BoxFit.cover),
-                      boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.1), blurRadius: 10)],
-                    ),
-                  ),
-                ),
-                aiState.when(
-                  data: (scan) {
-                    if (scan == null) {
-                      return Center(
-                        child: ElevatedButton(
-                          onPressed: () => _showImageSourceActionSheet(context),
-                          style: ElevatedButton.styleFrom(backgroundColor: Ax.ink),
-                          child: Text('try_again'.tr(context), style: const TextStyle(color: Colors.white)),
-                        ),
-                      );
-                    }
-                    return _buildResult(context, scan);
-                  },
-                  loading: () => Column(
+              _topBar(context),
+              Expanded(
+                child: SingleChildScrollView(
+                  primary: false,
+                  keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(height: 5.h),
-                      const CircularProgressIndicator(color: Ax.ink),
-                      SizedBox(height: 3.h),
-                      Text('ai_analyzing_food'.tr(context), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w600, color: Ax.ink)),
-                    ],
-                  ),
-                  error: (e, _) => Padding(
-                    padding: EdgeInsets.all(5.w),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        AppGlyph(PhosphorIconsDuotone.warningCircle, size: 10.w, color: Ax.danger),
-                        SizedBox(height: 1.5.h),
-                        Text(
-                          // Only ever show a curated message. Printing the raw
-                          // error object here is what put a Dart stack trace
-                          // (extractReplyValueOrThrow, pigeon internals…) on
-                          // screen in front of end users.
-                          e is AiServiceException
-                              ? e.message
-                              : 'تعذّر إتمام العملية. حاول مرة أخرى.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Ax.danger, fontSize: 12.5.sp),
-                        ),
+                      if (_imageBytes == null)
+                        _introCard(context)
+                      else ...[
+                        _photoCard(context),
                         SizedBox(height: 2.h),
-                        ElevatedButton.icon(
-                          onPressed: _reanalyze,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Ax.ink,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          icon: const AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 18),
-                          label: Text('retry'.tr(context), style: TextStyle(fontSize: 12.5.sp)),
+                        aiState.when(
+                          data: (scan) => scan == null ? _introButtons(context) : _buildResult(context, scan),
+                          loading: () => _loadingCard(context),
+                          error: (e, _) => _errorCard(context, e),
                         ),
                       ],
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ],
           ),
         ),
@@ -347,73 +321,322 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
     );
   }
 
-  Widget _buildResult(BuildContext context, MealScan scan) {
-    final locale = ref.watch(localeProvider).languageCode;
-    final current = MealScan(_items);
+  Widget _topBar(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 5.w),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 0),
+      child: Row(
         children: [
-          if (scan.isEmpty && _items.isEmpty)
-            Padding(
-              padding: EdgeInsets.only(bottom: 2.h),
-              child: Text('scan_no_food'.tr(context), style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w700, color: Ax.danger)),
-            )
-          else ...[
-            _buildTotals(context, current),
-            SizedBox(height: 1.h),
-            Text('scan_check_amounts'.tr(context), style: TextStyle(fontSize: 12.sp, color: Ax.muted)),
-            SizedBox(height: 1.5.h),
-            for (var i = 0; i < _items.length; i++) _buildItem(context, i, _items[i], locale),
-          ],
-          SizedBox(height: 1.h),
-          _buildHint(context),
-          SizedBox(height: 3.h),
-          SizedBox(
-            height: 6.5.h,
-            child: ElevatedButton(
-              onPressed: _items.isEmpty || _saving ? null : _save,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Ax.ink,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(3.w)),
+          Semantics(
+            button: true,
+            label: MaterialLocalizations.of(context).backButtonTooltip,
+            child: SizedBox(
+              width: 12.w,
+              height: 12.w,
+              child: Material(
+                color: Hp.surface,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).maybePop(),
+                  // AppGlyph mirrors arrowLeft in Arabic on its own.
+                  child: Center(child: AppGlyph(PhosphorIconsDuotone.arrowLeft, size: 16.sp, color: Hp.ink)),
+                ),
               ),
-              child: Text('add_to_meal'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Colors.white)),
             ),
           ),
-          SizedBox(height: 5.h),
+          Expanded(
+            child: Text(
+              'ai_food_scanner_title'.tr(context),
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink, letterSpacing: -0.3),
+            ),
+          ),
+          SizedBox(width: 12.w),
         ],
       ),
     );
   }
 
-  Widget _buildTotals(BuildContext context, MealScan scan) {
-    Widget macro(String label, String value, Color color) => Column(
-          children: [
-            Text(value, style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: color)),
-            SizedBox(height: 0.5.h),
-            Text(label, style: TextStyle(fontSize: 12.5.sp, color: Ax.muted)),
-          ],
-        );
+  /// Before any photo: what the scanner does, and the two ways in.
+  Widget _introCard(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Ax.line, width: 0.5),
-      ),
+      padding: EdgeInsets.fromLTRB(5.w, 3.5.h, 5.w, 2.6.h),
+      decoration: BoxDecoration(color: Hp.surface, borderRadius: BorderRadius.circular(6.w), boxShadow: Hp.cardShadow),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text("${'scan_total'.tr(context)} · ${scan.grams.round()}g",
-              style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+          Center(
+            child: Container(
+              width: 24.w,
+              height: 24.w,
+              decoration: BoxDecoration(color: Hp.orangeBg, borderRadius: BorderRadius.circular(8.w)),
+              alignment: Alignment.center,
+              child: AppGlyph(PhosphorIconsDuotone.camera, size: 30.sp, color: Hp.orange),
+            ),
+          ),
+          SizedBox(height: 2.2.h),
+          Text(
+            'scan_intro_title'.tr(context),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink, letterSpacing: -0.3),
+          ),
+          SizedBox(height: 0.8.h),
+          Text(
+            'scan_intro_sub'.tr(context),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.45),
+          ),
+          SizedBox(height: 2.4.h),
+          _introButtons(context),
+          SizedBox(height: 1.6.h),
+          Container(
+            padding: EdgeInsets.all(3.5.w),
+            decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(4.w)),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AppGlyph(PhosphorIconsDuotone.lightbulb, size: 15.sp, color: Hp.orange),
+                SizedBox(width: 2.5.w),
+                Expanded(
+                  child: Text('scan_photo_tip'.tr(context), style: TextStyle(fontSize: 11.5.sp, color: Hp.inkSoft, height: 1.45)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _introButtons(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _primaryButton(
+          icon: PhosphorIconsDuotone.camera,
+          label: 'take_photo'.tr(context),
+          onTap: () => _pickImage(ImageSource.camera),
+        ),
+        SizedBox(height: 1.2.h),
+        SizedBox(
+          height: 6.2.h,
+          child: OutlinedButton.icon(
+            onPressed: () => _pickImage(ImageSource.gallery),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: Hp.orange,
+              backgroundColor: Hp.orangeBg,
+              side: BorderSide.none,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+            ),
+            icon: AppGlyph(PhosphorIconsDuotone.images, size: 15.sp, color: Hp.orange),
+            label: Text('choose_from_gallery'.tr(context), style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _primaryButton({required DuoIcon icon, required String label, required VoidCallback? onTap}) {
+    return Container(
+      height: 6.4.h,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(4.w),
+        boxShadow: onTap == null ? null : Hp.orangeShadow,
+      ),
+      child: ElevatedButton.icon(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Hp.orange,
+          foregroundColor: Hp.onOrange,
+          disabledBackgroundColor: Hp.faint,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        ),
+        icon: AppGlyph(icon, size: 15.sp, color: Hp.onOrange),
+        label: Text(label, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.onOrange)),
+      ),
+    );
+  }
+
+  Widget _photoCard(BuildContext context) {
+    return Container(
+      height: 28.h,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(6.w), boxShadow: Hp.cardShadow),
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.memory(_imageBytes!, fit: BoxFit.cover, gaplessPlayback: true),
+          PositionedDirectional(
+            end: 3.w,
+            bottom: 3.w,
+            child: Material(
+              color: Hp.surface.withValues(alpha: 0.94),
+              borderRadius: BorderRadius.circular(20),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(20),
+                onTap: () => _showImageSourceActionSheet(context),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.9.h),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      AppGlyph(PhosphorIconsDuotone.camera, size: 13.sp, color: Hp.orange),
+                      SizedBox(width: 1.5.w),
+                      Text('scan_change_photo'.tr(context), style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _loadingCard(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 3.5.h),
+      decoration: BoxDecoration(color: Hp.surface, borderRadius: BorderRadius.circular(6.w), boxShadow: Hp.cardShadow),
+      child: Column(
+        children: [
+          SizedBox(
+            width: 12.w,
+            height: 12.w,
+            child: const CircularProgressIndicator(color: Hp.orange, backgroundColor: Hp.orangeBg, strokeWidth: 4),
+          ),
+          SizedBox(height: 2.h),
+          Text('ai_analyzing_food'.tr(context), textAlign: TextAlign.center, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
+        ],
+      ),
+    );
+  }
+
+  Widget _errorCard(BuildContext context, Object e) {
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 3.h),
+      decoration: BoxDecoration(color: Hp.surface, borderRadius: BorderRadius.circular(6.w), boxShadow: Hp.cardShadow),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(child: _iconTile(PhosphorIconsDuotone.warningCircle, Hp.danger, size: 14.w)),
+          SizedBox(height: 1.6.h),
+          Text(
+            // Only ever show a curated message. Printing the raw error object
+            // here is what put a Dart stack trace (extractReplyValueOrThrow,
+            // pigeon internals…) on screen in front of end users.
+            e is AiServiceException ? e.message : 'تعذّر إتمام العملية. حاول مرة أخرى.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Hp.ink, fontSize: 13.sp, fontWeight: FontWeight.w600, height: 1.4),
+          ),
+          SizedBox(height: 2.h),
+          _primaryButton(icon: PhosphorIconsDuotone.arrowClockwise, label: 'retry'.tr(context), onTap: _reanalyze),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResult(BuildContext context, MealScan scan) {
+    final locale = ref.watch(localeProvider).languageCode;
+    final current = MealScan(_items);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (scan.isEmpty && _items.isEmpty)
+          Container(
+            padding: EdgeInsets.all(4.w),
+            decoration: BoxDecoration(color: Hp.dangerBg, borderRadius: BorderRadius.circular(5.w)),
+            child: Row(
+              children: [
+                AppGlyph(PhosphorIconsDuotone.warningCircle, size: 16.sp, color: Hp.danger),
+                SizedBox(width: 2.5.w),
+                Expanded(
+                  child: Text('scan_no_food'.tr(context), style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: Hp.danger)),
+                ),
+              ],
+            ),
+          )
+        else ...[
+          _totalsCard(context, current),
+          SizedBox(height: 2.2.h),
+          Row(
+            children: [
+              Text('scan_items_title'.tr(context), style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
+              SizedBox(width: 2.w),
+              Container(
+                padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 0.2.h),
+                decoration: BoxDecoration(color: Hp.orangeBg, borderRadius: BorderRadius.circular(20)),
+                child: Text('${_items.length}', style: TextStyle(fontSize: 11.5.sp, fontWeight: FontWeight.w800, color: Hp.orange)),
+              ),
+            ],
+          ),
+          SizedBox(height: 0.6.h),
+          Text('scan_check_amounts'.tr(context), style: TextStyle(fontSize: 11.5.sp, color: Hp.muted)),
+          SizedBox(height: 1.4.h),
+          for (var i = 0; i < _items.length; i++) _buildItem(context, i, _items[i], locale),
+        ],
+        SizedBox(height: 0.6.h),
+        _buildHint(context),
+        SizedBox(height: 2.6.h),
+        _primaryButton(
+          icon: PhosphorIconsDuotone.checkCircle,
+          label: 'add_to_meal'.tr(context),
+          onTap: _items.isEmpty || _saving ? null : _save,
+        ),
+      ],
+    );
+  }
+
+  /// The plate's calories big, and the three macros as coloured tiles.
+  Widget _totalsCard(BuildContext context, MealScan scan) {
+    Widget macro(String label, String value, Color color) => Expanded(
+          child: Container(
+            padding: EdgeInsets.symmetric(vertical: 1.4.h),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.10), borderRadius: BorderRadius.circular(4.w)),
+            child: Column(
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(value, style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: color, height: 1.1)),
+                ),
+                SizedBox(height: 0.3.h),
+                Text(label, style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700, color: Hp.muted)),
+              ],
+            ),
+          ),
+        );
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(5.w, 2.6.h, 5.w, 2.2.h),
+      decoration: BoxDecoration(color: Hp.surface, borderRadius: BorderRadius.circular(6.w), boxShadow: Hp.cardShadow),
+      child: Column(
+        children: [
+          Text('scan_total'.tr(context), style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Hp.muted)),
+          SizedBox(height: 0.6.h),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              Text('${scan.calories.round()}', style: TextStyle(fontSize: 34.sp, fontWeight: FontWeight.w900, color: Hp.ink, height: 1, letterSpacing: -1)),
+              SizedBox(width: 1.5.w),
+              Text('scan_kcal'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.orange)),
+            ],
+          ),
+          SizedBox(height: 1.h),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
+            decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(20)),
+            child: Text('${scan.grams.round()} g', style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: Hp.inkSoft)),
+          ),
           SizedBox(height: 2.h),
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              macro('calories_upper'.tr(context), '${scan.calories.round()}', Ax.orange),
               macro('protein_upper'.tr(context), '${scan.protein.round()}g', NexusPalette.protein),
+              SizedBox(width: 2.5.w),
               macro('carbs_upper'.tr(context), '${scan.carbs.round()}g', NexusPalette.carbs),
+              SizedBox(width: 2.5.w),
               macro('fat_upper'.tr(context), '${scan.fat.round()}g', NexusPalette.fat),
             ],
           ),
@@ -427,12 +650,13 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
     final step = item.grams >= 200 ? 25.0 : 10.0;
 
     return Container(
-      margin: EdgeInsets.only(bottom: 1.5.h),
-      padding: EdgeInsets.all(3.5.w),
+      margin: EdgeInsets.only(bottom: 1.4.h),
+      padding: EdgeInsets.fromLTRB(4.w, 1.8.h, 4.w, 1.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: unsure ? Ax.warn.withValues(alpha: 0.5) : Ax.line, width: unsure ? 1 : 0.5),
+        color: Hp.surface,
+        borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Hp.cardShadow,
+        border: unsure ? Border.all(color: Hp.warn.withValues(alpha: 0.45)) : null,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,24 +664,43 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(item.emoji, style: TextStyle(fontSize: 20.sp)),
-              SizedBox(width: 2.5.w),
+              Container(
+                width: 11.w,
+                height: 11.w,
+                decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(3.5.w)),
+                alignment: Alignment.center,
+                child: Text(item.emoji, style: TextStyle(fontSize: 17.sp)),
+              ),
+              SizedBox(width: 3.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.name(locale), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                    Text(item.name(locale), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
+                    SizedBox(height: 0.3.h),
+                    Text(
+                      'P ${item.protein.round()} · C ${item.carbs.round()} · F ${item.fat.round()}',
+                      textDirection: TextDirection.ltr,
+                      style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w600, color: Hp.muted),
+                    ),
                     if (unsure) ...[
                       SizedBox(height: 0.6.h),
-                      _chip('scan_low_confidence'.tr(context), Ax.danger, Ax.dangerBg),
+                      _chip('scan_low_confidence'.tr(context), Hp.warn, Hp.warnBg),
                     ],
                   ],
                 ),
               ),
-              Text('${item.calories.round()} kcal', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Ax.orange)),
+              SizedBox(width: 2.w),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text('${item.calories.round()}', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Hp.ink, height: 1.1)),
+                  Text('scan_kcal'.tr(context), style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w700, color: Hp.orange)),
+                ],
+              ),
             ],
           ),
-          SizedBox(height: 1.2.h),
+          SizedBox(height: 1.4.h),
           Row(
             children: [
               _stepButton(PhosphorIconsDuotone.minus, () => _setGrams(index, item.grams - step)),
@@ -465,9 +708,9 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                 onTap: () => _editGrams(index, item),
                 child: Container(
                   margin: EdgeInsets.symmetric(horizontal: 2.w),
-                  padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
-                  decoration: BoxDecoration(color: Ax.fill, borderRadius: BorderRadius.circular(10)),
-                  child: Text('${item.grams.round()} g', style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
+                  padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.9.h),
+                  decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(3.w)),
+                  child: Text('${item.grams.round()} g', style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
                 ),
               ),
               _stepButton(PhosphorIconsDuotone.plus, () => _setGrams(index, item.grams + step)),
@@ -475,18 +718,18 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
               IconButton(
                 tooltip: 'delete'.tr(context),
                 onPressed: () => _remove(index),
-                icon: const AppGlyph(PhosphorIconsDuotone.trash, size: 18, color: Ax.danger),
+                icon: AppGlyph(PhosphorIconsDuotone.trash, size: 16.sp, color: Hp.danger),
               ),
             ],
           ),
           if (item.gramsLow != null && item.gramsHigh != null && item.gramsHigh! > item.gramsLow!)
             Padding(
-              padding: EdgeInsets.only(top: 0.5.h),
+              padding: EdgeInsets.only(top: 0.6.h),
               child: Text(
                 'scan_range'.tr(context)
                     .replaceAll('{low}', '${item.gramsLow!.round()}')
                     .replaceAll('{high}', '${item.gramsHigh!.round()}'),
-                style: TextStyle(fontSize: 11.5.sp, color: Ax.muted),
+                style: TextStyle(fontSize: 11.sp, color: Hp.muted),
               ),
             ),
           if (item.portions.isNotEmpty) ...[
@@ -499,18 +742,20 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                   ChoiceChip(
                     label: Text('${p.localizedLabel(locale)} · ${p.grams.round()}g', style: TextStyle(fontSize: 11.5.sp)),
                     selected: (item.grams - p.grams).abs() < 0.5,
+                    selectedColor: Hp.orangeBg,
                     onSelected: (_) => _setGrams(index, p.grams),
                   ),
               ],
             ),
           ],
+          Divider(height: 2.h, color: Hp.line),
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(
               style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
               onPressed: () => _suggestToLibrary(item),
-              icon: const AppGlyph(PhosphorIconsDuotone.plusCircle, size: 16, color: Ax.blueText),
-              label: Text('scan_suggest_library'.tr(context), style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Ax.blueText)),
+              icon: AppGlyph(PhosphorIconsDuotone.plusCircle, size: 14.sp, color: Hp.orange),
+              label: Text('scan_suggest_library'.tr(context), style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: Hp.orange)),
             ),
           ),
         ],
@@ -540,20 +785,22 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
   }
 
   Widget _chip(String text, Color fg, Color bg) => Container(
-        padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
-        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
-        child: Text(text, style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w700, color: fg)),
+        padding: EdgeInsets.symmetric(horizontal: 2.2.w, vertical: 0.3.h),
+        decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(20)),
+        child: Text(text, style: TextStyle(fontSize: 10.5.sp, fontWeight: FontWeight.w800, color: fg)),
       );
 
-  Widget _stepButton(DuoIcon icon, VoidCallback onTap) => InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: Container(
-          width: 9.w,
-          height: 9.w,
-          decoration: const BoxDecoration(color: Ax.fill, shape: BoxShape.circle),
-          alignment: Alignment.center,
-          child: AppGlyph(icon, size: 16, color: Ax.ink),
+  Widget _stepButton(DuoIcon icon, VoidCallback onTap) => Material(
+        color: Hp.orangeBg,
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: SizedBox(
+            width: 9.5.w,
+            height: 9.5.w,
+            child: Center(child: AppGlyph(icon, size: 14.sp, color: Hp.orange)),
+          ),
         ),
       );
 
@@ -562,18 +809,28 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
     final value = await showDialog<double>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(item.name(ref.read(localeProvider).languageCode)),
+        backgroundColor: Hp.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6.w)),
+        title: Text(item.name(ref.read(localeProvider).languageCode), style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
         content: TextField(
           controller: ctrl,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(suffixText: 'g'),
+          decoration: InputDecoration(
+            suffixText: 'g',
+            filled: true,
+            fillColor: Hp.fill,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(3.w), borderSide: BorderSide.none),
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: Text('cancel'.tr(ctx))),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('cancel'.tr(ctx), style: const TextStyle(color: Hp.muted)),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, double.tryParse(ctrl.text.trim())),
-            child: Text('save'.tr(ctx)),
+            child: Text('save'.tr(ctx), style: const TextStyle(color: Hp.orange, fontWeight: FontWeight.w800)),
           ),
         ],
       ),
@@ -584,38 +841,49 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
 
   Widget _buildHint(BuildContext context) {
     return Container(
-      padding: EdgeInsets.all(3.5.w),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Ax.line, width: 0.5),
-      ),
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(color: Hp.surface, borderRadius: BorderRadius.circular(5.w), boxShadow: Hp.cardShadow),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('scan_hint_label'.tr(context), style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
-          SizedBox(height: 1.h),
+          Row(
+            children: [
+              _iconTile(PhosphorIconsDuotone.pencilSimple, Hp.orange, size: 9.w),
+              SizedBox(width: 2.5.w),
+              Expanded(
+                child: Text('scan_hint_label'.tr(context), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
+              ),
+            ],
+          ),
+          SizedBox(height: 1.2.h),
           TextField(
             controller: _hint,
             maxLength: 200,
             textInputAction: TextInputAction.send,
             onSubmitted: (_) => _reanalyze(),
+            style: TextStyle(fontSize: 13.sp, color: Hp.ink),
             decoration: InputDecoration(
               hintText: 'scan_hint_placeholder'.tr(context),
+              hintStyle: TextStyle(fontSize: 12.5.sp, color: Hp.faint),
               counterText: '',
               isDense: true,
               filled: true,
-              fillColor: Ax.fill,
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+              fillColor: Hp.fill,
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(3.w), borderSide: BorderSide.none),
             ),
           ),
           SizedBox(height: 1.h),
           Align(
             alignment: AlignmentDirectional.centerEnd,
             child: TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: Hp.orangeBg,
+                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              ),
               onPressed: _reanalyze,
-              icon: const AppGlyph(PhosphorIconsDuotone.arrowsClockwise, size: 16, color: Ax.blueText),
-              label: Text('scan_reanalyze'.tr(context), style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Ax.blueText)),
+              icon: AppGlyph(PhosphorIconsDuotone.arrowsClockwise, size: 13.sp, color: Hp.orange),
+              label: Text('scan_reanalyze'.tr(context), style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Hp.orange)),
             ),
           ),
         ],
