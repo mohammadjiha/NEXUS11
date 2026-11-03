@@ -254,6 +254,19 @@ class NexusApp extends ConsumerWidget {
     // (whole tree rebuilds on locale change, so L.t() values stay fresh).
     L.code = appLocale.languageCode;
 
+    // Switching language only rebuilds widgets that read Localizations. Every
+    // widget that reads L.t()/L.isAr instead (most of the app) kept the text
+    // of the old language, so a screen ended up half English, half Arabic
+    // («Hello, Mohammad» above «السعرات»). After the frame that applied the
+    // new locale, mark the whole tree dirty so every string is rebuilt.
+    ref.listen<Locale>(localeProvider, (previous, next) {
+      if (previous?.languageCode == next.languageCode) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted) return;
+        _rebuildSubtree(context as Element);
+      });
+    });
+
     // Keep AdManager's cached user fresh so globally-triggered ads (App Open on
     // resume, interstitial on any tap) correctly skip premium subscribers.
     ref.listen(
@@ -332,4 +345,15 @@ class NexusApp extends ConsumerWidget {
       },
     );
   }
+}
+
+/// Marks every element under [root] as needing a rebuild, so text built with
+/// the context-free [L] helper picks up a language change.
+void _rebuildSubtree(Element root) {
+  void visit(Element element) {
+    element.markNeedsBuild();
+    element.visitChildren(visit);
+  }
+
+  root.visitChildren(visit);
 }
