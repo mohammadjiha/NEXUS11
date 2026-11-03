@@ -4,10 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_search.dart';
 import 'sa_ui.dart';
-import '../../../../core/utils/debounce.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Content the whole platform shares: workout templates and the exercise
@@ -95,7 +96,7 @@ SaHero(
 Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator(color: Ax.orange)))
+              child: SkeletonListPage())
         else if (list.isEmpty)
           SliverFillRemaining(
             child: Center(
@@ -361,7 +362,7 @@ SaHero(
 Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator(color: Ax.orange)))
+              child: SkeletonListPage())
         else if (all.isEmpty)
           SliverFillRemaining(
             child: Center(

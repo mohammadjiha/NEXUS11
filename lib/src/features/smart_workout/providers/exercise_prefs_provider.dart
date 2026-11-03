@@ -210,7 +210,7 @@ Stream<ExercisePrefs> _watch(String uid) => _prefsDoc(uid)
 
 /// The signed-in player's exclusions.
 final exercisePrefsProvider = StreamProvider<ExercisePrefs>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(ExercisePrefs.empty);
   return _watch(uid);
 });
@@ -313,7 +313,7 @@ CollectionReference<Map<String, dynamic>> _missingCol(String gymId) =>
 /// Every "missing" report in the signed-in user's gym, most votes first.
 final gymMissingExercisesProvider =
     StreamProvider<List<MissingExercise>>((ref) {
-  final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
   if (gymId == null || gymId.isEmpty) {
     return Stream.value(const <MissingExercise>[]);
   }

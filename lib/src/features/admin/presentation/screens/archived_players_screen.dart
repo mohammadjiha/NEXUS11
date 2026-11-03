@@ -7,11 +7,11 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
-import '../../../../core/utils/debounce.dart';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 final archivedPlayersProvider =

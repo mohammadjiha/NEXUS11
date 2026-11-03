@@ -7,6 +7,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -18,7 +19,6 @@ import '../../../coaching/providers/chat_provider.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// «الرسائل» — the coach's chats, in the player's clean-athletic look.
 ///
@@ -37,7 +37,7 @@ class CoachMessagesView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final coachUid = ref.watch(currentUserModelProvider).value?.uid;
+    final coachUid = ref.watch(currentUserModelProvider.select((u) => u.value?.uid));
 
     if (coachUid == null) {
       return const SkeletonListPage(count: 5);

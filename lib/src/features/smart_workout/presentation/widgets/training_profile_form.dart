@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/data/exercises_repository.dart';
@@ -19,7 +20,6 @@ import '../../providers/health_screen_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/plan_explainer.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// The health-check question [id] in words (HealthScreen.questions).
 String healthQuestionText(String id) {

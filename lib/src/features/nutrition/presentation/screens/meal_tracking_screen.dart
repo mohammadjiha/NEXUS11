@@ -18,7 +18,7 @@ class MealTrackingScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final uid = ref.watch(authStateProvider).asData?.value?.uid;
+    final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
     if (uid == null) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

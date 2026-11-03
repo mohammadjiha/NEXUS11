@@ -53,7 +53,7 @@ class SupportMessage {
 /// This user's tickets, newest first (sorted here — no composite index).
 final mySupportTicketsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      final uid = ref.watch(currentUserModelProvider).asData?.value?.uid;
+      final uid = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.uid));
       if (uid == null) return Stream.value(const []);
       return supportTickets.where('uid', isEqualTo: uid).snapshots().map(
             (s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList()

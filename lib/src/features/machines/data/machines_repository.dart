@@ -18,7 +18,7 @@ CollectionReference<Map<String, dynamic>> _reports(String gymId) =>
     _db.collection('gyms').doc(gymId).collection('machine_reports');
 
 final _gymIdProvider = Provider<String?>((ref) {
-  final id = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  final id = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
   return id == null || id.isEmpty ? null : id;
 });
 

@@ -7,7 +7,9 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../meal_vendors/domain/models/meal_vendor_models.dart';
 import '../../../meal_vendors/presentation/screens/vendor_menu_screen.dart'
     show vendorMenuProvider;
@@ -16,7 +18,6 @@ import '../../../meal_vendors/presentation/screens/vendor_setup_wizard.dart'
 import '../../../meal_vendors/presentation/widgets/vendor_finance.dart';
 import 'sa_kitchen_review_screen.dart';
 import 'sa_ui.dart';
-import '../../../../core/utils/image_decode.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Kitchens, for the Super Admin: one page per kitchen, the disputes across all
@@ -832,7 +833,7 @@ SaHero(
 Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator(color: Ax.orange)))
+              child: SkeletonListPage())
         else if (list.isEmpty)
           const SliverFillRemaining(child: Center(child: Text('ما في بلاغات ✅')))
         else

@@ -6,6 +6,7 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -24,7 +25,6 @@ import '../../../smart_workout/providers/gym_training_provider.dart';
 import '../../../smart_workout/services/workout_plan_engine.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/coach_monitoring_provider.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// Lets a coach author the workout a player will see on a given weekday.
 /// Starts from the player's auto-generated routine (or the existing coach
@@ -922,7 +922,7 @@ class _CoachWorkoutBuilderScreenState
   /// «معلومات الجهاز» under the exercise: what the player will see, or an
   /// invitation to add it. Info from another club counts as none.
   Widget _machineInfoRow(int i, RoutineExercise ex) {
-    final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+    final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
     final info = (ex.machineInfo?.shownIn(gymId) ?? false) ? ex.machineInfo : null;
     final summary = info == null
         ? (_isAr ? 'بدون معلومات جهاز' : 'No machine info')

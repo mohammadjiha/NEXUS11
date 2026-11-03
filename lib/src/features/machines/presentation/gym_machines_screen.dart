@@ -825,7 +825,7 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
     final catalog = {for (final e in _catalog) e.name.toLowerCase(): e};
     final lang = Localizations.localeOf(context).languageCode;
     final gymId =
-        ref.watch(currentUserModelProvider).asData?.value?.gymId ?? '';
+        ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId)) ?? '';
     final gymName =
         '${ref.watch(gymInfoProvider(gymId)).asData?.value['name'] ?? ''}';
 

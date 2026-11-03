@@ -1275,7 +1275,7 @@ final splitSetupDataProvider =
 /// overload. Shared by plan generation AND single-exercise replacement so
 /// both use the exact same personalization.
 final trainingProfileProvider = Provider<TrainingProfile>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
   final metrics = ref.watch(bodyMetricsProvider).asData?.value;
   final records = ref.watch(exerciseHistoryProvider).asData?.value ?? const {};
   final history = {
@@ -1506,7 +1506,7 @@ final aiPlanSignatureProvider = Provider<String>((ref) {
 
 /// The saved AI plan (null = none: the rule engine's plan).
 final aiWorkoutPlanProvider = StreamProvider<AiWorkoutPlan?>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(null);
   return FirebaseFirestore.instance
       .collection('users')

@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../shell/sa_actions.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_data_views.dart';
-import '../../../../core/utils/image_decode.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// The community across every gym (or one, with [gymId]): posts and their
 /// comments, challenges, and Spot requests — to read, remove, pin, and to

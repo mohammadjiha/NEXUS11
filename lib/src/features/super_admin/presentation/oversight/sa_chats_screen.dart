@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// Every conversation in the app (coach ↔ player, buddies), newest first —
 /// or one person's, with [participantUid]. Read-only: the super admin can
@@ -129,8 +130,7 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
             builder: (context, snap) {
               if (snap.hasError) return Center(child: Text('${snap.error}'));
               if (!snap.hasData) {
-                return const Center(
-                    child: CircularProgressIndicator(color: Ax.orange));
+                return const SkeletonListPage();
               }
               final docs = snap.data!.docs;
               if (docs.isEmpty) {

@@ -39,7 +39,7 @@ enum BmiBand { unknown, under, normal, over }
 /// existing player sees an empty calendar until their next weigh-in. The screen
 /// says so rather than rendering a blank grid that looks broken.
 final metricHistoryProvider = StreamProvider<List<MetricDay>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null || uid.isEmpty) return Stream.value(const []);
 
   return FirebaseFirestore.instance

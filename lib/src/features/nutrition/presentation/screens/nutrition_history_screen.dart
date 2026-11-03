@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../player/providers/dashboard_providers.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
@@ -202,7 +203,7 @@ class _NutritionHistoryScreenState
         ),
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+          ? const SkeletonListPage()
           : _history.isEmpty
           ? Center(
               child: Padding(

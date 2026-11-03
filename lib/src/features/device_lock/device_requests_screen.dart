@@ -7,6 +7,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
+import '../../core/widgets/skeleton.dart';
 import 'device_lock_service.dart';
 
 /// Players waiting for a new phone to be approved — all of them for the
@@ -50,8 +51,7 @@ class DeviceRequestsScreen extends ConsumerWidget {
         ),
       ),
       body: async.when(
-        loading: () => const Center(
-            child: CircularProgressIndicator(color: Ax.orange)),
+        loading: () => const SkeletonListPage(),
         error: (e, _) => Center(
           child: Padding(
             padding: EdgeInsets.all(6.w),

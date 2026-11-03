@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
+import '../../../core/utils/image_decode.dart';
 import '../../../core/utils/subscription_action.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
@@ -23,7 +24,6 @@ import '../services/machine_matching.dart';
 import 'gym_machines_screen.dart'
     show MachinePhoto, machineStatusColors, machineStatusLabel, machineTypeName;
 import 'machine_exercise_screen.dart';
-import '../../../core/utils/image_decode.dart';
 
 /// What the player chose on a machine from inside a session: use [machine]
 /// for [exercise] — today's own, or ([swapped]) one of its approved

@@ -8,6 +8,7 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../library_submissions/presentation/suggest_food_screen.dart';
 import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../../data/favorite_foods_provider.dart';
@@ -304,9 +305,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             SizedBox(height: 0.6.h),
             Expanded(
               child: _isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: kBrandOrange),
-                    )
+                  ? const SkeletonListPage()
                   : _errorMessage != null
                   ? _buildMessage(
                       PhosphorIconsDuotone.cloudSlash,

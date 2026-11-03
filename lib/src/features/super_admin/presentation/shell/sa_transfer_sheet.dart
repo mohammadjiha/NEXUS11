@@ -5,9 +5,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import 'sa_ui.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// Coaches (and the owner/admins, who can coach too) of one gym.
 final _saGymCoachesProvider = StreamProvider.autoDispose

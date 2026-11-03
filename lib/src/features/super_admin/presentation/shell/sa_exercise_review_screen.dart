@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -10,7 +11,6 @@ import '../../../smart_workout/models/exercise_meta.dart';
 import '../../../smart_workout/providers/exercise_meta_provider.dart';
 import '../../../smart_workout/services/workout_plan_engine.dart';
 import 'sa_ui.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// Coach review of the exercise facts the plan engine uses (ExerciseMeta).
 ///

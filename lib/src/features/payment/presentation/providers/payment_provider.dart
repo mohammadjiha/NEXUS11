@@ -176,7 +176,7 @@ final playerPaymentsProvider =
 
 final myPaymentsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return const Stream.empty();
   return FirebaseFirestore.instance
       .collection('users')

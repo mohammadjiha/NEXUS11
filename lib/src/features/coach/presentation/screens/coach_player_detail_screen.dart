@@ -14,6 +14,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../profile/data/avatar_catalog.dart';
@@ -40,7 +41,6 @@ import '../../../smart_workout/presentation/widgets/player_health_panel.dart';
 import '../../../journey/journey_widgets.dart';
 import '../../../progress_report/progress_report_screen.dart';
 import '../../../progress_mirror/mirror_home_screen.dart';
-import '../../../../core/utils/debounce.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;

@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import 'sa_actions.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
@@ -63,7 +64,7 @@ class SaProRequestsScreen extends ConsumerWidget {
         ),
         Expanded(
           child: async.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+              ? const SkeletonListPage()
               : list.isEmpty
                   ? Center(
                       child: Text('ما في طلبات ✅',

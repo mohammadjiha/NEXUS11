@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../support/support_chat.dart';
 import 'sa_ui.dart';
@@ -99,7 +100,7 @@ class _SaSupportInboxState extends ConsumerState<SaSupportInboxScreen> {
         ),
         Expanded(
           child: async.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+              ? const SkeletonListPage()
               : list.isEmpty
                   ? Center(
                       child: Text(_open ? 'ما في محادثات مفتوحة ✅' : 'ما في شي',

@@ -5,13 +5,13 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/gym_training_provider.dart';
 import '../../services/exercise_alternatives.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// «أجهزة وبدائل النادي» — for the gym's owner and coaches.
 ///

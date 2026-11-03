@@ -47,7 +47,7 @@ class ExcludedExercisesSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final uid = ref.watch(authStateProvider).asData?.value?.uid;
+    final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
     final prefs =
         ref.watch(exercisePrefsProvider).asData?.value ?? ExercisePrefs.empty;
     final repo = ref.read(exercisePrefsRepositoryProvider);

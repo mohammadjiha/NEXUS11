@@ -26,7 +26,7 @@ final allExerciseMetaProvider =
 /// plan engine and the session read.
 final reviewedExerciseMetaProvider =
     StreamProvider<Map<String, ExerciseMeta>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const {});
   return _col
       .where('status', isEqualTo: 'reviewed')

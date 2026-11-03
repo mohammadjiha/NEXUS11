@@ -8,8 +8,10 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -27,7 +29,6 @@ import '../../../super_admin/presentation/shell/sa_exercise_review_screen.dart';
 import 'coach_broadcast_screen.dart';
 import 'coach_dashboard_screen.dart' show coachBottomNavProvider;
 import 'notifications_sheet.dart';
-import '../../../../core/utils/debounce.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The coach's home — in the player's «clean athletic» look.
@@ -605,7 +606,7 @@ class _PlayersPreview extends ConsumerWidget {
     return ref.watch(coachMembersProvider).when(
           loading: () => Padding(
             padding: EdgeInsets.all(NxSpace.lg),
-            child: const Center(child: CircularProgressIndicator(color: Hp.orange)),
+            child: const SkeletonListPage(count: 3),
           ),
           error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Hp.caption),
           data: (players) {

@@ -203,7 +203,7 @@ class WaterRepository {
 }
 
 final waterRepositoryProvider = Provider<WaterRepository?>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null || uid.isEmpty) return null;
   return WaterRepository(uid);
 });

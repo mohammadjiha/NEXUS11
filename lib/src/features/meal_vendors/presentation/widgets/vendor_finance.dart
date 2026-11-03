@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../domain/models/meal_vendor_models.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -130,7 +131,7 @@ class _VendorFinanceViewState extends ConsumerState<VendorFinanceView> {
         ref.watch(vendorSettlementsProvider(widget.vendorId)).asData?.value ?? const [];
 
     return orders.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const SkeletonListPage(),
       error: (_, _) => Center(
         child: NxEmptyState(
           icon: Icons.cloud_off_rounded,

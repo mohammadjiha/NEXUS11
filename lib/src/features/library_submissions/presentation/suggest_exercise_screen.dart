@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
+import '../../../core/utils/image_decode.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../gym/data/exercises_repository.dart';
 import '../../gym/models/exercise_model.dart';
@@ -14,7 +15,6 @@ import '../domain/library_rules.dart';
 import 'my_submissions_screen.dart';
 import 'widgets/lib_form.dart';
 import 'widgets/review_actions.dart';
-import '../../../core/utils/image_decode.dart';
 
 /// Suggest an exercise the library lacks — or, with [review], the super
 /// admin's view of one waiting for approval.

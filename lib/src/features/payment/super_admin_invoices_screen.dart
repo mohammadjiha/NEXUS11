@@ -5,11 +5,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
+import '../../core/utils/debounce.dart';
 import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
 import 'invoice_pdf_generator.dart';
 import '../../core/design/nexus_athletic.dart';
-import '../../core/utils/debounce.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 /// Super Admin view — reads global `commissionInvoices` collection,

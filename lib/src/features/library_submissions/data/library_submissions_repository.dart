@@ -188,7 +188,7 @@ final librarySubmissionsRepositoryProvider =
 /// The signed-in user's own suggestions, every status.
 final mySubmissionsProvider =
     StreamProvider.autoDispose<List<LibrarySubmission>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const []);
   return ref.watch(librarySubmissionsRepositoryProvider).watchMine(uid);
 });
@@ -208,7 +208,7 @@ final pendingSubmissionsProvider =
 /// name lookup (video, details) merge it in; nothing else sees it.
 final myCustomExercisesProvider =
     StreamProvider<List<MuscleGroupModel>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const []);
   return FirebaseFirestore.instance
       .collection('users')

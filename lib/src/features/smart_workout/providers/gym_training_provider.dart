@@ -144,7 +144,7 @@ CollectionReference<Map<String, dynamic>> _altCol(String gymId) =>
         .collection('exercise_alternatives');
 
 final _myGymIdProvider = Provider<String?>((ref) {
-  final id = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  final id = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
   return id == null || id.isEmpty ? null : id;
 });
 

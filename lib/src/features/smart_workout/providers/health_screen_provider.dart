@@ -269,7 +269,7 @@ Stream<HealthScreen> _watch(String uid) => FirebaseFirestore.instance
 
 /// The signed-in player's screening.
 final healthScreenProvider = StreamProvider<HealthScreen>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(HealthScreen.empty);
   return _watch(uid);
 });

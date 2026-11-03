@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/bidi_text.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
@@ -18,7 +19,6 @@ import '../widgets/meal_cart.dart';
 import '../widgets/vendor_avatar.dart';
 import 'meal_detail_screen.dart';
 import 'vendor_storefront_screen.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// Prepared meals, ranked against the player's own calorie target.
 ///

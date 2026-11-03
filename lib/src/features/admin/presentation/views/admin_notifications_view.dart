@@ -5,12 +5,12 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/admin_repository.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
-import '../../../../core/utils/debounce.dart';
 
 final adminNotifHistoryProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {

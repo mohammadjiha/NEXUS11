@@ -958,7 +958,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
 
   // ── Plan picker ───────────────────────────────────────────────────────────
   Widget _buildPlanPicker() {
-    final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId ?? '';
+    final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId)) ?? '';
     final plansAsync = ref.watch(subscriptionPlansProvider(gymId));
     final plans = plansAsync.asData?.value ?? [];
 

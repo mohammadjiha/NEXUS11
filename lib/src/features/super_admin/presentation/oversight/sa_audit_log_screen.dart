@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// Every change staff made — written by the audit triggers
 /// (functions/index.js auditUserChanges / auditGymChanges /

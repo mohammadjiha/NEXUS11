@@ -10,11 +10,11 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
+import '../../../core/utils/debounce.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/machines_repository.dart';
 import '../models/machine_models.dart';
 import '../services/machine_matching.dart';
-import '../../../core/utils/debounce.dart';
 import 'gym_machines_screen.dart'
     show MachinePhoto, machineStatusColors, machineStatusLabel, machineTypeName;
 

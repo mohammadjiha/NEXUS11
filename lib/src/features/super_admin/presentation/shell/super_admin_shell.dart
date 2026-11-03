@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../machines/presentation/sa_machine_types_screen.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
@@ -34,7 +35,6 @@ import 'sa_kitchen_screen.dart';
 import 'sa_library_submissions_screen.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// The Super Admin's home inside the app — the same reach as the web panel,
 /// in the player's look. Five tabs: home, gyms, people, kitchens, more.

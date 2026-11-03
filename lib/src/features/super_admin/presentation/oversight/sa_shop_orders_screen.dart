@@ -4,12 +4,12 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../shop/data/shop_product_model.dart';
 import '../../../shop/data/shop_service.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_data_views.dart';
-import '../../../../core/utils/debounce.dart';
 
 /// NEXUS shop orders — every buyer, every state — with the super admin's
 /// actions (the same Cloud Functions the shop already uses: they restock and

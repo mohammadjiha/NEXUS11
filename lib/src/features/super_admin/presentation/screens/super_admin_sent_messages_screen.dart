@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/super_admin_service.dart';
 import '../../../../core/design/nexus_athletic.dart';
-import '../../../../core/utils/debounce.dart';
 
 class SuperAdminSentMessagesScreen extends ConsumerStatefulWidget {
   const SuperAdminSentMessagesScreen({super.key});

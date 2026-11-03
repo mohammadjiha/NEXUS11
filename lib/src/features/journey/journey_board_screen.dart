@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/whatsapp_dues_button.dart';
 import '../admin/data/admin_repository.dart';
 import '../auth/data/auth_repository.dart';
@@ -59,9 +60,7 @@ class _JourneyBoardScreenState extends ConsumerState<JourneyBoardScreen> {
       body: gymId == null
           ? _empty()
           : ref.watch(gymJourneyProvider(gymId)).when(
-              loading: () => const Center(
-                child: CircularProgressIndicator(color: Ax.orangeText),
-              ),
+              loading: () => const SkeletonListPage(),
               error: (e, _) => _message(
                 L.t('Could not load the journey', 'تعذّر تحميل رحلة الأعضاء'),
               ),

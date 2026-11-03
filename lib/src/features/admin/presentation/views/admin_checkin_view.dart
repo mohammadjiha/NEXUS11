@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -12,7 +13,6 @@ import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/gym_attendance_report_screen.dart';
 import '../screens/player_attendance_history_screen.dart';
-import '../../../../core/utils/debounce.dart';
 
 class AdminCheckinView extends ConsumerStatefulWidget {
   final String gymId;

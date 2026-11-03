@@ -28,7 +28,7 @@ import '../../models/routine_model.dart';
 ExerciseMachineInfo? visibleMachineInfo(WidgetRef ref, RoutineExercise ex) {
   final info = ex.machineInfo;
   if (info == null) return null;
-  final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
   return info.shownIn(gymId) ? info : null;
 }
 

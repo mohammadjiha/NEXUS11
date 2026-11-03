@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/presentation/screens/club360_screen.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
@@ -15,7 +16,6 @@ import 'sa_actions.dart';
 import 'sa_attendance.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
-import '../../../../core/utils/debounce.dart';
 
 final _saGymDocProvider = StreamProvider.autoDispose
     .family<Map<String, dynamic>?, String>((ref, gymId) {

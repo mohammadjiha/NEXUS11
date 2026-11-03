@@ -69,7 +69,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           // Same gate as the body: renaming is a write, and the rule refuses
           // it on a template that is not the coach's.
           if (template != null &&
-              template.canEdit(ref.watch(authStateProvider).asData?.value?.uid))
+              template.canEdit(ref.watch(authStateProvider.select((u) => u.asData?.value?.uid))))
             IconButton(
               tooltip: 'إعادة تسمية القالب',
               icon: const AppGlyph(PhosphorIconsDuotone.pencilSimpleLine,
@@ -88,7 +88,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           // it. Every control that writes is what is withheld — the rule
           // refuses those writes anyway, so showing them would only be a
           // promise the server breaks.
-          : template.canEdit(ref.watch(authStateProvider).asData?.value?.uid)
+          : template.canEdit(ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)))
               ? _body(context, ref, template)
               : _readOnlyBody(context, template),
     );

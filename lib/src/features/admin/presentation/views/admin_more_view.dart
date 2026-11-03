@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
@@ -22,7 +23,6 @@ import '../../../smart_workout/presentation/widgets/gym_missing_exercises_tile.d
 import '../../../spotter/spotter_widgets.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
-import '../../../../core/utils/debounce.dart';
 
 // ─── Admin More / Coaches View ────────────────────────────────────────────────
 
@@ -2833,7 +2833,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
   Widget build(BuildContext context) {
     return Consumer(
       builder: (ctx, ref, _) {
-        final adminUid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+        final adminUid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
         final repo = ref.read(adminRepositoryProvider);
 
         return Container(
