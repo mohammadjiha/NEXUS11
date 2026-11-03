@@ -8,14 +8,22 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/theme/nexus_palette.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/pressable.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
-import '../../../../core/design/nexus_athletic.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../wearables/providers/wearables_provider.dart';
 import '../../../wearables/steps/step_service.dart' show StepBackground;
-import '../widgets/metric_detail_scaffold.dart';
+
+// The home palette: navy ink, indigo accent, white cards on a soft ground.
+const Color _kInk = Hp.ink;
+const Color _kMuted = Hp.muted;
+const Color _kFill = Hp.fill;
+const Color _kLine = Hp.line;
+
+// One colour per derived figure, the same hues the fitness score uses.
+const Color _kKcal = Color(0xFFF59E0B); // amber — energy
+const Color _kKm = Color(0xFF0EA5E9); // sky — distance
+const Color _kTime = Color(0xFF8B5CF6); // violet — time
 
 /// Steps Taken — today's count against the goal, what it works out to, and how
 /// the last week or month looked.
@@ -48,17 +56,10 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
   int _days = 7;
 
   // ── Type scale ──────────────────────────────────────────────────────────────
-  static const double _kTitle = 16.0;
-  static const double _kBigNumber = 38.0;
-  static const double _kBigCaption = 14.0;
   static const double _kTileValue = 18.0;
   static const double _kTileLabel = 11.5;
   static const double _kSection = 14.5;
   static const double _kNote = 11.5;
-
-  /// Tile colours, taken straight from the reference: warm for energy, neutral
-  /// for distance, blue for time.
-  static const _kTimeBlue = Ax.blue;
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +79,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: Hp.ground,
         body: SafeArea(
           child: Column(
             children: [
@@ -93,16 +94,14 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _ring(steps, goal),
-                      SizedBox(height: 3.h),
-                      _headline(steps, stepsAsync.isLoading, goal),
-                      SizedBox(height: 3.h),
-                      _tiles(estimate, watchKcal),
+                      _heroCard(steps, stepsAsync.isLoading, goal),
                       SizedBox(height: 1.6.h),
+                      _tiles(estimate, watchKcal),
+                      SizedBox(height: 1.4.h),
                       _estimateNote(estimate, watchKcal),
-                      SizedBox(height: 3.h),
+                      SizedBox(height: 2.2.h),
                       _settingsCard(context, cfg),
-                      SizedBox(height: 3.h),
+                      SizedBox(height: 1.6.h),
                       _statsCard(steps, goal),
                     ],
                   ),
@@ -119,24 +118,34 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
 
   Widget _topBar(BuildContext context) {
     return Padding(
-      padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+      padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 0),
       child: Row(
         children: [
-          Pressable(
-            // maybePop, not pop: if this is ever the first route in its
-            // navigator, pop() throws and the button looks dead instead.
-            onTap: () => Navigator.of(context).maybePop(),
-            child: Container(
-              width: 11.w,
-              height: 11.w,
-              decoration: const BoxDecoration(
-                color: kMdFill,
-                shape: BoxShape.circle,
+          Semantics(
+            button: true,
+            label: MaterialLocalizations.of(context).backButtonTooltip,
+            child: SizedBox(
+              width: 12.w,
+              height: 12.w,
+              child: Material(
+                color: Hp.surface,
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  // maybePop, not pop: if this is ever the first route in its
+                  // navigator, pop() throws and the button looks dead instead.
+                  onTap: () => Navigator.of(context).maybePop(),
+                  // AppGlyph mirrors arrowLeft in Arabic on its own, so the
+                  // back arrow points right there.
+                  child: Center(
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.arrowLeft,
+                      size: 16.sp,
+                      color: _kInk,
+                    ),
+                  ),
+                ),
               ),
-              alignment: Alignment.center,
-              // arrow_back_rounded carries matchTextDirection, so it points the
-              // right way under RTL without being flipped by hand.
-              child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, size: 15.sp, color: kMdInk),
             ),
           ),
           Expanded(
@@ -144,103 +153,151 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               L.t('Steps Taken', 'الخطوات'),
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: _kTitle.sp,
-                fontWeight: FontWeight.w900,
-                color: kMdInk,
+                fontSize: 18.sp,
+                fontWeight: FontWeight.w800,
+                color: _kInk,
+                letterSpacing: -0.3,
               ),
             ),
           ),
-          // Balances the back button so the title stays centred. The goal
+          // Balances the back chip so the title stays centred. The goal
           // and the counting switches live in a card on the page itself.
-          SizedBox(width: 11.w),
+          SizedBox(width: 12.w),
         ],
       ),
     );
   }
 
-  // ── Ring ────────────────────────────────────────────────────────────────────
+  // ── Hero: ring, count, goal ─────────────────────────────────────────────────
 
-  Widget _ring(int steps, int goal) {
+  /// Today's count inside the goal ring, on one white card.
+  Widget _heroCard(int steps, bool loading, int goal) {
     final progress = (steps / goal).clamp(0.0, 1.0).toDouble();
-
-    return Center(
-      child: SizedBox(
-        width: 56.w,
-        height: 56.w,
-        child: Stack(
-          alignment: Alignment.center,
-          children: [
-            CustomPaint(
-              size: Size(56.w, 56.w),
-              painter: _StepRingPainter(
-                progress: progress,
-                track: kMdFill,
-                fill: kBrandOrange,
-                // The tail past the goal, so a 14,000-step day still reads as
-                // over target instead of looking identical to exactly 10,000.
-                overflow: NexusPalette.ink,
-                overflowProgress:
-                    ((steps - goal) / goal).clamp(0.0, 1.0),
-                strokeWidth: 5.w,
-              ),
-            ),
-            Container(
-              width: 30.w,
-              height: 30.w,
-              decoration: BoxDecoration(
-                color: kMdFill,
-                borderRadius: BorderRadius.circular(9.w),
-              ),
-              alignment: Alignment.center,
-              child: AppGlyph(
-                PhosphorIconsDuotone.personSimpleWalk,
-                size: 30.sp,
-                color: kMdInk,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Headline ────────────────────────────────────────────────────────────────
-
-  Widget _headline(int steps, bool loading, int goal) {
     final pct = ((steps / goal) * 100).round();
+    final left = math.max(0, goal - steps);
+    final empty = loading && steps == 0;
 
-    return Column(
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            // '0', not '—': an em dash at 38sp black set as a solid bar.
-            loading && steps == 0 ? '0' : _grouped(steps),
-            style: TextStyle(
-              fontSize: _kBigNumber.sp,
-              fontWeight: FontWeight.w900,
-              color: loading && steps == 0 ? kMdLine : kMdInk,
-              letterSpacing: -1.5,
-              height: 1,
+    return Container(
+      padding: EdgeInsets.fromLTRB(5.w, 3.h, 5.w, 2.4.h),
+      decoration: BoxDecoration(
+        color: Hp.surface,
+        borderRadius: BorderRadius.circular(6.w),
+        boxShadow: Hp.cardShadow,
+      ),
+      child: Column(
+        children: [
+          SizedBox(
+            width: 60.w,
+            height: 60.w,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                CustomPaint(
+                  size: Size(60.w, 60.w),
+                  painter: _StepRingPainter(
+                    progress: progress,
+                    track: _kFill,
+                    fill: Hp.orange,
+                    // The tail past the goal, so a 14,000-step day still reads
+                    // as over target instead of looking identical to 10,000.
+                    overflow: Hp.ink,
+                    overflowProgress: ((steps - goal) / goal).clamp(0.0, 1.0),
+                    strokeWidth: 4.2.w,
+                  ),
+                ),
+                Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 9.w),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        width: 11.w,
+                        height: 11.w,
+                        decoration: const BoxDecoration(
+                          color: Hp.orangeBg,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: AppGlyph(
+                          PhosphorIconsDuotone.personSimpleWalk,
+                          size: 17.sp,
+                          color: Hp.orange,
+                        ),
+                      ),
+                      SizedBox(height: 1.h),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          // '0', not '—': an em dash this size sets as a bar.
+                          empty ? '0' : _grouped(steps),
+                          style: TextStyle(
+                            fontSize: 32.sp,
+                            fontWeight: FontWeight.w900,
+                            color: empty ? _kLine : _kInk,
+                            letterSpacing: -1.2,
+                            height: 1,
+                          ),
+                        ),
+                      ),
+                      SizedBox(height: 0.6.h),
+                      Text(
+                        L.t(
+                          'of ${_grouped(goal)} steps',
+                          'من ${_grouped(goal)} خطوة',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                          color: _kMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
-        ),
-        SizedBox(height: 0.8.h),
-        Text(
-          steps > 0
-              ? L.t(
-                  '$pct% of your ${_grouped(goal)} step goal',
-                  '$pct% من هدفك ${_grouped(goal)} خطوة',
-                )
-              : L.t('total steps', 'إجمالي الخطوات'),
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: _kBigCaption.sp,
-            fontWeight: FontWeight.w600,
-            color: kMdMuted,
+          SizedBox(height: 2.2.h),
+          Container(
+            padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.9.h),
+            decoration: BoxDecoration(
+              color: steps >= goal ? Hp.goodBg : Hp.orangeBg,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppGlyph(
+                  steps >= goal
+                      ? PhosphorIconsDuotone.checkCircle
+                      : PhosphorIconsDuotone.flag,
+                  size: 13.sp,
+                  color: steps >= goal ? Hp.goodText : Hp.orangeText,
+                ),
+                SizedBox(width: 1.6.w),
+                Flexible(
+                  child: Text(
+                    steps >= goal
+                        ? L.t('Goal reached — $pct%', 'وصلت هدفك — $pct%')
+                        : steps > 0
+                        ? L.t(
+                            '$pct% · ${_grouped(left)} steps to go',
+                            '$pct% · ضايلك ${_grouped(left)} خطوة',
+                          )
+                        : L.t('No steps yet today', 'لسا ما في خطوات اليوم'),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w700,
+                      color: steps >= goal ? Hp.goodText : Hp.orangeText,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -258,25 +315,25 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
         Expanded(
           child: _tile(
             icon: PhosphorIconsDuotone.fire,
-            color: kBrandOrange,
+            color: _kKcal,
             value: kcal,
             label: L.t('kcal', 'سعرة'),
           ),
         ),
-        SizedBox(width: 3.w),
+        SizedBox(width: 2.6.w),
         Expanded(
           child: _tile(
             icon: PhosphorIconsDuotone.mapPin,
-            color: kMdMuted,
+            color: _kKm,
             value: e.km != null ? e.km!.toStringAsFixed(1) : '--',
             label: L.t('kilometer', 'كيلومتر'),
           ),
         ),
-        SizedBox(width: 3.w),
+        SizedBox(width: 2.6.w),
         Expanded(
           child: _tile(
             icon: PhosphorIconsDuotone.clock,
-            color: _kTimeBlue,
+            color: _kTime,
             value: e.minutes?.toString() ?? '--',
             label: L.t('minute', 'دقيقة'),
           ),
@@ -291,48 +348,51 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     required String value,
     required String label,
   }) {
-    return Column(
-      children: [
-        Container(
-          width: 13.w,
-          height: 13.w,
-          // Tinted tile, coloured glyph — three SOLID tiles in orange, grey
-          // and royal blue read as three unrelated buttons.
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(4.w),
+    final missing = value == '--';
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 1.8.h),
+      decoration: BoxDecoration(
+        color: Hp.surface,
+        borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Hp.cardShadow,
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 11.w,
+            height: 11.w,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(3.5.w),
+            ),
+            alignment: Alignment.center,
+            child: AppGlyph(icon, size: 16.sp, color: color),
           ),
-          alignment: Alignment.center,
-          child: AppGlyph(
-            icon,
-            size: 17.sp,
-            color: color == kBrandOrange ? Ax.orangeText : color,
-          ),
-        ),
-        SizedBox(height: 1.2.h),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: _kTileValue.sp,
-              fontWeight: FontWeight.w900,
-              // A missing figure is light, not a heavy black dash.
-              color: value == '--' ? kMdLine : kMdInk,
-              height: 1.1,
+          SizedBox(height: 1.2.h),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: _kTileValue.sp,
+                fontWeight: FontWeight.w900,
+                // A missing figure is light, not a heavy black dash.
+                color: missing ? Hp.faint : _kInk,
+                height: 1.1,
+              ),
             ),
           ),
-        ),
-        SizedBox(height: 0.3.h),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: _kTileLabel.sp,
-            fontWeight: FontWeight.w600,
-            color: kMdMuted,
+          SizedBox(height: 0.3.h),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: _kTileLabel.sp,
+              fontWeight: FontWeight.w600,
+              color: _kMuted,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -364,14 +424,32 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
       );
     }
 
-    return Text(
-      text,
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: _kNote.sp,
-        fontWeight: FontWeight.w500,
-        color: kMdMuted,
-        height: 1.5,
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: 1.w),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(top: 0.2.h),
+            child: AppGlyph(
+              PhosphorIconsDuotone.info,
+              size: 13.sp,
+              color: _kMuted,
+            ),
+          ),
+          SizedBox(width: 2.w),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontSize: _kNote.sp,
+                fontWeight: FontWeight.w500,
+                color: _kMuted,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -381,15 +459,14 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
   Widget _settingsCard(BuildContext context, StepConfig cfg) {
     final notifier = ref.read(stepConfigProvider.notifier);
 
-    Widget divider() =>
-        const Divider(height: 1, thickness: 0.6, color: kMdLine);
+    Widget divider() => const Divider(height: 1, thickness: 1, color: _kFill);
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Hp.surface,
         borderRadius: BorderRadius.circular(5.w),
-        border: Border.all(color: kMdLine, width: 0.8),
+        boxShadow: Hp.cardShadow,
       ),
       child: Column(
         children: [
@@ -400,12 +477,19 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               '${_grouped(cfg.goal)} steps',
               '${_grouped(cfg.goal)} خطوة',
             ),
-            trailing: Text(
-              L.t('Change', 'تعديل'),
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w800,
-                color: Ax.orangeText,
+            trailing: Container(
+              padding: EdgeInsets.symmetric(horizontal: 3.4.w, vertical: 0.7.h),
+              decoration: BoxDecoration(
+                color: Hp.orangeBg,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Text(
+                L.t('Change', 'تعديل'),
+                style: TextStyle(
+                  fontSize: 12.5.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Hp.orangeText,
+                ),
               ),
             ),
             onTap: () => _pickGoal(context, cfg.goal),
@@ -427,7 +511,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                     ),
               trailing: Switch.adaptive(
                 value: cfg.background,
-                activeTrackColor: kBrandOrange,
+                activeTrackColor: Hp.orange,
+                activeThumbColor: Colors.white,
                 onChanged: (on) async {
                   final running = await notifier.setBackground(on);
                   if (on && !running && context.mounted) {
@@ -456,7 +541,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
             ),
             trailing: Switch.adaptive(
               value: cfg.alerts,
-              activeTrackColor: kBrandOrange,
+              activeTrackColor: Hp.orange,
+              activeThumbColor: Colors.white,
               onChanged: (on) => notifier.setAlerts(on),
             ),
           ),
@@ -482,11 +568,11 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               width: 10.w,
               height: 10.w,
               decoration: BoxDecoration(
-                color: kMdFill,
+                color: Hp.orangeBg,
                 borderRadius: BorderRadius.circular(3.w),
               ),
               alignment: Alignment.center,
-              child: AppGlyph(icon, size: 15.sp, color: kMdInk),
+              child: AppGlyph(icon, size: 15.sp, color: Hp.orange),
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -498,7 +584,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                     style: TextStyle(
                       fontSize: 13.5.sp,
                       fontWeight: FontWeight.w800,
-                      color: kMdInk,
+                      color: _kInk,
                     ),
                   ),
                   SizedBox(height: 0.2.h),
@@ -507,7 +593,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                     style: TextStyle(
                       fontSize: 11.5.sp,
                       fontWeight: FontWeight.w500,
-                      color: kMdMuted,
+                      color: _kMuted,
                       height: 1.35,
                     ),
                   ),
@@ -545,11 +631,11 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               width: 12.w,
               height: 12.w,
               decoration: const BoxDecoration(
-                color: kMdFill,
+                color: _kFill,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: AppGlyph(icon, size: 18.sp, color: kMdInk),
+              child: AppGlyph(icon, size: 18.sp, color: _kInk),
             ),
           );
 
@@ -567,7 +653,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w900,
-                      color: kMdInk,
+                      color: _kInk,
                     ),
                   ),
                   SizedBox(height: 2.4.h),
@@ -581,7 +667,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                         style: TextStyle(
                           fontSize: 30.sp,
                           fontWeight: FontWeight.w900,
-                          color: kMdInk,
+                          color: _kInk,
                           letterSpacing: -1,
                         ),
                       ),
@@ -604,7 +690,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                               vertical: 1.h,
                             ),
                             decoration: BoxDecoration(
-                              color: value == p ? kMdInk : kMdFill,
+                              color: value == p ? Hp.orange : _kFill,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Text(
@@ -612,7 +698,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                               style: TextStyle(
                                 fontSize: 12.5.sp,
                                 fontWeight: FontWeight.w800,
-                                color: value == p ? Colors.white : kMdInk,
+                                color: value == p ? Colors.white : _kInk,
                               ),
                             ),
                           ),
@@ -628,7 +714,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 11.5.sp,
-                      color: kMdMuted,
+                      color: _kMuted,
                       height: 1.5,
                     ),
                   ),
@@ -638,8 +724,8 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                     child: ElevatedButton(
                       onPressed: () => Navigator.of(ctx).pop(value),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: kBrandOrange,
-                        foregroundColor: Ax.onOrange,
+                        backgroundColor: Hp.orange,
+                        foregroundColor: Hp.onOrange,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(99),
@@ -676,19 +762,30 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     return Container(
       padding: EdgeInsets.fromLTRB(4.w, 2.4.h, 4.w, 2.4.h),
       decoration: BoxDecoration(
-        color: kMdFill,
-        borderRadius: BorderRadius.circular(6.w),
+        color: Hp.surface,
+        borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Hp.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            L.t('Steps Stats', 'إحصاءات الخطوات'),
-            style: TextStyle(
-              fontSize: _kSection.sp,
-              fontWeight: FontWeight.w900,
-              color: kMdInk,
-            ),
+          Row(
+            children: [
+              AppGlyph(
+                PhosphorIconsDuotone.chartBar,
+                size: 15.sp,
+                color: Hp.orange,
+              ),
+              SizedBox(width: 2.w),
+              Text(
+                L.t('Steps Stats', 'إحصاءات الخطوات'),
+                style: TextStyle(
+                  fontSize: _kSection.sp,
+                  fontWeight: FontWeight.w800,
+                  color: _kInk,
+                ),
+              ),
+            ],
           ),
           SizedBox(height: 1.8.h),
           _rangeTabs(),
@@ -703,7 +800,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               child: Center(
                 child: Text(
                   L.t('Could not read your history.', 'تعذّر قراءة سجلّك.'),
-                  style: TextStyle(fontSize: 12.5.sp, color: kMdMuted),
+                  style: TextStyle(fontSize: 12.5.sp, color: _kMuted),
                 ),
               ),
             ),
@@ -725,9 +822,9 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
           child: Container(
             padding: EdgeInsets.symmetric(vertical: 1.1.h),
             decoration: BoxDecoration(
-              color: selected ? Colors.white : Colors.transparent,
+              color: selected ? Hp.orange : Colors.transparent,
               borderRadius: BorderRadius.circular(3.w),
-              boxShadow: selected ? Ax.cardShadow : const [],
+              boxShadow: selected ? Hp.orangeShadow : const [],
             ),
             alignment: Alignment.center,
             child: Text(
@@ -735,7 +832,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
               style: TextStyle(
                 fontSize: 13.5.sp,
                 fontWeight: FontWeight.w800,
-                color: selected ? kMdInk : kMdMuted,
+                color: selected ? Hp.onOrange : _kMuted,
               ),
             ),
           ),
@@ -746,7 +843,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
     return Container(
       padding: EdgeInsets.all(1.2.w),
       decoration: BoxDecoration(
-        color: kMdFill,
+        color: _kFill,
         borderRadius: BorderRadius.circular(4.w),
       ),
       // Pinned LTR: these are a left-to-right time axis in Latin script, and
@@ -804,17 +901,16 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
         Row(
           children: [
             Expanded(
-              child: _summary(
-                L.t('Total', 'الإجمالي'),
-                _grouped(total),
-              ),
+              child: _summary(L.t('Total', 'الإجمالي'), _grouped(total)),
             ),
+            SizedBox(width: 2.w),
             Expanded(
               child: _summary(
                 L.t('Daily average', 'المعدّل اليومي'),
                 _grouped(average),
               ),
             ),
+            SizedBox(width: 2.w),
             Expanded(
               child: _summary(
                 L.t('Days tracked', 'أيام مسجّلة'),
@@ -835,7 +931,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
             style: TextStyle(
               fontSize: _kNote.sp,
               fontWeight: FontWeight.w500,
-              color: kMdMuted,
+              color: _kMuted,
               height: 1.5,
             ),
           ),
@@ -845,34 +941,41 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
   }
 
   Widget _summary(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            value,
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w900,
-              color: kMdInk,
-              height: 1.1,
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
+      decoration: BoxDecoration(
+        color: _kFill,
+        borderRadius: BorderRadius.circular(3.5.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(
+              value,
+              style: TextStyle(
+                fontSize: 16.sp,
+                fontWeight: FontWeight.w900,
+                color: _kInk,
+                height: 1.1,
+              ),
             ),
           ),
-        ),
-        SizedBox(height: 0.3.h),
-        Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: _kTileLabel.sp,
-            fontWeight: FontWeight.w600,
-            color: kMdMuted,
+          SizedBox(height: 0.3.h),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: _kTileLabel.sp,
+              fontWeight: FontWeight.w600,
+              color: _kMuted,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -885,14 +988,18 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AppGlyph(PhosphorIconsDuotone.chartBar, size: 24.sp, color: kBrandOrange),
+              AppGlyph(
+                PhosphorIconsDuotone.chartBar,
+                size: 24.sp,
+                color: Hp.orange,
+              ),
               SizedBox(height: 1.2.h),
               Text(
                 L.t('No history yet', 'لا يوجد سجلّ بعد'),
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
-                  color: kMdInk,
+                  color: _kInk,
                 ),
               ),
               SizedBox(height: 0.6.h),
@@ -906,7 +1013,7 @@ class _StepsDetailScreenState extends ConsumerState<StepsDetailScreen> {
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w500,
-                  color: kMdMuted,
+                  color: _kMuted,
                   height: 1.5,
                 ),
               ),
@@ -1111,7 +1218,7 @@ class _StepBars extends StatelessWidget {
                 top: chartHeight * (1 - goal / peak),
                 child: CustomPaint(
                   size: Size(constraints.maxWidth, 1),
-                  painter: _DashedLinePainter(color: kMdLine),
+                  painter: _DashedLinePainter(color: _kLine),
                 ),
               ),
               Row(
@@ -1139,7 +1246,7 @@ class _StepBars extends StatelessWidget {
                                         style: TextStyle(
                                           fontSize: 9.5.sp,
                                           fontWeight: FontWeight.w600,
-                                          color: kMdMuted,
+                                          color: _kMuted,
                                         ),
                                       ),
                                     )
@@ -1168,7 +1275,7 @@ class _StepBars extends StatelessWidget {
         child: Container(
           height: 0.5.h,
           decoration: BoxDecoration(
-            color: kMdLine,
+            color: _kLine,
             borderRadius: BorderRadius.circular(99),
           ),
         ),
@@ -1190,8 +1297,8 @@ class _StepBars extends StatelessWidget {
           // the same colour, so the bar says whether the day landed without
           // needing a second colour or a legend.
           color: bar.steps! >= goal
-              ? kBrandOrange
-              : kBrandOrange.withValues(alpha: 0.35),
+              ? Hp.orange
+              : Hp.orange.withValues(alpha: 0.35),
           borderRadius: BorderRadius.circular(99),
         ),
       ),
