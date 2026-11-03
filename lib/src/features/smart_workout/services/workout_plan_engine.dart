@@ -153,6 +153,9 @@ class TrainingProfile {
   /// so a new field is copied in one place.
   TrainingProfile _copy({
     String? goal,
+    String? gender,
+    int? age,
+    double? weight,
     Set<String>? excluded,
     String? place,
     Set<String>? homeEquipment,
@@ -173,10 +176,10 @@ class TrainingProfile {
         goal: goal ?? this.goal,
         bodyFat: bodyFat,
         bmi: bmi,
-        gender: gender,
-        age: age,
+        gender: gender ?? this.gender,
+        age: age ?? this.age,
         muscleMass: muscleMass,
-        weight: weight,
+        weight: weight ?? this.weight,
         seed: seed,
         history: history,
         excluded: excluded ?? this.excluded,
@@ -249,6 +252,12 @@ class TrainingProfile {
         lowRecovery: lowRecovery,
         volumeStep: volumeStep,
       );
+
+  /// This profile with body facts the player gave somewhere else (the AI
+  /// tracking page asks for them when the body profile has none). Only the
+  /// ones passed change.
+  TrainingProfile withBody({String? gender, int? age, double? weight}) =>
+      _copy(gender: gender, age: age, weight: weight);
 
   /// This profile with what the player's gym doesn't have.
   TrainingProfile withGym(Set<String> absent) =>
