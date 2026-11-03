@@ -27,6 +27,7 @@ analyzer:
     - "**/*.g.dart"          # generated files (json_serializable, etc.)
     - "**/*.freezed.dart"
     - "lib/firebase_options.dart"
+    - "tools/training_data/dart/**"  # prompt generators, copied into test/ to run
 
 linter:
   rules:

@@ -105,3 +105,4 @@ generate_90_plans*.dart
 flutter_output.txt
 analyze_output.txt
 android/build/
+tools/training_data/out/

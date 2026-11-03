@@ -2052,6 +2052,7 @@ exports.onCommunityLike = functions.firestore
 
 const GEMINI_DEFAULT_MODEL = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
 const nexusLlm = require("./nexus_llm");
+const trainingLog = require("./training_log");
 
 function _geminiProvider() {
   const p = String(process.env.GEMINI_PROVIDER || "auto").trim().toLowerCase();
@@ -2363,6 +2364,12 @@ exports.geminiGenerate = functions
     }
 
     const text = await _callGemini(model, body);
+    // Kept as training data for NEXUS's own model when logging is on and the
+    // player opted in (training_log.js). Text tasks only, never a photo.
+    if (!fileBase64) {
+      await trainingLog.maybeLog(getFirestore(), context.auth.uid, trainingLog.taskForLog(prompt),
+        nexusLlm.toMessages({ message: prompt }), text);
+    }
     return { text };
   });
 
@@ -2591,6 +2598,10 @@ exports.geminiChat = functions
     if (own) return { text: own };
 
     const text = await _callGemini(model, body);
+    // The coach chats NEXUS's own model can take are kept as training data
+    // (training_log.js), names swapped out.
+    await trainingLog.maybeLog(getFirestore(), context.auth.uid, nexusLlm.taskOfChat(sys, message),
+      nexusLlm.toMessages({ system: sys, history, message }), text);
     return { text };
   });
 

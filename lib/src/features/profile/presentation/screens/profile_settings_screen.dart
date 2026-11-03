@@ -19,6 +19,7 @@ import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/avatar_catalog.dart';
 import '../../data/body_data.dart';
+import '../../providers/ai_training_share_provider.dart';
 import '../../providers/auto_reminders_provider.dart';
 import '../../providers/body_metrics_provider.dart';
 import '../../providers/daily_reminder_provider.dart';
@@ -421,6 +422,21 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     .toggle(),
               );
             }),
+            // The player's opt-in to letting NEXUS keep the AI's answers to
+            // them as training data for its own model (training_log.js on
+            // the server keeps nothing without it). Off until turned on.
+            Consumer(builder: (context, ref, _) {
+              final share =
+                  ref.watch(aiTrainingShareProvider).value ?? false;
+              return _buildSettingsRow(
+                icon: PhosphorIconsDuotone.sparkle,
+                bg: Hp.fill,
+                iconColor: Hp.orange,
+                label: L.t('Help improve NEXUS AI', 'ساعد بتحسين ذكاء NEXUS'),
+                val: share ? L.t('On', 'مفعّل') : L.t('Off', 'متوقف'),
+                onTap: () => _toggleAiTrainingShare(context, ref, !share),
+              );
+            }),
             _buildSettingsRow(
               icon: PhosphorIconsDuotone.compass,
               bg: Hp.fill,
@@ -761,6 +777,77 @@ class ProfileSettingsScreen extends ConsumerWidget {
         );
       },
     );
+  }
+
+  /// Turning it on first says what is kept and what is not; turning it off
+  /// is one tap.
+  Future<void> _toggleAiTrainingShare(
+    BuildContext context,
+    WidgetRef ref,
+    bool share,
+  ) async {
+    final uid = FirebaseAuth.instance.currentUser?.uid;
+    if (uid == null) return;
+    if (share) {
+      final ok = await showDialog<bool>(
+        context: context,
+        barrierColor: Colors.black.withValues(alpha: 0.7),
+        builder: (dctx) => AlertDialog(
+          backgroundColor: Hp.ink,
+          title: Text(
+            L.t('Help improve NEXUS AI', 'ساعد بتحسين ذكاء NEXUS'),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          content: Text(
+            L.t(
+              'NEXUS will keep the AI\'s answers to you (workout and meal '
+                  'plans, AI tracking and coach chat), with what the app sent '
+                  'for them, to teach its own AI. Names are removed and your '
+                  'account is never stored with them. Photos are never kept. '
+                  'You can turn this off any time.',
+              'رح يحتفظ NEXUS بأجوبة الذكاء إلك (خطط التمرين والأكل، التتبع '
+                  'الذكي وشات المدرب) مع اللي بعته التطبيق، عشان يعلّم ذكاءه '
+                  'الخاص. الأسامي بتنشال وحسابك ما بينحفظ معها، والصور ما '
+                  'بتنحفظ أبداً. بتقدر توقفها بأي وقت.',
+            ),
+            style: const TextStyle(color: Colors.white70),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dctx, false),
+              child: Text(
+                'cancel'.tr(context),
+                style: const TextStyle(color: Colors.white54),
+              ),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dctx, true),
+              child: Text(
+                L.t('Turn on', 'شغّلها'),
+                style: const TextStyle(
+                  color: Hp.orange,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    try {
+      await setAiTrainingShare(uid, share);
+    } catch (_) {
+      if (context.mounted) {
+        AppSnackbar.error(
+          context,
+          L.t('Could not save, try again', 'ما زبط الحفظ، جرّب كمان مرة'),
+        );
+      }
+    }
   }
 
   Widget _buildSettingsRow({
