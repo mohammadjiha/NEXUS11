@@ -8,6 +8,7 @@ import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
+import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
@@ -31,6 +32,15 @@ class _NutritionSourceSelectionScreenState
   // the reference design. Tapping a card only SELECTS it; the sticky
   // "Apply plan" button is what actually navigates into the flow.
   String _selected = 'ai';
+
+  @override
+  void initState() {
+    super.initState();
+    // Wakes NEXUS's own model while the player is still here: a plan from the AI is the likely next tap,
+    // and a cold start would otherwise eat the time it has to answer
+    // before the server hands the plan to Gemini.
+    GeminiProxy.warmUp();
+  }
 
   static const _routes = {
     'ai': '/ai_coach',

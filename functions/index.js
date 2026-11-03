@@ -2349,11 +2349,18 @@ exports.geminiGenerate = functions
     }
 
     // NEXUS's own model first for the text tasks it was trained on.
+    // A plan may wait 75 s for it (a cold start is most of that): the
+    // function and the app give the call 120 s, and Gemini needs well under
+    // the 45 s left when it has to answer instead.
     if (!fileBase64) {
+      const task = nexusLlm.taskOfPrompt(prompt);
       const own = await nexusLlm.tryComplete(
-        nexusLlm.taskOfPrompt(prompt),
+        task,
         nexusLlm.toMessages({ message: prompt }),
-        { jsonOnly: !!(data && data.jsonOnly) }
+        {
+          jsonOnly: !!(data && data.jsonOnly),
+          timeoutMs: task === "nutrition_plan" || task === "workout_plan" ? 75000 : 0,
+        }
       );
       if (own) return { text: own };
     }
