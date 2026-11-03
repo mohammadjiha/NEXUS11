@@ -95,6 +95,9 @@ class AppGlyph extends StatelessWidget {
     PhosphorIconsDuotone.plus.line.codePoint,
     PhosphorIconsDuotone.minus.line.codePoint,
     PhosphorIconsDuotone.x.line.codePoint,
+    // A tick reads as a box when its square fill is drawn behind it.
+    PhosphorIconsDuotone.check.line.codePoint,
+    PhosphorIconsDuotone.checks.line.codePoint,
   };
 
   /// Solid fill instead of the soft duotone one — for a selected tab.
@@ -156,7 +159,7 @@ class AppGlyph extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 // The duotone fill: the same shape at low opacity. Skipped
-                // for the bare marks (+, ×, −), whose fill is a square.
+                // for the bare marks (+, ×, −, ✓), whose fill is a square.
                 if (!_bare.contains(icon!.line.codePoint))
                   Icon(icon!.fill,
                     size: size,
