@@ -460,13 +460,21 @@ class AiTrackingRepository {
 
   // ── AI workout sessions (logged from the in-page player ONLY) ─────────────
 
-  Future<void> addAiSession(String uid, Map<String, dynamic> session) {
+  /// Saves a session played from the AI plan; returns its doc id.
+  Future<String> addAiSession(String uid, Map<String, dynamic> session) async {
     final id = 'session_${DateTime.now().millisecondsSinceEpoch}';
-    return _col(uid).doc(id).set({
+    await _col(uid).doc(id).set({
       ...session,
       'type': 'session',
       'createdAt': FieldValue.serverTimestamp(),
     });
+    return id;
+  }
+
+  /// Adds the player's after-workout answers to a saved AI session.
+  Future<void> updateAiSession(
+      String uid, String id, Map<String, dynamic> fields) {
+    return _col(uid).doc(id).update(fields);
   }
 
   Stream<List<Map<String, dynamic>>> recentAiSessionsStream(String uid,
