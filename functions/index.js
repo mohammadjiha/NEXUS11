@@ -2380,6 +2380,78 @@ exports.geminiGenerate = functions
     return { text };
   });
 
+// ─── analyzeFoodPhoto ─────────────────────────────────────────────────────────
+// Meal photo -> the items on the plate, each matched to NEXUS's own `foods`
+// database with grams, so the calories come from the database instead of the
+// model's memory (see food_photo.js for why).
+// Input: { imageBase64, mimeType?, lang?, hint? }
+// Output: { isFood, items: [{ foodId|null, source "db"|"ai", nameEn, nameAr,
+//   seenAs, emoji, grams, gramsLow, gramsHigh, confidence, per100, aiPer100,
+//   portions }] }
+const foodPhoto = require("./food_photo");
+// The catalog is ~1k docs: read once per instance and kept for 6 hours, so a
+// photo costs no Firestore reads after the first one.
+const FOOD_CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
+let _foodCatalog = { at: 0, byId: null, ids: [] };
+async function _loadFoodCatalog() {
+  if (_foodCatalog.byId && Date.now() - _foodCatalog.at < FOOD_CATALOG_TTL_MS) {
+    return _foodCatalog;
+  }
+  const snap = await getFirestore().collection("foods")
+    .select("name", "nameAr", "emoji", "servingSize", "calories", "protein",
+      "carbs", "fat", "fiber", "portions")
+    .get();
+  const byId = new Map();
+  for (const doc of snap.docs) {
+    byId.set(doc.id, foodPhoto.catalogEntry(doc.id, doc.data()));
+  }
+  _foodCatalog = { at: Date.now(), byId, ids: [...byId.keys()].sort() };
+  return _foodCatalog;
+}
+
+exports.analyzeFoodPhoto = functions
+  .runWith({
+    timeoutSeconds: 60,
+    memory: "1GB",
+    secrets: ["GEMINI_API_KEY"],
+    enforceAppCheck: false,
+  })
+  .https.onCall(async (data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const imageBase64 = data && data.imageBase64 ? String(data.imageBase64) : "";
+    const mimeType = data && data.mimeType ? String(data.mimeType) : "image/jpeg";
+    if (!imageBase64 || !/^image\/(jpeg|png|webp|heic|heif)$/.test(mimeType)) {
+      throw new functions.https.HttpsError("invalid-argument", "An image is required.");
+    }
+    // ~6 MB of base64. The app sends ~1280 px JPEGs, well under this.
+    if (imageBase64.length > 8 * 1024 * 1024) {
+      throw new functions.https.HttpsError("invalid-argument", "Image too large.");
+    }
+    await _enforceGeminiRateLimit(context.auth.uid, "food_photo");
+
+    const catalog = await _loadFoodCatalog();
+    const prompt = foodPhoto.buildPrompt(catalog.ids, {
+      lang: data && data.lang === "ar" ? "ar" : "en",
+      hint: data && data.hint ? String(data.hint) : "",
+    });
+    const body = {
+      contents: [{
+        role: "user",
+        parts: [
+          { inline_data: { mime_type: mimeType, data: imageBase64 } },
+          { text: prompt },
+        ],
+      }],
+      // Same photo, same answer: no sampling noise in the grams.
+      generationConfig: { responseMimeType: "application/json", temperature: 0 },
+    };
+    const text = await _callGemini(GEMINI_DEFAULT_MODEL, body);
+    const result = foodPhoto.parseAnalysis(text, catalog.byId);
+    return { isFood: result.isFood, items: result.items };
+  });
+
 // ─── aiTrainingText ───────────────────────────────────────────────────────────
 // The AI only EXPLAINS and SUMMARIZES training — it never decides it.
 //   kind "why"     — why an exercise is in the plan, from the facts the app

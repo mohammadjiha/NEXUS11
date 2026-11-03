@@ -1721,6 +1721,19 @@ service cloud.firestore {
         allow read: if signedIn() && request.auth.uid == userId && accountUsable(userId);
       }
 
+      match /foodScanCorrections/{docId} {
+        // What the food-photo scanner guessed next to what the player saved
+        // (no photo). Written once by the player, read by the super admin to
+        // measure and improve the scanner's accuracy.
+        allow read, delete: if isSuperAdmin();
+        allow create: if signedIn() && request.auth.uid == userId && accountUsable(userId)
+          && request.resource.data.keys().hasOnly(['createdAt', 'hint', 'ai', 'saved', 'edited'])
+          && request.resource.data.ai is list && request.resource.data.ai.size() <= 12
+          && request.resource.data.saved is list && request.resource.data.saved.size() <= 30
+          && request.resource.data.hint is string && request.resource.data.hint.size() <= 200
+          && request.resource.data.edited is bool;
+      }
+
       match /scannedFoods/{foodId} {
         // Each user's OWN scanned-product library — private to them (plus the
         // usual super-admin/gym-staff visibility). Not part of the shared
