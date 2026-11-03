@@ -6,10 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/theme/nexus_palette.dart';
-import '../../../../core/widgets/pressable.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../wearables/presentation/screens/connect_device_screen.dart';
 import '../../providers/fitness_score_provider.dart';
 import 'bmi_detail_screen.dart';
@@ -17,45 +14,42 @@ import 'calorie_detail_screen.dart';
 import 'steps_detail_screen.dart';
 import 'water_detail_screen.dart';
 
-const Color _kInk = Ax.ink;
-const Color _kMuted = Ax.muted;
-const Color _kFill = Ax.fill;
-const Color _kGrid = Ax.line;
+const Color _kInk = Hp.ink;
+const Color _kMuted = Hp.muted;
+const Color _kGrid = Hp.line;
 
-/// One colour per axis, used everywhere that axis appears.
+/// One colour per axis, used everywhere that axis appears: its vertex on the
+/// chart, its icon tile and its progress bar in the list below. So the list
+/// doubles as the chart's key.
 ///
-/// The reference sheet overlays three coloured polygons. That is three SERIES
-/// — three different subjects measured on the same axes — and this app measures
-/// one subject. Drawing two more would be inventing data to fill a shape.
-///
-/// So the colour does the other job the reference uses it for: telling the six
-/// axes apart. Each one keeps its colour on its label, its vertex, its
-/// progress bar and its row, so a glance at the chart and a glance at the list
-/// below are reading the same key.
-///
-/// The assignments are not arbitrary — each axis borrows the colour that
-/// already means that thing elsewhere in the app: calories are the brand
-/// orange the dashboard uses, hydration is the water blue, heart rate is the
-/// red already used for the pulse, and so on.
+/// The app measures one subject, so the radar draws one series; colour tells
+/// the six axes apart instead. BMI wears the brand indigo, the rest pick hues
+/// that sit next to it in the home palette (no more brand orange).
 const Map<ScoreAxis, Color> _kAxisColors = {
-  ScoreAxis.calorie: kBrandOrange,
-  // Body blue, as on the home screen's weight card (was ink — black).
-  ScoreAxis.bmi: Ax.blue,
-  ScoreAxis.bpm: NexusPalette.bad,
-  ScoreAxis.hydration: NexusPalette.water,
-  ScoreAxis.sleep: NexusPalette.protein,
-  ScoreAxis.steps: NexusPalette.good,
+  ScoreAxis.calorie: Color(0xFFF59E0B), // amber — energy
+  ScoreAxis.bmi: Hp.orange, // brand indigo — the body
+  ScoreAxis.bpm: Color(0xFFE11D48), // rose — the heart
+  ScoreAxis.hydration: Color(0xFF0EA5E9), // sky — water
+  ScoreAxis.sleep: Color(0xFF8B5CF6), // violet — night
+  ScoreAxis.steps: Hp.good, // green — movement
 };
 
-Color _axisColor(ScoreAxis axis) => _kAxisColors[axis] ?? kBrandOrange;
+Color _axisColor(ScoreAxis axis) => _kAxisColors[axis] ?? Hp.orange;
 
-/// The six-axis fitness radar.
+DuoIcon _axisIcon(ScoreAxis axis) => switch (axis) {
+  ScoreAxis.calorie => PhosphorIconsDuotone.fire,
+  ScoreAxis.bmi => PhosphorIconsDuotone.scales,
+  ScoreAxis.bpm => PhosphorIconsDuotone.heartbeat,
+  ScoreAxis.hydration => PhosphorIconsDuotone.drop,
+  ScoreAxis.sleep => PhosphorIconsDuotone.moonStars,
+  ScoreAxis.steps => PhosphorIconsDuotone.footprints,
+};
+
+/// The six-axis fitness radar, in the home palette.
 ///
 /// Reads fitnessScoreProvider and draws it — no scoring happens in this file.
-/// The reference design overlays three series (strength / agility / endurance);
-/// this draws two, because the app measures one set of six values and a second
-/// invented series would be decoration dressed as data. What it does have is a
-/// real second polygon: the ideal range every axis is scored against.
+/// The outer ring is the ideal on every axis (each ratio is normalised so 1.0
+/// is ideal), so there is one polygon: the player's own.
 class FitnessScoreScreen extends ConsumerWidget {
   const FitnessScoreScreen({super.key});
 
@@ -65,137 +59,125 @@ class FitnessScoreScreen extends ConsumerWidget {
     final measured = score.measured.length;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Hp.ground,
       body: SafeArea(
         child: Column(
           children: [
             // ── Bar ──────────────────────────────────────────────────────────
             Padding(
-              padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+              padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 0),
               child: Row(
                 children: [
-                  Pressable(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      width: 11.w,
-                      height: 11.w,
-                      decoration: const BoxDecoration(
-                        color: _kFill,
-                        shape: BoxShape.circle,
-                      ),
-                      // Mirrors itself under an RTL Directionality.
-                      child: AppGlyph(
-                        PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
-                        size: 15.sp,
-                        color: _kInk,
-                      ),
-                    ),
-                  ),
+                  _BackChip(onTap: () => Navigator.pop(context)),
                   Expanded(
                     child: Text(
                       L.t('Fitness Score', 'نتيجتك'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 17.sp,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 18.sp,
+                        fontWeight: FontWeight.w800,
                         color: _kInk,
+                        letterSpacing: -0.3,
                       ),
                     ),
                   ),
-                  // Balances the back button so the title stays centred.
-                  SizedBox(width: 11.w),
+                  // Balances the back chip so the title stays centred.
+                  SizedBox(width: 12.w),
                 ],
               ),
             ),
 
             Expanded(
               child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
+                padding: EdgeInsets.fromLTRB(5.w, 2.5.h, 5.w, 5.h),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // ── Radar ────────────────────────────────────────────────
-                    AspectRatio(
-                      aspectRatio: 1,
-                      child: CustomPaint(
-                        painter: _RadarPainter(
-                          axes: score.axes,
-                          labels: {
-                            for (final a in score.axes)
-                              a.axis: _axisLabel(a.axis),
-                          },
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-
-                    // ── Score ────────────────────────────────────────────────
-                    if (score.overall != null) ...[
-                      Text(
-                        '${score.overall}',
-                        style: TextStyle(
-                          fontSize: 46.sp,
-                          fontWeight: FontWeight.w900,
-                          color: _kInk,
-                          letterSpacing: -2,
-                          height: 1,
-                        ),
-                      ),
-                      SizedBox(height: 1.h),
-                      Text(
-                        _verdict(score.overall!),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 14.sp,
-                          fontWeight: FontWeight.w600,
-                          color: _kMuted,
-                        ),
-                      ),
-                      SizedBox(height: 0.8.h),
-                      Text(
-                        // Never let the number pass for more than it is: say
-                        // out loud how many of the six axes fed it.
-                        L.t(
-                          'Based on $measured of 6 measures',
-                          'محسوبة من $measured مقاييس من ٦',
-                        ),
-                        style: TextStyle(
-                          fontSize: 11.5.sp,
-                          fontWeight: FontWeight.w600,
-                          color: _kMuted.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ] else
+                    // ── Score / not enough data ──────────────────────────────
+                    if (score.overall != null)
+                      _ScoreCard(score: score.overall!, measured: measured)
+                    else
                       _NotEnoughData(measured: measured),
+                    SizedBox(height: 1.6.h),
 
-                    SizedBox(height: 3.h),
-
-                    // ── Legend ───────────────────────────────────────────────
-                    //
-                    // Was two dots reading "You" and "Ideal range". The second
-                    // was a promise the chart never kept: every ratio is
-                    // already normalised so that 1.0 IS the ideal, which means
-                    // the ideal is the outer ring — it was never a separate
-                    // polygon to give a colour to.
-                    //
-                    // What the six axes needed instead was a key of their own,
-                    // and the breakdown list below already is one. So this
-                    // says the one thing left to say about the shape.
-                    Text(
-                      L.t(
-                        'The outer ring is ideal on every axis.',
-                        'الحلقة الخارجية هي المثالي على كل محور.',
+                    // ── Radar ────────────────────────────────────────────────
+                    Container(
+                      padding: EdgeInsets.fromLTRB(3.w, 2.h, 3.w, 2.h),
+                      decoration: BoxDecoration(
+                        color: Hp.surface,
+                        borderRadius: BorderRadius.circular(5.w),
+                        boxShadow: Hp.cardShadow,
                       ),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11.5.sp,
-                        fontWeight: FontWeight.w600,
-                        color: _kMuted,
+                      child: Column(
+                        children: [
+                          AspectRatio(
+                            aspectRatio: 1.08,
+                            child: CustomPaint(
+                              painter: _RadarPainter(
+                                axes: score.axes,
+                                labels: {
+                                  for (final a in score.axes)
+                                    a.axis: _axisLabel(a.axis),
+                                },
+                                textDirection: Directionality.of(context),
+                              ),
+                            ),
+                          ),
+                          SizedBox(height: 1.h),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              AppGlyph(
+                                PhosphorIconsDuotone.target,
+                                size: 12.sp,
+                                color: _kMuted,
+                              ),
+                              SizedBox(width: 1.5.w),
+                              Flexible(
+                                child: Text(
+                                  L.t(
+                                    'The outer ring is ideal on every axis.',
+                                    'الحلقة الخارجية هي المثالي على كل محور.',
+                                  ),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 11.5.sp,
+                                    fontWeight: FontWeight.w600,
+                                    color: _kMuted,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    SizedBox(height: 3.h),
+                    SizedBox(height: 1.6.h),
 
                     // ── Breakdown ────────────────────────────────────────────
-                    ...score.axes.map((a) => _AxisRow(axis: a)),
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Hp.surface,
+                        borderRadius: BorderRadius.circular(5.w),
+                        boxShadow: Hp.cardShadow,
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(
+                        children: [
+                          for (var i = 0; i < score.axes.length; i++) ...[
+                            if (i > 0)
+                              Divider(
+                                height: 1,
+                                thickness: 1,
+                                indent: 4.w,
+                                endIndent: 4.w,
+                                color: Hp.fill,
+                              ),
+                            _AxisRow(axis: score.axes[i]),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -223,10 +205,156 @@ class FitnessScoreScreen extends ConsumerWidget {
     }
     return L.t("Let's work on the basics.", 'لنبدأ بالأساسيات.');
   }
-
 }
 
-/// Shown instead of the big number when too few axes have data.
+/// The round back chip used across the redesigned screens.
+class _BackChip extends StatelessWidget {
+  const _BackChip({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: MaterialLocalizations.of(context).backButtonTooltip,
+      child: SizedBox(
+        width: 12.w,
+        height: 12.w,
+        child: Material(
+          color: Hp.surface,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            // AppGlyph mirrors arrowLeft in Arabic on its own, so it points
+            // right there. (Asking for matchTextDirection as well is fine,
+            // but not needed.)
+            child: Center(
+              child: AppGlyph(
+                PhosphorIconsDuotone.arrowLeft,
+                size: 16.sp,
+                color: _kInk,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An icon in a soft tinted square, as on the health dashboard.
+class _IconTile extends StatelessWidget {
+  const _IconTile(this.icon, {required this.fg, required this.bg, this.box});
+
+  final DuoIcon icon;
+  final Color fg;
+  final Color bg;
+  final double? box;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = box ?? 10.w;
+    return Container(
+      width: d,
+      height: d,
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(3.w),
+      ),
+      alignment: Alignment.center,
+      child: AppGlyph(icon, size: 16.sp, color: fg),
+    );
+  }
+}
+
+/// Navy score card, like the home header.
+class _ScoreCard extends StatelessWidget {
+  const _ScoreCard({required this.score, required this.measured});
+
+  final int score;
+  final int measured;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.all(4.5.w),
+      decoration: BoxDecoration(
+        color: Hp.hero,
+        borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Hp.heroShadow,
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 22.w,
+            height: 22.w,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: (score / 100).clamp(0.0, 1.0),
+                    strokeWidth: 6,
+                    strokeCap: StrokeCap.round,
+                    backgroundColor: Hp.heroRaised,
+                    valueColor: const AlwaysStoppedAnimation<Color>(
+                      Hp.onHeroAccent,
+                    ),
+                  ),
+                ),
+                Text(
+                  '$score',
+                  style: TextStyle(
+                    fontSize: 24.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    letterSpacing: -1,
+                    height: 1,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          SizedBox(width: 4.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  FitnessScoreScreen._verdict(score),
+                  style: TextStyle(
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                    height: 1.3,
+                  ),
+                ),
+                SizedBox(height: 0.8.h),
+                Text(
+                  // Never let the number pass for more than it is: say out
+                  // loud how many of the six axes fed it.
+                  L.t(
+                    'Based on $measured of 6 measures',
+                    'محسوبة من $measured مقاييس من ٦',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Hp.onHeroMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Shown instead of the score when too few axes have data.
 class _NotEnoughData extends StatelessWidget {
   const _NotEnoughData({required this.measured});
 
@@ -235,64 +363,79 @@ class _NotEnoughData extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: double.infinity,
-      padding: EdgeInsets.all(4.w),
+      padding: EdgeInsets.all(4.5.w),
       decoration: BoxDecoration(
-        color: _kFill,
+        color: Hp.surface,
         borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Hp.cardShadow,
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppGlyph(PhosphorIconsDuotone.watch, size: 26.sp, color: _kMuted),
-          SizedBox(height: 1.2.h),
-          Text(
-            L.t('Not enough data yet', 'البيانات غير كافية بعد'),
-            style: TextStyle(
-              fontSize: 15.sp,
-              fontWeight: FontWeight.w800,
-              color: _kInk,
-            ),
-          ),
-          SizedBox(height: 0.6.h),
-          Text(
-            L.t(
-              'Only $measured of 6 measures are available. Connect a watch and '
-                  'finish your profile to see your score.',
-              'يتوفّر $measured مقاييس من ٦ فقط. اربط ساعتك وأكمل ملفك لتظهر نتيجتك.',
-            ),
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w500,
-              color: _kMuted,
-              height: 1.5,
-            ),
-          ),
-          SizedBox(height: 2.h),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ConnectDeviceScreen()),
+          Row(
+            children: [
+              const _IconTile(
+                PhosphorIconsDuotone.watch,
+                fg: Hp.orange,
+                bg: Hp.orangeBg,
               ),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: kBrandOrange,
-                // Navy on orange (6:1); white was 2.8:1.
-                foregroundColor: Ax.onOrange,
-                elevation: 0,
-                padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(99),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      L.t('Not enough data yet', 'البيانات غير كافية بعد'),
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                        color: _kInk,
+                      ),
+                    ),
+                    SizedBox(height: 0.4.h),
+                    Text(
+                      L.t(
+                        'Only $measured of 6 measures are available. Connect '
+                            'a watch and finish your profile to see your score.',
+                        'يتوفّر $measured مقاييس من ٦ فقط. اربط ساعتك وأكمل '
+                            'ملفك لتظهر نتيجتك.',
+                      ),
+                      style: TextStyle(
+                        fontSize: 12.sp,
+                        fontWeight: FontWeight.w500,
+                        color: _kMuted,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: Text(
-                L.t('Connect a device', 'اربط جهازاً'),
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w800,
-                ),
+            ],
+          ),
+          SizedBox(height: 1.8.h),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ConnectDeviceScreen()),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Hp.orange,
+              // White on indigo is 6.3:1.
+              foregroundColor: Hp.onOrange,
+              elevation: 0,
+              padding: EdgeInsets.symmetric(vertical: 1.7.h),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(4.w),
               ),
+            ),
+            icon: AppGlyph(
+              PhosphorIconsDuotone.watch,
+              size: 15.sp,
+              color: Hp.onOrange,
+            ),
+            label: Text(
+              L.t('Connect a device', 'اربط جهازاً'),
+              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
             ),
           ),
         ],
@@ -318,8 +461,7 @@ class _AxisRow extends StatelessWidget {
     ScoreAxis.sleep => null,
     ScoreAxis.bpm => null,
     // Opens even when the axis has no data: the screen's own empty states
-    // explain what is missing and how to fix it, which is more use than a row
-    // that reads '--' and refuses to be tapped.
+    // explain what is missing and how to fix it.
     ScoreAxis.steps => const StepsDetailScreen(),
   };
 
@@ -327,8 +469,10 @@ class _AxisRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = FitnessScoreScreen._axisLabel(axis.axis);
     final target = _detailScreen();
+    final colour = _axisColor(axis.axis);
+    final has = axis.hasData;
 
-    return Pressable(
+    return InkWell(
       onTap: target == null
           ? null
           : () => Navigator.push(
@@ -336,74 +480,77 @@ class _AxisRow extends StatelessWidget {
               MaterialPageRoute(builder: (_) => target),
             ),
       child: Padding(
-      padding: EdgeInsets.only(bottom: 1.2.h),
-      child: Row(
-        children: [
-          // The same colour the vertex and the label carry on the chart, so
-          // this list doubles as the chart's key.
-          Container(
-            width: 2.4.w,
-            height: 2.4.w,
-            decoration: BoxDecoration(
-              color: axis.hasData ? _axisColor(axis.axis) : _kGrid,
-              shape: BoxShape.circle,
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+        child: Row(
+          children: [
+            // The same colour the vertex carries on the chart, so this list
+            // doubles as the chart's key.
+            _IconTile(
+              _axisIcon(axis.axis),
+              fg: has ? colour : Hp.faint,
+              bg: has ? colour.withValues(alpha: 0.12) : Hp.fill,
+              box: 9.5.w,
             ),
-          ),
-          SizedBox(width: 2.6.w),
-          Expanded(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 13.5.sp,
-                fontWeight: FontWeight.w700,
-                color: axis.hasData ? _kInk : _kMuted,
-              ),
-            ),
-          ),
-          if (axis.hasData)
-            SizedBox(
-              width: 26.w,
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(
-                  value: axis.ratio,
-                  minHeight: 0.7.h,
-                  backgroundColor: _kGrid,
-                  valueColor:
-                      AlwaysStoppedAnimation<Color>(_axisColor(axis.axis)),
-                ),
-              ),
-            ),
-          SizedBox(width: 3.w),
-          SizedBox(
-            width: 18.w,
-            child: Text(
-              axis.display,
-              textAlign: TextAlign.end,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w800,
-                color: axis.hasData ? _kInk : _kMuted,
-              ),
-            ),
-          ),
-          // Reserved either way, so the value column stays aligned down the
-          // list whether or not a given row can be opened.
-          SizedBox(
-            width: 5.w,
-            child: target == null
-                ? null
-                : AppGlyph(
-                    // Mirrors itself under an RTL Directionality.
-                    PhosphorIconsDuotone.caretRight, matchTextDirection: true,
-                    size: 11.sp,
-                    color: _kMuted,
+            SizedBox(width: 3.w),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 13.5.sp,
+                            fontWeight: FontWeight.w700,
+                            color: has ? _kInk : _kMuted,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        has ? axis.display : L.t('No data', 'لا توجد بيانات'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: has ? 13.sp : 11.5.sp,
+                          fontWeight: has ? FontWeight.w800 : FontWeight.w600,
+                          color: has ? _kInk : _kMuted,
+                        ),
+                      ),
+                    ],
                   ),
-          ),
-        ],
-      ),
+                  SizedBox(height: 0.8.h),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(99),
+                    child: LinearProgressIndicator(
+                      value: has ? axis.ratio : 0,
+                      minHeight: 0.6.h,
+                      backgroundColor: Hp.fill,
+                      valueColor: AlwaysStoppedAnimation<Color>(colour),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            // Reserved either way, so the rows line up whether or not a
+            // given row can be opened.
+            SizedBox(
+              width: 7.w,
+              child: target == null
+                  ? null
+                  : Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      // AppGlyph mirrors the caret in Arabic on its own.
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.caretRight,
+                        size: 13.sp,
+                        color: Hp.faint,
+                      ),
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -411,10 +558,15 @@ class _AxisRow extends StatelessWidget {
 
 /// Hexagonal radar: grid rings, spokes, labels, and the value polygon.
 class _RadarPainter extends CustomPainter {
-  _RadarPainter({required this.axes, required this.labels});
+  _RadarPainter({
+    required this.axes,
+    required this.labels,
+    required this.textDirection,
+  });
 
   final List<AxisScore> axes;
   final Map<ScoreAxis, String> labels;
+  final TextDirection textDirection;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -459,12 +611,12 @@ class _RadarPainter extends CustomPainter {
     final valuePath = polygonAt((i) => radius * (axes[i].ratio ?? 0));
     canvas.drawPath(
       valuePath,
-      Paint()..color = kBrandOrange.withValues(alpha: 0.22),
+      Paint()..color = Hp.orange.withValues(alpha: 0.16),
     );
     canvas.drawPath(
       valuePath,
       Paint()
-        ..color = kBrandOrange
+        ..color = Hp.orange
         ..style = PaintingStyle.stroke
         ..strokeWidth = 2.4
         ..strokeJoin = StrokeJoin.round,
@@ -492,13 +644,13 @@ class _RadarPainter extends CustomPainter {
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w800,
-            // The label wears its axis colour, so the name and the vertex are
-            // tied together without a legend to consult. An axis with no data
-            // stays grey — colour here means "this was measured".
-            color: axis.hasData ? _axisColor(axis.axis) : _kGrid,
+            // Ink when measured, faint grey when not. The axis colour lives
+            // on the vertex and the list's icon tile; some of those hues are
+            // too light to be read as text on white.
+            color: axis.hasData ? _kInk : Hp.faint,
           ),
         ),
-        textDirection: TextDirection.ltr,
+        textDirection: textDirection,
       )..layout();
 
       // Push the label past the ring, then pull it back by half its own box so
@@ -513,6 +665,7 @@ class _RadarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _RadarPainter old) {
+    if (old.textDirection != textDirection) return true;
     if (old.axes.length != axes.length) return true;
     for (var i = 0; i < axes.length; i++) {
       if (old.axes[i].ratio != axes[i].ratio) return true;
