@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// Every conversation in the app (coach ↔ player, buddies), newest first —
 /// or one person's, with [participantUid]. Read-only: the super admin can
@@ -39,7 +40,7 @@ class _SaChatsScreenState extends State<SaChatsScreen> {
       subtitle: 'للمراقبة فقط — خصوصية الناس أمانة، افتح لما يكون في سبب',
       heroChild: SaSearchField(
         hint: 'ابحث باسم مشارك أو بآخر رسالة',
-        onChanged: (v) => setState(() => _q = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
         query: _query,

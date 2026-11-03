@@ -9,6 +9,7 @@ import '../../../shop/data/shop_service.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_data_views.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// NEXUS shop orders — every buyer, every state — with the super admin's
 /// actions (the same Cloud Functions the shop already uses: they restock and
@@ -61,7 +62,7 @@ class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
       title: 'طلبات متجر NEXUS',
       heroChild: SaSearchField(
         hint: 'ابحث بالمشتري أو المنتج أو الرقم',
-        onChanged: (v) => setState(() => _q = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
         query: _query,

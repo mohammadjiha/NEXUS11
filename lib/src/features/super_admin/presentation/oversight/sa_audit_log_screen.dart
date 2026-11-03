@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// Every change staff made — written by the audit triggers
 /// (functions/index.js auditUserChanges / auditGymChanges /
@@ -73,7 +74,7 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
       subtitle: 'مين عمل شو ومتى — ما بينحذف ولا بيتعدّل',
       heroChild: SaSearchField(
         hint: 'ابحث بالاسم أو نوع الحركة',
-        onChanged: (v) => setState(() => _q = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
         query: _q0,

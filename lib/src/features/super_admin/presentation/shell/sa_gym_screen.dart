@@ -15,6 +15,7 @@ import 'sa_actions.dart';
 import 'sa_attendance.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
+import '../../../../core/utils/debounce.dart';
 
 final _saGymDocProvider = StreamProvider.autoDispose
     .family<Map<String, dynamic>?, String>((ref, gymId) {
@@ -201,7 +202,7 @@ Expanded(child: CustomScrollView(
 
             SaSectionTitle('الأشخاص (${people.length})'),
             TextField(
-              onChanged: (v) => setState(() => _q = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               decoration: InputDecoration(
                 hintText: 'دوّر بالاسم أو الإيميل أو الرقم',
                 prefixIcon: const Icon(Icons.search_rounded),

@@ -16,6 +16,7 @@ import '../../../meal_vendors/presentation/screens/vendor_setup_wizard.dart'
 import '../../../meal_vendors/presentation/widgets/vendor_finance.dart';
 import 'sa_kitchen_review_screen.dart';
 import 'sa_ui.dart';
+import '../../../../core/utils/image_decode.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Kitchens, for the Super Admin: one page per kitchen, the disputes across all
@@ -420,7 +421,7 @@ Expanded(child: CustomScrollView(
                                 child: const Icon(Icons.restaurant_rounded,
                                     color: Ax.faint),
                               )
-                            : Image.network(p.images.first,
+                            : Image(image: netImage(p.images.first, cacheWidth: decodePxNoContext(13.w)),
                                 width: 13.w, height: 13.w, fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => SizedBox(
                                     width: 13.w, height: 13.w)),

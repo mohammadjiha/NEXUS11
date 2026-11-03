@@ -11,6 +11,7 @@ import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/gym_training_provider.dart';
 import '../../services/exercise_alternatives.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// «أجهزة وبدائل النادي» — for the gym's owner and coaches.
 ///
@@ -471,7 +472,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
                     fontSize: 17.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
             SizedBox(height: 1.2.h),
             TextField(
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
               style: TextStyle(fontSize: 14.sp, color: Ax.ink),
               decoration: InputDecoration(
                 hintText: L.t('Search any exercise…', 'دوّر على أي تمرين…'),

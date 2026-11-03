@@ -11,6 +11,7 @@ import '../../core/widgets/pressable.dart';
 import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
 import 'invoice_pdf_generator.dart';
+import '../../core/utils/debounce.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 /// Invoice history screen for Admin & Coach — reads from
@@ -184,7 +185,7 @@ class _CommissionHistoryScreenState
           ),
           contentPadding: const EdgeInsets.symmetric(),
         ),
-        onChanged: (v) => setState(() => _search = v.toLowerCase()),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _search = v.toLowerCase())),
       ),
     );
   }

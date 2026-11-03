@@ -24,6 +24,7 @@ import '../../../smart_workout/providers/gym_training_provider.dart';
 import '../../../smart_workout/services/workout_plan_engine.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/coach_monitoring_provider.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// Lets a coach author the workout a player will see on a given weekday.
 /// Starts from the player's auto-generated routine (or the existing coach
@@ -1114,7 +1115,7 @@ class _ExercisePickerSheetState extends State<_ExercisePickerSheet> {
               children: [
                 Expanded(
                   child: TextField(
-                    onChanged: (v) => setState(() => _query = v),
+                    onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
                     decoration: InputDecoration(
                       hintText: widget.isAr
                           ? 'ابحث بأي اسم: سحب ضيق، بنش مائل، DB…'

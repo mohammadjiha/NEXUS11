@@ -22,6 +22,7 @@ import '../../../smart_workout/presentation/widgets/gym_missing_exercises_tile.d
 import '../../../spotter/spotter_widgets.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/utils/debounce.dart';
 
 // ─── Admin More / Coaches View ────────────────────────────────────────────────
 
@@ -1674,7 +1675,7 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 4.w),
             child: TextField(
-              onChanged: (v) => setState(() => _q = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               style: TextStyle(color: Hp.ink, fontSize: 14.sp),
               decoration: InputDecoration(
                 hintText: L.t('Search by name or phone…', 'ابحث بالاسم أو الرقم…'),

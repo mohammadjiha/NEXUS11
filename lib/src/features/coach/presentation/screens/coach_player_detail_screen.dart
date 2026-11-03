@@ -40,6 +40,7 @@ import '../../../smart_workout/presentation/widgets/player_health_panel.dart';
 import '../../../journey/journey_widgets.dart';
 import '../../../progress_report/progress_report_screen.dart';
 import '../../../progress_mirror/mirror_home_screen.dart';
+import '../../../../core/utils/debounce.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;
@@ -4002,7 +4003,7 @@ class _PushWorkoutTemplateSheetState
                       ),
                       SizedBox(height: 2.h),
                       TextField(
-                        onChanged: (value) => setState(() => _query = value),
+                        onChanged: (value) => debounceSetState(this, () => setState(() => _query = value)),
                         decoration: InputDecoration(
                           hintText: 'ابحث عن لاعب...',
                           prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),

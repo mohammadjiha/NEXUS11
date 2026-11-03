@@ -14,6 +14,7 @@ import '../domain/library_rules.dart';
 import 'my_submissions_screen.dart';
 import 'widgets/lib_form.dart';
 import 'widgets/review_actions.dart';
+import '../../../core/utils/image_decode.dart';
 
 /// Suggest an exercise the library lacks — or, with [review], the super
 /// admin's view of one waiting for approval.
@@ -424,8 +425,8 @@ class _VideoPreview extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
-                  'https://img.youtube.com/vi/$id/hqdefault.jpg',
+                Image(
+                  image: netImage('https://img.youtube.com/vi/$id/hqdefault.jpg'),
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(color: Hp.fill),
                 ),

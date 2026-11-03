@@ -10,6 +10,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../data/admin_repository.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/utils/debounce.dart';
 
 final adminNotifHistoryProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
@@ -466,7 +467,7 @@ class _AdminNotificationsViewState
         TextField(
           controller: _searchCtrl,
           style: TextStyle(color: Hp.ink, fontSize: 12.sp),
-          onChanged: (v) => setState(() => _searchQuery = v),
+          onChanged: (v) => debounceSetState(this, () => setState(() => _searchQuery = v)),
           decoration: InputDecoration(
             hintText: 'ابحث باسم اللاعب أو الكوتش...',
             hintStyle: TextStyle(color: Hp.muted, fontSize: 12.5.sp),

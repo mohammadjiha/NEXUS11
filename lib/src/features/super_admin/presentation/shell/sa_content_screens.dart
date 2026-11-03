@@ -7,6 +7,7 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../gym/models/exercise_search.dart';
 import 'sa_ui.dart';
+import '../../../../core/utils/debounce.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Content the whole platform shares: workout templates and the exercise
@@ -344,7 +345,7 @@ SaHero(
             child: Column(children: [
               SaSearchField(
                 hint: 'دوّر بالاسم أو العضلة (عربي أو إنجليزي)',
-                onChanged: (v) => setState(() => _q = v),
+                onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               ),
               SizedBox(height: 1.h),
               Row(children: [

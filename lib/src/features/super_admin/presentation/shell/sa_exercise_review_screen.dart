@@ -10,6 +10,7 @@ import '../../../smart_workout/models/exercise_meta.dart';
 import '../../../smart_workout/providers/exercise_meta_provider.dart';
 import '../../../smart_workout/services/workout_plan_engine.dart';
 import 'sa_ui.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// Coach review of the exercise facts the plan engine uses (ExerciseMeta).
 ///
@@ -218,7 +219,7 @@ class _SaExerciseReviewScreenState
           child: Column(children: [
             SaSearchField(
               hint: 'دوّر باسم التمرين',
-              onChanged: (v) => setState(() => _q = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
             ),
             SizedBox(height: 1.h),
             SingleChildScrollView(
@@ -658,7 +659,7 @@ class _AltPickerState extends State<_AltPicker> {
         child: Column(children: [
           TextField(
             autofocus: true,
-            onChanged: (v) => setState(() => _q = v),
+            onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
             decoration: const InputDecoration(
               hintText: 'دوّر على البديل',
               prefixIcon: Icon(Icons.search_rounded),

@@ -23,6 +23,7 @@ import '../services/machine_matching.dart';
 import 'gym_machines_screen.dart'
     show MachinePhoto, machineStatusColors, machineStatusLabel, machineTypeName;
 import 'machine_exercise_screen.dart';
+import '../../../core/utils/image_decode.dart';
 
 /// What the player chose on a machine from inside a session: use [machine]
 /// for [exercise] — today's own, or ([swapped]) one of its approved
@@ -195,7 +196,7 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
             child: InteractiveViewer(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(4.w),
-                child: Image.network(url, fit: BoxFit.contain),
+                child: Image(image: netImage(url), fit: BoxFit.contain),
               ),
             ),
           ),

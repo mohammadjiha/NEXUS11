@@ -27,6 +27,7 @@ import '../../../super_admin/presentation/shell/sa_exercise_review_screen.dart';
 import 'coach_broadcast_screen.dart';
 import 'coach_dashboard_screen.dart' show coachBottomNavProvider;
 import 'notifications_sheet.dart';
+import '../../../../core/utils/debounce.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // The coach's home — in the player's «clean athletic» look.
@@ -898,7 +899,7 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
           children: [
             TextField(
               controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
               style: Hp.body,
               decoration: _deco('search_player'.tr(context)).copyWith(
                 prefixIcon: AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted, size: NxIconSize.sm),

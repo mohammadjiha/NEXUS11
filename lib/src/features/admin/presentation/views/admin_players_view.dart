@@ -34,6 +34,7 @@ import '../screens/import_players_screen.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/utils/debounce.dart';
 
 final adminPlayerFilterProvider = StateProvider<String>((ref) => 'all');
 final adminPlayerTabProvider = StateProvider<int>((ref) => 0);
@@ -388,7 +389,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             borderSide: BorderSide.none,
           ),
         ),
-        onChanged: (v) => setState(() => _searchQuery = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _searchQuery = v)),
       ),
     );
   }

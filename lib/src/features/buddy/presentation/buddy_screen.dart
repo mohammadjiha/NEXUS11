@@ -13,6 +13,7 @@ import '../../profile/data/avatar_catalog.dart';
 import '../data/buddy_repository.dart';
 import '../models/buddy_pair.dart';
 import 'buddy_schedule_screen.dart';
+import '../../../core/utils/debounce.dart';
 
 /// «رفيق الالتزام» — invite a player of your gym for one shared workout or
 /// as a standing buddy, agree on a time, answer the shared reminder
@@ -1895,7 +1896,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                 ],
                 SizedBox(height: 1.4.h),
                 TextField(
-                  onChanged: (v) => setState(() => _q = v),
+                  onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
                   decoration: InputDecoration(
                     hintText: L.t(
                       'Search players of your gym',

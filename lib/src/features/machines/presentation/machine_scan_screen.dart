@@ -14,6 +14,7 @@ import '../../auth/data/auth_repository.dart';
 import '../data/machines_repository.dart';
 import '../models/machine_models.dart';
 import '../services/machine_matching.dart';
+import '../../../core/utils/debounce.dart';
 import 'gym_machines_screen.dart'
     show MachinePhoto, machineStatusColors, machineStatusLabel, machineTypeName;
 
@@ -361,7 +362,7 @@ class _MachineSearchSheetState extends ConsumerState<_MachineSearchSheet> {
             SizedBox(height: 1.2.h),
             TextField(
               autofocus: true,
-              onChanged: (v) => setState(() => _q = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               decoration: InputDecoration(
                 hintText: L.t('Name, number (LP-02) or place',
                     'الاسم، الرقم (LP-02) أو المكان'),

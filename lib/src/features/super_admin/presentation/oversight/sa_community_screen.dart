@@ -9,6 +9,8 @@ import '../shell/sa_actions.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_data_views.dart';
+import '../../../../core/utils/image_decode.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// The community across every gym (or one, with [gymId]): posts and their
 /// comments, challenges, and Spot requests — to read, remove, pin, and to
@@ -62,7 +64,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
       subtitle: _scoped ? null : 'كل الأندية',
       heroChild: SaSearchField(
         hint: 'ابحث بالاسم أو النص',
-        onChanged: (v) => setState(() => _q = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       actions: [
         if (_tab == 'challenges')
@@ -259,7 +261,7 @@ class _SaPostScreen extends StatelessWidget {
                       SizedBox(height: 1.h),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(3.w),
-                        child: Image.network('${d['imageUrl']}',
+                        child: Image(image: netImage('${d['imageUrl']}'),
                             errorBuilder: (_, _, _) => const Text('الصورة ما فتحت')),
                       ),
                     ],

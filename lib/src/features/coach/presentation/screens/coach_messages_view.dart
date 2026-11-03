@@ -18,6 +18,7 @@ import '../../../coaching/providers/chat_provider.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// «الرسائل» — the coach's chats, in the player's clean-athletic look.
 ///
@@ -403,7 +404,7 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
             padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
             child: TextField(
               style: Hp.body,
-              onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v.trim().toLowerCase())),
               decoration: InputDecoration(
                 hintText: 'search_player'.tr(context),
                 hintStyle: Hp.body.copyWith(color: Hp.muted),

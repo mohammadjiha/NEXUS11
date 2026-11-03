@@ -14,6 +14,7 @@ import '../../providers/gym_training_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/exercise_alternatives.dart';
 import 'exercise_video_sheet.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// "Swap this exercise" — picked from inside a running session.
 ///
@@ -151,7 +152,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
             ),
             SizedBox(height: 1.4.h),
             TextField(
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
               style: TextStyle(fontSize: 14.sp, color: Hp.ink),
               decoration: InputDecoration(
                 hintText: L.t('Search any exercise…', 'دوّر على أي تمرين…'),

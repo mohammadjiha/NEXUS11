@@ -34,6 +34,7 @@ import 'sa_kitchen_screen.dart';
 import 'sa_library_submissions_screen.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// The Super Admin's home inside the app — the same reach as the web panel,
 /// in the player's look. Five tabs: home, gyms, people, kitchens, more.
@@ -408,7 +409,7 @@ SaHero(
                 hint: _archived
                     ? 'الأندية المؤرشفة — ابحث'
                     : 'ابحث باسم النادي أو المدينة أو الكود',
-                onChanged: (v) => setState(() => _q = v.trim()),
+                onChanged: (v) => debounceSetState(this, () => setState(() => _q = v.trim())),
               ),
             ),
 Expanded(child: CustomScrollView(
@@ -527,7 +528,7 @@ SaHero(
             subtitle: '${async.asData?.value.length ?? 0} حساب',
             child: SaSearchField(
               hint: 'ابحث بالاسم أو الإيميل أو الرقم',
-              onChanged: (v) => setState(() => _q = v.trim()),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v.trim())),
             ),
           ),
 Expanded(child: CustomScrollView(

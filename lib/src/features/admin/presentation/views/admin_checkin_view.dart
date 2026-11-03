@@ -12,6 +12,7 @@ import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/gym_attendance_report_screen.dart';
 import '../screens/player_attendance_history_screen.dart';
+import '../../../../core/utils/debounce.dart';
 
 class AdminCheckinView extends ConsumerStatefulWidget {
   final String gymId;
@@ -224,7 +225,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                 EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
             child: TextField(
               controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v.toLowerCase()),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v.toLowerCase())),
               style: TextStyle(color: _ink, fontSize: 12.sp),
               decoration: InputDecoration(
                 hintText: L.t('Search player...', 'ابحث عن لاعب...'),

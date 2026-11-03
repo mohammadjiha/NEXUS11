@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/super_admin_service.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 
 class SuperAdminSentMessagesScreen extends ConsumerStatefulWidget {
   const SuperAdminSentMessagesScreen({super.key});
@@ -159,7 +160,7 @@ class _SuperAdminSentMessagesScreenState
               child: TextField(
                 style:
                     TextStyle(color: Ax.ink, fontSize: 13.sp),
-                onChanged: (v) => setState(() => _search = v.trim()),
+                onChanged: (v) => debounceSetState(this, () => setState(() => _search = v.trim())),
                 decoration: InputDecoration(
                   hintText: 'ابحث بالعنوان...',
                   hintStyle: TextStyle(

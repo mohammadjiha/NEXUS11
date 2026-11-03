@@ -59,6 +59,11 @@ abstract final class AppDurations {
   /// Debounce delay for search inputs — 400 ms.
   static const searchDebounce = Duration(milliseconds: 400);
 
+  /// Debounce delay for search boxes that only filter a list already in
+  /// memory — 250 ms. Short enough to feel live, long enough that a fast
+  /// typist rebuilds the list once per pause instead of once per letter.
+  static const localFilterDebounce = Duration(milliseconds: 250);
+
   /// Spinning dumbbell loader rotation — 700 ms.
   static const loaderSpin = Duration(milliseconds: 700);
 

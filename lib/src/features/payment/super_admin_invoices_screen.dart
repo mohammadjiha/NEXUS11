@@ -9,6 +9,7 @@ import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
 import 'invoice_pdf_generator.dart';
 import '../../core/design/nexus_athletic.dart';
+import '../../core/utils/debounce.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 /// Super Admin view — reads global `commissionInvoices` collection,
@@ -194,7 +195,7 @@ class _SuperAdminInvoicesScreenState
         ),
         contentPadding: const EdgeInsets.symmetric(),
       ),
-      onChanged: (v) => setState(() => _search = v.toLowerCase()),
+      onChanged: (v) => debounceSetState(this, () => setState(() => _search = v.toLowerCase())),
     );
   }
 

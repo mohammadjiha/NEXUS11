@@ -17,6 +17,7 @@ import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 import 'coach_template_editor_screen.dart';
 import 'coach_workout_builder_screen.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// Standalone "My Templates" screen for the coach: view every saved workout
 /// template, preview its days/exercises, rename or delete it, and send it to a
@@ -692,7 +693,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
               Text('اختار اللاعبين يلي بدك تبعتلهم الخطة', style: Hp.caption),
               SizedBox(height: 1.5.h),
               TextField(
-                onChanged: (v) => setState(() => _query = v),
+                onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
                 style: Hp.body,
                 decoration: InputDecoration(
                   hintText: 'ابحث عن لاعب…',

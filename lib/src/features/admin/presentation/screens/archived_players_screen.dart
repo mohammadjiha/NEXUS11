@@ -11,6 +11,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/utils/debounce.dart';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 final archivedPlayersProvider =
@@ -199,7 +200,7 @@ class _ArchivedPlayersScreenState
             borderSide: BorderSide.none,
           ),
         ),
-        onChanged: (v) => setState(() => _search = v.toLowerCase()),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _search = v.toLowerCase())),
       ),
     );
   }

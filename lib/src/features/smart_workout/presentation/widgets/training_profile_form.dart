@@ -19,6 +19,7 @@ import '../../providers/health_screen_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/plan_explainer.dart';
+import '../../../../core/utils/debounce.dart';
 
 /// The health-check question [id] in words (HealthScreen.questions).
 String healthQuestionText(String id) {
@@ -1108,7 +1109,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
             SizedBox(height: 1.h),
             TextField(
               autofocus: true,
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
               decoration: InputDecoration(
                 hintText: L.t('Search exercises', 'دوّر على تمرين'),
                 prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),
