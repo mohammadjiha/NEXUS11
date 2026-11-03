@@ -2381,33 +2381,12 @@ exports.geminiGenerate = functions
   });
 
 // ─── analyzeFoodPhoto ─────────────────────────────────────────────────────────
-// Meal photo -> the items on the plate, each matched to NEXUS's own `foods`
-// database with grams, so the calories come from the database instead of the
-// model's memory (see food_photo.js for why).
+// Meal photo -> the items on the plate, each with grams and Gemini's own
+// calories/macros per 100 g (see food_photo.js for how it is kept accurate).
 // Input: { imageBase64, mimeType?, lang?, hint? }
-// Output: { isFood, items: [{ foodId|null, source "db"|"ai", nameEn, nameAr,
-//   seenAs, emoji, grams, gramsLow, gramsHigh, confidence, per100, aiPer100,
-//   portions }] }
+// Output: { isFood, items: [{ source "ai", nameEn, nameAr, seenAs, emoji,
+//   grams, gramsLow, gramsHigh, confidence, per100, portions }] }
 const foodPhoto = require("./food_photo");
-// The catalog is ~1k docs: read once per instance and kept for 6 hours, so a
-// photo costs no Firestore reads after the first one.
-const FOOD_CATALOG_TTL_MS = 6 * 60 * 60 * 1000;
-let _foodCatalog = { at: 0, byId: null, ids: [] };
-async function _loadFoodCatalog() {
-  if (_foodCatalog.byId && Date.now() - _foodCatalog.at < FOOD_CATALOG_TTL_MS) {
-    return _foodCatalog;
-  }
-  const snap = await getFirestore().collection("foods")
-    .select("name", "nameAr", "emoji", "servingSize", "calories", "protein",
-      "carbs", "fat", "fiber", "portions")
-    .get();
-  const byId = new Map();
-  for (const doc of snap.docs) {
-    byId.set(doc.id, foodPhoto.catalogEntry(doc.id, doc.data()));
-  }
-  _foodCatalog = { at: Date.now(), byId, ids: [...byId.keys()].sort() };
-  return _foodCatalog;
-}
 
 exports.analyzeFoodPhoto = functions
   .runWith({
@@ -2431,8 +2410,7 @@ exports.analyzeFoodPhoto = functions
     }
     await _enforceGeminiRateLimit(context.auth.uid, "food_photo");
 
-    const catalog = await _loadFoodCatalog();
-    const prompt = foodPhoto.buildPrompt(catalog.ids, {
+    const prompt = foodPhoto.buildPrompt({
       lang: data && data.lang === "ar" ? "ar" : "en",
       hint: data && data.hint ? String(data.hint) : "",
     });
@@ -2448,7 +2426,7 @@ exports.analyzeFoodPhoto = functions
       generationConfig: { responseMimeType: "application/json", temperature: 0 },
     };
     const text = await _callGemini(GEMINI_DEFAULT_MODEL, body);
-    const result = foodPhoto.parseAnalysis(text, catalog.byId);
+    const result = foodPhoto.parseAnalysis(text);
     return { isFood: result.isFood, items: result.items };
   });
 

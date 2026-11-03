@@ -44,7 +44,6 @@ class AIFoodService {
       return MealScan([
         ScannedFoodItem(
           foodId: null,
-          source: ScanSource.ai,
           nameEn: languageCode == 'ar' ? '' : name,
           nameAr: languageCode == 'ar' ? name : '',
           seenAs: name,

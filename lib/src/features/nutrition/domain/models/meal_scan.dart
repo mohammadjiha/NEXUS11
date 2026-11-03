@@ -26,18 +26,6 @@ class Per100 {
         fiber: _n(m?['fiber'] ?? m?['fiber_g']),
       );
 
-  /// From a database food, whose macros are per one [FoodModel.servingSize].
-  factory Per100.ofFood(FoodModel f) {
-    final k = 100 / scanBaseGrams(f.servingSize);
-    return Per100(
-      calories: f.calories * k,
-      protein: f.protein * k,
-      carbs: f.carbs * k,
-      fat: f.fat * k,
-      fiber: f.fiber * k,
-    );
-  }
-
   Map<String, dynamic> toMap() => {
         'calories': calories,
         'protein': protein,
@@ -47,31 +35,9 @@ class Per100 {
       };
 }
 
-/// Grams in one serving label ("1 plate (500g)", "1 cup (240ml)"). Same rule
-/// as the server's food_photo.js: ml counts as g, no figure means 100 g.
-double scanBaseGrams(String servingSize) {
-  final m = RegExp(r'(\d+(?:\.\d+)?)\s*(g|ml)\b', caseSensitive: false)
-      .firstMatch(servingSize);
-  final g = m == null ? null : double.tryParse(m.group(1)!);
-  return g != null && g > 0 ? g : 100.0;
-}
-
-/// Where an item's macros came from.
-enum ScanSource {
-  /// NEXUS's own food database — the accurate case.
-  db,
-
-  /// The model's own estimate (the database has no such food).
-  ai,
-
-  /// The player picked the food themselves.
-  user,
-}
-
 /// One food on the photographed plate.
 class ScannedFoodItem {
   final String? foodId;
-  final ScanSource source;
   final String nameEn;
   final String nameAr;
 
@@ -87,7 +53,6 @@ class ScannedFoodItem {
 
   const ScannedFoodItem({
     required this.foodId,
-    required this.source,
     required this.nameEn,
     required this.nameAr,
     required this.seenAs,
@@ -102,14 +67,8 @@ class ScannedFoodItem {
 
   factory ScannedFoodItem.fromMap(Map<String, dynamic> m) {
     double? d(Object? v) => v is num ? v.toDouble() : null;
-    final src = switch (m['source']) {
-      'db' => ScanSource.db,
-      'user' => ScanSource.user,
-      _ => ScanSource.ai,
-    };
     return ScannedFoodItem(
       foodId: m['foodId'] as String?,
-      source: src,
       nameEn: (m['nameEn'] as String?) ?? '',
       nameAr: (m['nameAr'] as String?) ?? '',
       seenAs: (m['seenAs'] as String?) ?? '',
@@ -127,22 +86,6 @@ class ScannedFoodItem {
     );
   }
 
-  /// The player swapped this item for a food they picked from the database.
-  /// The grams the photo showed are kept.
-  factory ScannedFoodItem.fromFood(FoodModel f, {required double grams}) =>
-      ScannedFoodItem(
-        foodId: f.id,
-        source: ScanSource.user,
-        nameEn: f.name,
-        nameAr: f.nameAr ?? '',
-        seenAs: '',
-        emoji: f.emoji,
-        grams: grams,
-        confidence: 1,
-        per100: Per100.ofFood(f),
-        portions: f.portions,
-      );
-
   String name(String locale) =>
       locale == 'ar' && nameAr.isNotEmpty ? nameAr : (nameEn.isNotEmpty ? nameEn : nameAr);
 
@@ -154,7 +97,6 @@ class ScannedFoodItem {
 
   ScannedFoodItem withGrams(double g) => ScannedFoodItem(
         foodId: foodId,
-        source: source,
         nameEn: nameEn,
         nameAr: nameAr,
         seenAs: seenAs,
@@ -169,7 +111,6 @@ class ScannedFoodItem {
 
   Map<String, dynamic> toMap() => {
         'foodId': foodId,
-        'source': source.name,
         'nameEn': nameEn,
         'nameAr': nameAr,
         'seenAs': seenAs,

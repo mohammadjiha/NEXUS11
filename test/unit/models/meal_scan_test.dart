@@ -3,13 +3,11 @@
 // The food-photo scanner's plate math: item totals, the plate as one
 // loggable food, and parsing what analyzeFoodPhoto returns.
 import 'package:flutter_test/flutter_test.dart';
-import 'package:nexus/src/features/nutrition/domain/models/food_model.dart';
 import 'package:nexus/src/features/nutrition/domain/models/meal_scan.dart';
 
 void main() {
   const rice = ScannedFoodItem(
     foodId: 'rice',
-    source: ScanSource.db,
     nameEn: 'Rice',
     nameAr: 'رز',
     seenAs: 'رز',
@@ -19,7 +17,6 @@ void main() {
   );
   const chicken = ScannedFoodItem(
     foodId: null,
-    source: ScanSource.ai,
     nameEn: 'Grilled chicken',
     nameAr: 'دجاج مشوي',
     seenAs: 'دجاج مشوي',
@@ -55,7 +52,6 @@ void main() {
   test('the server answer is parsed', () {
     final item = ScannedFoodItem.fromMap({
       'foodId': 'mansaf',
-      'source': 'db',
       'nameEn': 'Mansaf',
       'nameAr': 'منسف',
       'grams': 420,
@@ -65,27 +61,7 @@ void main() {
         {'label': 'Small plate', 'labelAr': 'صحن صغير', 'grams': 350},
       ],
     });
-    expect(item.source, ScanSource.db);
     expect(item.calories, closeTo(827.4, 0.01));
     expect(item.portions.single.grams, 350);
-  });
-
-  test('a database food is converted to per 100 g', () {
-    const f = FoodModel(
-      id: 'm',
-      name: 'Mansaf',
-      emoji: '🍛',
-      servingSize: '1 plate (500g)',
-      calories: 985,
-      protein: 53.3,
-      carbs: 83.1,
-      fat: 47.6,
-      fiber: 2.4,
-      gymScore: 6,
-      tags: [],
-    );
-    expect(Per100.ofFood(f).calories, closeTo(197, 0.01));
-    expect(scanBaseGrams('1 cup (240ml)'), 240);
-    expect(scanBaseGrams('1 piece'), 100);
   });
 }

@@ -18,19 +18,17 @@ import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
-import '../../data/food_repository.dart';
-import '../../domain/models/food_model.dart';
 import '../../domain/models/meal_scan.dart';
 import '../../providers/ai_food_provider.dart';
 
 /// Photo of a meal -> the items on the plate -> the player checks them -> one
 /// loggable food.
 ///
-/// Accuracy comes from three places: the server matches each item to NEXUS's
-/// own food database (so calories come from the database, not the model's
-/// memory), the player confirms the amounts before saving (portion size is
-/// the biggest source of error in any photo calorie counter), and a wrong
-/// guess can be fixed by naming the dish and analysing again.
+/// Gemini names each item and estimates its grams and macros (server:
+/// `analyzeFoodPhoto`). The player confirms the amounts before saving
+/// (portion size is the biggest source of error in any photo calorie
+/// counter), and a wrong guess is fixed by naming the dish and analysing
+/// again.
 class AIFoodScannerScreen extends ConsumerStatefulWidget {
   const AIFoodScannerScreen({super.key});
 
@@ -152,35 +150,6 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
 
   void _remove(int index) {
     setState(() => _items = [..._items]..removeAt(index));
-  }
-
-  Future<void> _pickFood({int? replaceIndex}) async {
-    final picked = await showModalBottomSheet<FoodModel>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(5.w))),
-      builder: (_) => _FoodPickerSheet(
-        initialQuery: replaceIndex == null
-            ? ''
-            : (_items[replaceIndex].seenAs.isNotEmpty
-                ? _items[replaceIndex].seenAs
-                : _items[replaceIndex].name(ref.read(localeProvider).languageCode)),
-      ),
-    );
-    if (picked == null || !mounted) return;
-    setState(() {
-      if (replaceIndex != null) {
-        final grams = _items[replaceIndex].grams;
-        _items = [..._items]..[replaceIndex] = ScannedFoodItem.fromFood(picked, grams: grams);
-      } else {
-        _items = [
-          ..._items,
-          ScannedFoodItem.fromFood(picked, grams: scanBaseGrams(picked.servingSize)),
-        ];
-      }
-    });
   }
 
   // ── Saving ─────────────────────────────────────────────────────────────────
@@ -397,14 +366,6 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
             SizedBox(height: 1.5.h),
             for (var i = 0; i < _items.length; i++) _buildItem(context, i, _items[i], locale),
           ],
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton.icon(
-              onPressed: () => _pickFood(),
-              icon: const AppGlyph(PhosphorIconsDuotone.plus, size: 16, color: Ax.blueText),
-              label: Text('scan_add_item'.tr(context), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Ax.blueText)),
-            ),
-          ),
           SizedBox(height: 1.h),
           _buildHint(context),
           SizedBox(height: 3.h),
@@ -461,16 +422,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
   }
 
   Widget _buildItem(BuildContext context, int index, ScannedFoodItem item, String locale) {
-    final (badgeKey, badgeFg, badgeBg) = switch (item.source) {
-      ScanSource.db => ('scan_source_db', Ax.goodText, Ax.goodBg),
-      ScanSource.user => ('scan_source_user', Ax.blueText, Ax.blueBg),
-      ScanSource.ai => ('scan_source_ai', Ax.warn, Ax.warnBg),
-    };
-    final unsure = item.source != ScanSource.user && item.confidence < 0.6;
-    final showSeenAs = item.source == ScanSource.db &&
-        item.seenAs.isNotEmpty &&
-        item.seenAs != item.nameAr &&
-        item.seenAs != item.nameEn;
+    final unsure = item.confidence < 0.6;
     final step = item.grams >= 200 ? 25.0 : 10.0;
 
     return Container(
@@ -494,17 +446,10 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(item.name(locale), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Ax.ink)),
-                    if (showSeenAs)
-                      Text("${'scan_seen_as'.tr(context)} ${item.seenAs}", style: TextStyle(fontSize: 11.5.sp, color: Ax.muted)),
-                    SizedBox(height: 0.6.h),
-                    Wrap(
-                      spacing: 1.5.w,
-                      runSpacing: 0.5.h,
-                      children: [
-                        _chip(badgeKey.tr(context), badgeFg, badgeBg),
-                        if (unsure) _chip('scan_low_confidence'.tr(context), Ax.danger, Ax.dangerBg),
-                      ],
-                    ),
+                    if (unsure) ...[
+                      SizedBox(height: 0.6.h),
+                      _chip('scan_low_confidence'.tr(context), Ax.danger, Ax.dangerBg),
+                    ],
                   ],
                 ),
               ),
@@ -526,11 +471,6 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
               ),
               _stepButton(PhosphorIconsDuotone.plus, () => _setGrams(index, item.grams + step)),
               const Spacer(),
-              IconButton(
-                tooltip: 'scan_change_food'.tr(context),
-                onPressed: () => _pickFood(replaceIndex: index),
-                icon: const AppGlyph(PhosphorIconsDuotone.pencilSimple, size: 18, color: Ax.inkSoft),
-              ),
               IconButton(
                 tooltip: 'delete'.tr(context),
                 onPressed: () => _remove(index),
@@ -648,102 +588,6 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Search NEXUS's food database and pick one food.
-class _FoodPickerSheet extends ConsumerStatefulWidget {
-  final String initialQuery;
-  const _FoodPickerSheet({required this.initialQuery});
-
-  @override
-  ConsumerState<_FoodPickerSheet> createState() => _FoodPickerSheetState();
-}
-
-class _FoodPickerSheetState extends ConsumerState<_FoodPickerSheet> {
-  late final TextEditingController _q = TextEditingController(text: widget.initialQuery);
-  List<FoodModel> _results = const [];
-  bool _loading = false;
-  int _seq = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.initialQuery.trim().isNotEmpty) _search(widget.initialQuery);
-  }
-
-  @override
-  void dispose() {
-    _q.dispose();
-    super.dispose();
-  }
-
-  Future<void> _search(String text) async {
-    final seq = ++_seq;
-    setState(() => _loading = true);
-    try {
-      final page = await ref.read(foodRepositoryProvider).search(text, limit: 25);
-      if (!mounted || seq != _seq) return;
-      setState(() => _results = page.foods);
-    } catch (_) {
-      if (mounted && seq == _seq) setState(() => _results = const []);
-    } finally {
-      if (mounted && seq == _seq) setState(() => _loading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final locale = ref.watch(localeProvider).languageCode;
-    return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
-      child: SizedBox(
-        height: 75.h,
-        child: Column(
-          children: [
-            SizedBox(height: 2.h),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: 5.w),
-              child: TextField(
-                controller: _q,
-                autofocus: widget.initialQuery.isEmpty,
-                textInputAction: TextInputAction.search,
-                onSubmitted: _search,
-                onChanged: (v) {
-                  if (v.trim().length >= 2) _search(v);
-                },
-                decoration: InputDecoration(
-                  hintText: 'scan_search_food'.tr(context),
-                  prefixIcon: const Padding(
-                    padding: EdgeInsets.all(12),
-                    child: AppGlyph(PhosphorIconsDuotone.magnifyingGlass, size: 18, color: Ax.muted),
-                  ),
-                  filled: true,
-                  fillColor: Ax.fill,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-                ),
-              ),
-            ),
-            if (_loading) const LinearProgressIndicator(color: Ax.ink, minHeight: 2),
-            Expanded(
-              child: ListView.builder(
-                itemCount: _results.length,
-                itemBuilder: (_, i) {
-                  final f = _results[i];
-                  final name = locale == 'ar' && (f.nameAr ?? '').isNotEmpty ? f.nameAr! : f.name;
-                  return ListTile(
-                    leading: Text(f.emoji, style: TextStyle(fontSize: 18.sp)),
-                    title: Text(name, style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700, color: Ax.ink)),
-                    subtitle: Text('${f.servingSize} · ${f.calories.round()} kcal', style: TextStyle(fontSize: 11.5.sp, color: Ax.muted)),
-                    onTap: () => Navigator.pop(context, f),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
