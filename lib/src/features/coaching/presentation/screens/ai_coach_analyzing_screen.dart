@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../providers/ai_coach_provider.dart';
 import '../../services/form_keyframes.dart';
 import '../../services/pose_track.dart';
@@ -71,100 +72,147 @@ class _AICoachAnalyzingScreenState
     }
 
     // ── Analyzing state ───────────────────────────────────────────────────────
-    return Scaffold(
-      backgroundColor: Ax.ink,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(6.w),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 20.w,
-                height: 20.w,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.06),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withValues(alpha: 0.1),
+    final pct = state.progress.clamp(0.0, 1.0);
+    return _page(
+      context,
+      children: [
+        Center(
+          child: SizedBox(
+            width: 26.w,
+            height: 26.w,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                SizedBox.expand(
+                  child: CircularProgressIndicator(
+                    value: pct < 0.1 ? null : pct,
+                    strokeWidth: 5,
+                    strokeCap: StrokeCap.round,
+                    color: Hp.orange,
+                    backgroundColor: Hp.orangeBg,
                   ),
                 ),
-                alignment: Alignment.center,
-                child: AppGlyph(
-                  PhosphorIconsDuotone.robot,
-                  color: Ax.blueText,
-                  size: 10.sp * 2.5,
+                Container(
+                  width: 18.w,
+                  height: 18.w,
+                  decoration: BoxDecoration(color: Hp.orangeBg, borderRadius: BorderRadius.circular(6.w)),
+                  alignment: Alignment.center,
+                  child: AppGlyph(PhosphorIconsDuotone.sparkle, color: Hp.orange, size: 26.sp),
                 ),
+              ],
+            ),
+          ),
+        ),
+        SizedBox(height: 2.4.h),
+        Text(
+          'ai_coach_analyzing'.tr(context),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Hp.ink, fontSize: 19.sp, fontWeight: FontWeight.w900, letterSpacing: -0.3),
+        ),
+        SizedBox(height: 0.8.h),
+        Text(
+          "${'processing_video_prefix'.tr(context)} ${widget.exerciseName.toLowerCase()} ${'processing_video_suffix'.tr(context)}",
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Hp.muted, fontSize: 12.5.sp, height: 1.5),
+        ),
+        SizedBox(height: 2.4.h),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: LinearProgressIndicator(
+            value: pct.clamp(0.1, 1.0),
+            minHeight: 0.9.h,
+            color: Hp.orange,
+            backgroundColor: Hp.orangeBg,
+          ),
+        ),
+        SizedBox(height: 1.h),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'detecting_joint_angles'.tr(context),
+                style: TextStyle(color: Hp.muted, fontSize: 12.sp, fontWeight: FontWeight.w600),
               ),
-              SizedBox(height: 3.h),
-              Text(
-                'ai_coach_analyzing'.tr(context),
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24.sp,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              SizedBox(height: 1.5.h),
-              Text(
-                "${'processing_video_prefix'.tr(context)} ${widget.exerciseName.toLowerCase()} ${'processing_video_suffix'.tr(context)}",
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.8),
-                  fontSize: 16.sp,
-                  height: 1.5,
-                ),
-              ),
-              SizedBox(height: 4.h),
+            ),
+            Text(
+              '${(pct * 100).toInt()}%',
+              textDirection: TextDirection.ltr,
+              style: TextStyle(color: Hp.orange, fontSize: 12.5.sp, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        SizedBox(height: 2.6.h),
+        _buildStepRow('video_uploaded_successfully'.tr(context), state.progress > 0.1, state.progress >= 0.3),
+        SizedBox(height: 1.h),
+        _buildStepRow('pose_landmarks_extracted'.tr(context), state.progress >= 0.3, state.progress >= 0.6),
+        SizedBox(height: 1.h),
+        _buildStepRow('gemini_vision_analyzing_form'.tr(context), state.progress >= 0.6, false),
+      ],
+    );
+  }
 
-              // Progress Bar
-              Container(
-                width: 50.w,
-                height: 1.h,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(1.w),
+  /// Light page in the home palette: a round white back button and one
+  /// white card in the middle.
+  Widget _page(BuildContext context, {required List<Widget> children}) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: Hp.ground,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 0),
+                child: Row(
+                  children: [
+                    Semantics(
+                      button: true,
+                      label: MaterialLocalizations.of(context).backButtonTooltip,
+                      child: Container(
+                        width: 12.w,
+                        height: 12.w,
+                        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: Hp.cardShadow),
+                        child: Material(
+                          color: Hp.surface,
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => Navigator.of(context).maybePop(),
+                            // AppGlyph mirrors arrowLeft in Arabic on its own.
+                            child: Center(child: AppGlyph(PhosphorIconsDuotone.arrowLeft, size: 16.sp, color: Hp.ink)),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'form_check_title'.tr(context),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink, letterSpacing: -0.3),
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                  ],
                 ),
-                alignment: AlignmentDirectional.centerStart,
-                child: FractionallySizedBox(
-                  widthFactor: state.progress.clamp(0.1, 1.0),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: Ax.blueText,
-                      borderRadius: BorderRadius.circular(1.w),
+              ),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(5.w, 3.5.h, 5.w, 2.6.h),
+                      decoration: BoxDecoration(
+                        color: Hp.surface,
+                        borderRadius: BorderRadius.circular(6.w),
+                        boxShadow: Hp.cardShadow,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              SizedBox(height: 1.5.h),
-              Text(
-                "${'detecting_joint_angles'.tr(context)} ${(state.progress * 100).toInt()}%",
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.7),
-                  fontSize: 14.sp,
-                ),
-              ),
-
-              SizedBox(height: 5.h),
-              _buildStepRow(
-                PhosphorIconsDuotone.check,
-                'video_uploaded_successfully'.tr(context),
-                Ax.good,
-                state.progress > 0.1,
-              ),
-              SizedBox(height: 1.h),
-              _buildStepRow(
-                PhosphorIconsDuotone.check,
-                'pose_landmarks_extracted'.tr(context),
-                Ax.good,
-                state.progress >= 0.3,
-              ),
-              SizedBox(height: 1.h),
-              _buildStepRow(
-                PhosphorIconsDuotone.hourglass,
-                'gemini_vision_analyzing_form'.tr(context),
-                Ax.blueText,
-                state.progress >= 0.6,
               ),
             ],
           ),
@@ -179,152 +227,120 @@ class _AICoachAnalyzingScreenState
     String msg = errorMessage ?? 'unknown_error'.tr(context);
     if (msg.contains('Exception: ')) msg = msg.replaceAll('Exception: ', '');
 
-    return Scaffold(
-      backgroundColor: Ax.ink,
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              // ── Error icon ──────────────────────────────────────────────────
-              Container(
-                width: 20.w,
-                height: 20.w,
-                decoration: BoxDecoration(
-                  color: Ax.danger.withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: AppGlyph(
-                  PhosphorIconsDuotone.warningCircle,
-                  color: Ax.danger,
-                  size: 10.sp * 2.5,
-                ),
-              ),
-              SizedBox(height: 3.h),
-
-              // ── Title ───────────────────────────────────────────────────────
-              Text(
-                'analysis_failed'.tr(context),
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 24.sp,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              SizedBox(height: 1.5.h),
-
-              // ── Error detail ────────────────────────────────────────────────
-              Container(
-                padding: EdgeInsets.all(4.w),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.05),
-                  borderRadius: BorderRadius.circular(3.w),
-                  border: Border.all(
-                    color: Ax.danger.withValues(alpha: 0.2),
-                  ),
-                ),
-                child: Text(
-                  msg,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.white.withValues(alpha: 0.7),
-                    fontSize: 12.5.sp,
-                    height: 1.5,
-                  ),
-                ),
-              ),
-              SizedBox(height: 5.h),
-
-              // ── Retry button ────────────────────────────────────────────────
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    ref
-                        .read(aiCoachProvider.notifier)
-                        .analyzeMovement(
-            widget.track,
-            widget.exerciseName,
-            keyFrames: widget.keyFrames,
-            rotationDeg: widget.rotationDeg,
-          );
-                  },
-                  icon: const AppGlyph(PhosphorIconsDuotone.arrowClockwise, color: Ax.onOrange),
-                  label: Text(
-                    'retry'.tr(context),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w700,
-                      color: Ax.onOrange,
-                    ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Ax.orange,
-                    padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    elevation: 0,
-                  ),
-                ),
-              ),
-              SizedBox(height: 1.5.h),
-
-              // ── Go back button ──────────────────────────────────────────────
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton(
-                  onPressed: () => Navigator.pop(context),
-                  style: OutlinedButton.styleFrom(
-                    padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                    side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.2),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                  ),
-                  child: Text(
-                    'go_back'.tr(context),
-                    style: TextStyle(
-                      fontSize: 14.sp,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.white.withValues(alpha: 0.8),
-                    ),
-                  ),
-                ),
-              ),
-            ],
+    return _page(
+      context,
+      children: [
+        Center(
+          child: Container(
+            width: 22.w,
+            height: 22.w,
+            decoration: BoxDecoration(color: Hp.dangerBg, borderRadius: BorderRadius.circular(7.w)),
+            alignment: Alignment.center,
+            child: AppGlyph(PhosphorIconsDuotone.warningCircle, color: Hp.danger, size: 28.sp),
           ),
         ),
-      ),
+        SizedBox(height: 2.4.h),
+        Text(
+          'analysis_failed'.tr(context),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Hp.ink, fontSize: 19.sp, fontWeight: FontWeight.w900, letterSpacing: -0.3),
+        ),
+        SizedBox(height: 1.4.h),
+        Container(
+          padding: EdgeInsets.all(3.5.w),
+          decoration: BoxDecoration(color: Hp.fill, borderRadius: BorderRadius.circular(4.w)),
+          child: Text(
+            msg,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Hp.inkSoft, fontSize: 12.sp, height: 1.5),
+          ),
+        ),
+        SizedBox(height: 2.8.h),
+        Container(
+          height: 6.4.h,
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(4.w), boxShadow: Hp.orangeShadow),
+          child: ElevatedButton.icon(
+            onPressed: () {
+              ref.read(aiCoachProvider.notifier).analyzeMovement(
+                    widget.track,
+                    widget.exerciseName,
+                    keyFrames: widget.keyFrames,
+                    rotationDeg: widget.rotationDeg,
+                  );
+            },
+            icon: AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 15.sp, color: Hp.onOrange),
+            label: Text('retry'.tr(context), style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.onOrange)),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Hp.orange,
+              elevation: 0,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+            ),
+          ),
+        ),
+        SizedBox(height: 1.2.h),
+        SizedBox(
+          height: 6.2.h,
+          child: TextButton(
+            onPressed: () => Navigator.pop(context),
+            style: TextButton.styleFrom(
+              foregroundColor: Hp.orange,
+              backgroundColor: Hp.orangeBg,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+            ),
+            child: Text('go_back'.tr(context), style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800)),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _buildStepRow(DuoIcon icon, String text, Color color, bool isActive) {
+  /// One step of the analysis: grey until it starts, an indigo spinner while
+  /// it runs, a green tick once the next one has begun.
+  Widget _buildStepRow(String text, bool started, bool done) {
+    final Widget mark;
+    if (done) {
+      mark = Container(
+        width: 8.w,
+        height: 8.w,
+        decoration: const BoxDecoration(color: Hp.goodBg, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: AppGlyph(PhosphorIconsDuotone.check, color: Hp.goodText, size: 13.sp),
+      );
+    } else if (started) {
+      mark = SizedBox(
+        width: 8.w,
+        height: 8.w,
+        child: Padding(
+          padding: EdgeInsets.all(1.5.w),
+          child: const CircularProgressIndicator(strokeWidth: 2.5, color: Hp.orange),
+        ),
+      );
+    } else {
+      mark = Container(
+        width: 8.w,
+        height: 8.w,
+        decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+      );
+    }
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: isActive ? 0.05 : 0.02),
-        borderRadius: BorderRadius.circular(3.w),
+        color: started ? Hp.fill : Hp.surface,
+        borderRadius: BorderRadius.circular(4.w),
+        border: started ? null : Border.all(color: Hp.line),
       ),
       child: Row(
         children: [
-          AppGlyph(
-            icon,
-            color: isActive ? color : Colors.white.withValues(alpha: 0.2),
-            size: 18.sp,
-          ),
+          mark,
           SizedBox(width: 3.w),
-          Text(
-            text,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: isActive ? 0.9 : 0.5),
-              fontSize: 14.sp,
-              fontWeight: isActive ? FontWeight.w600 : FontWeight.normal,
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                color: started ? Hp.ink : Hp.muted,
+                fontSize: 13.sp,
+                fontWeight: started ? FontWeight.w700 : FontWeight.w500,
+              ),
             ),
           ),
         ],
