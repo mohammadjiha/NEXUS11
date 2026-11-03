@@ -17,6 +17,7 @@ import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/celebration_burst.dart';
 import '../../../achievements/models/achievement.dart';
 import '../../../achievements/presentation/achievement_card_screen.dart';
+import '../../../ai_tracking/data/ai_tracking_repository.dart';
 import '../../../app_tour/tour_spotlight.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
@@ -70,6 +71,12 @@ class ActiveSessionScreen extends ConsumerStatefulWidget {
   /// it. Nothing is saved, no one is told, no readiness check and no
   /// session timer. Pops true when they go on, false to end the tour.
   final bool practice;
+
+  /// Set when the workout comes from the AI tracking page's AI plan
+  /// ('MON'..'SUN'): the same session as any other, and it is also saved
+  /// under aiTracking (what that page shows and its next analysis reads).
+  /// Leaving goes back to that page, not to the dashboard.
+  final String? aiTrackingDay;
   const ActiveSessionScreen({
     super.key,
     required this.routine,
@@ -78,6 +85,7 @@ class ActiveSessionScreen extends ConsumerStatefulWidget {
     this.source = 'self',
     this.startMachine,
     this.practice = false,
+    this.aiTrackingDay,
   });
 
   @override
@@ -1149,6 +1157,7 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         e.key: e.value.weight,
     };
     _savedSessionId = ref.read(workoutHistoryProvider.notifier).addSession(session);
+    if (widget.aiTrackingDay case final day?) _saveAiTrackingSession(day, session);
     final lifted = <String, double>{};
 
     // Save each exercise's ACTUAL performance (working weight + reps) so next
@@ -1240,6 +1249,54 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     _showWorkoutCompletedOverlay(context);
   }
 
+  /// The AI tracking session doc ([ActiveSessionScreen.aiTrackingDay]).
+  Future<String?>? _aiSessionId;
+
+  void _saveAiTrackingSession(String day, CompletedSession session) {
+    final uid = ref.read(authStateProvider).asData?.value?.uid;
+    if (uid == null) return;
+    _aiSessionId = ref
+        .read(aiTrackingRepositoryProvider)
+        .addAiSession(uid, {
+          'routineName': session.routineName,
+          'category': session.category,
+          'day': day,
+          'durationMinutes': session.durationMinutes,
+          'completedSets': session.completedSets,
+          'totalSets': session.totalSets,
+          'timestampIso': session.timestampIso,
+          'exercisesLog': ?session.exercisesLog,
+        })
+        .then<String?>((id) => id)
+        .catchError((Object e) {
+          debugPrint('AI tracking session not saved: $e');
+          return null;
+        });
+  }
+
+  /// The after-workout answers on the AI tracking session too: how hard it
+  /// felt and what hurt, which the next analysis treats as the strongest
+  /// signal.
+  void _reviewAiTrackingSession(int? rating, List<String> pain) {
+    final uid = ref.read(authStateProvider).asData?.value?.uid;
+    final pending = _aiSessionId;
+    if (uid == null || pending == null || (rating == null && pain.isEmpty)) {
+      return;
+    }
+    const felt = ['easy', 'just right', 'hard', 'too hard'];
+    final review = [
+      if (rating != null && rating >= 1 && rating <= 4)
+        'felt ${felt[rating - 1]}',
+      if (pain.isNotEmpty) 'pain in: ${pain.join(', ')}',
+    ].join('; ');
+    unawaited(pending.then((id) async {
+      if (id == null) return;
+      await ref
+          .read(aiTrackingRepositoryProvider)
+          .updateAiSession(uid, id, {'review': review, 'effort': ?rating});
+    }).catchError((Object _) {}));
+  }
+
   /// What the session that just ended achieved («بطاقة إنجاز»).
   List<Achievement> _achievements = const [];
 
@@ -1285,7 +1342,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
         }
       }
       Navigator.pop(ctx);
-      context.go('/dashboard');
+      if (widget.aiTrackingDay != null) {
+        _reviewAiTrackingSession(rating, pain.toList());
+        // Back to the AI tracking page it was started from.
+        Navigator.of(context).pop();
+      } else {
+        context.go('/dashboard');
+      }
       // The workout is over, so lift the mid-workout ad suppression before
       // asking for the ad — otherwise this call is silently dropped.
       AdManager().adsSuppressed = false;

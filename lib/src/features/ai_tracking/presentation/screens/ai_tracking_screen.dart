@@ -10,6 +10,7 @@ import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
+import '../../../smart_workout/presentation/screens/active_session_screen.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
 import '../../../wearables/services/health_sync_service.dart';
 import '../../data/ai_tracking_repository.dart';
@@ -19,7 +20,6 @@ import '../../services/ai_model_plan.dart';
 import '../../services/ai_tracking_service.dart';
 import '../widgets/ai_plan_inputs_sheet.dart';
 import '../widgets/ai_review_sheet.dart';
-import 'ai_workout_player_screen.dart';
 
 // Read-only stream of the player's synced health metrics (HR / sleep).
 final _healthMetricsProvider =
@@ -1262,8 +1262,12 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (_) => AiWorkoutPlayerScreen(
-                                      routine: routine, day: day),
+                                  // The app's own workout screen: video,
+                                  // how-to, rest timer, last week's numbers.
+                                  builder: (_) => ActiveSessionScreen(
+                                    routine: routine,
+                                    aiTrackingDay: day,
+                                  ),
                                 ),
                               );
                             },
