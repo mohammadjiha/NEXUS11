@@ -18,6 +18,7 @@ import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
+import '../../../library_submissions/presentation/suggest_food_screen.dart';
 import '../../domain/models/meal_scan.dart';
 import '../../providers/ai_food_provider.dart';
 
@@ -503,7 +504,37 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
               ],
             ),
           ],
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(padding: EdgeInsets.zero, visualDensity: VisualDensity.compact),
+              onPressed: () => _suggestToLibrary(item),
+              icon: const AppGlyph(PhosphorIconsDuotone.plusCircle, size: 16, color: Ax.blueText),
+              label: Text('scan_suggest_library'.tr(context), style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Ax.blueText)),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  /// Opens the regular "suggest a food" form filled with this item's name and
+  /// per-100 g values. The player checks it and sends it; it joins the shared
+  /// library only once the super admin approves (library_submissions).
+  Future<void> _suggestToLibrary(ScannedFoodItem item) async {
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SuggestFoodScreen(
+          prefill: {
+            'name': item.nameEn,
+            'nameAr': item.nameAr,
+            'calories': item.per100.calories,
+            'protein': item.per100.protein,
+            'carbs': item.per100.carbs,
+            'fat': item.per100.fat,
+            'fiber': item.per100.fiber,
+          },
+        ),
       ),
     );
   }
