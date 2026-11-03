@@ -174,6 +174,21 @@ void main() {
       expect(grams.every((g) => g % 10 == 0 || g % 8 == 0), isTrue);
     });
 
+    test('a day whose fill foods hit their max still reaches its calories', () {
+      final guessed = {
+        'meals': [
+          meal([('egg', 100), ('dates', 16)]),
+          meal([('chicken_thigh', 150), ('salad', 150)]),
+          meal([('laban', 200), ('dates', 16)]),
+          meal([('tuna', 100), ('cooked_veg', 150)]),
+        ],
+      };
+      final fitted = fitPortions(guessed, t);
+      final read = readBasketAnswer(fitted, t)!;
+      expect(read.problems, isEmpty);
+      expect((read.plan.totalCalories - t.kcal).abs(), lessThanOrEqualTo(t.kcal * 0.1));
+    });
+
     test('never over a food\'s max, and whole eggs', () {
       final fitted = fitPortions({
         'meals': [
