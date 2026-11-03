@@ -11,6 +11,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../feedback/presentation/contact_developer_screen.dart';
 import '../../services/form_keyframes.dart';
@@ -46,6 +47,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
   // once the reps are known (form_keyframes.dart).
   KeyFrameBuffer? _keyFrames;
   CameraLensDirection _cameraDirection = CameraLensDirection.front;
+  bool _torchOn = false;
   // Set on any camera init failure (no camera on device, permission denied,
   // CameraException, etc.) — previously unhandled, which left the screen
   // stuck on an infinite spinner forever with no feedback (or crashed on
@@ -263,6 +265,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
     setState(() {
       _cameraController = null;
       _poses = [];
+      _torchOn = false;
       _cameraDirection = _cameraDirection == CameraLensDirection.front
           ? CameraLensDirection.back
           : CameraLensDirection.front;
@@ -291,89 +294,205 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
     super.dispose();
   }
 
-  Widget _buildLockedScreen(BuildContext context) {
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    return Scaffold(
-      backgroundColor: const Color(0xFF1C1C1E),
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: const AppGlyph(PhosphorIconsDuotone.x, color: Colors.white),
-          onPressed: () => Navigator.of(context).maybePop(),
+  /// Torch on the back camera (a front camera has no flash).
+  Future<void> _toggleTorch() async {
+    final controller = _cameraController;
+    if (controller == null || _cameraDirection == CameraLensDirection.front) return;
+    final next = !_torchOn;
+    try {
+      await controller.setFlashMode(next ? FlashMode.torch : FlashMode.off);
+      if (mounted) setState(() => _torchOn = next);
+    } catch (_) {}
+  }
+
+  /// The detected exercise in the player's language. The English name is
+  /// still what goes to the analysis.
+  String _exerciseLabel(BuildContext context, String name) {
+    const keys = {
+      'Standing': 'form_ex_standing',
+      'Squat': 'form_ex_squat',
+      'Shoulder Press': 'form_ex_shoulder_press',
+      'Deadlift': 'form_ex_deadlift',
+    };
+    final key = keys[name];
+    return key == null ? name : key.tr(context);
+  }
+
+  /// Round white back button with the arrow that follows the reading
+  /// direction, as on the other redesigned screens.
+  Widget _backButton(BuildContext context, {double? size}) {
+    final d = size ?? 12.w;
+    return Semantics(
+      button: true,
+      label: MaterialLocalizations.of(context).backButtonTooltip,
+      child: Container(
+        width: d,
+        height: d,
+        decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: Hp.cardShadow),
+        child: Material(
+          color: Hp.surface,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => Navigator.of(context).maybePop(),
+            // AppGlyph mirrors arrowLeft in Arabic on its own.
+            child: Center(child: AppGlyph(PhosphorIconsDuotone.arrowLeft, size: 16.sp, color: Hp.ink)),
+          ),
         ),
       ),
-      body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 8.w),
+    );
+  }
+
+  /// A full light page with a back button and centred content: the Pro lock
+  /// and the camera error.
+  Widget _lightPage(BuildContext context, {required List<Widget> children}) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: Hp.ground,
+        body: SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Container(
-                width: 22.w,
-                height: 22.w,
-                decoration: BoxDecoration(
-                  color: const Color(0xFF34C759).withValues(alpha: 0.12),
-                  shape: BoxShape.circle,
-                ),
-                child: AppGlyph(PhosphorIconsDuotone.crown,
-                    color: const Color(0xFF34C759), size: 12.w),
+              Padding(
+                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 0),
+                child: Align(alignment: AlignmentDirectional.centerStart, child: _backButton(context)),
               ),
-              SizedBox(height: 3.h),
-              Text(
-                isAr ? 'ميزة Pro' : 'Pro feature',
-                style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 24.sp,
-                    fontWeight: FontWeight.w800),
-              ),
-              SizedBox(height: 1.5.h),
-              Text(
-                isAr
-                    ? 'تحليل الحركة بالكاميرا بالذكاء الاصطناعي ميزة Pro. تواصل مع المطوّر لتفعيلها لحسابك.'
-                    : 'AI camera form-analysis is a Pro feature. Contact the developer to enable it on your account.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: Colors.white70, fontSize: 14.sp, height: 1.5),
-              ),
-              SizedBox(height: 4.h),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () => Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const ContactDeveloperScreen()),
+              Expanded(
+                child: Center(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+                    child: Container(
+                      padding: EdgeInsets.fromLTRB(5.w, 3.5.h, 5.w, 2.6.h),
+                      decoration: BoxDecoration(
+                        color: Hp.surface,
+                        borderRadius: BorderRadius.circular(6.w),
+                        boxShadow: Hp.cardShadow,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: children,
+                      ),
+                    ),
                   ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF34C759),
-                    padding: EdgeInsets.symmetric(vertical: 1.8.h),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(3.w)),
-                  ),
-                  icon: const AppGlyph(PhosphorIconsDuotone.headset,
-                      color: Colors.white),
-                  label: Text(
-                    isAr ? 'تواصل مع المطوّر' : 'Contact the developer',
-                    style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 16.sp,
-                        fontWeight: FontWeight.w700),
-                  ),
-                ),
-              ),
-              SizedBox(height: 1.h),
-              TextButton(
-                onPressed: () => Navigator.of(context).maybePop(),
-                child: Text(
-                  isAr ? 'رجوع' : 'Back',
-                  style: TextStyle(color: Colors.white54, fontSize: 14.sp),
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _bigIconTile(DuoIcon icon, Color color, Color bg) => Center(
+        child: Container(
+          width: 22.w,
+          height: 22.w,
+          decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(7.w)),
+          alignment: Alignment.center,
+          child: AppGlyph(icon, size: 28.sp, color: color),
+        ),
+      );
+
+  Widget _primaryButton({required DuoIcon? icon, required String label, required VoidCallback onTap}) {
+    return Container(
+      height: 6.4.h,
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(4.w), boxShadow: Hp.orangeShadow),
+      child: ElevatedButton(
+        onPressed: onTap,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: Hp.orange,
+          foregroundColor: Hp.onOrange,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (icon != null) ...[
+              AppGlyph(icon, size: 15.sp, color: Hp.onOrange),
+              SizedBox(width: 2.w),
+            ],
+            Text(label, style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.onOrange)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _secondaryButton({required String label, required VoidCallback onTap}) {
+    return SizedBox(
+      height: 6.2.h,
+      child: TextButton(
+        onPressed: onTap,
+        style: TextButton.styleFrom(
+          foregroundColor: Hp.orange,
+          backgroundColor: Hp.orangeBg,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
+        ),
+        child: Text(label, style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800)),
+      ),
+    );
+  }
+
+  Widget _buildLockedScreen(BuildContext context) {
+    return _lightPage(
+      context,
+      children: [
+        _bigIconTile(PhosphorIconsDuotone.crown, Hp.orange, Hp.orangeBg),
+        SizedBox(height: 2.4.h),
+        Text(
+          'form_pro_title'.tr(context),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink, letterSpacing: -0.3),
+        ),
+        SizedBox(height: 0.8.h),
+        Text(
+          'form_pro_desc'.tr(context),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.5),
+        ),
+        SizedBox(height: 2.8.h),
+        _primaryButton(
+          icon: PhosphorIconsDuotone.headset,
+          label: 'form_pro_contact'.tr(context),
+          onTap: () => Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (_) => const ContactDeveloperScreen()),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCameraError(BuildContext context) {
+    return _lightPage(
+      context,
+      children: [
+        _bigIconTile(PhosphorIconsDuotone.videoCameraSlash, Hp.danger, Hp.dangerBg),
+        SizedBox(height: 2.4.h),
+        Text(
+          'camera_unavailable_title'.tr(context),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink, letterSpacing: -0.3),
+        ),
+        SizedBox(height: 0.8.h),
+        Text(
+          'camera_unavailable_desc'.tr(context),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 12.5.sp, color: Hp.muted, height: 1.5),
+        ),
+        SizedBox(height: 2.8.h),
+        _primaryButton(
+          icon: PhosphorIconsDuotone.arrowClockwise,
+          label: 'retry'.tr(context),
+          onTap: () {
+            setState(() => _cameraError = null);
+            _initializeCamera();
+          },
+        ),
+        SizedBox(height: 1.2.h),
+        _secondaryButton(label: 'go_back'.tr(context), onTap: () => Navigator.pop(context)),
+      ],
     );
   }
 
@@ -384,54 +503,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
     }
     if (_cameraError != null) {
       // Real error UI instead of an infinite spinner — see _initializeCamera().
-      return Scaffold(
-        backgroundColor: Colors.black,
-        body: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.all(8.w),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AppGlyph(PhosphorIconsDuotone.videoCameraSlash, color: Colors.white54, size: 15.w),
-                SizedBox(height: 3.h),
-                Text(
-                  'camera_unavailable_title'.tr(context),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: 19.sp, fontWeight: FontWeight.w800),
-                ),
-                SizedBox(height: 1.5.h),
-                Text(
-                  'camera_unavailable_desc'.tr(context),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white54, fontSize: 14.sp, height: 1.5),
-                ),
-                SizedBox(height: 4.h),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => Navigator.pop(context),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.white38),
-                      ),
-                      child: Text('go_back'.tr(context), style: const TextStyle(color: Colors.white70)),
-                    ),
-                    SizedBox(width: 3.w),
-                    ElevatedButton(
-                      onPressed: () {
-                        setState(() => _cameraError = null);
-                        _initializeCamera();
-                      },
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: Colors.black),
-                      child: Text('retry'.tr(context)),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      return _buildCameraError(context);
     }
 
     if (_cameraController == null || !_cameraController!.value.isInitialized) {
@@ -446,7 +518,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
     double leftKneeAngle = 180;
     double rightKneeAngle = 180;
     double backAngle = 180;
-    String feedbackMsg = 'Great form, keep going!';
+    String feedbackKey = 'form_fb_great';
 
     if (_poses.isNotEmpty) {
       final pose = _poses.first;
@@ -478,291 +550,279 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
           _detectedExercise = 'Shoulder Press';
           if (backAngle < 160) {
             goodForm = false;
-            feedbackMsg = 'Arching back too much! Keep core tight.';
+            feedbackKey = 'form_fb_arching';
           }
         } else if (leftKneeAngle < 150) {
           _detectedExercise = 'Squat';
           if (leftKneeAngle < 70) {
             goodForm = false;
-            feedbackMsg = 'Going too deep! Watch your knees.';
+            feedbackKey = 'form_fb_too_deep';
           } else if (backAngle < 130) {
             goodForm = false;
-            feedbackMsg = 'Leaning forward too much! Keep chest up.';
+            feedbackKey = 'form_fb_leaning';
           }
         } else if (leftWrist.y > leftHip.y + 20 && backAngle < 150) {
           _detectedExercise = 'Deadlift';
         } else {
           _detectedExercise = 'Standing';
-          feedbackMsg = 'Ready for the next rep.';
+          feedbackKey = 'form_fb_ready';
         }
       }
     }
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          // Camera Preview & Painter
-          SizedBox.expand(
-            child: FittedBox(
-              fit: BoxFit.cover,
-              child: SizedBox(
-                width: _cameraController!.value.previewSize!.height,
-                height: _cameraController!.value.previewSize!.width,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    CameraPreview(_cameraController!),
-                    if (_poses.isNotEmpty)
-                      CustomPaint(
-                        painter: PosePainter(
-                          _poses,
-                          _cameraController!.value.previewSize!,
-                          goodForm,
-                          _cameraDirection == CameraLensDirection.front,
+    final kneeColor = goodForm ? Hp.goodText : Hp.danger;
+    final elapsed = _isRecording && _recordingStartTime != null
+        ? DateTime.now().difference(_recordingStartTime!).inSeconds.clamp(0, _maxRecordSeconds)
+        : 0;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          children: [
+            // Camera Preview & Painter
+            SizedBox.expand(
+              child: FittedBox(
+                fit: BoxFit.cover,
+                child: SizedBox(
+                  width: _cameraController!.value.previewSize!.height,
+                  height: _cameraController!.value.previewSize!.width,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      CameraPreview(_cameraController!),
+                      if (_poses.isNotEmpty)
+                        CustomPaint(
+                          painter: PosePainter(
+                            _poses,
+                            _cameraController!.value.previewSize!,
+                            goodForm,
+                            _cameraDirection == CameraLensDirection.front,
+                          ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
 
-          // Top Bar
-          PositionedDirectional(
-            top: 6.h,
-            start: 4.w,
-            end: 4.w,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                GestureDetector(
-                  onTap: () => Navigator.pop(context),
-                  child: Container(
-                    width: 10.w,
-                    height: 10.w,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
+            // Soft shade at the top and bottom so the white cards and the
+            // status bar keep their edge on a bright picture.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Hp.ink.withValues(alpha: 0.35),
+                        Colors.transparent,
+                        Colors.transparent,
+                        Hp.ink.withValues(alpha: 0.40),
+                      ],
+                      stops: const [0, 0.22, 0.62, 1],
                     ),
-                    alignment: Alignment.center,
-                    child: AppGlyph(PhosphorIconsDuotone.x, color: Colors.white, size: 16.sp),
                   ),
                 ),
-                if (_isRecording)
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 4.w,
-                      vertical: 1.5.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.6),
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 2.5.w,
-                          height: 2.5.w,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFF3B30),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        SizedBox(width: 2.w),
-                        Text(
-                          'rec'.tr(context),
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  )
-                else
-                  Container(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 4.w,
-                      vertical: 1.5.h,
-                    ),
-                    decoration: BoxDecoration(
-                      color: goodForm
-                          ? const Color(0xFF34C759).withValues(alpha: 0.9)
-                          : const Color(0xFFFF3B30).withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    child: Row(
-                      children: [
-                        AppGlyph(
-                          goodForm ? PhosphorIconsDuotone.check : PhosphorIconsDuotone.warning,
-                          color: Colors.white,
-                          size: 16.sp,
-                        ),
-                        SizedBox(width: 1.5.w),
-                        Text(
-                          (goodForm ? 'good_form' : 'fix_form')
-                              .tr(context)
-                              .toUpperCase(),
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-
-          // Live Angles (Only show when NOT recording to avoid clutter)
-          if (!_isRecording)
-            PositionedDirectional(
-              top: 15.h,
-              start: 4.w,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildAngleBox(
-                    'KNEE L',
-                    '${leftKneeAngle.toInt()}°',
-                    goodForm
-                        ? const Color(0xFF34C759)
-                        : const Color(0xFFFF3B30),
-                  ),
-                  SizedBox(height: 1.5.h),
-                  _buildAngleBox(
-                    'KNEE R',
-                    '${rightKneeAngle.toInt()}°',
-                    goodForm
-                        ? const Color(0xFF34C759)
-                        : const Color(0xFFFF3B30),
-                  ),
-                  SizedBox(height: 1.5.h),
-                  _buildAngleBox(
-                    'BACK',
-                    '${backAngle.toInt()}°',
-                    backAngle < 130
-                        ? const Color(0xFFFF3B30)
-                        : const Color(0xFF34C759),
-                  ),
-                ],
               ),
             ),
 
-          // Bottom Info
-          if (!_isRecording)
-            PositionedDirectional(
-              bottom: 14.h,
-              start: 4.w,
-              end: 4.w,
-              child: Container(
-                padding: EdgeInsets.all(5.w),
-                decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.85),
-                  borderRadius: BorderRadius.circular(4.w),
-                  border: Border.all(
-                    color: goodForm
-                        ? Colors.transparent
-                        : const Color(0xFFFF3B30).withValues(alpha: 0.8),
-                    width: 2,
-                  ),
-                ),
+            Positioned.fill(
+             child: SafeArea(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 2.h),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // Top bar: back, then the live status.
                     Row(
                       children: [
-                        AppGlyph(
-                          PhosphorIconsDuotone.robot,
-                          color: const Color(0xFF007AFF),
-                          size: 18.sp,
-                        ),
-                        SizedBox(width: 2.w),
-                        Text(
-                          '$_detectedExercise — AI Analysis',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        _backButton(context),
+                        const Spacer(),
+                        if (_isRecording)
+                          _recPill(context, elapsed)
+                        else
+                          _statusPill(context, goodForm),
                       ],
                     ),
-                    SizedBox(height: 1.h),
-                    Text(
-                      feedbackMsg,
-                      style: TextStyle(
-                        color: goodForm
-                            ? Colors.white.withValues(alpha: 0.9)
-                            : const Color(0xFFFF3B30),
-                        fontSize: 12.5.sp,
-                        fontWeight: FontWeight.w500,
+
+                    // Live angles (hidden while recording to keep the view clear)
+                    if (!_isRecording) ...[
+                      SizedBox(height: 1.6.h),
+                      Row(
+                        children: [
+                          Expanded(child: _buildAngleBox('form_angle_knee_l'.tr(context), leftKneeAngle, kneeColor)),
+                          SizedBox(width: 2.5.w),
+                          Expanded(child: _buildAngleBox('form_angle_knee_r'.tr(context), rightKneeAngle, kneeColor)),
+                          SizedBox(width: 2.5.w),
+                          Expanded(
+                            child: _buildAngleBox(
+                              'form_angle_back'.tr(context),
+                              backAngle,
+                              backAngle < 130 ? Hp.danger : Hp.goodText,
+                            ),
+                          ),
+                        ],
                       ),
+                    ],
+
+                    const Spacer(),
+
+                    // AI card
+                    if (!_isRecording)
+                      _analysisCard(context, goodForm, feedbackKey)
+                    else
+                      _recordingHint(context),
+                    SizedBox(height: 2.4.h),
+
+                    // Controls
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _roundControl(
+                          icon: PhosphorIconsDuotone.cameraRotate,
+                          label: 'form_flip_camera'.tr(context),
+                          onTap: _isRecording ? null : _flipCamera,
+                        ),
+                        SizedBox(width: 8.w),
+                        _recordButton(context),
+                        SizedBox(width: 8.w),
+                        _roundControl(
+                          icon: _torchOn ? PhosphorIconsDuotone.lightning : PhosphorIconsDuotone.lightningSlash,
+                          label: 'form_torch'.tr(context),
+                          active: _torchOn,
+                          onTap: _cameraDirection == CameraLensDirection.front ? null : _toggleTorch,
+                        ),
+                      ],
                     ),
                   ],
                 ),
               ),
+             ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
 
-          // Controls
-          PositionedDirectional(
-            bottom: 4.h,
-            start: 0,
-            end: 0,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
+  Widget _statusPill(BuildContext context, bool goodForm) {
+    final color = goodForm ? Hp.goodText : Hp.danger;
+    final bg = goodForm ? Hp.goodBg : Hp.dangerBg;
+    return Container(
+      padding: EdgeInsetsDirectional.fromSTEB(1.5.w, 0.7.h, 4.w, 0.7.h),
+      decoration: BoxDecoration(
+        color: Hp.surface,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: Hp.cardShadow,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 8.w,
+            height: 8.w,
+            decoration: BoxDecoration(color: bg, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            child: AppGlyph(
+              goodForm ? PhosphorIconsDuotone.check : PhosphorIconsDuotone.warning,
+              color: color,
+              size: 13.sp,
+            ),
+          ),
+          SizedBox(width: 2.w),
+          Text(
+            (goodForm ? 'good_form' : 'fix_form').tr(context),
+            style: TextStyle(color: color, fontSize: 13.sp, fontWeight: FontWeight.w800),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _recPill(BuildContext context, int elapsed) {
+    String mmss(int s) => '0:${s.toString().padLeft(2, '0')}';
+    return Container(
+      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.3.h),
+      decoration: BoxDecoration(
+        color: Hp.surface,
+        borderRadius: BorderRadius.circular(30),
+        boxShadow: Hp.cardShadow,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 2.5.w,
+            height: 2.5.w,
+            decoration: const BoxDecoration(color: Hp.danger, shape: BoxShape.circle),
+          ),
+          SizedBox(width: 2.w),
+          Text(
+            'form_recording'.tr(context),
+            style: TextStyle(color: Hp.ink, fontSize: 13.sp, fontWeight: FontWeight.w800),
+          ),
+          SizedBox(width: 2.w),
+          // Digits read left to right in both languages.
+          Text(
+            '${mmss(elapsed)} / ${mmss(_maxRecordSeconds)}',
+            textDirection: TextDirection.ltr,
+            style: TextStyle(
+              color: Hp.muted,
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _analysisCard(BuildContext context, bool goodForm, String feedbackKey) {
+    final accent = goodForm ? Hp.orange : Hp.danger;
+    final accentBg = goodForm ? Hp.orangeBg : Hp.dangerBg;
+    return Container(
+      padding: EdgeInsets.all(4.w),
+      decoration: BoxDecoration(
+        color: Hp.surface.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(6.w),
+        boxShadow: Hp.cardShadow,
+        border: goodForm ? null : Border.all(color: Hp.danger.withValues(alpha: 0.5), width: 1.5),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 12.w,
+            height: 12.w,
+            decoration: BoxDecoration(color: accentBg, borderRadius: BorderRadius.circular(3.5.w)),
+            alignment: Alignment.center,
+            child: AppGlyph(
+              goodForm ? PhosphorIconsDuotone.sparkle : PhosphorIconsDuotone.warning,
+              color: accent,
+              size: 17.sp,
+            ),
+          ),
+          SizedBox(width: 3.5.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                GestureDetector(
-                  onTap: _flipCamera,
-                  child: Container(
-                    width: 12.w,
-                    height: 12.w,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.1),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const AppGlyph(PhosphorIconsDuotone.cameraRotate, color: Colors.white),
-                  ),
+                Text(
+                  '${_exerciseLabel(context, _detectedExercise)} · ${'form_ai_analysis'.tr(context)}',
+                  style: TextStyle(color: Hp.muted, fontSize: 11.5.sp, fontWeight: FontWeight.w700),
                 ),
-                SizedBox(width: 6.w),
-                GestureDetector(
-                  onTap: _toggleRecording,
-                  child: Container(
-                    width: 18.w,
-                    height: 18.w,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.4),
-                        width: 3,
-                      ),
-                    ),
-                    alignment: Alignment.center,
-                    child: Container(
-                      width: _isRecording ? 8.w : 14.w,
-                      height: _isRecording ? 8.w : 14.w,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFF3B30),
-                        borderRadius: BorderRadius.circular(
-                          _isRecording ? 2.w : 7.w,
-                        ),
-                      ),
-                    ),
+                SizedBox(height: 0.4.h),
+                Text(
+                  feedbackKey.tr(context),
+                  style: TextStyle(
+                    color: goodForm ? Hp.ink : Hp.danger,
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    height: 1.3,
                   ),
-                ),
-                SizedBox(width: 6.w),
-                Container(
-                  width: 12.w,
-                  height: 12.w,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
-                  ),
-                  child: const AppGlyph(PhosphorIconsDuotone.lightningSlash, color: Colors.white),
                 ),
               ],
             ),
@@ -772,32 +832,137 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
     );
   }
 
-  Widget _buildAngleBox(String label, String value, Color color) {
+  Widget _recordingHint(BuildContext context) {
+    return Center(
+      child: Container(
+        padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
+        decoration: BoxDecoration(
+          color: Hp.surface.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(30),
+          boxShadow: Hp.cardShadow,
+        ),
+        child: Text(
+          'form_recording_hint'.tr(context),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Hp.ink, fontSize: 12.5.sp, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+
+  Widget _roundControl({
+    required DuoIcon icon,
+    required String label,
+    required VoidCallback? onTap,
+    bool active = false,
+  }) {
+    final enabled = onTap != null;
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      child: Opacity(
+        opacity: enabled ? 1 : 0.45,
+        child: Container(
+          width: 13.w,
+          height: 13.w,
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: Hp.cardShadow),
+          child: Material(
+            color: active ? Hp.orange : Hp.surface,
+            shape: const CircleBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onTap,
+              child: Center(child: AppGlyph(icon, size: 17.sp, color: active ? Hp.onOrange : Hp.ink)),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Start / stop. A ring fills over the 15 s a set may run.
+  Widget _recordButton(BuildContext context) {
+    final d = 20.w;
+    return Semantics(
+      button: true,
+      label: (_isRecording ? 'form_stop_analyze' : 'form_start_set').tr(context),
+      child: GestureDetector(
+        onTap: _toggleRecording,
+        child: SizedBox(
+          width: d,
+          height: d,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: d,
+                height: d,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Hp.surface,
+                  boxShadow: Hp.cardShadow,
+                ),
+              ),
+              if (_isRecording)
+                TweenAnimationBuilder<double>(
+                  key: ValueKey(_recordingStartTime),
+                  tween: Tween(begin: 0, end: 1),
+                  duration: const Duration(seconds: _maxRecordSeconds),
+                  builder: (_, v, _) => SizedBox(
+                    width: d - 1.2.w,
+                    height: d - 1.2.w,
+                    child: CircularProgressIndicator(
+                      value: v,
+                      strokeWidth: 4,
+                      color: Hp.orange,
+                      backgroundColor: Hp.orangeBg,
+                    ),
+                  ),
+                ),
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: _isRecording ? 7.w : 15.w,
+                height: _isRecording ? 7.w : 15.w,
+                decoration: BoxDecoration(
+                  color: _isRecording ? Hp.danger : Hp.orange,
+                  borderRadius: BorderRadius.circular(_isRecording ? 1.8.w : 7.5.w),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAngleBox(String label, double angle, Color color) {
     return Container(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
+      padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.h),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(2.w),
-        border: Border.all(color: color.withValues(alpha: 0.6), width: 1.5),
+        color: Hp.surface.withValues(alpha: 0.96),
+        borderRadius: BorderRadius.circular(4.w),
+        boxShadow: Hp.cardShadow,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.7),
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w600,
-            ),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(color: Hp.muted, fontSize: 11.sp, fontWeight: FontWeight.w700),
           ),
           SizedBox(height: 0.2.h),
           Text(
-            value,
+            '${angle.toInt()}°',
+            textDirection: TextDirection.ltr,
             style: TextStyle(
               color: color,
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w800,
+              fontSize: 17.sp,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.3,
+              fontFeatures: const [FontFeature.tabularFigures()],
             ),
           ),
         ],
