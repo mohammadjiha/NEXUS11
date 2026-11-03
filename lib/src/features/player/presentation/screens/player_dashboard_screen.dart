@@ -1078,7 +1078,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               fit: BoxFit.scaleDown,
               alignment: AlignmentDirectional.centerStart,
               child: Text(
-                '${L.t('Today, ', 'اليوم، ')}${dashboardDateLabel(DateTime.now(), isAr)}',
+                dashboardDateLabel(DateTime.now(), isAr),
                 maxLines: 1,
                 style: NxType.display.copyWith(color: Colors.white),
               ),
