@@ -553,7 +553,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
     // Nine images cover the whole 1,189-entry library, keyed by muscle group —
     // the same mapping the workout session header already uses, so a card and
     // the screen it opens show the same picture.
-    final image = 'assets/images/muscles/${exerciseImageFor(exercise)}.jpg';
+    final image = 'assets/images/muscles/${exerciseImageFor(exercise)}.webp';
 
     return Pressable(
       onTap: () {

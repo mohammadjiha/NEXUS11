@@ -36,7 +36,7 @@ class MealMarketEntry extends ConsumerWidget {
   /// second `flutter pub get`. Named here once rather than inline, because a
   /// string literal buried in a build method is the kind of thing that gets
   /// renamed on disk and not in the code.
-  static const bannerAsset = 'assets/images/meals/market_banner.jpg';
+  static const bannerAsset = 'assets/images/meals/market_banner.webp';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

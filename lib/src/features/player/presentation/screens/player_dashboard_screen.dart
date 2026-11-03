@@ -3571,7 +3571,7 @@ class _MealVisual extends StatelessWidget {
     }
 
     return Image.asset(
-      'assets/images/meals/${mealImageFor(meal.name)}.jpg',
+      'assets/images/meals/${mealImageFor(meal.name)}.webp',
       fit: BoxFit.cover,
       // Decoded at roughly the on-screen width rather than full size.
       cacheWidth: 500,
