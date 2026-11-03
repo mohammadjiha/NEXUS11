@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,10 +37,14 @@ class AICoachService {
   /// Form check from on-device pose tracking. [movement] is
   /// `PoseTrack.summary()`: joint angles, counted reps and a timeline, a few
   /// hundred tokens of text where a video cost thousands. [deviceReps] is the
-  /// device's own rep count, which the report keeps.
+  /// device's own rep count, which the report keeps. [picture], when given,
+  /// is one small grey JPEG of the turn of the reps in [pictureReps], side
+  /// by side; the server has Gemini read it at low resolution.
   Future<AICoachReport?> analyzeMovement(
     String movement, {
     required int deviceReps,
+    Uint8List? picture,
+    List<int> pictureReps = const [],
     String? exerciseName,
     String? experienceLevel,
     String languageCode = 'en',
@@ -49,17 +54,25 @@ class AICoachService {
     // their first words (functions/nexus_llm.js taskOfPrompt), and the
     // opening below is how it knows to think at low (functions/
     // gemini_config.js FORM_CHECK_PROMPT_START): keep them in step.
+    final pictureNote = picture == null
+        ? ''
+        : '\n  PICTURE: the attached grey image shows '
+            '${pictureReps.length == 1 ? 'one moment' : '${pictureReps.length} moments side by side, left to right'}: '
+            'the turn (deepest or highest point) of rep ${pictureReps.join(', rep ')}. '
+            'Use it for what the numbers cannot show: grip, bar or dumbbell path, '
+            'foot position, head and neck, equipment. Trust the measurements for '
+            'angles and the rep count.\n';
     String prompt = '''
   You are NEXUS Form Coach, an expert, highly critical strength coach. You cannot see the user. Instead you get precise joint-angle measurements that on-device pose tracking took while the user performed ${exerciseName != null && exerciseName.isNotEmpty && exerciseName != 'Standing' ? 'what the app believes is: $exerciseName' : 'an exercise'}.
   Read the measurements like a coach reading a slow-motion replay: depth, lockout, trunk lean, knees caving (kneeWidth), left/right imbalance, tempo and pauses from the timeline.
 
   MEASUREMENTS:
   $movement
-  Wait, the user's experience level is: ${experienceLevel ?? 'Unknown'}. Keep this in mind when providing feedback and recommending alternatives.
+$pictureNote  Wait, the user's experience level is: ${experienceLevel ?? 'Unknown'}. Keep this in mind when providing feedback and recommending alternatives.
   If they are a Beginner, recommend simpler, safer variations (e.g. machines or bodyweight).
   If they are Advanced, recommend challenging free-weight alternatives.
 
-  You MUST provide a realistic, specific and brutally honest biomechanical analysis based ONLY on these measurements. Do NOT use generic or static feedback, and do not claim things the numbers cannot show (grip, bar path, facial strain).
+  You MUST provide a realistic, specific and brutally honest biomechanical analysis based ONLY on these measurements${picture == null ? '' : ' and the picture'}. Do NOT use generic or static feedback, and do not claim things you were not given${picture == null ? ' (grip, bar path, facial strain)' : ''}.
   "totalReps" MUST be $deviceReps (counted on the device). Judge each counted rep from its line and say how many were performed with good form ("correctReps").
 
   Provide a JSON report following EXACTLY this structure:
@@ -115,7 +128,12 @@ class AICoachService {
     prompt += languageDirective(languageCode);
 
     try {
-      final text = await GeminiProxy.generate(prompt: prompt, jsonOnly: true);
+      final text = await GeminiProxy.generate(
+        prompt: prompt,
+        fileBytes: picture,
+        mimeType: picture == null ? null : 'image/jpeg',
+        jsonOnly: true,
+      );
       if (text.isEmpty) return null;
 
       String jsonStr = text;

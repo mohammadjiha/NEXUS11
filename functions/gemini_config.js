@@ -3,8 +3,13 @@
 //
 // The form check (the player films a set, ai_coach_service.dart) asks
 // Gemini for a fixed JSON report. The app now sends the set as text, the
-// joint angles its pose tracking measured (pose_track.dart); older app
-// builds still send a video. Both are recognised here. Left alone, Gemini 3 thinks at its default
+// joint angles its pose tracking measured (pose_track.dart), with one small
+// grey picture of the key moments (form_keyframes.dart); older app builds
+// still send a video. Both are recognised here.
+//
+// That picture is read at low media resolution: a few hundred tokens where
+// the default reads it at its most detailed, and the angles already carry
+// the detail. Left alone, Gemini 3 thinks at its default
 // (high) level before answering, and those thinking tokens are billed at the
 // output price: they cost more than the input. Low keeps the report the same for a fraction of that.
 //
@@ -14,6 +19,7 @@
 
 // The enum's canonical spelling, which Vertex and the API key route both take.
 const VIDEO_THINKING_LEVEL = "LOW";
+const FORM_PICTURE_RESOLUTION = "MEDIA_RESOLUTION_LOW";
 
 function supportsThinkingLevel(model) {
   const m = String(model || "").match(/^gemini-(\d+)/);
@@ -37,14 +43,16 @@ function isVideo(mimeType) {
 function generateConfig({ model, mimeType, hasFile, jsonOnly, prompt }) {
   const cfg = {};
   if (jsonOnly) cfg.responseMimeType = "application/json";
-  const formCheck = (hasFile && isVideo(mimeType)) || (!hasFile && isFormCheckPrompt(prompt));
+  const video = hasFile && isVideo(mimeType);
+  const formCheck = video || isFormCheckPrompt(prompt);
   if (formCheck && supportsThinkingLevel(model)) {
     cfg.thinkingConfig = { thinkingLevel: VIDEO_THINKING_LEVEL };
   }
+  if (formCheck && hasFile && !video) cfg.mediaResolution = FORM_PICTURE_RESOLUTION;
   return Object.keys(cfg).length ? cfg : null;
 }
 
 module.exports = {
   generateConfig, supportsThinkingLevel, isVideo, isFormCheckPrompt,
-  FORM_CHECK_PROMPT_START, VIDEO_THINKING_LEVEL,
+  FORM_CHECK_PROMPT_START, VIDEO_THINKING_LEVEL, FORM_PICTURE_RESOLUTION,
 };

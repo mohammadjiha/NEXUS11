@@ -44,6 +44,9 @@ class PoseRep {
   /// the top of a curl).
   final double turnAngle;
 
+  /// When the turn happened: the moment worth a picture.
+  final int turnMs;
+
   /// The worst value of each other measure during the rep.
   final double? maxTrunk;
   final double? minKneeWidth;
@@ -55,6 +58,7 @@ class PoseRep {
     required this.startMs,
     required this.endMs,
     required this.turnAngle,
+    required this.turnMs,
     this.maxTrunk,
     this.minKneeWidth,
     this.kneeGap,
@@ -239,6 +243,7 @@ class PoseTrack {
     var atStart = true;
     var repStart = s.first.$1;
     var turnAngle = s.first.$2;
+    var turnMs = s.first.$1;
     for (final (t, v) in s) {
       final inStart = startsHigh ? v >= highMark : v <= lowMark;
       final inTurn = startsHigh ? v <= lowMark : v >= highMark;
@@ -247,11 +252,15 @@ class PoseTrack {
         if (inTurn) {
           atStart = false;
           turnAngle = v;
+          turnMs = t;
         }
       } else {
-        if (startsHigh ? v < turnAngle : v > turnAngle) turnAngle = v;
+        if (startsHigh ? v < turnAngle : v > turnAngle) {
+          turnAngle = v;
+          turnMs = t;
+        }
         if (inStart) {
-          out.add(_rep(repStart, t, turnAngle));
+          out.add(_rep(repStart, t, turnAngle, turnMs));
           atStart = true;
           repStart = t;
         }
@@ -260,7 +269,7 @@ class PoseTrack {
     return out;
   }
 
-  PoseRep _rep(int startMs, int endMs, double turnAngle) {
+  PoseRep _rep(int startMs, int endMs, double turnAngle, int turnMs) {
     double? maxTrunk, minKneeWidth, kneeGap;
     var turnDist = double.infinity;
     final joint = mainJoint!;
@@ -284,6 +293,7 @@ class PoseTrack {
       startMs: startMs,
       endMs: endMs,
       turnAngle: turnAngle,
+      turnMs: turnMs,
       maxTrunk: maxTrunk,
       minKneeWidth: minKneeWidth,
       kneeGap: kneeGap,

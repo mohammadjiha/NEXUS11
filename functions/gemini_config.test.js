@@ -53,3 +53,24 @@ test("the form check prompt is not routed to NEXUS's own model", () => {
   assert.equal(nexusLlm.taskOfPrompt(prompt), null);
   assert.equal(trainingLog.taskForLog(prompt), null);
 });
+
+test("the form check picture is read at low resolution, other photos are not", () => {
+  const prompt = "You are NEXUS Form Coach, an expert coach.";
+  assert.deepEqual(
+    g.generateConfig({ model: "gemini-3.8-flash", mimeType: "image/jpeg", hasFile: true,
+      jsonOnly: true, prompt }),
+    {
+      responseMimeType: "application/json",
+      thinkingConfig: { thinkingLevel: "LOW" },
+      mediaResolution: "MEDIA_RESOLUTION_LOW",
+    });
+  // A food or InBody photo keeps every default.
+  assert.deepEqual(
+    g.generateConfig({ model: "gemini-3.8-flash", mimeType: "image/jpeg", hasFile: true,
+      jsonOnly: true, prompt: "Read this InBody sheet" }),
+    { responseMimeType: "application/json" });
+  // A video keeps its own sampling.
+  assert.equal(
+    g.generateConfig({ model: "gemini-3.8-flash", mimeType: "video/mp4", hasFile: true, prompt })
+      .mediaResolution, undefined);
+});

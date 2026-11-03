@@ -6,17 +6,24 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../providers/ai_coach_provider.dart';
+import '../../services/form_keyframes.dart';
 import '../../services/pose_track.dart';
 import 'ai_coach_report_screen.dart';
 
 class AICoachAnalyzingScreen extends ConsumerStatefulWidget {
   /// The points tracked during the set (no video is recorded).
   final PoseTrack track;
+
+  /// Small grey frames from the set, and how far to turn them upright.
+  final KeyFrameBuffer? keyFrames;
+  final int rotationDeg;
   final String exerciseName;
 
   const AICoachAnalyzingScreen({
     super.key,
     required this.track,
+    this.keyFrames,
+    this.rotationDeg = 0,
     required this.exerciseName,
   });
 
@@ -33,7 +40,12 @@ class _AICoachAnalyzingScreenState
     Future.microtask(() {
       ref
           .read(aiCoachProvider.notifier)
-          .analyzeMovement(widget.track, widget.exerciseName);
+          .analyzeMovement(
+            widget.track,
+            widget.exerciseName,
+            keyFrames: widget.keyFrames,
+            rotationDeg: widget.rotationDeg,
+          );
     });
   }
 
@@ -233,7 +245,12 @@ class _AICoachAnalyzingScreenState
                   onPressed: () {
                     ref
                         .read(aiCoachProvider.notifier)
-                        .analyzeMovement(widget.track, widget.exerciseName);
+                        .analyzeMovement(
+            widget.track,
+            widget.exerciseName,
+            keyFrames: widget.keyFrames,
+            rotationDeg: widget.rotationDeg,
+          );
                   },
                   icon: const AppGlyph(PhosphorIconsDuotone.arrowClockwise, color: Ax.onOrange),
                   label: Text(

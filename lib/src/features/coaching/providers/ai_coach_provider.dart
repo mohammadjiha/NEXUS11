@@ -1,3 +1,6 @@
+import 'dart:isolate';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/providers/locale_provider.dart';
@@ -5,6 +8,7 @@ import '../../../core/constants/app_constants.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../domain/models/ai_coach_report.dart';
 import '../services/ai_coach_service.dart';
+import '../services/form_keyframes.dart';
 import '../services/pose_track.dart';
 
 enum AICoachStateStatus { idle, analyzing, success, error }
@@ -48,7 +52,15 @@ class AICoachNotifier extends Notifier<AICoachState> {
   /// Judges a set from the points the camera tracked ([PoseTrack]); no
   /// video leaves the phone. A set with no clear movement stops here, before
   /// any AI call.
-  Future<void> analyzeMovement(PoseTrack track, String exerciseName) async {
+  ///
+  /// [keyFrames], when given, adds one small grey picture of the turn of up
+  /// to three reps, for what the angles can't show (grip, bar path, feet).
+  Future<void> analyzeMovement(
+    PoseTrack track,
+    String exerciseName, {
+    KeyFrameBuffer? keyFrames,
+    int rotationDeg = 0,
+  }) async {
     state = state.copyWith(status: AICoachStateStatus.analyzing, progress: 0.1);
 
     try {
@@ -57,7 +69,9 @@ class AICoachNotifier extends Notifier<AICoachState> {
         throw Exception('No Exercise Detected');
       }
       final movement = track.summary();
-      final deviceReps = track.reps().length;
+      final reps = track.reps();
+      final deviceReps = reps.length;
+      final picture = await _keyMomentsPicture(reps, keyFrames, rotationDeg);
       state = state.copyWith(progress: 0.6);
 
       final aiService = ref.read(aiCoachServiceProvider);
@@ -66,6 +80,8 @@ class AICoachNotifier extends Notifier<AICoachState> {
       final report = await aiService.analyzeMovement(
         movement,
         deviceReps: deviceReps,
+        picture: picture?.jpeg,
+        pictureReps: picture?.reps ?? const [],
         exerciseName: exerciseName,
         experienceLevel: bodyMetrics.experienceLevel,
         languageCode: languageCode,
@@ -81,6 +97,36 @@ class AICoachNotifier extends Notifier<AICoachState> {
       }
     } catch (e) {
       state = state.copyWith(status: AICoachStateStatus.error, errorMessage: e.toString());
+    }
+  }
+
+  /// The turn of the first, middle and last rep side by side, or null when
+  /// there are no frames or building the picture fails (the numbers alone
+  /// still make a report).
+  static Future<({Uint8List jpeg, List<int> reps})?> _keyMomentsPicture(
+    List<PoseRep> reps,
+    KeyFrameBuffer? keyFrames,
+    int rotationDeg,
+  ) async {
+    if (keyFrames == null || keyFrames.frames.isEmpty || reps.isEmpty) {
+      return null;
+    }
+    final moments = keyMoments([for (final r in reps) r.turnMs]);
+    final frames = <KeyFrame>[];
+    final repNumbers = <int>[];
+    for (final m in moments) {
+      final f = keyFrames.nearest(m);
+      if (f == null || frames.contains(f)) continue;
+      frames.add(f);
+      repNumbers.add(reps.indexWhere((r) => r.turnMs == m) + 1);
+    }
+    if (frames.isEmpty) return null;
+    try {
+      final jpeg =
+          await Isolate.run(() => contactSheet(frames, rotationDeg: rotationDeg));
+      return (jpeg: jpeg, reps: repNumbers);
+    } catch (_) {
+      return null;
     }
   }
 

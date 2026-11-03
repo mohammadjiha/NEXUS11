@@ -13,6 +13,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../feedback/presentation/contact_developer_screen.dart';
+import '../../services/form_keyframes.dart';
 import '../../services/pose_track.dart';
 import 'ai_coach_analyzing_screen.dart';
 
@@ -41,6 +42,9 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
   Timer? _autoStopTimer;
   static const int _maxRecordSeconds = 15;
   PoseTrack? _track;
+  // A small grey frame every 0.2 s: the key moments are picked from these
+  // once the reps are known (form_keyframes.dart).
+  KeyFrameBuffer? _keyFrames;
   CameraLensDirection _cameraDirection = CameraLensDirection.front;
   // Set on any camera init failure (no camera on device, permission denied,
   // CameraException, etc.) — previously unhandled, which left the screen
@@ -154,10 +158,20 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
       final track = _track;
       final start = _recordingStartTime;
       if (_isRecording && track != null && start != null) {
-        track.add(
-          DateTime.now().difference(start).inMilliseconds,
-          poses.isEmpty ? null : _pointsOf(poses.first),
-        );
+        final tMs = DateTime.now().difference(start).inMilliseconds;
+        track.add(tMs, poses.isEmpty ? null : _pointsOf(poses.first));
+        final keyFrames = _keyFrames;
+        if (keyFrames != null && poses.isNotEmpty && keyFrames.wants(tMs)) {
+          final plane = image.planes.first;
+          keyFrames.add(KeyFrame.fromPlane(
+            tMs: tMs,
+            bytes: plane.bytes,
+            width: image.width,
+            height: image.height,
+            rowStride: plane.bytesPerRow,
+            bgra: inputImageFormat == InputImageFormat.bgra8888,
+          ));
+        }
       }
 
       if (mounted) {
@@ -192,6 +206,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
       // The image stream keeps running: its poses are the recording.
       setState(() {
         _track = PoseTrack();
+        _keyFrames = KeyFrameBuffer();
         _isRecording = true;
         _recordingStartTime = DateTime.now();
       });
@@ -207,11 +222,14 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
   Future<void> _stopRecordingAndAnalyze() async {
     _autoStopTimer?.cancel();
     final track = _track;
+    final keyFrames = _keyFrames;
     if (!_isRecording || track == null) return;
+    final rotation = _cameraController?.description.sensorOrientation ?? 0;
 
     setState(() {
       _isRecording = false;
       _track = null;
+      _keyFrames = null;
     });
 
     if (!mounted) return;
@@ -220,6 +238,8 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
       MaterialPageRoute(
         builder: (_) => AICoachAnalyzingScreen(
           track: track,
+          keyFrames: keyFrames,
+          rotationDeg: rotation,
           exerciseName: _detectedExercise == 'Standing'
               ? widget.exerciseName
               : _detectedExercise,

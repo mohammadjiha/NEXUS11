@@ -2381,13 +2381,14 @@ exports.geminiGenerate = functions
     try {
       text = await _callGemini(model, body);
     } catch (err) {
-      // A model that turns the thinking setting down (rejected with 400,
-      // which is not billed) answers once more with Gemini's defaults, so a
-      // form check never breaks over it.
-      const thinking = body.generationConfig && body.generationConfig.thinkingConfig;
-      if (!thinking || !err || err.message !== "AI_BAD_REQUEST") throw err;
-      console.warn("[gemini] thinkingConfig rejected — retrying without it.");
-      delete body.generationConfig.thinkingConfig;
+      // A model that turns the form check's settings down (rejected with
+      // 400, which is not billed) answers once more with Gemini's defaults,
+      // so a form check never breaks over them.
+      const g = body.generationConfig || {};
+      if (!(g.thinkingConfig || g.mediaResolution) || !err || err.message !== "AI_BAD_REQUEST") throw err;
+      console.warn("[gemini] form check settings rejected — retrying without them.");
+      delete g.thinkingConfig;
+      delete g.mediaResolution;
       text = await _callGemini(model, body);
     }
     // Kept as training data for NEXUS's own model when logging is on and the
