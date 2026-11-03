@@ -79,3 +79,19 @@ test("the form check picture is read at low resolution, other photos are not", (
     g.generateConfig({ model: "gemini-3.8-flash", mimeType: "video/mp4", hasFile: true, prompt })
       .mediaResolution, undefined);
 });
+
+test("GEMINI_FORM_MODEL takes the form check only", () => {
+  const env = { GEMINI_FORM_MODEL: "gemini-3.8-flash-lite" };
+  const form = "You are NEXUS Form Coach, an expert coach.";
+  const pick = (o) => g.formCheckModel({ defaultModel: "gemini-3.8-flash", env, ...o });
+  assert.equal(pick({ prompt: form, hasFile: false }), "gemini-3.8-flash-lite");
+  assert.equal(pick({ prompt: form, hasFile: true, mimeType: "image/jpeg" }), "gemini-3.8-flash-lite");
+  assert.equal(pick({ prompt: "x", hasFile: true, mimeType: "video/mp4" }), "gemini-3.8-flash-lite");
+  // Everything else, and a model the app asked for, are left alone.
+  assert.equal(pick({ prompt: "Read this InBody sheet", hasFile: true, mimeType: "image/jpeg" }),
+    "gemini-3.8-flash");
+  assert.equal(pick({ prompt: form, requestedModel: "gemini-3.8-pro" }), "gemini-3.8-pro");
+  // Unset: the default.
+  assert.equal(g.formCheckModel({ defaultModel: "gemini-3.8-flash", env: {}, prompt: form }),
+    "gemini-3.8-flash");
+});

@@ -2048,6 +2048,9 @@ exports.onCommunityLike = functions.firestore
 // single regions like us-central1.
 // GEMINI_MODEL (optional): the model, default "gemini-3.8-flash". Gemini 2.5
 // was shut down on Vertex on 2026-10-20 and answered 404 from then on.
+// GEMINI_FORM_MODEL (optional): a cheaper model for the form check only, e.g.
+// a Flash-Lite one (gemini_config.js). Unset = GEMINI_MODEL. If it fails the
+// request, that check is answered by GEMINI_MODEL instead.
 // ════════════════════════════════════════════════════════════════════════════
 
 const GEMINI_DEFAULT_MODEL = String(process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
@@ -2335,10 +2338,17 @@ exports.geminiGenerate = functions
     }
     await _enforceGeminiRateLimit(context.auth.uid, "generate");
 
-    const model = (data && data.model ? String(data.model) : "") || GEMINI_DEFAULT_MODEL;
     const prompt = data && data.prompt ? String(data.prompt) : "";
     const fileBase64 = data && data.fileBase64 ? String(data.fileBase64) : "";
     const mimeType = data && data.mimeType ? String(data.mimeType) : "";
+    // The form check may run on its own, cheaper model (GEMINI_FORM_MODEL).
+    const model = geminiConfig.formCheckModel({
+      requestedModel: data && data.model ? String(data.model) : "",
+      defaultModel: GEMINI_DEFAULT_MODEL,
+      prompt,
+      mimeType,
+      hasFile: !!fileBase64,
+    });
 
     const parts = [];
     if (prompt) parts.push({ text: prompt });
@@ -2381,15 +2391,18 @@ exports.geminiGenerate = functions
     try {
       text = await _callGemini(model, body);
     } catch (err) {
-      // A model that turns the form check's settings down (rejected with
-      // 400, which is not billed) answers once more with Gemini's defaults,
-      // so a form check never breaks over them.
+      // A model that turns the form check down (a GEMINI_FORM_MODEL the
+      // region lacks, or a setting it rejects; a 400/404, not billed) gets
+      // one more try on the default model with Gemini's defaults, so a form
+      // check never breaks over them.
       const g = body.generationConfig || {};
-      if (!(g.thinkingConfig || g.mediaResolution) || !err || err.message !== "AI_BAD_REQUEST") throw err;
-      console.warn("[gemini] form check settings rejected — retrying without them.");
+      const formCheck = geminiConfig.isFormCheck({ prompt, mimeType, hasFile: !!fileBase64 });
+      if (!formCheck || !err || err.message !== "AI_BAD_REQUEST") throw err;
+      console.warn("[gemini] form check on " + model + " rejected — retrying on " +
+        GEMINI_DEFAULT_MODEL + " with defaults.");
       delete g.thinkingConfig;
       delete g.mediaResolution;
-      text = await _callGemini(model, body);
+      text = await _callGemini(GEMINI_DEFAULT_MODEL, body);
     }
     // Kept as training data for NEXUS's own model when logging is on and the
     // player opted in (training_log.js). Text tasks only, never a photo.

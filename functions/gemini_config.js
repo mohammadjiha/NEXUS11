@@ -43,13 +43,28 @@ function isVideo(mimeType) {
   return /^video\//i.test(String(mimeType || "").trim());
 }
 
+// The form check's own model, from GEMINI_FORM_MODEL in functions/.env (for
+// example a Flash-Lite model: cheaper per token). Unset, or when the app
+// asked for a model itself, the call keeps [defaultModel]. geminiGenerate
+// falls back to [defaultModel] once if the form model fails the request.
+function isFormCheck({ prompt, mimeType, hasFile }) {
+  return (hasFile && isVideo(mimeType)) || isFormCheckPrompt(prompt);
+}
+
+function formCheckModel({ requestedModel, defaultModel, prompt, mimeType, hasFile, env = process.env }) {
+  if (requestedModel) return requestedModel;
+  const formModel = String(env.GEMINI_FORM_MODEL || "").trim();
+  if (formModel && isFormCheck({ prompt, mimeType, hasFile })) return formModel;
+  return defaultModel;
+}
+
 // Returns the generationConfig for one geminiGenerate call, or null when the
 // call needs none (Gemini's defaults).
 function generateConfig({ model, mimeType, hasFile, jsonOnly, prompt }) {
   const cfg = {};
   if (jsonOnly) cfg.responseMimeType = "application/json";
   const video = hasFile && isVideo(mimeType);
-  const formCheck = video || isFormCheckPrompt(prompt);
+  const formCheck = isFormCheck({ prompt, mimeType, hasFile });
   if (formCheck && supportsThinkingLevel(model)) {
     cfg.thinkingConfig = { thinkingLevel: VIDEO_THINKING_LEVEL };
   }
@@ -59,7 +74,8 @@ function generateConfig({ model, mimeType, hasFile, jsonOnly, prompt }) {
 }
 
 module.exports = {
-  generateConfig, supportsThinkingLevel, isVideo, isFormCheckPrompt,
+  generateConfig, supportsThinkingLevel, isVideo, isFormCheckPrompt, isFormCheck,
+  formCheckModel,
   FORM_CHECK_PROMPT_START, VIDEO_THINKING_LEVEL, FORM_PICTURE_RESOLUTION,
   FORM_CHECK_MAX_OUTPUT_TOKENS,
 };
