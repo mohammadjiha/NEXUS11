@@ -15,7 +15,9 @@ import '../../../wearables/services/health_sync_service.dart';
 import '../../data/ai_tracking_repository.dart';
 import '../../models/ai_tracking_models.dart';
 import '../../providers/followed_plan_provider.dart';
+import '../../services/ai_model_plan.dart';
 import '../../services/ai_tracking_service.dart';
+import '../widgets/ai_plan_inputs_sheet.dart';
 import '../widgets/ai_review_sheet.dart';
 import 'ai_workout_player_screen.dart';
 
@@ -1006,23 +1008,38 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
 
   static const _dayOrder = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
 
+  /// «ولّد خطة AI»: NEXUS's own model builds the week from the player's
+  /// training profile (ai_model_plan.dart). What the app doesn't know, it
+  /// asks for first.
   Future<void> _generatePlan() async {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null || _generatingPlan) return;
     setState(() => _generatingPlan = true);
-    final lang = Localizations.localeOf(context).languageCode;
-    final ok = await ref.read(aiTrackingServiceProvider).generateWeeklyPlan(
-          user.uid,
-          languageCode: lang,
-          followedPlan: ref.read(followedWeeklyPlanProvider),
-        );
-    if (!mounted) return;
-    setState(() => _generatingPlan = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-          content: Text((ok ? 'ai_plan_generated' : 'ai_generation_failed')
-              .tr(context))),
-    );
+    final builder = ref.read(aiModelPlanBuilderProvider);
+    AiPlanAnswers? answers;
+    try {
+      final asks = await builder.missing();
+      if (!mounted) return;
+      if (asks.isNotEmpty) {
+        answers = await showAiPlanInputsSheet(context, asks);
+        if (answers == null) return; // closed: nothing to build
+      }
+      final status = await builder.build(answers: answers);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(switch (status) {
+            AiModelPlanStatus.ok => 'ai_plan_generated'.tr(context),
+            AiModelPlanStatus.needsInput => L.t(
+                'A few details are still missing — try again.',
+                'لسا في معلومات ناقصة، جرّب كمان مرة.'),
+            AiModelPlanStatus.failed => 'ai_generation_failed'.tr(context),
+          }),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _generatingPlan = false);
+    }
   }
 
   Future<void> _generateMeals() async {

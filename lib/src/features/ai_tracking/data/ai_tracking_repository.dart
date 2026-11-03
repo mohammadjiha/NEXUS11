@@ -302,8 +302,22 @@ class AiTrackingRepository {
     return AiPlan.fromDoc(doc.data());
   }
 
+  /// Replaces the week (every plan field) and keeps the player's saved
+  /// [AiPlan.inputs].
   Future<void> saveAiPlan(String uid, AiPlan plan) {
-    return _col(uid).doc('ai_plan').set(plan.toFirestore());
+    return _col(uid).doc('ai_plan').set(
+          plan.toFirestore(),
+          SetOptions(mergeFields: const ['type', 'days', 'updatedAt', 'source']),
+        );
+  }
+
+  /// Stores what the player answered for NEXUS's model (merged into what was
+  /// there).
+  Future<void> saveAiPlanInputs(String uid, Map<String, dynamic> inputs) {
+    return _col(uid).doc('ai_plan').set(
+      {'inputs': inputs},
+      SetOptions(merge: true),
+    );
   }
 
   /// Applies an ACCEPTED exercise swap to the AI plan only.

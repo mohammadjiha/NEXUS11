@@ -347,7 +347,22 @@ class AiPlan {
   final Map<String, RoutineModel> days; // 'MON'.. -> routine
   final DateTime? updatedAt;
 
-  const AiPlan({this.days = const {}, this.updatedAt});
+  /// What the player told this page when NEXUS's model needed something the
+  /// app didn't have (level, days, goal, body). Kept here, not in their
+  /// setup: nothing on this page changes the rest of the app. Written by
+  /// [AiTrackingRepository.saveAiPlanInputs] and kept across plan saves.
+  final Map<String, dynamic> inputs;
+
+  /// 'model' when NEXUS's model built the week from the player's training
+  /// profile; absent for weeks from the analysis prompt or a swap.
+  final String source;
+
+  const AiPlan({
+    this.days = const {},
+    this.updatedAt,
+    this.inputs = const {},
+    this.source = '',
+  });
 
   bool get isEmpty => days.isEmpty;
 
@@ -368,15 +383,20 @@ class AiPlan {
         }
       });
     }
+    final inputs = data['inputs'];
     return AiPlan(
       days: out,
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
+      inputs: inputs is Map ? Map<String, dynamic>.from(inputs) : const {},
+      source: data['source'] as String? ?? '',
     );
   }
 
+  /// The plan fields only — never [inputs], which a save must leave alone.
   Map<String, dynamic> toFirestore() => {
         'type': 'plan',
         'days': days.map((k, v) => MapEntry(k, v.toJson())),
         'updatedAt': FieldValue.serverTimestamp(),
+        'source': source,
       };
 }
