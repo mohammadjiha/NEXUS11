@@ -5,8 +5,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/providers/pro_features_provider.dart';
-import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
@@ -42,23 +42,13 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
   bool _generatingMeals = false;
   String? _applyingSuggestionId;
 
-  // Every colour now comes from NexusPalette.
-  //
-  // This screen was the last one still running its own scheme: a #8E2DE2
-  // purple accent that appears nowhere else in the app, plus the four iOS
-  // system colours at full saturation. The purple did not read as "AI" — it
-  // read as a different app, opened by accident, in the middle of this one.
-  //
-  // Orange is what the app uses when the app itself is speaking, which is
-  // exactly what an analysis is.
-  static const _card = NexusPalette.fill;
-  static const _ink = NexusPalette.ink;
-  static const _gray = NexusPalette.muted;
-  static const _accent = NexusPalette.brand;
-  static const _green = NexusPalette.good;
-  static const _orange = NexusPalette.carbs;
-  static const _red = NexusPalette.bad;
-  static const _blue = NexusPalette.protein;
+  // The home palette (Hp): navy ink, indigo accent, white cards on #F8F9FC —
+  // the colours of the home screen and the supplements page. This screen was
+  // still black and orange.
+  static const _ink = Hp.ink;
+  static const _gray = Hp.muted;
+  static const _accent = Hp.orange; // indigo
+  static const _green = Hp.good;
 
   /// Pro gate, evaluated before anything else runs.
   ///
@@ -90,11 +80,21 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null || !mounted) return;
     final lang = Localizations.localeOf(context).languageCode;
-    await ref.read(aiTrackingServiceProvider).runDailyIfNeeded(
-          user.uid,
-          languageCode: lang,
-          followedPlan: ref.read(followedWeeklyPlanProvider),
-        );
+    final service = ref.read(aiTrackingServiceProvider);
+    // Show "analysing…" only when the model is actually called: no analysis
+    // yet today, or today's is in the other language.
+    bool pending = false;
+    try {
+      pending = await service.dailyRunPending(user.uid, lang);
+    } catch (_) {}
+    if (!mounted) return;
+    if (pending) setState(() => _analyzing = true);
+    await service.runDailyIfNeeded(
+      user.uid,
+      languageCode: lang,
+      followedPlan: ref.read(followedWeeklyPlanProvider),
+    );
+    if (mounted && pending) setState(() => _analyzing = false);
   }
 
   Future<void> _analyzeNow() async {
@@ -120,6 +120,57 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     }
   }
 
+
+  // ── Names on this page ──────────────────────────────────────────────────────
+  //
+  // The shared keys ('ai_smart_links', 'ai_alerts', 'AI Plan'…) said what the
+  // feature is called internally, not what the player is looking at. These
+  // are the names this page shows; the hub tile keeps 'ai_tracking'.
+  static String get _tTitle => L.t('Smart analysis', 'التحليل الذكي');
+  static String get _tSubtitle => L.t(
+      'Your training, food, heart and body — read together',
+      'تمرينك وأكلك ونبضك وجسمك… بقراءة وحدة');
+  static String get _tNotice => L.t(
+      "Nothing here changes your coach's plan",
+      'ولا شي هون بيغيّر خطة مدربك');
+  static String get _tReadiness => L.t('Readiness today', 'جاهزيتك اليوم');
+  static String get _tAlerts => L.t('Needs attention', 'بدها انتباهك');
+  static String get _tLinks => L.t('What we noticed', 'شو لاحظنا');
+  static String get _tSuggestions => L.t('Suggested for you', 'اقتراحات إلك');
+  static String get _tPlan => L.t('Your AI week', 'أسبوعك الذكي');
+  static String get _tMeals => L.t('Meals today', 'وجبات اليوم');
+  static String get _tSessions => L.t('Recent sessions', 'آخر الجلسات');
+
+  static String _dayName(String code) => switch (code) {
+        'MON' => L.t('Mon', 'الإثنين'),
+        'TUE' => L.t('Tue', 'الثلاثاء'),
+        'WED' => L.t('Wed', 'الأربعاء'),
+        'THU' => L.t('Thu', 'الخميس'),
+        'FRI' => L.t('Fri', 'الجمعة'),
+        'SAT' => L.t('Sat', 'السبت'),
+        'SUN' => L.t('Sun', 'الأحد'),
+        _ => code,
+      };
+
+  /// The analysis is written in whatever language the app was in when it
+  /// ran, which is not always the language it is in now. Lay each piece of
+  /// model text out by its own script, so Arabic stays right-aligned in an
+  /// English app and the other way round.
+  static final _arabic = RegExp(r'[؀-ۿ]');
+  static TextDirection _dirOf(String s) =>
+      _arabic.hasMatch(s) ? TextDirection.rtl : TextDirection.ltr;
+
+  Widget _content(String text, TextStyle style, {int? maxLines}) => SizedBox(
+        width: double.infinity,
+        child: Text(
+          text,
+          textDirection: _dirOf(text),
+          maxLines: maxLines,
+          overflow: maxLines == null ? null : TextOverflow.ellipsis,
+          style: style,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     // Locked: render an empty page, not the real one.
@@ -130,217 +181,410 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     // would subscribe to the analysis provider on the way through, so a locked
     // player's device would still fetch the thing they are locked out of.
     if (_locked) {
-      return const Scaffold(backgroundColor: Colors.white, body: SizedBox());
+      return const Scaffold(backgroundColor: Hp.ground, body: SizedBox());
     }
 
     final analysisAsync = ref.watch(latestAiAnalysisProvider);
     final analysis = analysisAsync.asData?.value;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: SystemUiOverlayStyle.dark,
       child: Scaffold(
-      backgroundColor: Colors.white,
-      body: Column(
-        children: [
-          _header(context),
-          Expanded(
-        child: SingleChildScrollView(
-          padding: EdgeInsetsDirectional.only(
-              start: 5.w, end: 5.w, top: 2.2.h, bottom: 15.h),
+        backgroundColor: Hp.ground,
+        body: SafeArea(
+          bottom: false,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _overviewSection(context, analysis),
-              SizedBox(height: 3.h),
-              if (_analyzing) ...[
-                _analyzingCard(context),
-                SizedBox(height: 3.h),
-              ],
-              if (analysis != null) ...[
-                _summaryCard(context, analysis),
-                SizedBox(height: 3.h),
-                if (analysis.alerts.isNotEmpty) ...[
-                  _sectionTitle('ai_alerts'.tr(context)),
-                  SizedBox(height: 1.5.h),
-                  ...analysis.alerts
-                      .map((a) => _insightCard(context, a, isAlert: true)),
-                  SizedBox(height: 3.h),
-                ],
-                if (analysis.insights.isNotEmpty) ...[
-                  _sectionTitle('ai_smart_links'.tr(context)),
-                  SizedBox(height: 1.5.h),
-                  ...analysis.insights.map((i) => _insightCard(context, i)),
-                  SizedBox(height: 3.h),
-                ],
-                if (analysis.suggestions.isNotEmpty) ...[
-                  _sectionTitle('ai_suggestions'.tr(context)),
-                  SizedBox(height: 1.5.h),
-                  ...analysis.suggestions
-                      .map((s) => _suggestionCard(context, analysis, s)),
-                  SizedBox(height: 3.h),
-                ],
-              ] else if (!_analyzing) ...[
-                _emptyCard(context),
-                SizedBox(height: 3.h),
-              ],
-              Row(
-                children: [
-                  Expanded(child: _sectionTitle('ai_plan_title'.tr(context))),
-                  _generatePlanButton(context),
-                ],
+              _header(context),
+              Expanded(
+                child: ListView(
+                  padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 15.h),
+                  children: [
+                    _heroCard(context, analysis),
+                    SizedBox(height: 1.6.h),
+                    _statsRow(context),
+                    if (analysis != null) ...[
+                      if (analysis.alerts.isNotEmpty) ...[
+                        _sectionTitle(_tAlerts,
+                            icon: PhosphorIconsDuotone.warningCircle,
+                            count: analysis.alerts.length),
+                        ...analysis.alerts
+                            .map((a) => _insightCard(context, a, isAlert: true)),
+                      ],
+                      if (analysis.insights.isNotEmpty) ...[
+                        _sectionTitle(_tLinks,
+                            icon: PhosphorIconsDuotone.lightbulb,
+                            count: analysis.insights.length),
+                        ...analysis.insights.map((i) => _insightCard(context, i)),
+                      ],
+                      if (analysis.suggestions.isNotEmpty) ...[
+                        _sectionTitle(_tSuggestions,
+                            icon: PhosphorIconsDuotone.sparkle,
+                            count: analysis.suggestions.length),
+                        ...analysis.suggestions
+                            .map((s) => _suggestionCard(context, analysis, s)),
+                      ],
+                    ],
+                    _sectionTitle(_tPlan,
+                        icon: PhosphorIconsDuotone.calendarCheck,
+                        trailing: _generatePlanButton(context)),
+                    _aiPlanSection(context),
+                    _sectionTitle(_tMeals,
+                        icon: PhosphorIconsDuotone.forkKnife,
+                        trailing: _generateMealsButton(context)),
+                    _aiMealPlanSection(context),
+                    _recentAiSessionsSection(context),
+                    SizedBox(height: 2.5.h),
+                    _notice(),
+                  ],
+                ),
               ),
-              SizedBox(height: 1.5.h),
-              _aiPlanSection(context),
-              SizedBox(height: 3.h),
-              Row(
-                children: [
-                  Expanded(
-                      child:
-                          _sectionTitle('ai_meal_plan_title'.tr(context))),
-                  _generateMealsButton(context),
-                ],
-              ),
-              SizedBox(height: 1.5.h),
-              _aiMealPlanSection(context),
-              SizedBox(height: 3.h),
-              _recentAiSessionsSection(context),
             ],
           ),
         ),
-          ),
-        ],
-      ),
       ),
     );
   }
 
   // ── Header ────────────────────────────────────────────────────────────────
 
+  /// Round chips and a centred title on the page itself, as on the
+  /// supplements and health screens — no black slab across the top.
   Widget _header(BuildContext context) {
-    final topInset = MediaQuery.of(context).padding.top;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsetsDirectional.only(
-        top: topInset + 1.2.h,
-        start: 5.w,
-        end: 5.w,
-        bottom: 3.h,
-      ),
-      decoration: BoxDecoration(
-        color: NexusPalette.ink,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8.w)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: EdgeInsets.fromLTRB(5.w, 1.h, 5.w, 0),
+      child: Row(
         children: [
-          Row(
-            children: [
-              _panelButton(
-                icon: PhosphorIconsDuotone.arrowLeft,
-                onTap: () => Navigator.of(context).maybePop(),
-              ),
-              const Spacer(),
-              // The refresh control, as a button rather than a bare glyph in
-              // an app bar — it is the one thing on this page that costs a
-              // model call, so it should look like something you press.
-              _panelButton(
-                icon: PhosphorIconsDuotone.arrowsClockwise,
-                onTap: _analyzing ? null : _analyzeNow,
-                busy: _analyzing,
-                filled: true,
-              ),
-            ],
+          _chip(
+            label: MaterialLocalizations.of(context).backButtonTooltip,
+            icon: PhosphorIconsDuotone.arrowLeft,
+            onTap: () => Navigator.of(context).maybePop(),
           ),
-          SizedBox(height: 2.h),
-          Text(
-            'ai_tracking'.tr(context),
-            style: TextStyle(
-              fontSize: 23.sp,
-              fontWeight: FontWeight.w800,
-              color: Colors.white,
-              letterSpacing: -0.5,
-              height: 1.2,
-            ),
-            strutStyle: StrutStyle(
-              fontSize: 23.sp,
-              height: 1.2,
-              forceStrutHeight: true,
+          Expanded(
+            child: Column(
+              children: [
+                Text(
+                  _tTitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 18.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Hp.ink,
+                    letterSpacing: -0.3,
+                  ),
+                ),
+                SizedBox(height: 0.2.h),
+                Text(
+                  _tSubtitle,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Hp.muted,
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(height: 0.6.h),
-          Text(
-            'ai_isolated_note'.tr(context),
-            style: TextStyle(
-              fontSize: 12.5.sp,
-              fontWeight: FontWeight.w500,
-              color: Colors.white.withValues(alpha: 0.6),
-              height: 1.5,
-            ),
+          // The one control on this page that costs a model call, so it is
+          // the filled one.
+          _chip(
+            label: 'ai_analyze_now'.tr(context),
+            icon: PhosphorIconsDuotone.arrowsClockwise,
+            onTap: _analyzing ? null : _analyzeNow,
+            busy: _analyzing,
+            filled: true,
           ),
         ],
       ),
     );
   }
 
-  Widget _panelButton({
+  Widget _chip({
+    required String label,
     required DuoIcon icon,
     required VoidCallback? onTap,
     bool busy = false,
     bool filled = false,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 11.w,
-        height: 11.w,
-        decoration: BoxDecoration(
-          color: filled ? NexusPalette.brand : const Color(0xFF26262C),
-          shape: BoxShape.circle,
+    final fg = filled ? Hp.onOrange : Hp.ink;
+    return Semantics(
+      button: true,
+      label: label,
+      child: SizedBox(
+        width: 12.w,
+        height: 12.w,
+        child: Material(
+          color: filled ? Hp.orange : Hp.surface,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Center(
+              child: busy
+                  ? SizedBox(
+                      width: 4.5.w,
+                      height: 4.5.w,
+                      child: CircularProgressIndicator(
+                          strokeWidth: 2, color: fg),
+                    )
+                  : AppGlyph(icon, size: 16.sp, color: fg),
+            ),
+          ),
         ),
-        alignment: Alignment.center,
-        child: busy
-            ? SizedBox(
-                width: 4.5.w,
-                height: 4.5.w,
-                child: const CircularProgressIndicator(
-                    strokeWidth: 2, color: Colors.white),
-              )
-            : AppGlyph(icon, color: Colors.white, size: 18.sp),
       ),
     );
   }
 
   // ── Pieces ──────────────────────────────────────────────────────────────────
 
-  /// Was `title.toUpperCase()` in grey with 1.2 letter-spacing.
-  ///
-  /// Arabic has no upper case, so toUpperCase() did nothing to the Arabic
-  /// strings and stretched only the Latin ones — the headings on this page
-  /// were inconsistent by language. And letter-spacing on Arabic pulls the
-  /// joined letters apart, which is why the headings looked broken.
-  Widget _sectionTitle(String title) => Text(
-        title,
-        style: TextStyle(
-          fontSize: 15.sp,
-          fontWeight: FontWeight.w800,
-          color: _ink,
-          letterSpacing: -0.2,
+  /// Icon, title, and either a count or an action on the far side.
+  /// No toUpperCase and no letter-spacing: neither works on Arabic.
+  Widget _sectionTitle(String title,
+      {required DuoIcon icon, int? count, Widget? trailing}) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(1.w, 3.h, 1.w, 1.2.h),
+      child: Row(
+        children: [
+          AppGlyph(icon, size: 16.sp, color: Hp.orange),
+          SizedBox(width: 2.w),
+          Expanded(
+            child: Text(
+              title,
+              style: TextStyle(
+                fontSize: 15.sp,
+                fontWeight: FontWeight.w800,
+                color: Hp.ink,
+                letterSpacing: -0.3,
+              ),
+            ),
+          ),
+          if (trailing != null)
+            trailing
+          else if (count != null)
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w800,
+                color: Hp.muted,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// White card with the home shadow, on the #F8F9FC page.
+  BoxDecoration get _cardDeco => BoxDecoration(
+        color: Hp.surface,
+        borderRadius: BorderRadius.circular(5.w),
+        boxShadow: Hp.cardShadow,
+      );
+
+  /// A rounded-square icon tile, as on the supplements rows.
+  Widget _iconTile(DuoIcon icon, Color fg, Color bg, {double? size}) =>
+      Container(
+        width: size ?? 11.5.w,
+        height: size ?? 11.5.w,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(3.5.w),
+        ),
+        alignment: Alignment.center,
+        child: AppGlyph(icon, color: fg, size: 17.sp),
+      );
+
+  /// The navy card at the top: readiness ring, the date of the analysis and
+  /// its summary. Also where "analysing…" and "no analysis yet" live, so the
+  /// top of the page never jumps between three different blocks.
+  Widget _heroCard(BuildContext context, AiTrackingAnalysis? analysis) {
+    final score = analysis?.score.clamp(0, 100);
+    final ringColor = score == null
+        ? Hp.onHeroAccent
+        : score >= 70
+            ? Hp.goodOnHero
+            : score >= 40
+                ? Hp.onHeroAccent
+                : const Color(0xFFFCA5A5);
+
+    Widget body;
+    if (_analyzing) {
+      body = Row(
+        children: [
+          SizedBox(
+            width: 5.w,
+            height: 5.w,
+            child: const CircularProgressIndicator(
+                strokeWidth: 2, color: Hp.onHeroAccent),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Text(
+              'ai_analyzing'.tr(context),
+              style: TextStyle(
+                fontSize: 13.5.sp,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+          ),
+        ],
+      );
+    } else if (analysis == null) {
+      body = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ai_no_analysis'.tr(context),
+            style: TextStyle(
+              fontSize: 15.sp,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
+          ),
+          SizedBox(height: 0.6.h),
+          Text(
+            'ai_no_analysis_desc'.tr(context),
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              color: Hp.onHeroMuted,
+              height: 1.45,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+          SizedBox(height: 1.8.h),
+          ElevatedButton.icon(
+            onPressed: _analyzeNow,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: Hp.ink,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(99)),
+              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.3.h),
+            ),
+            icon: const AppGlyph(PhosphorIconsDuotone.sparkle,
+                size: 18, color: Hp.orange),
+            label: Text(
+              'ai_analyze_now'.tr(context),
+              style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      );
+    } else {
+      body = _content(
+        analysis.summary,
+        TextStyle(
+          color: Colors.white,
+          fontSize: 13.5.sp,
+          fontWeight: FontWeight.w500,
+          height: 1.55,
         ),
       );
+    }
 
-  /// Flat grey card on a white page — no border, no shadow.
-  ///
-  /// The old white-card-on-grey-page with a drop shadow is the pattern the
-  /// rest of the redesign dropped: on a grey page a white card needs the
-  /// shadow to separate, and once the page is white the card separates by
-  /// tone alone and the shadow is just soot.
-  BoxDecoration get _cardDeco => BoxDecoration(
-        color: _card,
-        borderRadius: BorderRadius.circular(5.w),
-      );
+    return Container(
+      padding: EdgeInsets.all(5.w),
+      decoration: BoxDecoration(
+        color: Hp.hero,
+        borderRadius: BorderRadius.circular(6.w),
+        boxShadow: Hp.heroShadow,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SizedBox(
+                width: 17.w,
+                height: 17.w,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(end: (score ?? 0) / 100),
+                        duration: const Duration(milliseconds: 500),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, _) => CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 5,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: Hp.heroRaised,
+                          color: ringColor,
+                        ),
+                      ),
+                    ),
+                    score == null
+                        ? AppGlyph(PhosphorIconsDuotone.gauge,
+                            size: 20.sp, color: Hp.onHeroAccent)
+                        : Text(
+                            '$score',
+                            style: TextStyle(
+                              fontSize: 18.sp,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.white,
+                            ),
+                          ),
+                  ],
+                ),
+              ),
+              SizedBox(width: 4.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _tReadiness,
+                      style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    SizedBox(height: 0.4.h),
+                    Row(
+                      children: [
+                        AppGlyph(PhosphorIconsDuotone.sparkle,
+                            size: 12.sp, color: Hp.onHeroAccent),
+                        SizedBox(width: 1.5.w),
+                        Flexible(
+                          child: Text(
+                            analysis == null
+                                ? L.t('Powered by AI', 'بالذكاء الاصطناعي')
+                                : '${'ai_last_updated'.tr(context)} · ${analysis.dateStr}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                              color: Hp.onHeroMuted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 2.h),
+          Container(height: 1, color: Hp.heroRaised),
+          SizedBox(height: 2.h),
+          body,
+        ],
+      ),
+    );
+  }
 
-  Widget _overviewSection(BuildContext context, AiTrackingAnalysis? analysis) {
+  /// Three measured numbers. These come straight from the player's data,
+  /// not from the model — readiness, the model's number, is on the hero.
+  Widget _statsRow(BuildContext context) {
     final workouts = ref.watch(workoutHistoryProvider);
     final body = ref.watch(bodyMetricsProvider).asData?.value;
     final health = ref.watch(_healthMetricsProvider).asData?.value;
@@ -356,35 +600,48 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
         : null;
     final hr = health?['heartRateBpm'];
 
-    Widget chip(String label, String value, DuoIcon icon, Color color) {
+    Widget stat(String label, String value, String? unit, DuoIcon icon,
+        Color fg, Color bg) {
       return Expanded(
         child: Container(
-          padding: EdgeInsets.symmetric(vertical: 1.8.h, horizontal: 2.w),
-          decoration: BoxDecoration(
-            color: _card,
-            borderRadius: BorderRadius.circular(4.w),
-          ),
+          padding: EdgeInsets.all(3.2.w),
+          decoration: _cardDeco,
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppGlyph(icon, color: color, size: 20.sp),
-              SizedBox(height: 0.8.h),
-              Text(
-                value,
-                style: TextStyle(
-                  fontSize: 16.sp,
-                  fontWeight: FontWeight.w800,
-                  color: _ink,
-                ),
+              _iconTile(icon, fg, bg, size: 9.w),
+              SizedBox(height: 1.2.h),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                    text: value,
+                    style: TextStyle(
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w900,
+                      color: Hp.ink,
+                    ),
+                  ),
+                  if (unit != null)
+                    TextSpan(
+                      text: ' $unit',
+                      style: TextStyle(
+                        fontSize: 11.sp,
+                        fontWeight: FontWeight.w700,
+                        color: Hp.muted,
+                      ),
+                    ),
+                ]),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
               ),
-              SizedBox(height: 0.3.h),
+              SizedBox(height: 0.2.h),
               Text(
                 label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
+                maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontSize: 11.sp,
-                  color: _gray,
+                  color: Hp.muted,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -396,153 +653,59 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
 
     return Row(
       children: [
-        chip(
-          'ai_readiness_score'.tr(context),
-          analysis != null ? '${analysis.score}' : '—',
-          PhosphorIconsDuotone.gauge,
-          _accent,
-        ),
-        SizedBox(width: 2.5.w),
-        chip(
-          'ai_workouts_7d'.tr(context),
+        stat(
+          L.t('Workouts · 7d', 'تمارين · ٧ أيام'),
           '$workouts7d',
+          null,
           PhosphorIconsDuotone.barbell,
-          _blue,
+          Hp.orange,
+          Hp.orangeBg,
         ),
         SizedBox(width: 2.5.w),
-        chip(
-          'ai_weight_change'.tr(context),
+        stat(
+          L.t('Weight change', 'تغيّر الوزن'),
           weightDelta != null
               ? '${weightDelta >= 0 ? '+' : ''}${weightDelta.toStringAsFixed(1)}'
               : '—',
+          weightDelta != null ? L.t('kg', 'كغ') : null,
           PhosphorIconsDuotone.scales,
-          _green,
+          Hp.goodText,
+          Hp.goodBg,
         ),
         SizedBox(width: 2.5.w),
-        chip(
-          'ai_latest_hr'.tr(context),
+        stat(
+          L.t('Heart rate', 'النبض'),
           hr != null ? '$hr' : '—',
-          PhosphorIconsDuotone.heart,
-          _red,
+          hr != null ? L.t('bpm', 'ن/د') : null,
+          PhosphorIconsDuotone.heartbeat,
+          Hp.danger,
+          Hp.dangerBg,
         ),
       ],
     );
   }
 
-  Widget _analyzingCard(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(5.w),
-      decoration: _cardDeco,
-      child: Row(
+  /// Small line at the foot of the page: the reassurance the old header
+  /// shouted in its subtitle.
+  Widget _notice() => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SizedBox(
-            width: 6.w,
-            height: 6.w,
-            child:
-                const CircularProgressIndicator(strokeWidth: 2, color: _accent),
-          ),
-          SizedBox(width: 4.w),
-          Expanded(
+          AppGlyph(PhosphorIconsDuotone.shieldCheck,
+              size: 13.sp, color: Hp.muted),
+          SizedBox(width: 1.5.w),
+          Flexible(
             child: Text(
-              'ai_analyzing'.tr(context),
+              _tNotice,
+              textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 14.sp,
-                color: _ink,
+                fontSize: 11.5.sp,
+                color: Hp.muted,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _emptyCard(BuildContext context) {
-    return Container(
-      padding: EdgeInsets.all(6.w),
-      decoration: _cardDeco,
-      child: Column(
-        children: [
-          AppGlyph(PhosphorIconsDuotone.chartLineUp, color: _accent, size: 30.sp),
-          SizedBox(height: 1.5.h),
-          Text(
-            'ai_no_analysis'.tr(context),
-            style: TextStyle(
-              fontSize: 16.sp,
-              fontWeight: FontWeight.w800,
-              color: _ink,
-            ),
-          ),
-          SizedBox(height: 0.8.h),
-          Text(
-            'ai_no_analysis_desc'.tr(context),
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13.sp, color: _gray),
-          ),
-          SizedBox(height: 2.h),
-          ElevatedButton.icon(
-            onPressed: _analyzeNow,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _accent,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(99)),
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 1.5.h),
-            ),
-            icon: const AppGlyph(PhosphorIconsDuotone.sparkle, size: 18),
-            label: Text(
-              'ai_analyze_now'.tr(context),
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _summaryCard(BuildContext context, AiTrackingAnalysis analysis) {
-    return Container(
-      padding: EdgeInsets.all(5.w),
-      // Flat ink, not a two-stop purple gradient. The gradient was the
-      // loudest thing on the page and it marked the one block that is just
-      // prose; ink gives the summary the same weight without the shouting.
-      decoration: BoxDecoration(
-        color: NexusPalette.ink,
-        borderRadius: BorderRadius.circular(5.w),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const AppGlyph(PhosphorIconsDuotone.sparkle,
-                  color: Colors.white, size: 18),
-              SizedBox(width: 2.w),
-              Text(
-                '${'ai_last_updated'.tr(context)} · ${analysis.dateStr}',
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 1.2.h),
-          Text(
-            analysis.summary,
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 14.sp,
-              fontWeight: FontWeight.w600,
-              height: 1.45,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      );
 
   DuoIcon _categoryIcon(String category) {
     switch (category) {
@@ -551,7 +714,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
       case 'performance':
         return PhosphorIconsDuotone.barbell;
       case 'heart':
-        return PhosphorIconsDuotone.heart;
+        return PhosphorIconsDuotone.heartbeat;
       case 'body':
         return PhosphorIconsDuotone.scales;
       case 'recovery':
@@ -561,57 +724,51 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     }
   }
 
-  Color _severityColor(String severity) {
+  (Color, Color) _severityColors(String severity) {
     switch (severity) {
       case 'critical':
-        return _red;
+        return (Hp.danger, Hp.dangerBg);
       case 'warning':
-        return _orange;
+        return (Hp.warn, Hp.warnBg);
       default:
-        return _blue;
+        return (Hp.orange, Hp.orangeBg);
     }
   }
 
   Widget _insightCard(BuildContext context, AiInsight insight,
       {bool isAlert = false}) {
-    final color = isAlert ? _severityColor(insight.severity) : _accent;
+    final (fg, bg) = isAlert
+        ? _severityColors(insight.severity)
+        : (Hp.orange, Hp.orangeBg);
     return Container(
-      margin: EdgeInsets.only(bottom: 1.5.h),
+      margin: EdgeInsets.only(bottom: 1.2.h),
       padding: EdgeInsets.all(4.w),
       decoration: _cardDeco,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 11.w,
-            height: 11.w,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.1),
-              shape: BoxShape.circle,
-            ),
-            child: AppGlyph(_categoryIcon(insight.category),
-                color: color, size: 17.sp),
-          ),
+          _iconTile(_categoryIcon(insight.category), fg, bg),
           SizedBox(width: 3.5.w),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                _content(
                   insight.title,
-                  style: TextStyle(
+                  TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: _ink,
+                    color: Hp.ink,
+                    height: 1.3,
                   ),
                 ),
                 SizedBox(height: 0.5.h),
-                Text(
+                _content(
                   insight.body,
-                  style: TextStyle(
+                  TextStyle(
                     fontSize: 12.5.sp,
-                    color: _gray,
-                    height: 1.4,
+                    color: Hp.muted,
+                    height: 1.5,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -664,7 +821,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
             : PhosphorIconsDuotone.slidersHorizontal;
 
     return Container(
-      margin: EdgeInsets.only(bottom: 1.5.h),
+      margin: EdgeInsets.only(bottom: 1.2.h),
       padding: EdgeInsets.all(4.w),
       decoration: _cardDeco,
       child: Column(
@@ -673,72 +830,95 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 11.w,
-                height: 11.w,
-                decoration: BoxDecoration(
-                  color: _green.withValues(alpha: 0.1),
-                  shape: BoxShape.circle,
-                ),
-                child: AppGlyph(typeIcon, color: _green, size: 17.sp),
-              ),
+              _iconTile(typeIcon, Hp.orange, Hp.orangeBg),
               SizedBox(width: 3.5.w),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    _content(
                       suggestion.title,
-                      style: TextStyle(
+                      TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
-                        color: _ink,
+                        color: Hp.ink,
+                        height: 1.3,
                       ),
                     ),
                     SizedBox(height: 0.5.h),
-                    Text(
+                    _content(
                       suggestion.reason,
-                      style: TextStyle(
+                      TextStyle(
                         fontSize: 12.5.sp,
-                        color: _gray,
-                        height: 1.4,
+                        color: Hp.muted,
+                        height: 1.5,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
                     if (suggestion.advice != null &&
                         suggestion.advice!.isNotEmpty) ...[
-                      SizedBox(height: 0.8.h),
-                      Text(
-                        suggestion.advice!,
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          color: _ink,
-                          height: 1.4,
-                          fontWeight: FontWeight.w600,
+                      SizedBox(height: 1.h),
+                      Container(
+                        width: double.infinity,
+                        padding: EdgeInsets.all(3.w),
+                        decoration: BoxDecoration(
+                          color: Hp.fill,
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                        child: _content(
+                          suggestion.advice!,
+                          TextStyle(
+                            fontSize: 12.5.sp,
+                            color: Hp.inkSoft,
+                            height: 1.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ],
                     if (suggestion.type == 'exercise_swap' &&
                         suggestion.newExercise != null) ...[
-                      SizedBox(height: 0.8.h),
-                      Text(
-                        '${suggestion.oldExerciseName ?? ''} → '
-                        '${suggestion.newExercise!.name} '
-                        '(${suggestion.newExercise!.sets}x${suggestion.newExercise!.reps})'
-                        '${suggestion.day != null ? ' · ${suggestion.day}' : ''}',
-                        style: TextStyle(
-                          fontSize: 12.5.sp,
-                          color: _accent,
-                          fontWeight: FontWeight.w700,
+                      SizedBox(height: 1.h),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 3.w, vertical: 0.8.h),
+                        decoration: BoxDecoration(
+                          color: Hp.orangeBg,
+                          borderRadius: BorderRadius.circular(3.w),
+                        ),
+                        child: Text(
+                          // Exercise names are English in the data, so
+                          // this line reads left to right whatever the app
+                          // language is.
+                          '${suggestion.oldExerciseName ?? ''} → '
+                          '${suggestion.newExercise!.name} '
+                          '(${suggestion.newExercise!.sets}x${suggestion.newExercise!.reps})',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontSize: 12.5.sp,
+                            color: Hp.orangeText,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
+                      if (suggestion.day != null) ...[
+                        SizedBox(height: 0.5.h),
+                        Text(
+                          _dayName(suggestion.day!),
+                          style: TextStyle(
+                            fontSize: 11.5.sp,
+                            color: Hp.muted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ],
                   ],
                 ),
               ),
             ],
           ),
-          SizedBox(height: 1.5.h),
+          SizedBox(height: 1.6.h),
           if (suggestion.isPending)
             Row(
               children: [
@@ -746,10 +926,10 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                   child: ElevatedButton(
                     onPressed: applying ? null : () => respond(true),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: _green,
-                      foregroundColor: Colors.white,
+                      backgroundColor: Hp.orange,
+                      foregroundColor: Hp.onOrange,
                       elevation: 0,
-                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                      padding: EdgeInsets.symmetric(vertical: 1.4.h),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(99)),
                     ),
@@ -763,29 +943,25 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                         : Text(
                             'ai_accept'.tr(context),
                             style: TextStyle(
-                                fontSize: 13.sp, fontWeight: FontWeight.w700),
+                                fontSize: 13.sp, fontWeight: FontWeight.w800),
                           ),
                   ),
                 ),
                 SizedBox(width: 3.w),
                 Expanded(
-                  child: OutlinedButton(
+                  child: TextButton(
                     onPressed: applying ? null : () => respond(false),
-                    // Filled with a tint rather than outlined: a hairline
-                    // border is the only thing on this page that draws one,
-                    // and next to a solid green button it read as disabled.
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: _red,
-                      backgroundColor: _red.withValues(alpha: 0.09),
-                      side: BorderSide.none,
-                      padding: EdgeInsets.symmetric(vertical: 1.5.h),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Hp.inkSoft,
+                      backgroundColor: Hp.fill,
+                      padding: EdgeInsets.symmetric(vertical: 1.4.h),
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(99)),
                     ),
                     child: Text(
                       'ai_reject'.tr(context),
                       style: TextStyle(
-                          fontSize: 13.sp, fontWeight: FontWeight.w700),
+                          fontSize: 13.sp, fontWeight: FontWeight.w800),
                     ),
                   ),
                 ),
@@ -795,18 +971,30 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
             Container(
               padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.7.h),
               decoration: BoxDecoration(
-                color: (suggestion.isAccepted ? _green : _red)
-                    .withValues(alpha: 0.12),
+                color: suggestion.isAccepted ? Hp.goodBg : Hp.fill,
                 borderRadius: BorderRadius.circular(99),
               ),
-              child: Text(
-                (suggestion.isAccepted ? 'ai_accepted' : 'ai_rejected')
-                    .tr(context),
-                style: TextStyle(
-                  fontSize: 12.sp,
-                  fontWeight: FontWeight.w700,
-                  color: suggestion.isAccepted ? _green : _red,
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AppGlyph(
+                    suggestion.isAccepted
+                        ? PhosphorIconsDuotone.checkCircle
+                        : PhosphorIconsDuotone.x,
+                    size: 13.sp,
+                    color: suggestion.isAccepted ? Hp.goodText : Hp.muted,
+                  ),
+                  SizedBox(width: 1.5.w),
+                  Text(
+                    (suggestion.isAccepted ? 'ai_accepted' : 'ai_rejected')
+                        .tr(context),
+                    style: TextStyle(
+                      fontSize: 12.sp,
+                      fontWeight: FontWeight.w800,
+                      color: suggestion.isAccepted ? Hp.goodText : Hp.muted,
+                    ),
+                  ),
+                ],
               ),
             ),
         ],
@@ -961,23 +1149,23 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                     padding: EdgeInsets.symmetric(
                         horizontal: 2.5.w, vertical: 0.5.h),
                     decoration: BoxDecoration(
-                      color: _accent.withValues(alpha: 0.12),
+                      color: isToday ? _accent : Hp.orangeBg,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
-                      day,
+                      _dayName(day),
                       style: TextStyle(
                         fontSize: 12.sp,
                         fontWeight: FontWeight.w800,
-                        color: _accent,
+                        color: isToday ? Hp.onOrange : _accent,
                       ),
                     ),
                   ),
                   SizedBox(width: 3.w),
                   Expanded(
-                    child: Text(
+                    child: _content(
                       routine.routineName,
-                      style: TextStyle(
+                      TextStyle(
                         fontSize: 14.5.sp,
                         fontWeight: FontWeight.w800,
                         color: _ink,
@@ -991,6 +1179,9 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 routine.exercises
                     .map((e) => '${e.name} ${e.sets}x${e.reps}')
                     .join(' · '),
+                textDirection: _dirOf(routine.exercises
+                    .map((e) => e.name)
+                    .join(' ')),
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   color: _gray,
@@ -1005,7 +1196,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                     ? Container(
                         padding: EdgeInsets.symmetric(vertical: 1.3.h),
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Hp.fill,
                           borderRadius: BorderRadius.circular(99),
                         ),
                         child: Row(
@@ -1029,21 +1220,21 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                         ? Container(
                             padding: EdgeInsets.symmetric(vertical: 1.3.h),
                             decoration: BoxDecoration(
-                              color: _green.withValues(alpha: 0.12),
+                              color: Hp.goodBg,
                               borderRadius: BorderRadius.circular(99),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 AppGlyph(PhosphorIconsDuotone.checkCircle,
-                                    color: _green, size: 16.sp),
+                                    color: Hp.goodText, size: 16.sp),
                                 SizedBox(width: 2.w),
                                 Text(
                                   'ai_done_today'.tr(context),
                                   style: TextStyle(
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w700,
-                                    color: _green,
+                                    color: Hp.goodText,
                                   ),
                                 ),
                               ],
@@ -1126,15 +1317,15 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 padding:
                     EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
                 decoration: BoxDecoration(
-                  color: _orange.withValues(alpha: 0.12),
+                  color: Hp.warnBg,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  '${plan.totalCalories} kcal',
+                  '${plan.totalCalories} ${L.t('kcal', 'سعرة')}',
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w800,
-                    color: _orange,
+                    color: Hp.warn,
                   ),
                 ),
               ),
@@ -1143,15 +1334,15 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 padding:
                     EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
                 decoration: BoxDecoration(
-                  color: _blue.withValues(alpha: 0.12),
+                  color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(
-                  '${plan.totalProtein}g ${'ai_protein'.tr(context)}',
+                  '${plan.totalProtein}${L.t('g', 'غ')} ${'ai_protein'.tr(context)}',
                   style: TextStyle(
                     fontSize: 12.sp,
                     fontWeight: FontWeight.w800,
-                    color: _blue,
+                    color: Hp.orangeText,
                   ),
                 ),
               ),
@@ -1161,7 +1352,9 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w800,
-                  color: _green,
+                  color: ticks.length == plan.meals.length
+                      ? Hp.goodText
+                      : Hp.muted,
                 ),
               ),
             ],
@@ -1170,6 +1363,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
             SizedBox(height: 1.h),
             Text(
               plan.note,
+              textDirection: _dirOf(plan.note),
               style: TextStyle(
                 fontSize: 12.sp,
                 color: _gray,
@@ -1218,7 +1412,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                 // to reuse the page background, which was the same value as
                 // the card it sits in — so the meals had no edges at all.
                 decoration: BoxDecoration(
-                  color: done ? _green.withValues(alpha: 0.10) : Colors.white,
+                  color: done ? Hp.goodBg : Hp.fill,
                   borderRadius: BorderRadius.circular(4.w),
                 ),
                 child: Row(
@@ -1227,13 +1421,16 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                       width: 8.w,
                       height: 8.w,
                       decoration: BoxDecoration(
-                        color: done ? _green : _gray.withValues(alpha: 0.15),
+                        color: done ? _green : Hp.surface,
                         shape: BoxShape.circle,
+                        border: done
+                            ? null
+                            : Border.all(color: Hp.faint, width: 2),
                       ),
                       child: AppGlyph(
                         PhosphorIconsDuotone.check,
                         size: 15.sp,
-                        color: done ? Colors.white : _gray,
+                        color: done ? Colors.white : Colors.transparent,
                       ),
                     ),
                     SizedBox(width: 3.w),
@@ -1246,6 +1443,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                               Expanded(
                                 child: Text(
                                   meal.name,
+                                  textDirection: _dirOf(meal.name),
                                   style: TextStyle(
                                     fontSize: 13.5.sp,
                                     fontWeight: FontWeight.w800,
@@ -1266,6 +1464,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                           SizedBox(height: 0.3.h),
                           Text(
                             meal.items,
+                            textDirection: _dirOf(meal.items),
                             style: TextStyle(
                               fontSize: 12.sp,
                               color: _gray,
@@ -1275,10 +1474,10 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                           ),
                           SizedBox(height: 0.3.h),
                           Text(
-                            '${meal.calories} kcal · ${meal.protein}g',
+                            '${meal.calories} ${L.t('kcal', 'سعرة')} · ${meal.protein}${L.t('g', 'غ')} ${'ai_protein'.tr(context)}',
                             style: TextStyle(
                               fontSize: 11.5.sp,
-                              color: _orange,
+                              color: Hp.warn,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -1303,8 +1502,9 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle('ai_recent_sessions'.tr(context)),
-        SizedBox(height: 1.5.h),
+        _sectionTitle(_tSessions,
+            icon: PhosphorIconsDuotone.clockCounterClockwise,
+            count: sessions.length > 5 ? 5 : sessions.length),
         Container(
           decoration: _cardDeco,
           child: Column(
@@ -1317,11 +1517,11 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                   width: 10.w,
                   height: 10.w,
                   decoration: BoxDecoration(
-                    color: _accent.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+                    color: Hp.goodBg,
+                    borderRadius: BorderRadius.circular(3.w),
                   ),
                   child: const AppGlyph(PhosphorIconsDuotone.check,
-                      color: _accent, size: 18),
+                      color: Hp.goodText, size: 18),
                 ),
                 title: Text(
                   '${s['routineName'] ?? ''}',
@@ -1332,7 +1532,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                   ),
                 ),
                 subtitle: Text(
-                  '$date · ${s['completedSets'] ?? 0}/${s['totalSets'] ?? 0} · ${s['durationMinutes'] ?? 0}min',
+                  '$date · ${s['completedSets'] ?? 0}/${s['totalSets'] ?? 0} · ${s['durationMinutes'] ?? 0} ${L.t('min', 'د')}',
                   style: TextStyle(fontSize: 12.sp, color: _gray),
                 ),
               );

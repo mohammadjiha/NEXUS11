@@ -46,10 +46,16 @@ class AiTrackingService {
     try {
       final today = AiTrackingRepository.dateKey(DateTime.now());
       final existing = await _repo.getAnalysis(uid, today);
-      if (existing != null) return existing;
+      if (existing != null && !needsRerun(existing, languageCode)) {
+        return existing;
+      }
 
+      // A re-run for a language switch doesn't notify again: the player has
+      // already seen today's alerts.
       final outcome = await analyzeNow(uid,
-          languageCode: languageCode, notify: true, followedPlan: followedPlan);
+          languageCode: languageCode,
+          notify: existing == null,
+          followedPlan: followedPlan);
       return outcome.analysis;
     } catch (e) {
       // Swallow quietly (incl. permission-denied when the user was signed out
@@ -58,6 +64,22 @@ class AiTrackingService {
       debugPrint('runDailyIfNeeded skipped: $e');
       return null;
     }
+  }
+
+  /// True when today's [existing] analysis is in another language than the
+  /// app is in now (the player switched language after it ran). Not when the
+  /// player has already answered one of its suggestions.
+  static bool needsRerun(AiTrackingAnalysis existing, String languageCode) {
+    final want = languageCode == 'ar' ? 'ar' : 'en';
+    return existing.language != want && !existing.hasResponses;
+  }
+
+  /// Whether [runDailyIfNeeded] would call the model right now — so a screen
+  /// can show "analysing…" only when something is actually being analysed.
+  Future<bool> dailyRunPending(String uid, String languageCode) async {
+    final today = AiTrackingRepository.dateKey(DateTime.now());
+    final existing = await _repo.getAnalysis(uid, today);
+    return existing == null || needsRerun(existing, languageCode);
   }
 
   /// Full analysis run. [notify] shows a local banner when alerts exist.
@@ -81,7 +103,7 @@ class AiTrackingService {
         return const AiAnalyzeOutcome(null, AiAnalyzeStatus.failed);
       }
 
-      final analysis = _parse(text);
+      final analysis = _parse(text, languageCode);
       if (analysis == null) {
         return const AiAnalyzeOutcome(null, AiAnalyzeStatus.failed);
       }
@@ -636,7 +658,7 @@ ${languageCode == 'ar' ? 'LANGUAGE: write "name", "items" and "note" values in n
     return jsonStr;
   }
 
-  AiTrackingAnalysis? _parse(String raw) {
+  AiTrackingAnalysis? _parse(String raw, String languageCode) {
     try {
       final map = jsonDecode(_stripFences(raw)) as Map<String, dynamic>;
 
@@ -673,6 +695,7 @@ ${languageCode == 'ar' ? 'LANGUAGE: write "name", "items" and "note" values in n
         alerts: insights(map['alerts']),
         suggestions: suggestions,
         generatedAt: DateTime.now(),
+        lang: languageCode == 'ar' ? 'ar' : 'en',
       );
     } catch (e) {
       debugPrint('AI tracking parse error: $e');

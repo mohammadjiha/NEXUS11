@@ -164,6 +164,10 @@ class AiTrackingAnalysis {
   final List<AiSuggestion> suggestions;
   final DateTime? generatedAt;
 
+  /// The app language the analysis was written in ('ar' / 'en'). Older
+  /// documents don't store it; [language] then reads it off the summary.
+  final String? lang;
+
   const AiTrackingAnalysis({
     required this.dateStr,
     required this.summary,
@@ -172,7 +176,19 @@ class AiTrackingAnalysis {
     required this.alerts,
     required this.suggestions,
     this.generatedAt,
+    this.lang,
   });
+
+  static final _arabicScript = RegExp(r'[\u0600-\u06FF]');
+
+  /// 'ar' or 'en' — what this analysis is written in.
+  String get language =>
+      lang ?? (_arabicScript.hasMatch(summary) ? 'ar' : 'en');
+
+  /// True once the player accepted or rejected any suggestion. Such an
+  /// analysis is not regenerated for a language switch, or the answer
+  /// would be lost.
+  bool get hasResponses => suggestions.any((s) => !s.isPending);
 
   factory AiTrackingAnalysis.fromDoc(String docId, Map<String, dynamic> data) {
     List<T> parseList<T>(
@@ -204,6 +220,7 @@ class AiTrackingAnalysis {
       suggestions: parseList(
           data['suggestions'], (m, i) => AiSuggestion.fromJson(m, index: i)),
       generatedAt: (data['generatedAt'] as Timestamp?)?.toDate(),
+      lang: data['lang'] as String?,
     );
   }
 
@@ -216,6 +233,7 @@ class AiTrackingAnalysis {
         'alerts': alerts.map((e) => e.toJson()).toList(),
         'suggestions': suggestions.map((e) => e.toJson()).toList(),
         'generatedAt': FieldValue.serverTimestamp(),
+        'lang': ?lang,
       };
 
   AiTrackingAnalysis copyWithSuggestions(List<AiSuggestion> next) =>
@@ -227,6 +245,7 @@ class AiTrackingAnalysis {
         alerts: alerts,
         suggestions: next,
         generatedAt: generatedAt,
+        lang: lang,
       );
 }
 
