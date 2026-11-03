@@ -20,9 +20,20 @@ import 'widgets/review_actions.dart';
 /// The calories have to agree with the macros (4/4/9 kcal per gram), here
 /// and on the server.
 class SuggestFoodScreen extends ConsumerStatefulWidget {
-  const SuggestFoodScreen({super.key, this.initialName = '', this.review});
+  const SuggestFoodScreen({
+    super.key,
+    this.initialName = '',
+    this.review,
+    this.prefill,
+  });
 
   final String initialName;
+
+  /// A food the form starts filled with, e.g. what the food-photo scanner
+  /// worked out: name / nameAr / emoji, and calories, protein, carbs, fat,
+  /// fiber per 100 g. The player can still edit everything before sending,
+  /// and it goes to the super admin for approval like any suggestion.
+  final Map<String, dynamic>? prefill;
   final LibrarySubmission? review;
 
   @override
@@ -49,6 +60,25 @@ class _SuggestFoodScreenState extends ConsumerState<SuggestFoodScreen> {
   void initState() {
     super.initState();
     final r = widget.review?.item;
+    final p = widget.prefill;
+    if (r == null && p != null) {
+      String fmt1(Object? v) {
+        if (v is! num) return '';
+        final x = (v * 10).round() / 10;
+        return x == x.roundToDouble() ? '${x.toInt()}' : '$x';
+      }
+
+      _nameAr.text = '${p['nameAr'] ?? ''}'.trim();
+      _nameEn.text = '${p['name'] ?? ''}'.trim();
+      _grams.text = '100';
+      _calories.text = fmt1(p['calories']);
+      _protein.text = fmt1(p['protein']);
+      _carbs.text = fmt1(p['carbs']);
+      _fat.text = fmt1(p['fat']);
+      _fiber.text = fmt1(p['fiber']);
+      if (kFoodEmojis.contains(p['emoji'])) _emoji = p['emoji'] as String;
+      return;
+    }
     if (r == null) {
       final n = widget.initialName;
       if (RegExp('[\u0600-\u06FF]').hasMatch(n)) {
