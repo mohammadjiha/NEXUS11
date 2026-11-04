@@ -69,11 +69,15 @@ class OtpCodeBoxes extends StatelessWidget {
               final text = value.text;
               return Directionality(
                 textDirection: TextDirection.ltr,
+                // The gaps sit BETWEEN the boxes, outside them, so all six
+                // Expanded slots get the same width. (A gap padded into each
+                // slot but the last left the last slot wider, and with the
+                // square boxes that made the last box visibly bigger.)
                 child: Row(
-                  children: List.generate(length, (i) {
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.only(right: i < length - 1 ? 2.2.w : 0),
+                  children: [
+                    for (var i = 0; i < length; i++) ...[
+                      if (i > 0) SizedBox(width: 2.2.w),
+                      Expanded(
                         // Square, whatever the screen width: the row sets
                         // the width and the height follows it.
                         child: AspectRatio(
@@ -84,8 +88,8 @@ class OtpCodeBoxes extends StatelessWidget {
                           ),
                         ),
                       ),
-                    );
-                  }),
+                    ],
+                  ],
                 ),
               );
             },
