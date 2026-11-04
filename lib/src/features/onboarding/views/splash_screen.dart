@@ -103,14 +103,12 @@ class _SplashScreenState extends State<SplashScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Image.asset(
-                    'assets/images/nexus_logo.png',
+                    'assets/images/nexus_logo_white.png',
                     width: 28.w,
                     height: 28.w,
                     cacheWidth: decodePx(context, 28.w),
-                    // White on the navy — the brand mark exactly as it sits
-                    // on the app icon, so launching the app continues from
-                    // the icon the player just tapped.
-                    color: Colors.white,
+                    // The light mark on the navy, the same file the native
+                    // splash shows, so launching the app has no visible seam.
                     // A missing asset must not leave a blank orange screen with
                     // no way to tell what went wrong.
                     errorBuilder: (_, _, _) => AppGlyph(
