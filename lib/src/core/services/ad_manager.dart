@@ -100,8 +100,8 @@ class AdManager {
   // ── Exercise-open cadence ─────────────────────────────────────────────────
   /// Opening an exercise shows an ad every Nth time, not every time.
   ///
-  /// 3 means opens 1, 4, 7, 10 … carry an ad and the two in between are clean.
-  static const int exerciseAdEveryNOpens = 3;
+  /// 5 means opens 1, 6, 11, 16 … carry an ad and the four in between are clean.
+  static const int exerciseAdEveryNOpens = 5;
 
   /// How many exercise screens have been opened this session.
   ///
@@ -464,8 +464,8 @@ class AdManager {
 
     if (_interstitialAd == null) {
       // Give the turn back rather than burning it on an ad that wasn't ready.
-      // Otherwise a single slow load pushes the whole cadence out by three
-      // opens, and the user sees an ad far more rarely than every third time.
+      // Otherwise a single slow load pushes the whole cadence out by five
+      // opens, and the user sees an ad far more rarely than every fifth time.
       _exerciseOpens--;
       debugPrint('AdManager: exercise ad due but not loaded — turn held');
       loadInterstitialAd();
