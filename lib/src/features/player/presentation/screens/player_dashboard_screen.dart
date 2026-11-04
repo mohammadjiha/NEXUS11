@@ -18,6 +18,7 @@ import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
 import '../../../trial/domain/trial_info.dart';
@@ -2041,7 +2042,13 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                         colors: [Color(0xFF8B85F0), _kAccent],
                       ),
                     ),
-                    child: const AppIcon(AppIcons.aiChat, color: Colors.white),
+                    // The app's own mark: the AI coach is NEXUS itself.
+                    padding: EdgeInsets.all(1.8.w),
+                    child: Image.asset(
+                      'assets/images/nexus_logo_white.png',
+                      fit: BoxFit.contain,
+                      cacheWidth: decodePx(context, 7.4.w),
+                    ),
                   ),
                   SizedBox(width: NxSpace.sm),
                   Expanded(
