@@ -74,9 +74,14 @@ class OtpCodeBoxes extends StatelessWidget {
                     return Expanded(
                       child: Padding(
                         padding: EdgeInsets.only(right: i < length - 1 ? 2.2.w : 0),
-                        child: _OtpBox(
-                          digit: i < text.length ? text[i] : null,
-                          active: i == text.length,
+                        // Square, whatever the screen width: the row sets
+                        // the width and the height follows it.
+                        child: AspectRatio(
+                          aspectRatio: 1,
+                          child: _OtpBox(
+                            digit: i < text.length ? text[i] : null,
+                            active: i == text.length,
+                          ),
                         ),
                       ),
                     );
@@ -107,7 +112,6 @@ class _OtpBox extends StatelessWidget {
     final filled = digit != null;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 160),
-      height: 8.h,
       decoration: BoxDecoration(
         color: filled || active ? Colors.white : Ax.fill,
         borderRadius: BorderRadius.circular(3.5.w),
@@ -135,11 +139,11 @@ class _OtpBox extends StatelessWidget {
           ? Transform.translate(
               // Tajawal keeps a deep Arabic descent (357/1000 em) under its
               // digits, so a centred line box leaves them ~0.18 em high.
-              offset: Offset(0, 26.sp * 0.18),
+              offset: Offset(0, 22.sp * 0.18),
               child: Text(
                 digit!,
                 style: TextStyle(
-                  fontSize: 26.sp,
+                  fontSize: 22.sp,
                   fontWeight: FontWeight.w900,
                   color: Ax.ink,
                   height: 1,
@@ -149,7 +153,7 @@ class _OtpBox extends StatelessWidget {
           : active
               ? Container(
                   width: 2.5,
-                  height: 3.h,
+                  height: 2.6.h,
                   decoration: BoxDecoration(
                     color: Ax.orange,
                     borderRadius: BorderRadius.circular(2),
