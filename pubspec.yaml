@@ -108,6 +108,11 @@ dependencies:
   latlong2: ^0.10.1
   flutter_secure_storage: ^10.3.4
   video_player: ^2.14.1
+  # Real-user performance monitoring: app start time, slow/frozen frames per
+  # screen, and the custom traces in core/services/perf.dart (AI replies).
+  # Crashlytics says what broke; this says what is slow, on players' own
+  # phones and networks rather than on a dev device.
+  firebase_performance: ^0.11.4
 dev_dependencies:
   flutter_test:
     sdk: flutter

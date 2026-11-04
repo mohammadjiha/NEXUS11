@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:cloud_functions/cloud_functions.dart';
 
+import 'perf.dart';
+
 /// A user-presentable AI failure.
 ///
 /// [message] is already localized and safe to show directly in the UI —
@@ -50,14 +52,19 @@ class GeminiProxy {
       options: HttpsCallableOptions(timeout: const Duration(seconds: 120)),
     );
     try {
-      final res = await callable.call(<String, dynamic>{
+      final payload = <String, dynamic>{
         'prompt': prompt,
         if (fileBytes != null && mimeType != null)
           'fileBase64': base64Encode(fileBytes),
         'mimeType': ?mimeType,
         if (model != null && model.isNotEmpty) 'model': model,
         'jsonOnly': jsonOnly,
-      });
+      };
+      final res = await Perf.trace(
+        'ai_generate',
+        () => callable.call(payload),
+        attributes: {'file': fileBytes != null ? 'yes' : 'no'},
+      );
       return _readText(res.data);
     } catch (e) {
       throw _mapError(e);
@@ -77,13 +84,14 @@ class GeminiProxy {
       options: HttpsCallableOptions(),
     );
     try {
-      final res = await callable.call(<String, dynamic>{
+      final payload = <String, dynamic>{
         'message': message,
         if (systemInstruction != null && systemInstruction.isNotEmpty)
           'systemInstruction': systemInstruction,
         'history': history,
         if (model != null && model.isNotEmpty) 'model': model,
-      });
+      };
+      final res = await Perf.trace('ai_chat', () => callable.call(payload));
       return _readText(res.data);
     } catch (e) {
       throw _mapError(e);

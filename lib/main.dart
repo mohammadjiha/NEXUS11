@@ -27,6 +27,7 @@ import 'src/core/services/ad_consent_service.dart';
 import 'src/core/services/ad_manager.dart';
 import 'src/core/services/force_update_service.dart';
 import 'src/core/services/notification_service.dart';
+import 'src/core/services/perf.dart';
 import 'src/core/services/remote_config_service.dart';
 import 'src/core/theme/app_theme.dart';
 import 'src/core/units/weight_unit.dart';
@@ -91,6 +92,10 @@ void main() async {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
+
+    // ── Performance monitoring ──────────────────────────────────────────────
+    // Not awaited: a settings write, nothing the first frame needs.
+    unawaited(Perf.init());
 
     // ── Crashlytics + Error boundaries ──────────────────────────────────────
     // Synchronous — swaps the red debug screen for the app's AppErrorScreen.
