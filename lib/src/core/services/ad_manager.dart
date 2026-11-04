@@ -11,7 +11,7 @@ import '../../features/user/models/user_model.dart';
 ///  • App Open ad ONLY on cold start (triggered from main.dart, independent of
 ///    routing). It is NOT shown when returning from the background.
 ///  • Interstitial at natural breakpoints only — screen transitions, finishing
-///    a nutrition plan, moving to the next exercise — with a 5-minute cap
+///    a nutrition plan, moving to the next exercise — with a 10-minute cap
 ///    between them. Never on an arbitrary tap (Disruptive Ads policy).
 ///  • Ads are suppressed while [adsSuppressed] is true (e.g. during an active
 ///    workout), and no ad is ever shown on top of another fullscreen ad.
@@ -57,25 +57,25 @@ class AdManager {
   /// Turning this back on will get the next update rejected the same way.
   static const bool appOpenAdEnabled = false;
 
-  /// TEST ONLY. When true (and running in debug), the 5-minute interstitial gap
+  /// TEST ONLY. When true (and running in debug), the 10-minute interstitial gap
   /// is shortened to [_debugInterstitialInterval] so ads can be verified in
-  /// seconds instead of waiting 5 real minutes. Has no effect in release
+  /// seconds instead of waiting 10 real minutes. Has no effect in release
   /// builds.
   ///
-  /// Turn ON to watch interstitials on an emulator: at the production five
+  /// Turn ON to watch interstitials on an emulator: at the production ten
   /// minutes a test session usually ends before the first ad is even due,
   /// which reads as "ads are broken" when nothing is wrong.
   ///
   /// It cannot leak to users either way — [_interstitialInterval] gates it
   /// behind kDebugMode, so release and TestFlight builds always use the
-  /// five-minute gap. Kept false so the committed code states the real
+  /// ten-minute gap. Kept false so the committed code states the real
   /// behaviour.
   static const bool debugFastAds = false;
 
   static const Duration _debugInterstitialInterval = Duration(seconds: 20);
 
   /// Minimum gap between two interstitial ads in production.
-  static const Duration _prodInterstitialInterval = Duration(minutes: 5);
+  static const Duration _prodInterstitialInterval = Duration(minutes: 10);
 
   Duration get _interstitialInterval =>
       (kDebugMode && debugFastAds)
@@ -100,8 +100,8 @@ class AdManager {
   // ── Exercise-open cadence ─────────────────────────────────────────────────
   /// Opening an exercise shows an ad every Nth time, not every time.
   ///
-  /// 3 means opens 1, 4, 7, 10 … carry an ad and the two in between are clean.
-  static const int exerciseAdEveryNOpens = 3;
+  /// 5 means opens 1, 6, 11, 16 … carry an ad and the four in between are clean.
+  static const int exerciseAdEveryNOpens = 5;
 
   /// How many exercise screens have been opened this session.
   ///
@@ -380,7 +380,7 @@ class AdManager {
   /// This deliberately IGNORES [adsSuppressed]: suppression exists so ads never
   /// interrupt the middle of a set, but an exercise transition is a natural
   /// break — Google explicitly recommends these "level change" moments for
-  /// interstitials. It also ignores the 5-minute tap cooldown, since the user
+  /// interstitials. It also ignores the 10-minute tap cooldown, since the user
   /// wants an ad at each transition.
   ///
   /// It keeps a short guard ([_transitionAdMinGap]) so a double-tap on "next"
@@ -428,7 +428,7 @@ class AdManager {
   ///
   /// A screen transition is one of the breakpoints Google names for
   /// interstitials, so this is the same trigger [AdNavigationObserver] already
-  /// uses; only the cap differs. The observer is time-based (five minutes) and
+  /// uses; only the cap differs. The observer is time-based (ten minutes) and
   /// this is count-based, and the two would fight over the same opens — so the
   /// observer now skips this route and lets the count decide alone.
   ///
@@ -464,8 +464,8 @@ class AdManager {
 
     if (_interstitialAd == null) {
       // Give the turn back rather than burning it on an ad that wasn't ready.
-      // Otherwise a single slow load pushes the whole cadence out by three
-      // opens, and the user sees an ad far more rarely than every third time.
+      // Otherwise a single slow load pushes the whole cadence out by five
+      // opens, and the user sees an ad far more rarely than every fifth time.
       _exerciseOpens--;
       debugPrint('AdManager: exercise ad due but not loaded — turn held');
       loadInterstitialAd();
