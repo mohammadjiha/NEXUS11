@@ -30,7 +30,7 @@ class NexusScanBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+    final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
     if (gymId == null || gymId.isEmpty) return const SizedBox.shrink();
     final machines = ref.watch(gymMachinesProvider).asData?.value ?? const [];
     final canManage = ref.watch(canManageMachinesProvider);

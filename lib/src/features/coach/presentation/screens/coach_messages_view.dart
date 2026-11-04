@@ -7,6 +7,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -36,7 +37,7 @@ class CoachMessagesView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final coachUid = ref.watch(currentUserModelProvider).value?.uid;
+    final coachUid = ref.watch(currentUserModelProvider.select((u) => u.value?.uid));
 
     if (coachUid == null) {
       return const SkeletonListPage(count: 5);
@@ -403,7 +404,7 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
             padding: EdgeInsets.symmetric(horizontal: NxSpace.gutter),
             child: TextField(
               style: Hp.body,
-              onChanged: (v) => setState(() => _q = v.trim().toLowerCase()),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v.trim().toLowerCase())),
               decoration: InputDecoration(
                 hintText: 'search_player'.tr(context),
                 hintStyle: Hp.body.copyWith(color: Hp.muted),

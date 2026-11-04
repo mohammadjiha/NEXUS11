@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../shop/data/shop_product_model.dart';
 import '../../../shop/data/shop_service.dart';
 import '../shell/sa_ui.dart';
@@ -61,7 +62,7 @@ class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
       title: 'طلبات متجر NEXUS',
       heroChild: SaSearchField(
         hint: 'ابحث بالمشتري أو المنتج أو الرقم',
-        onChanged: (v) => setState(() => _q = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
         query: _query,

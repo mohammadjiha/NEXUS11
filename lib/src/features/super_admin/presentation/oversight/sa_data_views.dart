@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../shell/sa_ui.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -292,8 +293,7 @@ class _SaLiveListState extends State<SaLiveList> {
           return _message('ما قدرنا نقرا: ${snap.error}');
         }
         if (!snap.hasData) {
-          return const Center(
-              child: CircularProgressIndicator(color: Ax.orange));
+          return const SkeletonListPage();
         }
         var docs = snap.data!.docs.toList();
         if (widget.filter != null) {
@@ -444,8 +444,7 @@ class SaDocScreen extends StatelessWidget {
             return Center(child: Text('${snap.error}'));
           }
           if (!snap.hasData) {
-            return const Center(
-                child: CircularProgressIndicator(color: Ax.orange));
+            return const SkeletonListPage();
           }
           final data = snap.data!.data();
           if (data == null) {

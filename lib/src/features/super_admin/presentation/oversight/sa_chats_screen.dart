@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
 
@@ -39,7 +41,7 @@ class _SaChatsScreenState extends State<SaChatsScreen> {
       subtitle: 'للمراقبة فقط — خصوصية الناس أمانة، افتح لما يكون في سبب',
       heroChild: SaSearchField(
         hint: 'ابحث باسم مشارك أو بآخر رسالة',
-        onChanged: (v) => setState(() => _q = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
         query: _query,
@@ -128,8 +130,7 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
             builder: (context, snap) {
               if (snap.hasError) return Center(child: Text('${snap.error}'));
               if (!snap.hasData) {
-                return const Center(
-                    child: CircularProgressIndicator(color: Ax.orange));
+                return const SkeletonListPage();
               }
               final docs = snap.data!.docs;
               if (docs.isEmpty) {

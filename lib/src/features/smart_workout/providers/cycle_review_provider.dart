@@ -59,7 +59,7 @@ Stream<CycleReview?> _latest(String uid) => _col(uid)
     .handleError((Object _) {});
 
 final latestCycleReviewProvider = StreamProvider<CycleReview?>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(null);
   return _latest(uid);
 });

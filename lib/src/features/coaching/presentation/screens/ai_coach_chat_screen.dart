@@ -566,6 +566,9 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
             'type': 'bot',
             'text': body,
             'time': DateFormat('h:mm a').format(DateTime.now()),
+            // Shown word by word once, as it arrives. Not one of the keys
+            // AiChatStore keeps, so a reopened chat shows it whole.
+            'reveal': true,
             'exercise': ?exercise,
             'swap': ?swap,
             if (action is SwapExercise && swap == null)
@@ -872,6 +875,10 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 
   Widget _buildBotMessage(Map<String, dynamic> msg) {
     final chips = (msg['chips'] as List?)?.cast<String>();
+    final text = (msg['text'] ?? '').toString();
+    // The cards wait for the text: a video popping in under half a sentence
+    // reads as a glitch.
+    final revealing = msg['reveal'] == true;
 
     return Padding(
       padding: EdgeInsets.only(bottom: 2.h),
@@ -901,26 +908,41 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
                       ),
                     ],
                   ),
-                  child: _parseBoldText((msg['text'] ?? '').toString()),
+                  child: revealing
+                      ? _RevealText(
+                          text: text,
+                          builder: _parseBoldText,
+                          // Follow the growing reply down, as the full one
+                          // used to be scrolled into view when it landed.
+                          onGrow: () => _scrollToBottom(jump: true),
+                          onDone: () {
+                            if (!mounted) return;
+                            setState(() => msg.remove('reveal'));
+                            _scrollToBottom();
+                          },
+                        )
+                      : _parseBoldText(text),
                 ),
 
                 // Attachments, when the reply earned one.
-                if (msg['exercise'] != null)
-                  ChatVideoCard(exerciseName: msg['exercise'] as String),
-                if (msg['score'] == true) const ChatScoreCard(),
-                if (msg['swap'] != null)
-                  ChatSwapCard(
-                    swap: msg['swap'] as PlanSwap,
-                    state: msg['swapState'] as String?,
-                    onConfirm: () => _confirmSwap(msg),
-                    onCancel: () => setState(() => msg['swapState'] = 'no'),
-                  ),
-                if (msg['newPlan'] == true)
-                  ChatNewPlanCard(onTap: _startNewPlan),
-                // A confirmed swap's note shows once the card is gone (a
-                // conversation brought back from the phone).
-                if (msg['note'] != null && msg['swap'] == null)
-                  ChatActionNote(text: msg['note'] as String),
+                if (!revealing) ...[
+                  if (msg['exercise'] != null)
+                    ChatVideoCard(exerciseName: msg['exercise'] as String),
+                  if (msg['score'] == true) const ChatScoreCard(),
+                  if (msg['swap'] != null)
+                    ChatSwapCard(
+                      swap: msg['swap'] as PlanSwap,
+                      state: msg['swapState'] as String?,
+                      onConfirm: () => _confirmSwap(msg),
+                      onCancel: () => setState(() => msg['swapState'] = 'no'),
+                    ),
+                  if (msg['newPlan'] == true)
+                    ChatNewPlanCard(onTap: _startNewPlan),
+                  // A confirmed swap's note shows once the card is gone (a
+                  // conversation brought back from the phone).
+                  if (msg['note'] != null && msg['swap'] == null)
+                    ChatActionNote(text: msg['note'] as String),
+                ],
 
                 SizedBox(height: 0.6.h),
                 Padding(
@@ -1267,6 +1289,98 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
 }
 
 /// Three indigo dots rising in turn while the coach writes.
+/// Shows a reply word by word instead of all at once.
+///
+/// The model answers in one piece (the Cloud Function returns the whole
+/// text), so the wait itself can't get shorter. What changes is that the
+/// player starts reading the first line right away instead of facing a wall
+/// of text, which is most of what streaming buys. Capped at ~2.5 s however
+/// long the reply, and skipped entirely when the phone asks for reduced
+/// motion. A tap shows the rest at once.
+class _RevealText extends StatefulWidget {
+  const _RevealText({
+    required this.text,
+    required this.builder,
+    required this.onDone,
+    this.onGrow,
+  });
+
+  final String text;
+  final Widget Function(String) builder;
+  final VoidCallback onDone;
+
+  /// Called whenever more words appear.
+  final VoidCallback? onGrow;
+
+  @override
+  State<_RevealText> createState() => _RevealTextState();
+}
+
+class _RevealTextState extends State<_RevealText>
+    with SingleTickerProviderStateMixin {
+  /// Each word with the space after it, so joining a prefix keeps the
+  /// original spacing and line breaks.
+  late final List<String> _words = RegExp(
+    r'\S+\s*|\s+',
+  ).allMatches(widget.text).map((m) => m.group(0)!).toList();
+
+  late final AnimationController _c =
+      AnimationController(
+        vsync: this,
+        duration: Duration(milliseconds: (_words.length * 35).clamp(300, 2500)),
+      )
+      ..addListener(() {
+        final n = (_words.length * _c.value).ceil();
+        if (n != _shown) {
+          _shown = n;
+          widget.onGrow?.call();
+        }
+      })
+      ..addStatusListener((s) {
+        if (s == AnimationStatus.completed) widget.onDone();
+      });
+
+  int _shown = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_c.isAnimating || _c.isCompleted) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      // After this frame: completing fires onDone, which calls setState on
+      // the chat screen, and that may not happen mid-build.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _c.value = 1;
+      });
+    } else {
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => _c.value = 1,
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final n = MediaQuery.disableAnimationsOf(context)
+              ? _words.length
+              : (_words.length * _c.value).ceil();
+          return widget.builder(_words.take(n).join());
+        },
+      ),
+    );
+  }
+}
+
 class _TypingDots extends StatefulWidget {
   const _TypingDots({required this.size});
 

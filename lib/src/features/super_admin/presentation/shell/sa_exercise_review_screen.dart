@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
@@ -218,7 +219,7 @@ class _SaExerciseReviewScreenState
           child: Column(children: [
             SaSearchField(
               hint: 'دوّر باسم التمرين',
-              onChanged: (v) => setState(() => _q = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
             ),
             SizedBox(height: 1.h),
             SingleChildScrollView(
@@ -658,7 +659,7 @@ class _AltPickerState extends State<_AltPicker> {
         child: Column(children: [
           TextField(
             autofocus: true,
-            onChanged: (v) => setState(() => _q = v),
+            onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
             decoration: const InputDecoration(
               hintText: 'دوّر على البديل',
               prefixIcon: Icon(Icons.search_rounded),

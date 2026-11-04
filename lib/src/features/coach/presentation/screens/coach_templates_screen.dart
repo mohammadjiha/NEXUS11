@@ -7,6 +7,7 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -371,7 +372,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
   @override
   Widget build(BuildContext context) {
     final days = t.trainingDays;
-    final mine = t.canEdit(ref.watch(authStateProvider).asData?.value?.uid);
+    final mine = t.canEdit(ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)));
     return Container(
       margin: EdgeInsets.only(bottom: NxSpace.sm),
       decoration: Hp.card,
@@ -692,7 +693,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
               Text('اختار اللاعبين يلي بدك تبعتلهم الخطة', style: Hp.caption),
               SizedBox(height: 1.5.h),
               TextField(
-                onChanged: (v) => setState(() => _query = v),
+                onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
                 style: Hp.body,
                 decoration: InputDecoration(
                   hintText: 'ابحث عن لاعب…',

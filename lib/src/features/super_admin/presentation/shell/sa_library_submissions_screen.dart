@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../library_submissions/data/library_submissions_repository.dart';
 import '../../../library_submissions/presentation/suggest_exercise_screen.dart';
 import '../../../library_submissions/presentation/suggest_food_screen.dart';
@@ -47,7 +48,7 @@ class SaLibrarySubmissionsScreen extends ConsumerWidget {
         ),
         Expanded(
           child: async.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+              ? const SkeletonListPage()
               : list.isEmpty
                   ? Center(
                       child: Text('كل شي تمام ✅',

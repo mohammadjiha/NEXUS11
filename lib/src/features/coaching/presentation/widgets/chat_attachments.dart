@@ -638,7 +638,7 @@ Widget _fallbackImage(BuildContext context, ExerciseModel exercise) {
   // exerciseImageFor returns the bare NAME ("chest"); the folder and extension
   // are added here, exactly as exerciseHeroProvider does.
   return Image.asset(
-    'assets/images/muscles/${exerciseImageFor(exercise)}.jpg',
+    'assets/images/muscles/${exerciseImageFor(exercise)}.webp',
     fit: BoxFit.cover,
     // Full bubble width; the slot is 18.h tall but cover is driven by width.
     cacheWidth: decodePx(context, 78.w),

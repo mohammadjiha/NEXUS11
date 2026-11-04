@@ -7,7 +7,9 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../meal_vendors/domain/models/meal_vendor_models.dart';
 import '../../../meal_vendors/presentation/screens/vendor_menu_screen.dart'
     show vendorMenuProvider;
@@ -420,7 +422,7 @@ Expanded(child: CustomScrollView(
                                 child: const Icon(Icons.restaurant_rounded,
                                     color: Ax.faint),
                               )
-                            : Image.network(p.images.first,
+                            : Image(image: netImage(p.images.first, cacheWidth: decodePxNoContext(13.w)),
                                 width: 13.w, height: 13.w, fit: BoxFit.cover,
                                 errorBuilder: (_, __, ___) => SizedBox(
                                     width: 13.w, height: 13.w)),
@@ -831,7 +833,7 @@ SaHero(
 Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator(color: Ax.orange)))
+              child: SkeletonListPage())
         else if (list.isEmpty)
           const SliverFillRemaining(child: Center(child: Text('ما في بلاغات ✅')))
         else

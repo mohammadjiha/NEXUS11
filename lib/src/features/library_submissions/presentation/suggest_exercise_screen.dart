@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
+import '../../../core/utils/image_decode.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../gym/data/exercises_repository.dart';
 import '../../gym/models/exercise_model.dart';
@@ -424,8 +425,8 @@ class _VideoPreview extends StatelessWidget {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.network(
-                  'https://img.youtube.com/vi/$id/hqdefault.jpg',
+                Image(
+                  image: netImage('https://img.youtube.com/vi/$id/hqdefault.jpg'),
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => Container(color: Hp.fill),
                 ),

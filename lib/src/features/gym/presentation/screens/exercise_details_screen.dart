@@ -347,7 +347,7 @@ class _ExerciseDetailsScreenState extends ConsumerState<ExerciseDetailsScreen> {
 
   Widget _photoHero(BuildContext context) {
     return Image.asset(
-      'assets/images/muscles/${exerciseImageFor(widget.exercise)}.jpg',
+      'assets/images/muscles/${exerciseImageFor(widget.exercise)}.webp',
       fit: BoxFit.cover,
       // Full-bleed, so the screen width IS the drawn width.
       cacheWidth: decodePx(context, 100.w),

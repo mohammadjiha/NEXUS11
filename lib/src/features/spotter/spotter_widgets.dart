@@ -10,6 +10,7 @@ import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/units/weight_unit.dart';
 import '../../core/widgets/app_snackbar.dart';
+import '../../core/widgets/skeleton.dart';
 import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
 import 'gym_location_picker_screen.dart';
@@ -806,7 +807,7 @@ class SpotRequestScreen extends ConsumerWidget {
       ),
       body: async.when(
         loading: () =>
-            const Center(child: CircularProgressIndicator(color: Hp.orange)),
+            const SkeletonListPage(),
         error: (e, _) => Center(
           child: Text(
             L.t('Could not open this request.', 'ما قدرنا نفتح الطلب.'),

@@ -1,7 +1,7 @@
 # NEXUS — Onboarding image prompts
 
 Six full-bleed phone images. Generate each at **1170 × 2532** (iPhone portrait,
-9:19.5). Save as JPG at ~85% quality into `assets/images/onboarding/`.
+9:19.5). Save as WebP at ~80% quality into `assets/images/onboarding/`.
 
 ## Rules every image must follow
 
@@ -19,7 +19,7 @@ These are not stylistic preferences — the layout breaks without them.
 
 ---
 
-## 1 — Welcome  ·  `onboarding_welcome.jpg`
+## 1 — Welcome  ·  `onboarding_welcome.webp`
 
 > Cinematic portrait of a determined athlete in a dark gym, shot from the
 > chest up, face partly in shadow, single warm rim light from the left edge.
@@ -28,14 +28,14 @@ These are not stylistic preferences — the layout breaks without them.
 > editorial fitness photography. Shot on 85mm, f/1.4, high contrast, subtle
 > film grain. No text.
 
-## 2 — Personalized plans  ·  `onboarding_plans.jpg`
+## 2 — Personalized plans  ·  `onboarding_plans.webp`
 
 > Cinematic shot of an athlete mid-set on a bench in a dark gym, side lit with
 > warm orange light, sweat catching the highlights. Shot from a low angle.
 > Background dissolves into darkness. Bottom third almost black. Editorial
 > fitness photography, 50mm, f/2, warm shadows, film grain. No text.
 
-## 3 — Exercise library  ·  `onboarding_exercises.jpg`
+## 3 — Exercise library  ·  `onboarding_exercises.webp`
 
 > A wall of dumbbells and barbell plates in a dark gym, racked in neat rows
 > receding into shadow. Strong orange key light from the upper left, deep black
@@ -43,7 +43,7 @@ These are not stylistic preferences — the layout breaks without them.
 > falling out of focus. No people. Bottom of the frame in darkness. Cinematic
 > product photography, 35mm, f/2.8, film grain. No text.
 
-## 4 — Camera form analysis  ·  `onboarding_tracking.jpg`
+## 4 — Camera form analysis  ·  `onboarding_tracking.webp`
 
 > Abstract dark visualisation of human motion: a glowing wireframe skeleton of
 > joints and connecting lines mid-squat, thin luminous orange and white lines
@@ -51,7 +51,7 @@ These are not stylistic preferences — the layout breaks without them.
 > Futuristic, clean, high contrast. The lower half is pure black. Digital art,
 > cinematic, subtle glow bloom. No text, no numbers, no UI.
 
-## 5 — Nutrition  ·  `onboarding_nutrition.jpg`
+## 5 — Nutrition  ·  `onboarding_nutrition.webp`
 
 > Overhead cinematic shot of fresh whole foods on a dark slate surface —
 > grilled chicken, brown rice, avocado, broccoli, almonds, eggs — arranged
@@ -60,7 +60,7 @@ These are not stylistic preferences — the layout breaks without them.
 > frame fades to black. Editorial food photography, 50mm, f/4, film grain.
 > No text.
 
-## 6 — AI coach  ·  `onboarding_ai.jpg`
+## 6 — AI coach  ·  `onboarding_ai.webp`
 
 > Abstract representation of artificial intelligence: a glowing network of
 > orange and white nodes and filaments forming a loose human silhouette,

@@ -100,7 +100,7 @@ String muscleLabel(String muscle) => switch (muscle) {
 /// muscle (muscle_lighten), for [days] from the decision. The session takes
 /// about a third of the sets off their exercises until then.
 final muscleReliefProvider = StreamProvider<Map<String, DateTime>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const {});
   return FirebaseFirestore.instance
       .collection('users')

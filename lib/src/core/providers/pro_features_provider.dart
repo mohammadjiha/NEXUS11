@@ -50,7 +50,7 @@ extension ProFeatureFields on ProFeature {
 /// Its own provider so both pro flags share one listener rather than opening a
 /// Firestore stream per feature per screen.
 final _gymDocProvider = StreamProvider<Map<String, dynamic>?>((ref) {
-  final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
   if (gymId == null || gymId.isEmpty) return Stream.value(null);
   return FirebaseFirestore.instance
       .collection('gyms')

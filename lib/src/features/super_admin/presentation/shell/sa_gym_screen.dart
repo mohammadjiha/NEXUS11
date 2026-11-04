@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/presentation/screens/club360_screen.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
@@ -201,7 +202,7 @@ Expanded(child: CustomScrollView(
 
             SaSectionTitle('الأشخاص (${people.length})'),
             TextField(
-              onChanged: (v) => setState(() => _q = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               decoration: InputDecoration(
                 hintText: 'دوّر بالاسم أو الإيميل أو الرقم',
                 prefixIcon: const Icon(Icons.search_rounded),

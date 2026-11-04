@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/data/exercises_repository.dart';
@@ -471,7 +472,7 @@ class _ExercisePickerState extends State<_ExercisePicker> {
                     fontSize: 17.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
             SizedBox(height: 1.2.h),
             TextField(
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
               style: TextStyle(fontSize: 14.sp, color: Ax.ink),
               decoration: InputDecoration(
                 hintText: L.t('Search any exercise…', 'دوّر على أي تمرين…'),

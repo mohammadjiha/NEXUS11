@@ -8,8 +8,10 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -604,7 +606,7 @@ class _PlayersPreview extends ConsumerWidget {
     return ref.watch(coachMembersProvider).when(
           loading: () => Padding(
             padding: EdgeInsets.all(NxSpace.lg),
-            child: const Center(child: CircularProgressIndicator(color: Hp.orange)),
+            child: const SkeletonListPage(count: 3),
           ),
           error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Hp.caption),
           data: (players) {
@@ -898,7 +900,7 @@ class _QuickSendSheetState extends ConsumerState<_QuickSendSheet> {
           children: [
             TextField(
               controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
               style: Hp.body,
               decoration: _deco('search_player'.tr(context)).copyWith(
                 prefixIcon: AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted, size: NxIconSize.sm),

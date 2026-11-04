@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../machines/presentation/sa_machine_types_screen.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
@@ -408,7 +409,7 @@ SaHero(
                 hint: _archived
                     ? 'الأندية المؤرشفة — ابحث'
                     : 'ابحث باسم النادي أو المدينة أو الكود',
-                onChanged: (v) => setState(() => _q = v.trim()),
+                onChanged: (v) => debounceSetState(this, () => setState(() => _q = v.trim())),
               ),
             ),
 Expanded(child: CustomScrollView(
@@ -527,7 +528,7 @@ SaHero(
             subtitle: '${async.asData?.value.length ?? 0} حساب',
             child: SaSearchField(
               hint: 'ابحث بالاسم أو الإيميل أو الرقم',
-              onChanged: (v) => setState(() => _q = v.trim()),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v.trim())),
             ),
           ),
 Expanded(child: CustomScrollView(

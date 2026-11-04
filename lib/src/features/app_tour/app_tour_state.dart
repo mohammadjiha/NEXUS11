@@ -59,7 +59,7 @@ DocumentReference<Map<String, dynamic>> _doc(String uid) =>
         .doc('app_tour');
 
 final appTourProvider = StreamProvider<TourState>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const TourState());
   return _doc(uid).snapshots().map((d) {
     final m = d.data() ?? const <String, dynamic>{};

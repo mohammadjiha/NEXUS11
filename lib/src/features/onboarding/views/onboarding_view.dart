@@ -43,14 +43,14 @@ class _OnboardingViewState extends State<OnboardingView> {
   /// the easiest promise in an app to check and disprove.
   static const _slides = <_Slide>[
     _Slide(
-      'assets/images/onboarding/onboarding_welcome.jpg',
+      'assets/images/onboarding/onboarding_welcome.webp',
       'NEXUS',
       'NEXUS',
       'Never Ending Xcellence Until Success',
       'Never Ending Xcellence Until Success',
     ),
     _Slide(
-      'assets/images/onboarding/onboarding_plans.jpg',
+      'assets/images/onboarding/onboarding_plans.webp',
       'Plans built around you',
       'خطط مبنية على قياسك',
       'Workout splits generated from your goal, level and schedule — and '
@@ -58,21 +58,21 @@ class _OnboardingViewState extends State<OnboardingView> {
       'برامج تُولَّد من هدفك ومستواك وأيامك، وتتعدّل مع تقدّمك.',
     ),
     _Slide(
-      'assets/images/onboarding/onboarding_exercises.jpg',
+      'assets/images/onboarding/onboarding_exercises.webp',
       'Over 1,180 exercises',
       'أكثر من 1,180 تمريناً',
       'Every movement with a video, target muscles and technique notes.',
       'كل حركة بفيديو وعضلاتها المستهدفة وملاحظات أدائها.',
     ),
     _Slide(
-      'assets/images/onboarding/onboarding_tracking.jpg',
+      'assets/images/onboarding/onboarding_tracking.webp',
       'Your camera counts the reps',
       'كاميرتك تعدّ تكراراتك',
       'Joint tracking scores your form live and tells you what to fix.',
       'تتبّع المفاصل يقيّم حركتك لحظياً ويخبرك بما تصحّحه.',
     ),
     _Slide(
-      'assets/images/onboarding/onboarding_nutrition.jpg',
+      'assets/images/onboarding/onboarding_nutrition.webp',
       '90 nutrition plans',
       '90 خطة غذائية',
       'Follow a plan or build your own — and scan a meal to log it from a '
@@ -80,7 +80,7 @@ class _OnboardingViewState extends State<OnboardingView> {
       'اتبع خطة أو ابنِ خطتك، وامسح وجبتك بالكاميرا لتسجيلها من صورة.',
     ),
     _Slide(
-      'assets/images/onboarding/onboarding_ai.jpg',
+      'assets/images/onboarding/onboarding_ai.webp',
       'A coach that never sleeps',
       'مدرّب لا ينام',
       'Ask anything, get a plan, read your progress — powered by AI, backed by '

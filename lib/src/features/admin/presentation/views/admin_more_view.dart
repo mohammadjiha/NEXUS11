@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
@@ -1674,7 +1675,7 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: 4.w),
             child: TextField(
-              onChanged: (v) => setState(() => _q = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               style: TextStyle(color: Hp.ink, fontSize: 14.sp),
               decoration: InputDecoration(
                 hintText: L.t('Search by name or phone…', 'ابحث بالاسم أو الرقم…'),
@@ -2832,7 +2833,7 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
   Widget build(BuildContext context) {
     return Consumer(
       builder: (ctx, ref, _) {
-        final adminUid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+        final adminUid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
         final repo = ref.read(adminRepositoryProvider);
 
         return Container(

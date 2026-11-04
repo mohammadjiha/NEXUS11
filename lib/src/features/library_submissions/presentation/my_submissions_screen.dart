@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../data/library_submissions_repository.dart';
 import 'suggest_exercise_screen.dart';
 import 'suggest_food_screen.dart';
@@ -53,9 +54,7 @@ class MySubmissionsScreen extends ConsumerWidget {
         if (async.isLoading)
           Padding(
             padding: EdgeInsets.only(top: 10.h),
-            child: const Center(
-              child: CircularProgressIndicator(color: Hp.orange),
-            ),
+            child: const SkeletonListPage(),
           )
         else if (list.isEmpty)
           Padding(

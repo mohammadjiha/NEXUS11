@@ -199,7 +199,7 @@ class DashMeal {
 /// todaysRoutineProvider refuses to blend workout sources — a half-coach,
 /// half-self day is a plan neither of them prescribed.
 final todaysMealsProvider = Provider<List<DashMeal>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
 
   // ── Coach plan ─────────────────────────────────────────────────────────────
   if (uid != null && uid.isNotEmpty) {

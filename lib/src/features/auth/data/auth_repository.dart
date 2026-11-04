@@ -77,9 +77,12 @@ final authStateProvider = StreamProvider<User?>((ref) {
 });
 
 final currentUserModelProvider = StreamProvider<UserModel?>((ref) {
-  final user = ref.watch(authStateProvider).asData?.value;
-  if (user == null) return const Stream.empty();
-  return ref.watch(userRepositoryProvider).watchUser(user.uid);
+  // Keyed on the uid alone: a new User object for the same person (token
+  // refresh, profile reload) must not tear down and reopen the Firestore
+  // listener that every screen hangs off.
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
+  if (uid == null) return const Stream.empty();
+  return ref.watch(userRepositoryProvider).watchUser(uid);
 });
 
 /// Returns the signed-in user's first name (from displayName), or falls back
@@ -108,7 +111,7 @@ final currentUserFirstNameProvider = Provider<String?>((ref) {
 /// without pulling in admin-specific code.
 final currentGymIdProvider = Provider<String?>((ref) {
   final gymId =
-      ref.watch(currentUserModelProvider).asData?.value?.gymId?.trim();
+      ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId))?.trim();
   return (gymId == null || gymId.isEmpty) ? null : gymId;
 });
 
@@ -116,7 +119,7 @@ final currentGymIdProvider = Provider<String?>((ref) {
 ///
 /// Derived from [currentUserModelProvider] — zero extra Firestore reads.
 final currentUserRoleProvider = Provider<String?>((ref) {
-  return ref.watch(currentUserModelProvider).asData?.value?.role;
+  return ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.role));
 });
 
 /// Real-time stream of the current player's assigned coach user document.

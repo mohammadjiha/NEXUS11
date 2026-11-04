@@ -286,7 +286,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
   }
 
   Widget _buildPlan(BuildContext context, CoachNutritionPlan plan) {
-    final uid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+    final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
     final trackingAsync = ref.watch(todayMealTrackingProvider(uid));
     final tracking = trackingAsync.asData?.value;
 

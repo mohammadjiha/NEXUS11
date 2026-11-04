@@ -199,7 +199,7 @@ CollectionReference<Map<String, dynamic>> _reviews(String uid) =>
 
 /// The most recent check-in, live.
 final latestWeeklyReviewProvider = StreamProvider<WeeklyReview?>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(null);
   return _reviews(uid)
       .orderBy('createdAt', descending: true)
@@ -214,7 +214,7 @@ final latestWeeklyReviewProvider = StreamProvider<WeeklyReview?>((ref) {
 /// The player's last eight check-ins, newest first (the cycle review reads
 /// the ones inside its block).
 final recentWeeklyReviewsProvider = StreamProvider<List<WeeklyReview>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const []);
   return _reviews(uid)
       .orderBy('weekStart', descending: true)

@@ -11,6 +11,7 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/coach_repository.dart';
 import 'coach_home_view.dart' show showQuickSendSheet;
@@ -61,7 +62,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
                 ref.invalidate(coachSentNotificationsProvider);
               },
               child: sentAsync.when(
-                loading: () => const Center(child: CircularProgressIndicator(color: Hp.orange)),
+                loading: () => const SkeletonListPage(),
                 error: (err, _) => ListView(children: [
                   Padding(
                     padding: EdgeInsets.all(NxSpace.lg),

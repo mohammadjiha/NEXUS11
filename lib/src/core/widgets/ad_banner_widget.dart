@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -30,6 +31,9 @@ class AdBannerHeightNotifier extends Notifier<double> {
 /// clicks are an AdMob policy risk).
 const double _kBannerBottomGap = 6;
 
+/// How long a banner waits after its screen opens before requesting an ad.
+const Duration _kBannerLoadDelay = Duration(milliseconds: 1200);
+
 class AdBannerWidget extends ConsumerStatefulWidget {
   /// When true, this banner publishes its height to [adBannerHeightProvider].
   /// Only the persistent banner pinned above the bottom nav bar should do this
@@ -51,10 +55,19 @@ class _AdBannerWidgetState extends ConsumerState<AdBannerWidget> {
       ? 'ca-app-pub-5042589312000747/6483771960' // NEXUS Android - Banner (live)
       : 'ca-app-pub-5042589312000747/8908318422'; // NEXUS iOS - Banner (live)
 
+  Timer? _deferredLoad;
+
   @override
   void initState() {
     super.initState();
-    _loadAd();
+    // Not on the first frame: the screen under the banner is fetching its
+    // own data then, and an ad request (plus the ad's creative and its
+    // trackers) competes with it for the same connection. The banner slot
+    // stays empty until the ad is in anyway, so a short wait costs nothing
+    // visible and lets the content land first.
+    _deferredLoad = Timer(_kBannerLoadDelay, () {
+      if (mounted) _loadAd();
+    });
   }
 
   void _publishHeight(double height) {
@@ -94,6 +107,7 @@ class _AdBannerWidgetState extends ConsumerState<AdBannerWidget> {
 
   @override
   void dispose() {
+    _deferredLoad?.cancel();
     _bannerAd?.dispose();
     super.dispose();
   }

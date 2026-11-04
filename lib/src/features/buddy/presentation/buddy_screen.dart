@@ -5,7 +5,9 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
+import '../../../core/utils/debounce.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../../core/widgets/skeleton.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../coaching/presentation/screens/human_coach_chat_screen.dart';
 import '../../community/data/repositories/community_repository.dart';
@@ -213,7 +215,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final me = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+    final me = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
     final loading = !ref.watch(myBuddyPairsProvider).hasValue;
     final pairs = ref.watch(myOpenBuddiesProvider);
     final p =
@@ -290,7 +292,7 @@ class _BuddyScreenState extends ConsumerState<BuddyScreen> {
         ],
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator(color: Hp.orange))
+          ? const SkeletonListPage()
           : ListView(
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 6.h),
               children: [
@@ -1895,7 +1897,7 @@ class _InviteSheetState extends ConsumerState<_InviteSheet> {
                 ],
                 SizedBox(height: 1.4.h),
                 TextField(
-                  onChanged: (v) => setState(() => _q = v),
+                  onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
                   decoration: InputDecoration(
                     hintText: L.t(
                       'Search players of your gym',

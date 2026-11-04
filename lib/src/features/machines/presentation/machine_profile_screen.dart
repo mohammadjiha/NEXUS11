@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
+import '../../../core/utils/image_decode.dart';
 import '../../../core/utils/subscription_action.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
@@ -195,7 +196,7 @@ class _MachineProfileScreenState extends ConsumerState<MachineProfileScreen> {
             child: InteractiveViewer(
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(4.w),
-                child: Image.network(url, fit: BoxFit.contain),
+                child: Image(image: netImage(url), fit: BoxFit.contain),
               ),
             ),
           ),

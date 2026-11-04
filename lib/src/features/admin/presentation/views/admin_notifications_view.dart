@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/admin_repository.dart';
@@ -466,7 +467,7 @@ class _AdminNotificationsViewState
         TextField(
           controller: _searchCtrl,
           style: TextStyle(color: Hp.ink, fontSize: 12.sp),
-          onChanged: (v) => setState(() => _searchQuery = v),
+          onChanged: (v) => debounceSetState(this, () => setState(() => _searchQuery = v)),
           decoration: InputDecoration(
             hintText: 'ابحث باسم اللاعب أو الكوتش...',
             hintStyle: TextStyle(color: Hp.muted, fontSize: 12.5.sp),

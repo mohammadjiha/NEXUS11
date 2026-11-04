@@ -16,6 +16,7 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
@@ -388,7 +389,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             borderSide: BorderSide.none,
           ),
         ),
-        onChanged: (v) => setState(() => _searchQuery = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _searchQuery = v)),
       ),
     );
   }

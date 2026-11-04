@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import 'sa_ui.dart';
 
@@ -248,7 +249,7 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                   // ── 1. Which gym ──────────────────────────────────────
                   _label('لوين؟'),
                   TextField(
-                    onChanged: (v) => setState(() => _query = v),
+                    onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
                     decoration: InputDecoration(
                       hintText: 'دوّر باسم النادي أو الكود',
                       prefixIcon: const Icon(Icons.search_rounded),

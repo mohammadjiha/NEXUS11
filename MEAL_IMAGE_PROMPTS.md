@@ -58,53 +58,53 @@ no logos, no watermarks. Square 1:1, 900x900px.
 assets/images/meals/
 ```
 
-بحروف صغيرة، شرطة سفلية، `.jpg`. حرف واحد مختلف يعني صورة لا تظهر.
+بحروف صغيرة، شرطة سفلية، `.webp`. حرف واحد مختلف يعني صورة لا تظهر.
 
 ---
 
-## 1. `breakfast.jpg`
+## 1. `breakfast.webp`
 
 ```
 A breakfast plate: two soft-boiled eggs, a slice of wholegrain toast,
 sliced avocado and a few cherry tomatoes, with a small bowl of oats beside it.
 ```
 
-## 2. `dinner.jpg`
+## 2. `dinner.webp`
 
 ```
 A dinner plate: grilled chicken breast, steamed broccoli and green beans,
 and a portion of brown rice.
 ```
 
-## 3. `snack.jpg`
+## 3. `snack.webp`
 
 ```
 A small light snack: a bowl of plain Greek yoghurt topped with berries,
 with a few almonds and walnuts scattered beside the bowl.
 ```
 
-## 4. `meal_a.jpg`
+## 4. `meal_a.webp`
 
 ```
 A balanced plate: grilled salmon fillet, quinoa, and a mixed green salad
 with cucumber and red onion.
 ```
 
-## 5. `meal_b.jpg`
+## 5. `meal_b.webp`
 
 ```
 A balanced plate: sliced grilled beef, roasted sweet potato wedges,
 and steamed asparagus.
 ```
 
-## 6. `meal_c.jpg`
+## 6. `meal_c.webp`
 
 ```
 A balanced plate: a chickpea and lentil bowl with spinach, roasted peppers
 and a wedge of lemon.
 ```
 
-## 7. `default.jpg` — احتياطية
+## 7. `default.webp` — احتياطية
 
 لأي اسم لا يطابق ما سبق. **لا تتخطَّها** — هي ما يظهر لخطط الكوتش ذات الأسماء
 الحرّة إن لم يضع الكوتش رمزاً.
@@ -126,7 +126,7 @@ grilled vegetables and a lean protein, arranged simply.
 
 1. رمز الكوتش إن وُجد — بياناته هو، لا تخميني
 2. وإلا الصورة المطابقة للاسم من القائمة أعلاه
-3. وإلا `default.jpg`
+3. وإلا `default.webp`
 
 ---
 

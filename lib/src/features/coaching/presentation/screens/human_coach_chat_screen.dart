@@ -234,7 +234,7 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
   // chosen avatar); the initial stays as the fallback while it loads or when
   // there is none.
   Widget _participantAvatar(double size, {bool online = false}) {
-    final myUid = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+    final myUid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
     final otherUid = widget.chatId
         .split('_')
         .firstWhere((id) => id.isNotEmpty && id != myUid, orElse: () => '');

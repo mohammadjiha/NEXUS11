@@ -58,7 +58,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final me = ref.watch(authStateProvider).asData?.value?.uid ?? '';
+    final me = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
     final pairs = ref.watch(myBuddyPairsProvider).asData?.value ?? const [];
     final p = pairs.where((x) => x.id == widget.pairId).firstOrNull;
     final saved = ref.watch(myBuddySlotsProvider(widget.pairId)).asData?.value;

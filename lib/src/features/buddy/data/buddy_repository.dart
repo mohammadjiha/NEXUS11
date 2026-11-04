@@ -7,7 +7,7 @@ import '../models/buddy_pair.dart';
 
 /// The signed-in player's pairs, newest first.
 final myBuddyPairsProvider = StreamProvider<List<BuddyPair>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const <BuddyPair>[]);
   return FirebaseFirestore.instance
       .collection('buddies')
@@ -28,7 +28,7 @@ final myBuddyPairsProvider = StreamProvider<List<BuddyPair>>((ref) {
 /// The pairs the buddy screen is about (openPairs): a standing buddy and a
 /// one-off can run side by side.
 final myOpenBuddiesProvider = Provider<List<BuddyPair>>((ref) {
-  final uid = ref.watch(authStateProvider).asData?.value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return const [];
   final pairs = ref.watch(myBuddyPairsProvider).asData?.value ?? const [];
   return openPairs(pairs, uid, DateTime.now());
@@ -44,7 +44,7 @@ final myBuddyProvider = Provider<BuddyPair?>((ref) {
 /// can read them; the buddy sees the overlap.
 final myBuddySlotsProvider = StreamProvider.autoDispose
     .family<List<String>, String>((ref, pairId) {
-      final uid = ref.watch(authStateProvider).asData?.value?.uid;
+      final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
       if (uid == null) return Stream.value(const <String>[]);
       return FirebaseFirestore.instance
           .collection('buddies')

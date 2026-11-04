@@ -117,7 +117,7 @@ final mirrorPhotosProvider = StreamProvider.autoDispose
     });
 
 final mirrorShareProvider = StreamProvider.autoDispose<bool>((ref) {
-  final uid = ref.watch(currentUserModelProvider).asData?.value?.uid;
+  final uid = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(false);
   return _settings(uid)
       .snapshots()

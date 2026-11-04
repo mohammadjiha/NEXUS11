@@ -14,6 +14,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/utils/intl_formatter.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../profile/data/avatar_catalog.dart';
@@ -4002,7 +4003,7 @@ class _PushWorkoutTemplateSheetState
                       ),
                       SizedBox(height: 2.h),
                       TextField(
-                        onChanged: (value) => setState(() => _query = value),
+                        onChanged: (value) => debounceSetState(this, () => setState(() => _query = value)),
                         decoration: InputDecoration(
                           hintText: 'ابحث عن لاعب...',
                           prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),

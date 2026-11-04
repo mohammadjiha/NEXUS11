@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
+import '../../core/utils/debounce.dart';
 import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
 import 'invoice_pdf_generator.dart';
@@ -194,7 +195,7 @@ class _SuperAdminInvoicesScreenState
         ),
         contentPadding: const EdgeInsets.symmetric(),
       ),
-      onChanged: (v) => setState(() => _search = v.toLowerCase()),
+      onChanged: (v) => debounceSetState(this, () => setState(() => _search = v.toLowerCase())),
     );
   }
 

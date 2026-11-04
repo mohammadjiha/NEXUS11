@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
 
@@ -73,7 +74,7 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
       subtitle: 'مين عمل شو ومتى — ما بينحذف ولا بيتعدّل',
       heroChild: SaSearchField(
         hint: 'ابحث بالاسم أو نوع الحركة',
-        onChanged: (v) => setState(() => _q = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
         query: _q0,

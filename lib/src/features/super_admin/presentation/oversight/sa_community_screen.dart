@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
+import '../../../../core/utils/image_decode.dart';
 import '../shell/sa_actions.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
@@ -62,7 +64,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
       subtitle: _scoped ? null : 'كل الأندية',
       heroChild: SaSearchField(
         hint: 'ابحث بالاسم أو النص',
-        onChanged: (v) => setState(() => _q = v),
+        onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       actions: [
         if (_tab == 'challenges')
@@ -259,7 +261,7 @@ class _SaPostScreen extends StatelessWidget {
                       SizedBox(height: 1.h),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(3.w),
-                        child: Image.network('${d['imageUrl']}',
+                        child: Image(image: netImage('${d['imageUrl']}'),
                             errorBuilder: (_, _, _) => const Text('الصورة ما فتحت')),
                       ),
                     ],

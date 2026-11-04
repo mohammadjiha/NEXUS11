@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gym/data/exercises_repository.dart';
@@ -1108,7 +1109,7 @@ class _ExercisePickerState extends ConsumerState<_ExercisePicker> {
             SizedBox(height: 1.h),
             TextField(
               autofocus: true,
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
               decoration: InputDecoration(
                 hintText: L.t('Search exercises', 'دوّر على تمرين'),
                 prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),

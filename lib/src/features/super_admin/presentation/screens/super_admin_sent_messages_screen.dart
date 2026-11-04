@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/super_admin_service.dart';
 import '../../../../core/design/nexus_athletic.dart';
@@ -159,7 +160,7 @@ class _SuperAdminSentMessagesScreenState
               child: TextField(
                 style:
                     TextStyle(color: Ax.ink, fontSize: 13.sp),
-                onChanged: (v) => setState(() => _search = v.trim()),
+                onChanged: (v) => debounceSetState(this, () => setState(() => _search = v.trim())),
                 decoration: InputDecoration(
                   hintText: 'ابحث بالعنوان...',
                   hintStyle: TextStyle(

@@ -8,6 +8,7 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
@@ -305,7 +306,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
     return playersAsync.when(
       loading: () => const Padding(
         padding: EdgeInsets.all(24),
-        child: Center(child: CircularProgressIndicator(color: Hp.orange)),
+        child: SkeletonListPage(count: 3),
       ),
       error: (e, _) => Text('${'error_prefix'.tr(context)} $e', style: Hp.caption),
       data: (players) {
@@ -369,7 +370,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
 
   Widget _card(BuildContext context, _Scored s) {
     final p = s.player;
-    final gymId = ref.watch(currentUserModelProvider).value?.gymId;
+    final gymId = ref.watch(currentUserModelProvider.select((u) => u.value?.gymId));
     final stage = gymId == null
         ? null
         : ref.watch(gymJourneyProvider(gymId)).asData?.value?.members[p.uid]?.stage;

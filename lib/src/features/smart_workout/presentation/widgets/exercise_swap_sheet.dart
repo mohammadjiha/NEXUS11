@@ -5,6 +5,8 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/utils/debounce.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/exercise_media_provider.dart';
@@ -151,7 +153,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
             ),
             SizedBox(height: 1.4.h),
             TextField(
-              onChanged: (v) => setState(() => _query = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
               style: TextStyle(fontSize: 14.sp, color: Hp.ink),
               decoration: InputDecoration(
                 hintText: L.t('Search any exercise…', 'دوّر على أي تمرين…'),
@@ -191,9 +193,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
             SizedBox(height: 0.6.h),
             Expanded(
               child: groups == null
-                  ? const Center(
-                      child: CircularProgressIndicator(color: Hp.orange),
-                    )
+                  ? const SkeletonListPage()
                   : ListView.separated(
                       controller: scroll,
                       padding: EdgeInsets.only(bottom: 4.h),

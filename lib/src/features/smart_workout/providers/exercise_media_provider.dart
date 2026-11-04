@@ -149,7 +149,7 @@ class ExerciseHero {
 final exerciseHeroProvider = Provider.family<ExerciseHero, String>((ref, name) {
   final exercise = ref.watch(exerciseByNameProvider(name));
   return ExerciseHero(
-    assetPath: 'assets/images/muscles/${exerciseImageFor(exercise)}.jpg',
+    assetPath: 'assets/images/muscles/${exerciseImageFor(exercise)}.webp',
     thumbnailUrl: ref.watch(exerciseThumbnailProvider(name)),
   );
 });

@@ -294,7 +294,7 @@ final playerPlanSourceProvider = StreamProvider.family<PlanPrefs, String>((
 final _ownTemplatesProvider =
     StreamProvider.autoDispose<List<CoachWorkoutTemplate>>((ref) {
   final authUser = ref.watch(authStateProvider).asData?.value;
-  final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
   if (authUser == null || gymId == null || gymId.isEmpty) {
     return Stream.value(const <CoachWorkoutTemplate>[]);
   }
@@ -313,7 +313,7 @@ final _ownTemplatesProvider =
 /// leaves the coach's own templates showing.
 final _sharedTemplatesProvider =
     StreamProvider.autoDispose<List<CoachWorkoutTemplate>>((ref) {
-  final gymId = ref.watch(currentUserModelProvider).asData?.value?.gymId;
+  final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
   if (gymId == null || gymId.isEmpty) {
     return Stream.value(const <CoachWorkoutTemplate>[]);
   }

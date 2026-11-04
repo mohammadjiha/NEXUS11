@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/bidi_text.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
@@ -567,7 +568,7 @@ class _MealMarketScreenState extends ConsumerState<MealMarketScreen> {
     ),
     child: TextField(
       controller: _search,
-      onChanged: (v) => setState(() => _query = v),
+      onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
       textInputAction: TextInputAction.search,
       style: TextStyle(fontSize: 15.sp, color: Hp.ink),
       decoration: InputDecoration(
@@ -1937,11 +1938,14 @@ final _liveOffersProvider = StreamProvider.autoDispose<List<(VendorOffer, MealVe
             .toList();
         if (offers.isEmpty) return <(VendorOffer, MealVendor)>[];
         final ids = offers.map((o) => o.vendorId).toSet();
-        final vendors = <String, MealVendor>{};
-        for (final id in ids) {
-          final v = await db.collection('vendors').doc(id).get();
-          if (v.exists) vendors[id] = MealVendor.fromMap(v.id, v.data()!);
-        }
+        // One read per vendor, but all in flight at once — awaiting them in
+        // a loop made the banner wait for N round trips back to back.
+        final snaps = await Future.wait(
+            [for (final id in ids) db.collection('vendors').doc(id).get()]);
+        final vendors = <String, MealVendor>{
+          for (final v in snaps)
+            if (v.exists) v.id: MealVendor.fromMap(v.id, v.data()!),
+        };
         return [
           for (final o in offers)
             if (vendors[o.vendorId]?.isLive == true) (o, vendors[o.vendorId]!),

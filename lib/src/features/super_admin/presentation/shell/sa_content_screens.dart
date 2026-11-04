@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_search.dart';
 import 'sa_ui.dart';
 
@@ -94,7 +96,7 @@ SaHero(
 Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator(color: Ax.orange)))
+              child: SkeletonListPage())
         else if (list.isEmpty)
           SliverFillRemaining(
             child: Center(
@@ -344,7 +346,7 @@ SaHero(
             child: Column(children: [
               SaSearchField(
                 hint: 'دوّر بالاسم أو العضلة (عربي أو إنجليزي)',
-                onChanged: (v) => setState(() => _q = v),
+                onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               ),
               SizedBox(height: 1.h),
               Row(children: [
@@ -360,7 +362,7 @@ SaHero(
 Expanded(child: CustomScrollView(slivers: [
         if (async.isLoading)
           const SliverFillRemaining(
-              child: Center(child: CircularProgressIndicator(color: Ax.orange)))
+              child: SkeletonListPage())
         else if (all.isEmpty)
           SliverFillRemaining(
             child: Center(

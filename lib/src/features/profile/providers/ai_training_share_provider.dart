@@ -11,7 +11,7 @@ import '../../auth/data/auth_repository.dart';
 /// has the player's, buddy's and coach's names swapped out and a one-way key
 /// in place of their account id.
 final aiTrainingShareProvider = StreamProvider<bool>((ref) {
-  final uid = ref.watch(authStateProvider).value?.uid;
+  final uid = ref.watch(authStateProvider.select((u) => u.value?.uid));
   if (uid == null) return Stream.value(false);
   return aiSettingsDoc(
     uid,

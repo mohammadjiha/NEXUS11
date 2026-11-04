@@ -10,6 +10,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
+import '../../../core/utils/debounce.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/machines_repository.dart';
 import '../models/machine_models.dart';
@@ -361,7 +362,7 @@ class _MachineSearchSheetState extends ConsumerState<_MachineSearchSheet> {
             SizedBox(height: 1.2.h),
             TextField(
               autofocus: true,
-              onChanged: (v) => setState(() => _q = v),
+              onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               decoration: InputDecoration(
                 hintText: L.t('Name, number (LP-02) or place',
                     'الاسم، الرقم (LP-02) أو المكان'),
