@@ -95,6 +95,16 @@ class _AuthChangeNotifier extends ChangeNotifier {
       // truth and overwrites this the moment it answers.
       _termsAccepted =
           app_main.globalSharedPrefs.getBool('terms_accepted') ?? false;
+      // And the pending phone OTP, for the same reason again. The role comes
+      // back from cache on the first frame, so rule 3 sent a relaunch from
+      // /splash straight home — and only when the user document arrived did
+      // the restart backstop below notice the OTP was never entered, and pull
+      // the user off their own dashboard onto /phone_2fa. That frame of home
+      // is exactly what an unverified sign-in must never show. The flag is
+      // device-local already (see _setLocal2FAPending), so reading it here is
+      // the same fact, just early enough. Signed out, the auth listener's
+      // sign-out branch resets it.
+      _needsPhone2FA = _readLocal2FAPending();
     } catch (_) {}
 
     // This phone's id for the one-device lock. Until it is known the lock
@@ -403,6 +413,10 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _trialEnded = false;
         _trialStartAsked = false;
         _userDocExists = false;
+        // Unconditionally, not only inside the reset below: the /login rule
+        // waits on this, and a stale true would wave the next sign-in through
+        // before ITS document has answered.
+        _userDocLoaded = false;
         _currentGymId = null;
         _lockTimer?.cancel();
         _lockTimer = null;
@@ -1255,7 +1269,20 @@ final appRouter = GoRouter(
     // ── 3. Authenticated (password OK) on an auth/onboarding path ────────────
     if (isAuthenticated && !mustChangePassword && _authPaths.contains(loc)) {
       final role = _authNotifier.role?.toLowerCase();
-      if (role == null) return null; // Wait for role snapshot
+      // Wait for the role — and, coming from /login, for the user document
+      // itself. A fresh sign-in has no cached role, but the role is not the
+      // only thing that document carries: it is what arms the phone OTP, the
+      // temporary password and the consent screen above. Sending the user on
+      // before it lands showed the home screen for a frame before those gates
+      // caught up. (From /splash a cached role is still enough, so relaunches
+      // stay instant; the cached flags in the constructor cover that path.)
+      // Once the document HAS answered, a missing role is just a player —
+      // homeRouteForCurrentRole sends an unknown role to /dashboard — instead
+      // of waiting on /login forever.
+      if (!_authNotifier.userDocLoaded &&
+          (role == null || loc == '/login')) {
+        return null;
+      }
 
       // homeRouteForCurrentRole, not a copy of it. This used to repeat the
       // role switch inline — without the vendor branch, which was added to

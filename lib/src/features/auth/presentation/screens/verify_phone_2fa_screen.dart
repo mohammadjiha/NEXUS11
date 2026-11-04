@@ -21,7 +21,8 @@ import '../../data/auth_repository.dart'
 
 /// REDESIGN NOTE — restyled only. The device gate, the phone lookup, the OTP
 /// send/verify/resend paths, the role routing in _finishVerification and the
-/// sign-out in _abortAndGoLogin are byte-for-byte unchanged. Only colours,
+/// sign-out in _abortAndGoLogin were unchanged (the sign-out order has since
+/// been fixed — see _abortAndGoLogin). Only colours,
 /// radii and the back button's shape moved: the screen's old red (#FA4D5E)
 /// is now the brand orange (#F97316).
 class VerifyPhone2FAScreen extends ConsumerStatefulWidget {
@@ -376,13 +377,33 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     if (leave ?? false) await _abortAndGoLogin();
   }
 
+  bool _aborting = false;
+
   Future<void> _abortAndGoLogin() async {
+    if (_aborting) return;
+    _aborting = true;
+    // SIGN OUT FIRST, clear the 2FA flag SECOND. The order is the whole fix.
+    //
+    // completeLogin2FA() clears needsPhone2FA and notifies the router. Called
+    // while the user is still signed in, the router saw a signed-in account
+    // sitting on /phone_2fa with nothing blocking it any more, and rule 0c
+    // sent it home — the user's dashboard flashed for a frame before the
+    // sign-out landed and bounced it back to /login. Somebody who abandoned
+    // the OTP must never see the inside of the account, not even for a frame.
+    //
+    // Signed out first, currentUser is already null when the flag clears, so
+    // no redirect can pick a home screen. (The sign-out listener resets the
+    // in-memory flag too; completeLogin2FA is still needed for the copy kept
+    // in SharedPreferences.)
+    try {
+      await FirebaseAuth.instance.signOut();
+    } catch (_) {
+      // Still signed in: keep the 2FA flag armed so the router keeps the
+      // account on this screen rather than letting it through.
+      _aborting = false;
+      return;
+    }
     completeLogin2FA();
-    // AWAIT the sign-out: if we navigate before it propagates, the router still
-    // sees an authenticated user and redirects to the terms/consent (or home)
-    // screen instead of login. After awaiting, the user is truly signed out, so
-    // '/login' sticks.
-    await FirebaseAuth.instance.signOut();
     if (!mounted) return;
     context.go('/login');
   }
@@ -414,7 +435,15 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   @override
   Widget build(BuildContext context) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    return Directionality(
+    // The system back gesture/button goes through the same confirm-and-sign-out
+    // as the on-screen arrow. Popping this route on its own would leave a
+    // signed-in account behind with the OTP unproven.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_aborting) _confirmAbort();
+      },
+      child: Directionality(
       textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: Colors.white,
@@ -689,6 +718,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
             },
           ),
         ),
+      ),
       ),
     );
   }
