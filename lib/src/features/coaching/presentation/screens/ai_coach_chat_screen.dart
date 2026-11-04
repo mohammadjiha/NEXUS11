@@ -1067,42 +1067,14 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
     );
   }
 
-  // The coach's face: the app's white mark on an indigo tile (the new
-  // colour), as on the plan setup's «المدرب الذكي» card.
+  // The coach's face: the app's colour mark on its own, no tile.
   Widget _aiLogo(BuildContext context, double size) {
-    return Container(
+    return Image.asset(
+      'assets/images/nexus_logo.png',
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF6366F1), Hp.orange],
-        ),
-        borderRadius: BorderRadius.circular(size * 0.30),
-        boxShadow: [
-          BoxShadow(
-            color: Hp.orange.withValues(alpha: 0.25),
-            blurRadius: 8,
-            offset: const Offset(0, 3),
-          ),
-        ],
-      ),
-      padding: EdgeInsets.all(size * 0.24),
-      child: Image.asset(
-        'assets/images/nexus_logo_white.png',
-        fit: BoxFit.contain,
-        // The padding leaves roughly half the box to the mark itself.
-        cacheWidth: decodePx(context, size * 0.52),
-        // The white logo is a generated recolour and may not ship in every
-        // build; the tinted original is the same mark.
-        errorBuilder: (_, _, _) => Image.asset(
-          'assets/images/nexus_logo.png',
-          fit: BoxFit.contain,
-          color: Colors.white,
-          cacheWidth: decodePx(context, size * 0.52),
-        ),
-      ),
+      fit: BoxFit.contain,
+      cacheWidth: decodePx(context, size),
     );
   }
 
