@@ -1667,21 +1667,14 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
           decoration: _softCard,
           clipBehavior: Clip.antiAlias,
           child: _coachRow(
-            // The AI is the app: its white mark on the indigo tile, the same
-            // face as in the AI coach chat.
-            iconOverride: Padding(
-              padding: EdgeInsets.all(3.1.w),
-              child: Image.asset(
-                'assets/images/nexus_logo_white.png',
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => Image.asset(
-                  'assets/images/nexus_logo.png',
-                  fit: BoxFit.contain,
-                  color: Colors.white,
-                ),
-              ),
+            // The AI is the app: its colour mark on its own, the same face
+            // as in the AI coach chat.
+            iconOverride: Image.asset(
+              'assets/images/nexus_logo.png',
+              fit: BoxFit.contain,
+              cacheWidth: decodePx(context, 12.w),
             ),
-            iconBg: Hp.orange,
+            iconBg: Colors.transparent,
             title: aiTitle,
             subtitle: aiSubtitle,
             subtitleColor: _kMuted,
@@ -2031,24 +2024,14 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
               ),
               child: Row(
                 children: [
-                  Container(
+                  // The app's own mark, no circle behind it: the AI coach is
+                  // NEXUS itself.
+                  Image.asset(
+                    'assets/images/nexus_logo.png',
                     width: 11.w,
                     height: 11.w,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [Color(0xFF8B85F0), _kAccent],
-                      ),
-                    ),
-                    // The app's own mark: the AI coach is NEXUS itself.
-                    padding: EdgeInsets.all(1.8.w),
-                    child: Image.asset(
-                      'assets/images/nexus_logo_white.png',
-                      fit: BoxFit.contain,
-                      cacheWidth: decodePx(context, 7.4.w),
-                    ),
+                    fit: BoxFit.contain,
+                    cacheWidth: decodePx(context, 11.w),
                   ),
                   SizedBox(width: NxSpace.sm),
                   Expanded(

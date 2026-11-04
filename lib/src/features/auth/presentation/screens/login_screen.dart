@@ -452,32 +452,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
                 // ── لوغو ──
                 Center(
-                  child: Container(
-                    width: 20.w,
-                    height: 20.w,
-                    // The brand tile: navy with the white mark, the same as
-                    // the app icon.
-                    decoration: BoxDecoration(
-                      color: Hp.hero,
-                      borderRadius: BorderRadius.circular(6.w),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Hp.hero.withValues(alpha: 0.30),
-                          blurRadius: 24,
-                          offset: const Offset(0, 10),
-                        ),
-                      ],
-                    ),
-                    padding: EdgeInsets.all(4.w),
-                    child: Image.asset(
-                      'assets/images/nexus_logo_white.png',
-                      // 20.w box less 4.w padding on each side.
-                      cacheWidth: decodePx(context, 12.w),
-                      errorBuilder: (c, e, s) => AppGlyph(
-                        PhosphorIconsDuotone.barbell,
-                        color: Colors.white,
-                        size: 9.w,
-                      ),
+                  // The colour mark on its own, no tile behind it.
+                  child: Image.asset(
+                    'assets/images/nexus_logo.png',
+                    width: 22.w,
+                    height: 22.w,
+                    cacheWidth: decodePx(context, 22.w),
+                    errorBuilder: (c, e, s) => AppGlyph(
+                      PhosphorIconsDuotone.barbell,
+                      color: Hp.orange,
+                      size: 12.w,
                     ),
                   ),
                 ),
