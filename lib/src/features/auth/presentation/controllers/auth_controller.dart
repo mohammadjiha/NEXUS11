@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/router/app_router.dart' show finishSignInAttempt;
 import '../../../../core/widgets/root_messenger.dart';
 import '../../data/auth_repository.dart';
 
@@ -74,6 +75,23 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .read(authRepositoryProvider)
           .signInWithEmail(email, password, requiredGymId: requiredGymId),
     );
+    // A sign-in that failed AFTER Firebase accepted the password (profile
+    // sync, invite check) must not leave the account signed in: the router
+    // would take it for a finished sign-in and send it home.
+    if (state.hasError) {
+      try {
+        if (FirebaseAuth.instance.currentUser != null) {
+          await FirebaseAuth.instance.signOut();
+        }
+      } catch (_) {}
+    }
+    // Here, not only in LoginScreen's listener: the screen can be gone by now
+    // and the router must not hold /login forever.
+    try {
+      finishSignInAttempt();
+    } catch (_) {
+      // No router in this isolate (unit tests) — nothing to release.
+    }
     _surfaceRejection();
   }
 

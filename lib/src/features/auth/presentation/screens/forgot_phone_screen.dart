@@ -10,6 +10,8 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/router/app_router.dart'
+    show beginPhoneAuthFlow, endPhoneAuthFlow;
 import '../../../../core/services/device_id_service.dart';
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/phone_utils.dart';
@@ -284,16 +286,72 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
 
   Future<void> _signInWithCredential(PhoneAuthCredential credential) async {
     setState(() { _isLoading = true; _error = null; });
+    // Armed BEFORE the code is checked: from the moment it succeeds this
+    // device is signed in as whoever owns the number — a coach, an admin —
+    // and only finishing the new password makes that a real sign-in. See
+    // beginAuthFlow in app_router.
+    beginPhoneAuthFlow();
     try {
       await FirebaseAuth.instance.signInWithCredential(credential);
       if (!mounted) return;
       setState(() { _isLoading = false; _step = _Step.newPassword; });
     } on FirebaseAuthException catch (e) {
+      await _signOutOfFlow();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = _authError(e); });
     } catch (_) {
+      await _signOutOfFlow();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = 'generic_error_retry'.tr(context); });
+    }
+  }
+
+  /// Ends the code's sign-in. Whatever the flow did not finish, this device
+  /// must not stay signed in as the account behind that number.
+  Future<void> _signOutOfFlow() async {
+    try {
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
+    } catch (_) {
+      // The router still treats the session as signed out and retries the
+      // sign-out, because the flow flag is only cleared below on success.
+      return;
+    }
+    endPhoneAuthFlow();
+  }
+
+  /// One back step. The arrow and the system back button both come here.
+  Future<void> _goBack() async {
+    if (_isLoading) return;
+    if (_step == _Step.otp) {
+      setState(() { _step = _Step.phone; _error = null; });
+    } else if (_step == _Step.newPassword) {
+      // Back from the new password used to step to the code entry STILL
+      // SIGNED IN as the account — and one more back left the screen with
+      // that session alive, which the router took for a real sign-in and
+      // sent to the account's home (a coach's dashboard, an admin's). The
+      // code is spent anyway, so going back means starting over: sign out,
+      // forget the verification, ask for the number again.
+      setState(() => _isLoading = true);
+      await _signOutOfFlow();
+      PendingPhoneVerification.clear();
+      _otpController.clear();
+      _passwordController.clear();
+      _confirmController.clear();
+      if (!mounted) return;
+      setState(() { _isLoading = false; _step = _Step.phone; _error = null; });
+    } else {
+      await _signOutOfFlow();
+      PendingPhoneVerification.clear();
+      if (!mounted) return;
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        // Reached here via context.go (canonical location), so there's
+        // nothing to pop — go back to login explicitly.
+        context.go('/login');
+      }
     }
   }
 
@@ -334,6 +392,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       final email  = (result.data as Map<String, dynamic>?)?['email'] as String?;
 
       await FirebaseAuth.instance.signOut();
+      endPhoneAuthFlow();
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
@@ -354,11 +413,11 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       PendingPhoneVerification.clear();
       context.go('/login$emailParam');
     } on FirebaseFunctionsException catch (e) {
-      await FirebaseAuth.instance.signOut();
+      await _signOutOfFlow();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = _functionError(e); });
     } catch (_) {
-      await FirebaseAuth.instance.signOut();
+      await _signOutOfFlow();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = 'generic_error_retry'.tr(context); });
     }
@@ -371,7 +430,14 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   @override
   Widget build(BuildContext context) {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    return Directionality(
+    return PopScope(
+      // The system back button takes the same steps as the arrow, so it
+      // cannot leave this screen with the code's sign-in still alive.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _goBack();
+      },
+      child: Directionality(
       textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
       child: Scaffold(
         backgroundColor: Colors.white,
@@ -398,20 +464,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
                 color: Hp.ink,
               ),
             ),
-            onPressed: () {
-              if (_step == _Step.otp) {
-                setState(() { _step = _Step.phone; _error = null; });
-              } else if (_step == _Step.newPassword) {
-                setState(() { _step = _Step.otp; _error = null; });
-              } else if (context.canPop()) {
-                context.pop();
-              } else {
-                // Reached here via context.go (canonical location), so there's
-                // nothing to pop — go back to login explicitly.
-                PendingPhoneVerification.clear();
-                context.go('/login');
-              }
-            },
+            onPressed: _goBack,
           ),
         ),
         body: SafeArea(
@@ -442,6 +495,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           ),
         ),
       ),
+    ),
     );
   }
 

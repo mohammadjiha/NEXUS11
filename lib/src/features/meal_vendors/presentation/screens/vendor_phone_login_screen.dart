@@ -10,6 +10,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/router/app_router.dart'
+    show beginPhoneAuthFlow, endPhoneAuthFlow;
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../auth/presentation/screens/forgot_phone_screen.dart'
@@ -212,6 +214,9 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
       _busy = true;
       _error = null;
     });
+    // The code signs this device in before it is known to be a kitchen's —
+    // see beginAuthFlow in app_router.
+    beginPhoneAuthFlow();
     try {
       final res = await FirebaseAuth.instance.signInWithCredential(cred);
       final user = res.user;
@@ -235,7 +240,7 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
             await user.delete();
           } catch (_) {}
         }
-        await FirebaseAuth.instance.signOut();
+        await _signOutOfFlow();
         PendingPhoneVerification.clear();
         if (!mounted) return;
         setState(() {
@@ -251,6 +256,8 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
       }
 
       PendingPhoneVerification.clear();
+      // A confirmed kitchen: a real sign-in from here on.
+      endPhoneAuthFlow();
       if (!mounted) return;
       context.go('/vendor');
     } on FirebaseAuthException catch (e) {
@@ -269,9 +276,49 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
     }
   }
 
+  Future<void> _back() async {
+    if (_busy) return;
+    if (_otpStep) {
+      setState(() {
+        _otpStep = false;
+        _error = null;
+      });
+      PendingPhoneVerification.clear();
+      return;
+    }
+    if (!await _signOutOfFlow()) return;
+    if (!mounted) return;
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go('/onboarding_gym');
+    }
+  }
+
+  /// Ends the code's sign-in if the flow did not get to finish it. Popping a
+  /// route does not run the router's redirect, so leaving with the session
+  /// alive used to be picked up as a real sign-in by the next refresh.
+  Future<bool> _signOutOfFlow() async {
+    try {
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
+    } catch (_) {
+      return false;
+    }
+    endPhoneAuthFlow();
+    return true;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return PopScope(
+      // The system back button takes the same path as the arrow.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) _back();
+      },
+      child: Scaffold(
       backgroundColor: Ax.ground,
       body: Column(children: [
         // ── Pinned navy header ──────────────────────────────────────────────
@@ -284,19 +331,7 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 3.h),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 IconButton(
-                  onPressed: () {
-                    if (_otpStep) {
-                      setState(() {
-                        _otpStep = false;
-                        _error = null;
-                      });
-                      PendingPhoneVerification.clear();
-                    } else if (context.canPop()) {
-                      context.pop();
-                    } else {
-                      context.go('/onboarding_gym');
-                    }
-                  },
+                  onPressed: _back,
                   icon: Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20.sp),
                 ),
                 SizedBox(height: 1.h),
@@ -423,6 +458,7 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
           ),
         ),
       ]),
+    ),
     );
   }
 
