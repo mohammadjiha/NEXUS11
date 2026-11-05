@@ -106,3 +106,9 @@ flutter_output.txt
 analyze_output.txt
 android/build/
 tools/training_data/out/
+
+# Player data exports (names, phones, emails, passwords, body stats).
+# Keep these on your machine only — never commit them.
+*.xlsx
+*.csv
+gamma_players_import.json
