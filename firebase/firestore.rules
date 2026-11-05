@@ -472,9 +472,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Not read by the app: diet templates ship in
+    // assets/90_detailed_diet_plans.json. Writes used to be open to any
+    // signed-in account, so any player could fill or wipe this collection.
     match /diet_templates/{templateId} {
       allow read: if true;
-      allow write: if signedIn();
+      allow write: if isSuperAdmin();
     }
 
     match /accountRecovery/{phoneKey} {
