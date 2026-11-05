@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -11,6 +12,8 @@ import '../../../auth/data/auth_repository.dart';
 import '../../data/admin_repository.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../user/models/user_model.dart';
 
 final adminNotifHistoryProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
@@ -49,7 +52,12 @@ class _AdminNotificationsViewState
   void initState() {
     super.initState();
     _tab = TabController(length: 2, vsync: this);
+    // The preview and the character counters follow what is typed.
+    _titleController.addListener(_onDraftChanged);
+    _bodyController.addListener(_onDraftChanged);
   }
+
+  void _onDraftChanged() => setState(() {});
 
   @override
   void dispose() {
@@ -141,53 +149,73 @@ class _AdminNotificationsViewState
       child: Column(
         children: [
           _buildTopbar(context, ref),
-          // Tab bar
+          // Tab bar: a white pill track, the open tab filled navy.
           Container(
             margin:
                 EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),
+            padding: EdgeInsets.all(1.w),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(3.w),
+              borderRadius: NxRadius.pillAll,
+              border: Border.all(color: Hp.line),
             ),
             child: TabBar(
               controller: _tab,
               indicatorSize: TabBarIndicatorSize.tab,
               indicator: BoxDecoration(
-                color: Hp.line,
-                borderRadius: BorderRadius.circular(3.w),
+                color: Hp.ink,
+                borderRadius: NxRadius.pillAll,
               ),
               dividerColor: Colors.transparent,
+              splashBorderRadius: NxRadius.pillAll,
+              labelPadding: EdgeInsets.symmetric(horizontal: 2.w),
               labelStyle: TextStyle(
-                  fontSize: 13.sp, fontWeight: FontWeight.w700),
+                  fontSize: 13.sp, fontWeight: FontWeight.w800),
               unselectedLabelStyle: TextStyle(
                   fontSize: 13.sp, fontWeight: FontWeight.w600),
-              labelColor: Hp.ink,
+              labelColor: Colors.white,
               unselectedLabelColor: Hp.muted,
               tabs: [
-                Tab(text: L.t('Broadcast', 'إرسال جماعي')),
                 Tab(
+                  height: 5.h,
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text('super_admin_inbox'.tr(context),
-                          style: TextStyle(
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w700)),
+                      AppGlyph(PhosphorIconsDuotone.megaphone, size: 15.sp),
+                      SizedBox(width: 1.5.w),
+                      Flexible(
+                        child: Text(L.t('Broadcast', 'إرسال جماعي'),
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
+                    ],
+                  ),
+                ),
+                Tab(
+                  height: 5.h,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text('super_admin_inbox'.tr(context),
+                            maxLines: 1, overflow: TextOverflow.ellipsis),
+                      ),
                       if (unreadCount > 0) ...[
                         SizedBox(width: 1.5.w),
                         Container(
+                          constraints: BoxConstraints(minWidth: 5.w),
                           padding: EdgeInsets.symmetric(
-                              horizontal: 1.5.w, vertical: 0.3.h),
+                              horizontal: 1.5.w, vertical: 0.2.h),
                           decoration: BoxDecoration(
                             color: Hp.orange,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: NxRadius.pillAll,
                           ),
                           child: Text(
                             '$unreadCount',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
                                 fontSize: 11.sp,
                                 fontWeight: FontWeight.w800,
-                                color: Hp.ink),
+                                color: Hp.onOrange),
                           ),
                         ),
                       ],
@@ -205,7 +233,7 @@ class _AdminNotificationsViewState
                 ListView(
                   padding: EdgeInsets.only(bottom: 12.h),
                   children: [
-                    _buildComposer(),
+                    _buildComposer(gymId),
                     _buildHistory(historyAsync),
                   ],
                 ),
@@ -243,15 +271,17 @@ class _AdminNotificationsViewState
     );
   }
 
-  Widget _buildComposer() {
+  Widget _buildComposer(String gymId) {
+    final players = ref.watch(adminPlayersProvider(gymId)).asData?.value;
+    final coaches = ref.watch(adminCoachesProvider(gymId)).asData?.value;
+    final audience = _Audience.of(
+        players ?? const [], coaches ?? const [], _specificUsers);
+    final audienceLoaded = players != null && coaches != null;
+    final total = audience.total(_selectedGroups);
+
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.h),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border:
-            Border.all(color: Hp.line, width: 0.5),
-        borderRadius: BorderRadius.circular(4.5.w),
-      ),
+      decoration: Hp.card,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -260,39 +290,38 @@ class _AdminNotificationsViewState
             child: Row(
               children: [
                 Container(
-                  width: 8.w,
-                  height: 8.w,
+                  width: 11.w,
+                  height: 11.w,
                   decoration: BoxDecoration(
-                    color: Hp.orange.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(2.w),
+                    color: Hp.orangeBg,
+                    borderRadius: NxRadius.mdAll,
                   ),
                   alignment: Alignment.center,
-                  child: AppGlyph.emoji('📢', size: 14.sp),
+                  child: AppGlyph(PhosphorIconsDuotone.megaphone,
+                      color: Hp.orangeText, size: 18.sp),
                 ),
                 SizedBox(width: 3.w),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      L.t('Broadcast Message', 'رسالة جماعية'),
-                      style: TextStyle(
-                          fontSize: 16.sp,
-                          fontWeight: FontWeight.w800,
-                          color: Hp.ink),
-                    ),
-                    SizedBox(height: 0.2.h),
-                    Text(
-                      L.t('Send push notifications instantly', 'أرسل إشعارات فورية'),
-                      style: TextStyle(
-                          fontSize: 12.sp,
-                          color: Hp.muted),
-                    ),
-                  ],
-                )
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        L.t('Broadcast Message', 'رسالة جماعية'),
+                        style: Hp.heading,
+                      ),
+                      SizedBox(height: 0.2.h),
+                      Text(
+                        L.t('Send push notifications instantly',
+                            'أرسل إشعارات فورية'),
+                        style: Hp.caption,
+                      ),
+                    ],
+                  ),
+                ),
               ],
             ),
           ),
-          Divider(color: Hp.line, height: 1),
+          const Divider(color: Hp.line, height: 1),
           Padding(
             padding: EdgeInsets.all(4.w),
             child: Column(
@@ -303,95 +332,322 @@ class _AdminNotificationsViewState
                   spacing: 2.w,
                   runSpacing: 1.h,
                   children: [
-                    _buildGroupChip('all_players', L.t('All Players', 'كل اللاعبين')),
-                    _buildGroupChip('active', L.t('Active', 'النشطون')),
-                    _buildGroupChip('expiring', L.t('Expiring Soon', 'ينتهي قريبًا')),
-                    _buildGroupChip('all_coaches', L.t('All Coaches', 'كل المدربين')),
-                    _buildGroupChip('specific', '🔍 محددين'),
+                    _buildGroupChip('all_players',
+                        L.t('All Players', 'كل اللاعبين'), audience),
+                    _buildGroupChip(
+                        'active', L.t('Active', 'النشطون'), audience),
+                    _buildGroupChip('expiring',
+                        L.t('Expiring Soon', 'ينتهي قريبًا'), audience),
+                    _buildGroupChip('all_coaches',
+                        L.t('All Coaches', 'كل المدربين'), audience),
+                    _buildGroupChip(
+                        'specific', L.t('Specific', 'محددين'), audience,
+                        icon: PhosphorIconsDuotone.magnifyingGlass),
                   ],
                 ),
                 if (_selectedGroups.contains('specific')) ...[
                   SizedBox(height: 1.5.h),
                   _buildSpecificPicker(),
                 ],
-                SizedBox(height: 2.h),
+                SizedBox(height: 1.5.h),
+                _buildAudienceSummary(total, audienceLoaded),
+                SizedBox(height: 2.5.h),
                 _buildLabel(L.t('MESSAGE TYPE', 'نوع الرسالة')),
                 Wrap(
                   spacing: 2.w,
                   runSpacing: 1.h,
                   children: [
-                    _buildTypePill('general', L.t('General', 'عام')),
-                    _buildTypePill('alert', L.t('Alert', 'تنبيه')),
-                    _buildTypePill('payment', L.t('Payment', 'دفع')),
-                    _buildTypePill('event', L.t('Event', 'فعالية')),
+                    for (final id in _types.keys) _buildTypePill(id),
                   ],
                 ),
-                SizedBox(height: 2.h),
+                SizedBox(height: 2.5.h),
                 _buildLabel(L.t('CONTENT', 'المحتوى')),
                 TextField(
                   controller: _titleController,
+                  maxLength: _titleMax,
+                  maxLengthEnforcement: MaxLengthEnforcement.none,
+                  buildCounter: _buildCounter,
+                  textInputAction: TextInputAction.next,
                   style: TextStyle(
-                      fontSize: 12.sp,
+                      fontSize: 14.sp,
                       color: Hp.ink,
-                      fontWeight: FontWeight.w600),
-                  decoration: InputDecoration(
-                    hintText: L.t('Notification Title', 'عنوان الإشعار'),
-                    hintStyle:
-                        TextStyle(color: Hp.faint),
-                    filled: true,
-                    fillColor: Hp.fill,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(3.w),
-                        borderSide: BorderSide.none),
-                    contentPadding: EdgeInsets.symmetric(
-                        horizontal: 4.w, vertical: 1.5.h),
-                  ),
+                      fontWeight: FontWeight.w700),
+                  decoration: _fieldDecoration(
+                      L.t('Notification Title', 'عنوان الإشعار'),
+                      icon: PhosphorIconsDuotone.textT),
                 ),
-                SizedBox(height: 1.h),
+                SizedBox(height: 0.5.h),
                 TextField(
                   controller: _bodyController,
-                  style: TextStyle(fontSize: 12.5.sp, color: Hp.ink),
-                  maxLines: 3,
-                  decoration: InputDecoration(
-                    hintText: L.t('Write message...', 'اكتب الرسالة...'),
-                    hintStyle:
-                        TextStyle(color: Hp.faint),
-                    filled: true,
-                    fillColor: Hp.fill,
-                    border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(3.w),
-                        borderSide: BorderSide.none),
-                    contentPadding: EdgeInsets.symmetric(
-                        horizontal: 4.w, vertical: 1.5.h),
-                  ),
+                  maxLength: _bodyMax,
+                  maxLengthEnforcement: MaxLengthEnforcement.none,
+                  buildCounter: _buildCounter,
+                  style: TextStyle(
+                      fontSize: 13.5.sp, color: Hp.ink, height: 1.5),
+                  minLines: 3,
+                  maxLines: 5,
+                  decoration: _fieldDecoration(
+                      L.t('Write message...', 'اكتب الرسالة...')),
                 ),
                 SizedBox(height: 2.h),
-                SizedBox(
-                  width: double.infinity,
-                  height: 6.h,
-                  child: ElevatedButton(
-                    onPressed: _isSending ? null : _send,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Hp.orange,
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(3.w)),
-                    ),
-                    child: _isSending
-                        ? const CircularProgressIndicator(
-                            color: Hp.ink)
-                        : Text(
-                            L.t('Send Now', 'إرسال الآن'),
-                            style: TextStyle(
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w800,
-                                color: Hp.ink),
-                          ),
-                  ),
-                ),
+                _buildLabel(L.t('PREVIEW', 'معاينة')),
+                _buildPreview(),
+                SizedBox(height: 2.5.h),
+                _buildSendButton(total),
               ],
             ),
           )
         ],
+      ),
+    );
+  }
+
+  /// One line under the recipient chips saying how many people the current
+  /// selection reaches, so the owner knows before pressing send.
+  Widget _buildAudienceSummary(int total, bool loaded) {
+    final none = loaded && total == 0;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.2.h),
+      decoration: BoxDecoration(
+        color: none ? Hp.warnBg : Hp.blueBg,
+        borderRadius: NxRadius.mdAll,
+      ),
+      child: Row(
+        children: [
+          AppGlyph(
+              none
+                  ? PhosphorIconsDuotone.info
+                  : PhosphorIconsDuotone.usersThree,
+              size: 16.sp,
+              color: none ? Hp.warn : Hp.blueText),
+          SizedBox(width: 2.5.w),
+          Expanded(
+            child: !loaded
+                ? Text(L.t('Counting recipients…', 'جاري حساب المستلمين…'),
+                    style: Hp.caption)
+                : none
+                    ? Text(
+                        L.t('Nobody in this selection yet',
+                            'لا يوجد أحد ضمن هذا الاختيار'),
+                        style: Hp.caption.copyWith(
+                            color: Hp.warn, fontWeight: FontWeight.w700))
+                    : Text.rich(
+                        TextSpan(children: [
+                          TextSpan(
+                              text: L.t('Will reach ', 'سيصل الإشعار إلى ')),
+                          TextSpan(
+                            text: _people(total),
+                            style: const TextStyle(
+                                color: Hp.blueText,
+                                fontWeight: FontWeight.w800),
+                          ),
+                        ]),
+                        style: Hp.caption.copyWith(color: Hp.inkSoft),
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// "N people" with Arabic number agreement (شخص / شخصين / أشخاص).
+  String _people(int n) {
+    if (!L.isAr) return n == 1 ? '1 person' : '$n people';
+    if (n == 1) return 'شخص واحد';
+    if (n == 2) return 'شخصين';
+    if (n <= 10) return '$n أشخاص';
+    return '$n شخص';
+  }
+
+  InputDecoration _fieldDecoration(String hint, {DuoIcon? icon}) {
+    OutlineInputBorder border(Color c, double w) => OutlineInputBorder(
+          borderRadius: NxRadius.mdAll,
+          borderSide: BorderSide(color: c, width: w),
+        );
+    return InputDecoration(
+      hintText: hint,
+      hintStyle: TextStyle(
+          color: Hp.muted.withValues(alpha: 0.7),
+          fontSize: 13.5.sp,
+          fontWeight: FontWeight.w500),
+      prefixIcon: icon == null
+          ? null
+          : AppGlyph(icon, color: Hp.muted, size: 17.sp),
+      filled: true,
+      fillColor: Hp.fill,
+      contentPadding:
+          EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.7.h),
+      border: border(Hp.line, 1),
+      enabledBorder: border(Hp.line, 1),
+      focusedBorder: border(Hp.orange, 1.6),
+      errorBorder: border(Hp.danger, 1.2),
+      focusedErrorBorder: border(Hp.danger, 1.6),
+    );
+  }
+
+  /// "12/60" under a field — a guide, not a wall: going over turns it red
+  /// but the text is still sent as typed.
+  Widget? _buildCounter(BuildContext context,
+      {required int currentLength, required bool isFocused, int? maxLength}) {
+    final over = maxLength != null && currentLength > maxLength;
+    return Text(
+      '$currentLength/$maxLength',
+      style: TextStyle(
+        fontSize: 11.sp,
+        fontWeight: over ? FontWeight.w800 : FontWeight.w600,
+        color: over ? Hp.danger : Hp.muted,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
+  }
+
+  /// How the notification will look on a phone, filled live from the fields.
+  Widget _buildPreview() {
+    final title = _titleController.text.trim();
+    final body = _bodyController.text.trim();
+    final type = _types[_selectedType] ?? _types['general']!;
+    return Container(
+      padding: EdgeInsets.all(3.5.w),
+      decoration: BoxDecoration(
+        color: Hp.hero,
+        borderRadius: NxRadius.lgAll,
+        boxShadow: Hp.heroShadow,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 10.w,
+            height: 10.w,
+            decoration: BoxDecoration(
+              color: Hp.orange,
+              borderRadius: NxRadius.mdAll,
+            ),
+            alignment: Alignment.center,
+            child: AppGlyph(type.icon, color: Hp.onOrange, size: 16.sp),
+          ),
+          SizedBox(width: 3.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Text('NEXUS',
+                        style: TextStyle(
+                            fontSize: 11.sp,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 0.6,
+                            color: Hp.onHeroMuted)),
+                    Text('  ·  ${type.label}',
+                        style: TextStyle(
+                            fontSize: 11.sp, color: Hp.onHeroMuted)),
+                    const Spacer(),
+                    Text(L.t('now', 'الآن'),
+                        style: TextStyle(
+                            fontSize: 11.sp, color: Hp.onHeroMuted)),
+                  ],
+                ),
+                SizedBox(height: 0.5.h),
+                Text(
+                  title.isEmpty
+                      ? L.t('Notification title', 'عنوان الإشعار')
+                      : title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: title.isEmpty
+                        ? Colors.white.withValues(alpha: 0.45)
+                        : Colors.white,
+                  ),
+                ),
+                SizedBox(height: 0.3.h),
+                Text(
+                  body.isEmpty
+                      ? L.t('Your message will appear here.',
+                          'نص رسالتك سيظهر هنا.')
+                      : body,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12.5.sp,
+                    height: 1.45,
+                    color: body.isEmpty
+                        ? Hp.onHeroMuted.withValues(alpha: 0.6)
+                        : Hp.onHeroMuted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSendButton(int total) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: NxRadius.pillAll,
+        boxShadow: _isSending ? null : Hp.orangeShadow,
+      ),
+      child: SizedBox(
+        width: double.infinity,
+        height: 6.5.h,
+        child: ElevatedButton(
+          onPressed: _isSending ? null : _send,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: Hp.orange,
+            disabledBackgroundColor: Hp.orange.withValues(alpha: 0.55),
+            elevation: 0,
+            shape: const StadiumBorder(),
+          ),
+          child: _isSending
+              ? const SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(
+                      strokeWidth: 2.5, color: Hp.ink),
+                )
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppGlyph(PhosphorIconsDuotone.paperPlaneRight, matchTextDirection: true,
+                        size: 17.sp, color: Hp.onOrange),
+                    SizedBox(width: 2.w),
+                    Text(
+                      L.t('Send Now', 'إرسال الآن'),
+                      style: TextStyle(
+                          fontSize: 15.5.sp,
+                          fontWeight: FontWeight.w800,
+                          // Navy: white on this orange is 2.8:1.
+                          color: Hp.onOrange),
+                    ),
+                    if (total > 0) ...[
+                      SizedBox(width: 2.w),
+                      Container(
+                        padding: EdgeInsets.symmetric(
+                            horizontal: 2.2.w, vertical: 0.3.h),
+                        decoration: BoxDecoration(
+                          color: Hp.ink,
+                          borderRadius: NxRadius.pillAll,
+                        ),
+                        child: Text(
+                          '$total',
+                          style: TextStyle(
+                            fontSize: 12.sp,
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
       ),
     );
   }
@@ -574,66 +830,99 @@ class _AdminNotificationsViewState
         style: TextStyle(
           fontSize: 12.5.sp,
           fontWeight: FontWeight.w800,
-          color: Hp.muted,
+          color: Hp.inkSoft,
           letterSpacing: 0.4,
         ),
       ),
     );
   }
 
-  Widget _buildGroupChip(String id, String label) {
+  /// A recipient group: a quiet pill until chosen, then orange with a check
+  /// (the same chip as the trial goals), with how many people it holds.
+  Widget _buildGroupChip(String id, String label, _Audience audience,
+      {DuoIcon? icon}) {
     final isSel = _selectedGroups.contains(id);
+    final n = audience.count(id);
     return GestureDetector(
       onTap: () => _toggleGroup(id),
-      child: Container(
-        padding:
-            EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
+      child: AnimatedContainer(
+        duration: NxMotion.fast,
+        padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: isSel
-              ? Hp.orange
-              : Hp.fill,
+          color: isSel ? Hp.orangeBg : Hp.surface,
+          borderRadius: NxRadius.pillAll,
           border: Border.all(
-              color: isSel
-                  ? Hp.orange
-                  : Hp.line),
-          borderRadius: BorderRadius.circular(5.w),
-        ),
-        child: EmojiLabel(
-          label,
-          style: TextStyle(
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w700,
-            color: isSel ? Hp.ink : Hp.inkSoft,
+            color: isSel ? Hp.orange : Hp.line,
+            width: isSel ? 1.6 : 1.2,
           ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isSel || icon != null) ...[
+              AppGlyph(isSel ? PhosphorIconsDuotone.check : icon,
+                  size: 14.sp, color: isSel ? Hp.orangeText : Hp.muted),
+              SizedBox(width: 1.2.w),
+            ],
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                color: isSel ? Hp.orangeText : Hp.inkSoft,
+              ),
+            ),
+            if (id != 'specific' || n > 0) ...[
+              SizedBox(width: 1.5.w),
+              Text(
+                '$n',
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w800,
+                  color: isSel ? Hp.orangeText : Hp.muted,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ],
         ),
       ),
     );
   }
 
-  Widget _buildTypePill(String id, String label) {
+  /// A message type, each with its own icon and tone so the choice reads
+  /// at a glance and matches the icon in the preview.
+  Widget _buildTypePill(String id) {
+    final type = _types[id]!;
     final isSel = _selectedType == id;
     return GestureDetector(
       onTap: () => setState(() => _selectedType = id),
-      child: Container(
-        padding:
-            EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
+      child: AnimatedContainer(
+        duration: NxMotion.fast,
+        padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: isSel
-              ? Hp.line
-              : Hp.fill,
+          color: isSel ? type.bg : Hp.surface,
+          borderRadius: NxRadius.pillAll,
           border: Border.all(
-              color: isSel
-                  ? Hp.line
-                  : Hp.line),
-          borderRadius: BorderRadius.circular(5.w),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.sp,
-            fontWeight: FontWeight.w700,
-            color: isSel ? Hp.ink : Hp.muted,
+            color: isSel ? type.text : Hp.line,
+            width: isSel ? 1.6 : 1.2,
           ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AppGlyph(type.icon,
+                size: 14.sp, color: isSel ? type.text : Hp.muted),
+            SizedBox(width: 1.2.w),
+            Text(
+              type.label,
+              style: TextStyle(
+                fontSize: 13.sp,
+                fontWeight: isSel ? FontWeight.w800 : FontWeight.w600,
+                color: isSel ? type.text : Hp.inkSoft,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -684,41 +973,60 @@ class _AdminNotificationsViewState
 
   Widget _buildHistory(
       AsyncValue<List<Map<String, dynamic>>> historyAsync) {
+    final count = historyAsync.asData?.value.length ?? 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding:
-              EdgeInsets.symmetric(horizontal: 4.5.w, vertical: 1.h),
-          child: Text(
-            L.t('SENT HISTORY', 'سجل الإرسال'),
-            style: TextStyle(
-              fontSize: 12.sp,
-              fontWeight: FontWeight.w700,
-              color: Hp.muted,
-              letterSpacing: 0.5,
-            ),
+          padding: EdgeInsets.fromLTRB(4.5.w, 2.h, 4.5.w, 1.2.h),
+          child: Row(
+            children: [
+              Text(
+                L.t('Sent history', 'سجل الإرسال'),
+                style: Hp.heading.copyWith(fontSize: 14.5.sp),
+              ),
+              if (count > 0) ...[
+                SizedBox(width: 2.w),
+                Container(
+                  padding: EdgeInsets.symmetric(
+                      horizontal: 2.w, vertical: 0.2.h),
+                  decoration: BoxDecoration(
+                    color: Hp.fill,
+                    borderRadius: NxRadius.pillAll,
+                  ),
+                  child: Text('$count',
+                      style: TextStyle(
+                          fontSize: 11.5.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Hp.inkSoft)),
+                ),
+              ],
+              const Spacer(),
+              AppGlyph(PhosphorIconsDuotone.clockCounterClockwise, size: 13.sp, color: Hp.muted),
+              SizedBox(width: 1.w),
+              Text(L.t('Kept 30 days', 'يُحفظ 30 يوماً'),
+                  style: Hp.caption.copyWith(fontSize: 11.sp)),
+            ],
           ),
         ),
         historyAsync.when(
           data: (history) {
-            if (history.isEmpty) {
-              return Padding(
-                padding: EdgeInsets.symmetric(horizontal: 4.5.w),
-                child: Text(L.t('No sent notifications yet.', 'لا توجد إشعارات مرسلة بعد.'),
-                    style:
-                        TextStyle(color: Hp.muted, fontSize: 12.5.sp)),
-              );
-            }
+            if (history.isEmpty) return _buildHistoryEmpty();
             return Column(
               children: history.map((doc) {
                 final ts = doc['sentAt'] as Timestamp?;
                 final dateStr = ts != null
                     ? DateFormat('MMM d · HH:mm').format(ts.toDate())
                     : L.t('Just now', 'الآن');
-                // Map raw keys → human-readable Arabic labels
+                // Map raw keys → human-readable Arabic labels. The first
+                // five are what the composer sends today; the rest are kept
+                // for entries written by older builds.
                 final groupLabels = <String, String>{
                   'all_players':          L.t('All players', 'كل اللاعبين'),
+                  'active':               L.t('Active', 'النشطون'),
+                  'expiring':             L.t('Expiring soon', 'ينتهي قريبًا'),
+                  'all_coaches':          L.t('All coaches', 'كل المدربين'),
+                  'specific':             L.t('Specific people', 'أشخاص محددون'),
                   'active_players':       L.t('Active players', 'اللاعبون النشطون'),
                   'expiring_soon':        L.t('Expiring soon', 'الاشتراكات المنتهية قريباً'),
                   'unpaid':               L.t('Unpaid', 'غير المدفوعين'),
@@ -730,93 +1038,117 @@ class _AdminNotificationsViewState
                 final targets = rawGroups
                     .map((g) => groupLabels[g.toString()] ?? g.toString())
                     .join('، ');
+                final type = _types[doc['type']] ?? _types['general']!;
                 return Container(
                   margin: EdgeInsets.only(
-                      left: 4.w, right: 4.w, bottom: 0.8.h),
-                  padding: EdgeInsets.all(3.w),
+                      left: 4.w, right: 4.w, bottom: 1.h),
+                  padding: EdgeInsets.all(3.5.w),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    border: Border.all(
-                        color: Hp.line,
-                        width: 0.5),
-                    borderRadius: BorderRadius.circular(3.w),
+                    borderRadius: NxRadius.lgAll,
+                    boxShadow: Hp.cardShadow,
                   ),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Container(
-                        width: 12.w,
-                        height: 12.w,
+                        width: 10.w,
+                        height: 10.w,
                         decoration: BoxDecoration(
-                          color: Hp.line,
-                          borderRadius: BorderRadius.circular(3.w),
+                          color: type.bg,
+                          borderRadius: NxRadius.mdAll,
                         ),
                         alignment: Alignment.center,
-                        child:
-                            AppGlyph.emoji('📣', size: 18.sp),
+                        child: AppGlyph(type.icon,
+                            size: 16.sp, color: type.text),
                       ),
-                      SizedBox(width: 4.w),
+                      SizedBox(width: 3.w),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              doc['title'] ?? '',
-                              style: TextStyle(
-                                  fontSize: 18.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: Hp.ink),
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    doc['title'] ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w800,
+                                        color: Hp.ink),
+                                  ),
+                                ),
+                                SizedBox(width: 2.w),
+                                Text(dateStr,
+                                    style: TextStyle(
+                                        fontSize: 11.sp,
+                                        color: Hp.muted)),
+                              ],
                             ),
-                            SizedBox(height: 0.5.h),
+                            SizedBox(height: 0.4.h),
                             Text(
                               doc['body'] ?? '',
                               style: TextStyle(
-                                  fontSize: 15.sp,
-                                  color: Hp.muted),
+                                  fontSize: 12.5.sp,
+                                  height: 1.45,
+                                  color: Hp.inkSoft),
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
+                            ),
+                            SizedBox(height: 1.h),
+                            Row(
+                              children: [
+                                Flexible(
+                                  child: Container(
+                                    padding: EdgeInsets.symmetric(
+                                        horizontal: 2.5.w, vertical: 0.4.h),
+                                    decoration: BoxDecoration(
+                                      color: Hp.goodBg,
+                                      borderRadius: NxRadius.pillAll,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AppGlyph(PhosphorIconsDuotone.checks,
+                                            size: 12.sp,
+                                            color: Hp.goodText),
+                                        SizedBox(width: 1.w),
+                                        Flexible(
+                                          child: Text(
+                                            targets,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                                fontSize: 11.5.sp,
+                                                fontWeight: FontWeight.w700,
+                                                color: Hp.goodText),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                                const Spacer(),
+                                InkResponse(
+                                  onTap: () => _confirmDeleteHistoryItem(
+                                      doc['id'] as String?),
+                                  radius: 20,
+                                  child: Padding(
+                                    padding: EdgeInsets.all(1.w),
+                                    child: AppGlyph(
+                                        PhosphorIconsDuotone.trash,
+                                        size: 16.sp,
+                                        color: Hp.danger
+                                            .withValues(alpha: 0.7)),
+                                  ),
+                                ),
+                              ],
                             ),
                           ],
                         ),
                       ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(dateStr,
-                              style: TextStyle(
-                                  fontSize: 13.sp,
-                                  color: Hp.faint)),
-                          SizedBox(height: 1.h),
-                          Container(
-                            padding: EdgeInsets.symmetric(
-                                horizontal: 3.w, vertical: 0.6.h),
-                            decoration: BoxDecoration(
-                              color: Hp.good
-                                  .withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(3.w),
-                            ),
-                            child: Text(
-                              targets,
-                              style: TextStyle(
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w700,
-                                  color: Hp.goodText),
-                            ),
-                          ),
-                          SizedBox(height: 0.8.h),
-                          GestureDetector(
-                            onTap: () => _confirmDeleteHistoryItem(
-                                doc['id'] as String?),
-                            child: Padding(
-                              padding: EdgeInsets.all(1.w),
-                              child: AppGlyph(PhosphorIconsDuotone.trash,
-                                  size: 16.sp,
-                                  color: Hp.danger
-                                      .withValues(alpha: 0.7)),
-                            ),
-                          ),
-                        ],
-                      )
                     ],
                   ),
                 );
@@ -828,6 +1160,48 @@ class _AdminNotificationsViewState
               Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         ),
       ],
+    );
+  }
+
+  Widget _buildHistoryEmpty() {
+    return Container(
+      width: double.infinity,
+      margin: EdgeInsets.symmetric(horizontal: 4.w),
+      padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.5.h),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: NxRadius.lgAll,
+        border: Border.all(color: Hp.line),
+      ),
+      child: Column(
+        children: [
+          Container(
+            width: 16.w,
+            height: 16.w,
+            decoration: const BoxDecoration(
+              color: Hp.orangeBg,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: AppGlyph(PhosphorIconsDuotone.trayArrowUp,
+                size: 22.sp, color: Hp.orangeText),
+          ),
+          SizedBox(height: 1.5.h),
+          Text(
+            L.t('No sent notifications yet.', 'لا توجد إشعارات مرسلة بعد.'),
+            textAlign: TextAlign.center,
+            style: Hp.heading.copyWith(fontSize: 14.sp),
+          ),
+          SizedBox(height: 0.6.h),
+          Text(
+            L.t(
+                'Every broadcast you send shows up here with its time and recipients.',
+                'كل رسالة ترسلها ستظهر هنا مع وقتها والمستلمين.'),
+            textAlign: TextAlign.center,
+            style: Hp.caption,
+          ),
+        ],
+      ),
     );
   }
 
@@ -1065,4 +1439,68 @@ class _MessageDetailSheet extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A message type's look: one icon and tone used by its chip, the preview
+/// and its row in the sent history.
+class _TypeStyle {
+  const _TypeStyle(this.icon, this.text, this.bg, this.en, this.ar);
+  final DuoIcon icon;
+  final Color text;
+  final Color bg;
+  final String en;
+  final String ar;
+  String get label => L.t(en, ar);
+}
+
+const _types = <String, _TypeStyle>{
+  'general': _TypeStyle(
+      PhosphorIconsDuotone.bell, Hp.blueText, Hp.blueBg, 'General', 'عام'),
+  'alert': _TypeStyle(
+      PhosphorIconsDuotone.warning, Hp.warn, Hp.warnBg, 'Alert', 'تنبيه'),
+  'payment': _TypeStyle(
+      PhosphorIconsDuotone.money, Hp.goodText, Hp.goodBg, 'Payment', 'دفع'),
+  'event': _TypeStyle(
+      PhosphorIconsDuotone.calendarBlank, Hp.orangeText, Hp.orangeBg, 'Event', 'فعالية'),
+};
+
+const _titleMax = 60;
+const _bodyMax = 240;
+
+/// Who each recipient group reaches, worked out the way the
+/// broadcastGymNotification function resolves it on the server (active =
+/// not switched off, expiring = ends within 7 days), so the count shown
+/// matches the «sent to N» snackbar.
+class _Audience {
+  _Audience(this._groups);
+
+  factory _Audience.of(List<UserModel> players, List<UserModel> coaches,
+      List<Map<String, String>> specific) {
+    final now = DateTime.now();
+    final in7d = now.add(const Duration(days: 7));
+    Set<String> ids(Iterable<UserModel> users) =>
+        users.map((u) => u.uid).toSet();
+    return _Audience({
+      'all_players': ids(players),
+      'active': ids(players.where((p) => p.isActive)),
+      'expiring': ids(players.where((p) {
+        final end = p.subscriptionEnd;
+        return end != null && !end.isBefore(now) && !end.isAfter(in7d);
+      })),
+      'all_coaches': ids(coaches),
+      'specific': specific
+          .map((u) => u['uid'] ?? '')
+          .where((id) => id.isNotEmpty)
+          .toSet(),
+    });
+  }
+
+  final Map<String, Set<String>> _groups;
+
+  int count(String group) => _groups[group]?.length ?? 0;
+
+  /// People in the union of the chosen groups — someone who is both active
+  /// and expiring gets one notification, so they count once.
+  int total(Iterable<String> selected) =>
+      {for (final g in selected) ...?_groups[g]}.length;
 }
