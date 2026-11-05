@@ -1233,7 +1233,14 @@ final appRouter = GoRouter(
     // Hold the user on /login until it has — every gate below, and the
     // rule that sends a signed-in user home, would otherwise judge an
     // account that may be signed straight back out. See signInInProgress.
-    if (loc == '/login' && isAuthenticated && _authNotifier.signInInProgress) {
+    //
+    // NOT keyed on loc == '/login'. The login form is PUSHED over
+    // /onboarding_gym, and go_router's push keeps the match list's uri — so
+    // the redirect re-run by a refresh sees '/onboarding_gym', not '/login'.
+    // Keyed on '/login', this hold never applied on the real path: the
+    // document arrived, armed the OTP, and the user was sent to /phone_2fa
+    // (and an SMS) before the gym check had a chance to refuse them.
+    if (isAuthenticated && _authNotifier.signInInProgress) {
       return null;
     }
 
@@ -1401,7 +1408,9 @@ final appRouter = GoRouter(
       // homeRouteForCurrentRole sends an unknown role to /dashboard — instead
       // of waiting on /login forever.
       if (!_authNotifier.userDocLoaded) {
-        if (role == null || loc == '/login') return null;
+        // Same go_router push caveat: a fresh sign-in may be judged on
+        // '/onboarding_gym'. Only /splash may trust a cached role.
+        if (role == null || loc != '/splash') return null;
       } else if (!_authNotifier.userDocExists) {
         // Signed in, but there is no account behind it — a half-made sign-up
         // or a phone number nobody registered. Never a home screen.
