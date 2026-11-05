@@ -160,6 +160,20 @@ async function tryComplete(task, messages, opts, env = process.env) {
   }
 }
 
+// The model alone, for app text that has a built-in fallback (the plan
+// setup's coach tip): on whenever NEXUS_LLM_URL is set, whatever
+// NEXUS_LLM_TASKS says, since there is no Gemini answer to protect. null when
+// off or failed.
+async function tryOwn(messages, opts, env = process.env) {
+  if (!String(env.NEXUS_LLM_URL || "").trim()) return null;
+  try {
+    return await complete(messages, opts, env);
+  } catch (e) {
+    console.warn("[nexus-llm:own] no reply: " + (e.message || e));
+    return null;
+  }
+}
+
 // Wakes the model's Cloud Run service before a question needs it: the AI
 // coach chat calls warmNexusLlm when it opens, so the first message doesn't
 // also wait for a cold start (the model loading, tens of seconds on
@@ -185,4 +199,4 @@ async function warm(env = process.env, timeoutMs = 50000) {
   }
 }
 
-module.exports = { taskOfPrompt, taskOfChat, enabledTasks, isEnabledFor, toMessages, complete, tryComplete, warm };
+module.exports = { taskOfPrompt, taskOfChat, enabledTasks, isEnabledFor, toMessages, complete, tryComplete, tryOwn, warm };

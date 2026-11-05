@@ -12,6 +12,7 @@ import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/data/body_data.dart';
+import '../../../profile/providers/body_metrics_provider.dart';
 import '../../models/injury_catalog.dart';
 import '../../models/routine_model.dart';
 import '../../providers/exercise_prefs_provider.dart';
@@ -20,6 +21,7 @@ import '../../providers/intro_week_provider.dart';
 import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
+import '../../services/coach_tip_service.dart';
 import '../../services/exercise_alternatives.dart';
 import '../../services/plan_explainer.dart';
 import '../../services/workout_plan_engine.dart';
@@ -624,13 +626,7 @@ class _SplitSetupWizardScreenState
             }).toList(),
           ),
           SizedBox(height: 3.h),
-          _buildAIInsight(
-            _isAr ? 'لخسارة الدهون وبناء العضل، ' : 'For fat loss + muscle gain, ',
-            _isAr ? '4 أيام' : '4 days',
-            _isAr
-                ? ' هي الأمثل. حجم كافٍ مع وقت استشفاء مناسب.'
-                : ' is optimal. Enough volume with proper recovery time.',
-          ),
+          _buildDaysCoachTip(setupData),
         ],
       ),
     );
@@ -2812,7 +2808,54 @@ class _SplitSetupWizardScreenState
 
   // ─── AI Insight card ────────────────────────────────────────────────────────
 
-  Widget _buildAIInsight(String p1, String p2, String p3) {
+  /// The days step's coach tip, written by NEXUS's own model from the
+  /// player's goal, level and body. While it thinks the card says so; when
+  /// the model is off or fails it falls back to the built-in sentence.
+  Widget _buildDaysCoachTip(SplitSetupData setup) {
+    final profile = ref.watch(trainingProfileProvider);
+    final metrics = ref.watch(bodyMetricsProvider).asData?.value;
+    final input = (
+      goal: profile.normalizedGoal,
+      level: WorkoutPlanEngine.normalizeLevel(setup.experienceLevel),
+      gender: profile.gender,
+      age: profile.age,
+      weightKg: profile.weight.round(),
+      heightCm: (metrics?.height ?? 0).round(),
+      arabic: _isAr,
+    );
+    final tip = ref.watch(coachDaysTipProvider(input));
+    final List<InlineSpan> body = tip.when(
+      data: (text) => text != null
+          ? [TextSpan(text: text)]
+          : _fallbackDaysTip(),
+      error: (_, _) => _fallbackDaysTip(),
+      loading: () => [
+        TextSpan(
+          text: _isAr ? 'بيجهّز نصيحتك…' : 'writing your tip…',
+          style: TextStyle(color: Hp.inkSoft.withValues(alpha: 0.6)),
+        ),
+      ],
+    );
+    return _buildAIInsight(body);
+  }
+
+  /// The sentence the card had before the model wrote it.
+  List<InlineSpan> _fallbackDaysTip() => [
+        TextSpan(
+            text: _isAr
+                ? 'لخسارة الدهون وبناء العضل، '
+                : 'For fat loss + muscle gain, '),
+        TextSpan(
+          text: _isAr ? '4 أيام' : '4 days',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        TextSpan(
+            text: _isAr
+                ? ' هي الأمثل. حجم كافٍ مع وقت استشفاء مناسب.'
+                : ' is optimal. Enough volume with proper recovery time.'),
+      ];
+
+  Widget _buildAIInsight(List<InlineSpan> body) {
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.8.w),
       padding: EdgeInsets.all(3.5.w),
@@ -2827,14 +2870,25 @@ class _SplitSetupWizardScreenState
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // The app icon — its white mark on a tile in the new indigo, so
+          // the coach speaks as the app (as the AI chat's avatar does).
           Container(
             width: 7.w,
             height: 7.w,
+            padding: EdgeInsets.all(1.6.w),
             decoration: BoxDecoration(
               color: Hp.orange,
               borderRadius: BorderRadius.circular(2.w),
             ),
-            child: AppGlyph(PhosphorIconsDuotone.sparkle, color: Colors.white, size: 14.sp),
+            child: Image.asset(
+              'assets/images/nexus_logo_white.png',
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => Image.asset(
+                'assets/images/nexus_logo.png',
+                fit: BoxFit.contain,
+                color: Colors.white,
+              ),
+            ),
           ),
           SizedBox(width: 3.w),
           Expanded(
@@ -2853,12 +2907,7 @@ class _SplitSetupWizardScreenState
                     text: _isAr ? 'المدرب الذكي: ' : 'AI Coach: ',
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  TextSpan(text: p1),
-                  TextSpan(
-                    text: p2,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  TextSpan(text: p3),
+                  ...body,
                 ],
               ),
             ),
