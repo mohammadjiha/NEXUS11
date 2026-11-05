@@ -8,7 +8,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/services/store_review_service.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/feedback_repository.dart';
@@ -122,7 +122,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         body: SingleChildScrollView(
           padding: EdgeInsets.only(
             bottom: 4.h + MediaQuery.viewInsetsOf(context).bottom,
@@ -144,16 +144,16 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                         padding: EdgeInsets.all(4.w),
                         margin: EdgeInsets.only(bottom: 2.4.h),
                         decoration: BoxDecoration(
-                          color: Ax.hero,
+                          color: Hp.hero,
                           borderRadius: BorderRadius.circular(4.w),
-                          boxShadow: Ax.heroShadow,
+                          boxShadow: Hp.heroShadow,
                         ),
                         child: Row(children: [
                           Container(
                             width: 11.w,
                             height: 11.w,
                             decoration: const BoxDecoration(
-                                color: Ax.orange, shape: BoxShape.circle),
+                                color: Hp.orange, shape: BoxShape.circle),
                             child: AppGlyph(PhosphorIconsDuotone.chats,
                                 color: Colors.white, size: 17.sp),
                           ),
@@ -169,7 +169,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                         fontWeight: FontWeight.w900)),
                                 Text('احكي معنا هلأ وخلّينا نحلّها سوا',
                                     style: TextStyle(
-                                        color: Ax.onHeroMuted, fontSize: 13.sp)),
+                                        color: Hp.onHeroMuted, fontSize: 13.sp)),
                               ],
                             ),
                           ),
@@ -199,9 +199,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                               // chosen option in the player's app. The old
                               // coral-red read as an error state on a form
                               // whose first option is literally "problem".
-                              color: selected ? Ax.ink : Colors.white,
+                              color: selected ? Hp.ink : Colors.white,
                               borderRadius: BorderRadius.circular(99),
-                              boxShadow: selected ? null : Ax.cardShadow,
+                              boxShadow: selected ? null : Hp.cardShadow,
                             ),
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -209,7 +209,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                 AppGlyph(
                                   c.$2,
                                   size: 16.sp,
-                                  color: selected ? Ax.orange : Ax.orangeText,
+                                  color: selected ? Hp.orange : Hp.orangeText,
                                 ),
                                 SizedBox(width: 1.6.w),
                                 Text(
@@ -217,7 +217,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                   style: TextStyle(
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: selected ? Colors.white : Ax.ink,
+                                    color: selected ? Colors.white : Hp.ink,
                                   ),
                                 ),
                               ],
@@ -233,28 +233,28 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     SizedBox(height: 1.2.h),
                     Container(
                       padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0.4.h),
-                      decoration: Ax.card,
+                      decoration: Hp.card,
                       child: TextField(
                         controller: _messageCtrl,
                         maxLines: 6,
                         maxLength: 3000,
-                        cursorColor: Ax.orange,
+                        cursorColor: Hp.orange,
                         style: TextStyle(
                           fontSize: 14.5.sp,
                           fontWeight: FontWeight.w500,
-                          color: Ax.ink,
+                          color: Hp.ink,
                           height: 1.5,
                         ),
                         decoration: InputDecoration(
                           hintText: 'fb_message_hint'.tr(context),
                           hintStyle: TextStyle(
                             fontSize: 13.5.sp,
-                            color: Ax.faint,
+                            color: Hp.faint,
                           ),
                           counterStyle: TextStyle(
                             fontSize: 11.5.sp,
                             fontWeight: FontWeight.w700,
-                            color: Ax.muted,
+                            color: Hp.muted,
                           ),
                           filled: false,
                           border: InputBorder.none,
@@ -274,9 +274,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                         height: 7.h,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: _sending ? Ax.fill : Ax.orange,
+                          color: _sending ? Hp.fill : Hp.orange,
                           borderRadius: BorderRadius.circular(99),
-                          boxShadow: _sending ? null : Ax.orangeShadow,
+                          boxShadow: _sending ? null : Hp.orangeShadow,
                         ),
                         child: _sending
                             ? SizedBox(
@@ -284,7 +284,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                 height: 5.w,
                                 child: const CircularProgressIndicator(
                                   strokeWidth: 2.4,
-                                  color: Ax.ink,
+                                  color: Hp.ink,
                                 ),
                               )
                             : Row(
@@ -293,7 +293,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                   AppGlyph(
                                     PhosphorIconsDuotone.paperPlaneRight, matchTextDirection: true,
                                     size: 16.sp,
-                                    color: Ax.onOrange,
+                                    color: Hp.onOrange,
                                   ),
                                   SizedBox(width: 2.2.w),
                                   Text(
@@ -301,8 +301,8 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                     style: TextStyle(
                                       fontSize: 16.sp,
                                       fontWeight: FontWeight.w900,
-                                      // Navy: white on this orange is 2.8:1.
-                                      color: Ax.onOrange,
+                                      // White on indigo is 6.3:1.
+                                      color: Hp.onOrange,
                                     ),
                                   ),
                                 ],
@@ -318,7 +318,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                       onTap: StoreReviewService.openStoreListing,
                       child: Container(
                         padding: EdgeInsets.all(4.w),
-                        decoration: Ax.card,
+                        decoration: Hp.card,
                         child: Row(
                           children: [
                             Container(
@@ -344,7 +344,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                     style: TextStyle(
                                       fontSize: 15.sp,
                                       fontWeight: FontWeight.w900,
-                                      color: Ax.ink,
+                                      color: Hp.ink,
                                     ),
                                   ),
                                   SizedBox(height: 0.2.h),
@@ -353,7 +353,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                                     style: TextStyle(
                                       fontSize: 12.5.sp,
                                       fontWeight: FontWeight.w500,
-                                      color: Ax.muted,
+                                      color: Hp.muted,
                                     ),
                                   ),
                                 ],
@@ -363,13 +363,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                               width: 8.w,
                               height: 8.w,
                               decoration: const BoxDecoration(
-                                color: Ax.fill,
+                                color: Hp.fill,
                                 shape: BoxShape.circle,
                               ),
                               // Mirrors itself under RTL.
                               child: AppGlyph(
                                 PhosphorIconsDuotone.caretRight, matchTextDirection: true,
-                                color: Ax.inkSoft,
+                                color: Hp.inkSoft,
                                 size: 16.sp,
                               ),
                             ),
@@ -393,9 +393,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(7.w)),
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       padding: EdgeInsets.fromLTRB(
         4.8.w,
@@ -411,7 +411,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
               width: 11.w,
               height: 11.w,
               decoration: const BoxDecoration(
-                color: Ax.heroRaised,
+                color: Hp.heroRaised,
                 shape: BoxShape.circle,
               ),
               // Mirrors itself under RTL.
@@ -441,7 +441,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                     'بنقرأ كل رسالة بتوصلنا.',
                   ),
                   style: TextStyle(
-                    color: Ax.onHeroMuted,
+                    color: Hp.onHeroMuted,
                     fontWeight: FontWeight.w500,
                     fontSize: 12.5.sp,
                   ),
@@ -453,13 +453,13 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
             width: 11.w,
             height: 11.w,
             decoration: BoxDecoration(
-              color: Ax.orange,
+              color: Hp.orange,
               borderRadius: BorderRadius.circular(3.5.w),
             ),
             child: AppGlyph(
               PhosphorIconsDuotone.chats,
               size: 17.sp,
-              color: Ax.onOrange,
+              color: Hp.onOrange,
             ),
           ),
         ],
@@ -472,7 +472,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     style: TextStyle(
       fontSize: 15.sp,
       fontWeight: FontWeight.w900,
-      color: Ax.ink,
+      color: Hp.ink,
     ),
   );
 }

@@ -4,8 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/design/app_glyph.dart';
-import '../../core/design/nexus_athletic.dart';
+import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
+import '../../core/widgets/pressable.dart';
 import '../auth/data/auth_repository.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -191,6 +192,14 @@ class SupportThread extends ConsumerStatefulWidget {
 }
 
 class _SupportThreadState extends ConsumerState<SupportThread> {
+  /// A tail on the top corner by the sender, like the AI coach chat.
+  BorderRadius _bubbleRadius(bool own) => BorderRadiusDirectional.only(
+        topStart: Radius.circular(own ? 6 : 20),
+        topEnd: Radius.circular(own ? 20 : 6),
+        bottomStart: const Radius.circular(20),
+        bottomEnd: const Radius.circular(20),
+      ).resolve(Directionality.of(context));
+
   @override
   Widget build(BuildContext context) {
     final msgs = ref.watch(supportMessagesProvider(widget.ticketId)).asData?.value ??
@@ -199,55 +208,81 @@ class _SupportThreadState extends ConsumerState<SupportThread> {
     final list = msgs.reversed.toList();
     return ListView.builder(
       reverse: true,
-      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 1.5.h),
+      padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 2.h),
       itemCount: list.length,
       itemBuilder: (_, i) {
         final m = list[i];
         if (m.sender == 'system') {
           return Padding(
-            padding: EdgeInsets.symmetric(vertical: 1.h),
+            padding: EdgeInsets.symmetric(vertical: 1.4.h),
             child: Center(
               child: Container(
-                padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.8.h),
+                padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 0.8.h),
                 decoration: BoxDecoration(
-                  color: Ax.goodBg,
+                  color: Hp.surface,
                   borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: Hp.line),
                 ),
-                child: Text(m.text,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12.5.sp, color: Ax.goodText)),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  AppGlyph(PhosphorIconsDuotone.checkCircle, color: Hp.good, size: 14.sp),
+                  SizedBox(width: 1.5.w),
+                  Flexible(
+                    child: Text(m.text,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 12.5.sp,
+                            fontWeight: FontWeight.w600,
+                            color: Hp.muted)),
+                  ),
+                ]),
               ),
             ),
           );
         }
         final own = m.sender == widget.mine;
-        return Align(
-          // RTL: start is the right edge — own messages sit there.
-          alignment: own ? AlignmentDirectional.centerStart : AlignmentDirectional.centerEnd,
-          child: Container(
-            constraints: BoxConstraints(maxWidth: 75.w),
-            margin: EdgeInsets.only(bottom: 0.8.h),
-            padding: EdgeInsets.fromLTRB(3.5.w, 1.1.h, 3.5.w, 0.8.h),
-            decoration: BoxDecoration(
-              color: own ? Ax.ink : Colors.white,
-              borderRadius: BorderRadius.circular(4.w),
-              boxShadow: own ? null : Ax.cardShadow,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SelectableText(m.text,
+        return Padding(
+          padding: EdgeInsets.only(bottom: 1.4.h),
+          child: Column(
+            // RTL: start is the right edge — own messages sit there.
+            crossAxisAlignment:
+                own ? CrossAxisAlignment.start : CrossAxisAlignment.end,
+            children: [
+              Container(
+                constraints: BoxConstraints(maxWidth: 75.w),
+                padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.3.h),
+                decoration: BoxDecoration(
+                  // Indigo, the home screen's accent: "this side is you".
+                  color: own ? Hp.orange : Hp.surface,
+                  borderRadius: _bubbleRadius(own),
+                  boxShadow: [
+                    BoxShadow(
+                      color: own
+                          ? Hp.orange.withValues(alpha: 0.22)
+                          : Hp.ink.withValues(alpha: 0.05),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: SelectableText(m.text,
                     style: TextStyle(
-                        fontSize: 14.sp,
-                        height: 1.4,
-                        color: own ? Colors.white : Ax.ink)),
-                SizedBox(height: 0.3.h),
-                Text(_hm(m.at),
+                        fontSize: 15.sp,
+                        height: 1.5,
+                        fontWeight: own ? FontWeight.w600 : FontWeight.w500,
+                        color: own ? Hp.onOrange : Hp.ink)),
+              ),
+              SizedBox(height: 0.5.h),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 2.w),
+                child: Text(
+                    // Isolated LTR so the time never reads backwards.
+                    '\u2066${_hm(m.at)}\u2069',
                     style: TextStyle(
-                        fontSize: 12.5.sp,
-                        color: own ? Ax.onHeroMuted : Ax.muted)),
-              ],
-            ),
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Hp.muted)),
+              ),
+            ],
           ),
         );
       },
@@ -291,56 +326,97 @@ class _SupportComposerState extends State<SupportComposer> {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: EdgeInsets.fromLTRB(3.w, 1.h, 3.w, 1.h),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Ax.line)),
-        ),
-        child: Row(children: [
-          Expanded(
-            child: TextField(
-              controller: _c,
-              minLines: 1,
-              maxLines: 5,
-              textInputAction: TextInputAction.newline,
-              style: TextStyle(fontSize: 14.sp, color: Ax.ink),
-              decoration: InputDecoration(
-                hintText: widget.hint ?? 'اكتب رسالتك…',
-                hintStyle: TextStyle(fontSize: 14.sp, color: Ax.muted),
-                filled: true,
-                fillColor: Ax.fill,
-                contentPadding:
-                    EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(6.w),
-                  borderSide: BorderSide.none,
+    return Container(
+      decoration: BoxDecoration(
+        color: Hp.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        boxShadow: [
+          BoxShadow(
+            color: Hp.ink.withValues(alpha: 0.06),
+            blurRadius: 18,
+            offset: const Offset(0, -4),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(3.w, 1.4.h, 3.w, 1.4.h),
+          child: Container(
+            padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.2.w),
+            decoration: BoxDecoration(
+              color: Hp.fill,
+              borderRadius: BorderRadius.circular(28),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _c,
+                    minLines: 1,
+                    maxLines: 5,
+                    textInputAction: TextInputAction.newline,
+                    style: TextStyle(
+                        fontSize: 15.sp,
+                        fontWeight: FontWeight.w600,
+                        color: Hp.ink),
+                    decoration: InputDecoration(
+                      hintText: widget.hint ?? 'اكتب رسالتك…',
+                      hintStyle: TextStyle(
+                          fontSize: 15.sp,
+                          fontWeight: FontWeight.w600,
+                          color: Hp.muted),
+                      // Must stay false: the app theme fills inputs white,
+                      // which would paint a block over this pill.
+                      filled: false,
+                      border: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
+                    ),
+                  ),
                 ),
-              ),
+                SizedBox(width: 1.5.w),
+                Padding(
+                  padding: EdgeInsets.only(bottom: 0.7.h),
+                  // Indigo when there is something to send, grey otherwise.
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: _c,
+                    builder: (context, value, _) {
+                      final ready = value.text.trim().isNotEmpty && !_busy;
+                      return Pressable(
+                        onTap: _send,
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 180),
+                          width: 11.w,
+                          height: 11.w,
+                          decoration: BoxDecoration(
+                            color: ready || _busy ? Hp.orange : Hp.faint,
+                            shape: BoxShape.circle,
+                            boxShadow: ready ? Hp.orangeShadow : null,
+                          ),
+                          alignment: Alignment.center,
+                          child: _busy
+                              ? SizedBox(
+                                  width: 5.w,
+                                  height: 5.w,
+                                  child: const CircularProgressIndicator(
+                                      strokeWidth: 2, color: Hp.onOrange),
+                                )
+                              : AppGlyph(PhosphorIconsDuotone.arrowRight,
+                                  matchTextDirection: true,
+                                  color: Hp.onOrange,
+                                  size: 19.sp),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
-          SizedBox(width: 2.w),
-          GestureDetector(
-            onTap: _send,
-            child: Container(
-              width: 12.w,
-              height: 12.w,
-              decoration: const BoxDecoration(
-                color: Ax.orange,
-                shape: BoxShape.circle,
-              ),
-              child: _busy
-                  ? const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: CircularProgressIndicator(
-                          strokeWidth: 2, color: Colors.white),
-                    )
-                  : AppGlyph(PhosphorIconsDuotone.paperPlaneRight, matchTextDirection: true, color: Colors.white, size: 18.sp),
-            ),
-          ),
-        ]),
+        ),
       ),
     );
   }
@@ -380,12 +456,12 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     }
 
     return Scaffold(
-      backgroundColor: Ax.ground,
+      backgroundColor: Hp.ground,
       body: Column(children: [
         _header(context),
         Expanded(
           child: tickets.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Ax.orange))
+              ? const Center(child: CircularProgressIndicator(color: Hp.orange))
               : shown == null
                   ? _intro()
                   : SupportThread(ticketId: shown['id'] as String, mine: 'user'),
@@ -395,16 +471,29 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
             top: false,
             child: Padding(
               padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.5.h),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Ax.orange,
-                    padding: EdgeInsets.symmetric(vertical: 1.6.h),
+              child: Pressable(
+                onTap: () => setState(() => _startNew = true),
+                child: Container(
+                  width: double.infinity,
+                  padding: EdgeInsets.symmetric(vertical: 1.8.h),
+                  decoration: BoxDecoration(
+                    color: Hp.orange,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: Hp.orangeShadow,
                   ),
-                  onPressed: () => setState(() => _startNew = true),
-                  child: Text('ابدأ محادثة جديدة',
-                      style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      AppGlyph(PhosphorIconsDuotone.chats,
+                          color: Hp.onOrange, size: 17.sp),
+                      SizedBox(width: 2.w),
+                      Text('ابدأ محادثة جديدة',
+                          style: TextStyle(
+                              color: Hp.onOrange,
+                              fontSize: 15.sp,
+                              fontWeight: FontWeight.w800)),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -434,41 +523,80 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
     );
   }
 
+  /// White header with a soft line under it, like the AI coach chat.
   Widget _header(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.fromLTRB(4.w, top + 1.2.h, 4.w, 2.h),
-      decoration: BoxDecoration(
-        color: Ax.hero,
-        borderRadius: BorderRadius.vertical(bottom: Radius.circular(6.w)),
-        boxShadow: Ax.heroShadow,
+      padding: EdgeInsets.fromLTRB(3.w, top + 1.h, 4.w, 1.4.h),
+      decoration: const BoxDecoration(
+        color: Hp.surface,
+        border: Border(bottom: BorderSide(color: Hp.line)),
       ),
       child: Row(children: [
-        IconButton(
-          // arrow_back mirrors itself in Arabic (points right = back).
-          icon: const AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true, color: Colors.white),
-          onPressed: () => Navigator.of(context).maybePop(),
+        Pressable(
+          onTap: () => Navigator.of(context).maybePop(),
+          child: Container(
+            width: 10.w,
+            height: 10.w,
+            decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+            alignment: Alignment.center,
+            // Carries matchTextDirection, so it points right in Arabic.
+            child: AppGlyph(PhosphorIconsDuotone.arrowLeft,
+                matchTextDirection: true, color: Hp.ink, size: 18.sp),
+          ),
         ),
-        SizedBox(width: 1.w),
-        Container(
-          width: 11.w,
-          height: 11.w,
-          decoration: const BoxDecoration(color: Ax.orange, shape: BoxShape.circle),
-          child: AppGlyph(PhosphorIconsDuotone.headset, color: Colors.white, size: 18.sp),
+        SizedBox(width: 3.w),
+        // The team's face, with a green "online" dot on its corner.
+        Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Container(
+              width: 11.w,
+              height: 11.w,
+              decoration:
+                  const BoxDecoration(color: Hp.orangeBg, shape: BoxShape.circle),
+              alignment: Alignment.center,
+              child: AppGlyph(PhosphorIconsDuotone.headset,
+                  color: Hp.orangeText, size: 18.sp),
+            ),
+            PositionedDirectional(
+              end: -0.4.w,
+              bottom: -0.4.w,
+              child: Container(
+                width: 3.4.w,
+                height: 3.4.w,
+                decoration: BoxDecoration(
+                  color: Hp.good,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Hp.surface, width: 2),
+                ),
+              ),
+            ),
+          ],
         ),
         SizedBox(width: 3.w),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
               Text('الدعم المباشر',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 19.sp,
-                      fontWeight: FontWeight.w900)),
+                      color: Hp.ink,
+                      fontSize: 16.sp,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: -0.3)),
+              SizedBox(height: 0.2.h),
               Text('فريق NEXUS بيرد عليك هون',
-                  style: TextStyle(color: Ax.onHeroMuted, fontSize: 12.5.sp)),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: Hp.goodText,
+                      fontSize: 12.5.sp,
+                      fontWeight: FontWeight.w700)),
             ],
           ),
         ),
@@ -483,18 +611,19 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
         Container(
           width: 20.w,
           height: 20.w,
-          decoration: const BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
-          child: AppGlyph(PhosphorIconsDuotone.chats, color: Ax.orangeText, size: 30.sp),
+          decoration: const BoxDecoration(color: Hp.orangeBg, shape: BoxShape.circle),
+          alignment: Alignment.center,
+          child: AppGlyph(PhosphorIconsDuotone.chats, color: Hp.orangeText, size: 30.sp),
         ),
         SizedBox(height: 2.h),
         Text('كيف فينا نساعدك؟',
             style: TextStyle(
-                fontSize: 19.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
+                fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
         SizedBox(height: 1.h),
         Text(
           'اكتب مشكلتك تحت وبيوصلك الرد هون وكإشعار. المحادثة بتضل مفتوحة لحد ما تنحل.',
           textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 14.sp, color: Ax.muted, height: 1.5),
+          style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.5),
         ),
       ]),
     ),
