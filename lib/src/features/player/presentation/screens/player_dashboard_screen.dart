@@ -71,7 +71,9 @@ import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.d
 import '../../providers/dashboard_providers.dart';
 import '../../providers/weather_provider.dart';
 import 'fitness_score_screen.dart';
+import '../../../nutrition/data/water_repository.dart';
 import 'steps_detail_screen.dart';
+import 'water_detail_screen.dart';
 import '../../../journey/journey_widgets.dart';
 import '../../../spotter/auto_attendance.dart';
 
@@ -97,6 +99,7 @@ const Color _kNavInactive = Color(0xFF9CA3AF); // bottom bar, tabs not open
 const Color _kCalories = Color(0xFFF59E0B);
 const Color _kSteps = Color(0xFF4F46E5);
 const Color _kWorkout = Color(0xFF10B981);
+const Color _kWater = Color(0xFF2563EB); // the water screen's blue
 const Color _kMissed = Color(0xFFF87171); // a soft red for missed days
 const Color _kOnline = Color(0xFF10B981);
 const Color _kWarn = Color(0xFFB45309);
@@ -3291,20 +3294,10 @@ class _TickDialPainter extends CustomPainter {
 /// rings in one card with a single summary line beneath.
 ///
 /// Nothing new is computed. Calories come from nutritionTodayProvider, steps
-/// from stepsProvider / stepGoalProvider, and the workout ring from the same
-/// today-state the hero card uses. Each ring opens the place its number
-/// lives.
+/// from stepsProvider / stepGoalProvider, and water from waterTodayProvider /
+/// waterGoalProvider. Each ring opens the place its number lives.
 class _TodayRingsCard extends ConsumerWidget {
   const _TodayRingsCard();
-
-  /// «تمرين واحد، تمرينين، 3–10 تمارين، 11+ تمرين».
-  static String _exerciseCount(int n) =>
-      L.t(n == 1 ? '1 exercise' : '$n exercises', switch (n) {
-        1 => 'تمرين واحد',
-        2 => 'تمرينين',
-        <= 10 => '$n تمارين',
-        _ => '$n تمرين',
-      });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -3317,50 +3310,11 @@ class _TodayRingsCard extends ConsumerWidget {
     final goal = ref.watch(stepGoalProvider);
     final stepFraction = goal > 0 ? (steps / goal).clamp(0.0, 1.0) : 0.0;
 
-    final routine = ref.watch(todaysRoutineProvider);
-    final state = ref.watch(todayWorkoutStateProvider);
+    final water = ref.watch(waterTodayProvider).asData?.value ?? 0;
+    final waterGoal = ref.watch(waterGoalProvider);
+    final waterFraction =
+        waterGoal > 0 ? (water / waterGoal).clamp(0.0, 1.0) : 0.0;
     const grouped = _groupedInt;
-
-    // The workout ring has no percentage to show — a routine carries no
-    // "done" flag — so it shows today's answer instead. A rest day is the
-    // plan kept, so its ring is full.
-    final (
-      DuoIcon wIcon,
-      Color wColor,
-      double wValue,
-      String wSub,
-    ) = switch (state) {
-      TodayWorkoutState.scheduled => (
-        PhosphorIconsDuotone.lightning,
-        _kWorkout,
-        0.0,
-        _exerciseCount(routine?.exercises.length ?? 0),
-      ),
-      TodayWorkoutState.restDay => (
-        PhosphorIconsDuotone.moonStars,
-        _kWorkout,
-        1.0,
-        L.t('Rest day', 'يوم راحة'),
-      ),
-      TodayWorkoutState.coachEmpty => (
-        PhosphorIconsDuotone.user,
-        _kMuted,
-        0.0,
-        L.t('Nothing today', 'ما في تمرين'),
-      ),
-      TodayWorkoutState.noPlan => (
-        PhosphorIconsDuotone.sparkle,
-        _kWorkout,
-        0.0,
-        L.t('No plan yet', 'ما في خطة'),
-      ),
-      TodayWorkoutState.loading => (
-        PhosphorIconsDuotone.lightning,
-        _kLine,
-        0.0,
-        '—',
-      ),
-    };
 
     void toTab(int i) => ref.read(bottomNavIndexProvider.notifier).setIndex(i);
 
@@ -3445,12 +3399,27 @@ class _TodayRingsCard extends ConsumerWidget {
                     ),
                     Expanded(
                       child: _ring(
-                        value: wValue,
-                        color: wColor,
-                        center: AppGlyph(wIcon, size: NxIconSize.md, color: wColor),
-                        label: L.t('Workout', 'التمرين'),
-                        sub: wSub,
-                        onTap: () => toTab(1),
+                        value: waterFraction.toDouble(),
+                        color: _kWater,
+                        center: water > 0
+                            ? Text(
+                                '${(waterFraction * 100).round()}%',
+                                style: _ringNumber,
+                              )
+                            : AppGlyph(
+                                PhosphorIconsDuotone.drop,
+                                size: NxIconSize.md,
+                                color: _kWater,
+                              ),
+                        label: L.t('Water', 'الماء'),
+                        sub: '${grouped(water)} / ${grouped(waterGoal)} '
+                            '${L.t('ml', 'مل')}',
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const WaterDetailScreen(),
+                          ),
+                        ),
                       ),
                     ),
                   ],
