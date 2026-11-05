@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
@@ -2318,7 +2319,9 @@ void _showEditCommentSheet(
               await ref
                   .read(communityRepositoryProvider)
                   .updateCommentContent(post.id, comment.id, text);
-            } catch (_) {}
+            } catch (e, st) {
+              reportSilentError(e, st, 'community.editComment');
+            }
           },
           child: Text('save'.tr(context),
               style: const TextStyle(
@@ -2349,7 +2352,9 @@ Future<void> openPostComments(BuildContext context, String postId) async {
         .collection('communityPosts')
         .doc(postId)
         .get();
-  } catch (_) {}
+  } catch (e, st) {
+    reportSilentError(e, st, 'community.openPost');
+  }
   if (!context.mounted) return;
   if (snap == null || !snap.exists) {
     AppSnackbar.auto(

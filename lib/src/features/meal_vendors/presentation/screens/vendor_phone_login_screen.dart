@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -238,7 +239,9 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
         if (res.additionalUserInfo?.isNewUser == true) {
           try {
             await user.delete();
-          } catch (_) {}
+          } catch (e, st) {
+            reportSilentError(e, st, 'vendor.login.deleteNewUser');
+          }
         }
         await _signOutOfFlow();
         PendingPhoneVerification.clear();

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../auth/data/auth_repository.dart';
 
@@ -359,7 +360,9 @@ class GymMissingRepository {
         'voters': FieldValue.arrayUnion([uid]),
         'updatedAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'workout.exercisePrefs.vote');
+    }
   }
 
   /// Staff: "it IS here" — clears the votes so it comes back to plans.

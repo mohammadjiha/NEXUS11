@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -142,7 +143,9 @@ class _MachineScanScreenState extends ConsumerState<MachineScanScreen> {
     GymMachine? m;
     try {
       m = await ref.read(machinesRepositoryProvider).findByToken(gymId, token);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'machines.findByToken');
+    }
     if (!mounted) return;
     if (m != null) {
       Navigator.pop(context, m);

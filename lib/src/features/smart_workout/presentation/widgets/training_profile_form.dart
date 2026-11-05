@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -119,7 +120,9 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
     setState(() => _goal = v);
     try {
       await ref.read(bodyMetricsProvider.notifier).updateMetrics(goal: v);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'workout.trainingProfile.saveGoal');
+    }
     widget.onChanged?.call();
     if (_setup.trainingGoal.isNotEmpty) _save();
   }

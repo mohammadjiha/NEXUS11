@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
@@ -39,7 +40,9 @@ class ChatLinkScreen extends ConsumerWidget {
           }
         }
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'chat.otherName');
+    }
     return L.t('Chat', 'محادثة');
   }
 

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../models/routine_model.dart';
@@ -548,7 +549,9 @@ class CoachPlanRepository {
         if ((prefs.data()?['templateId'] as String?) == templateId) {
           out.add(playerId);
         }
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentError(e, st, 'workout.coachPlan.playersOnTemplate');
+      }
     }
     return out;
   }

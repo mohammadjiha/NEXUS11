@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/localization/app_localizations.dart';
@@ -178,7 +179,9 @@ class SpotterService {
       final p = await Geolocator.checkPermission();
       if (p != LocationPermission.always && p != LocationPermission.whileInUse) return;
       await markPresent(gymId: gymId, uid: uid, accepting: true);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'spotter.markPresent');
+    }
   }
 
   // ── Requests ─────────────────────────────────────────────────────────────

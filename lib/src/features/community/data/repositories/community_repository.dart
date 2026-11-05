@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../user/models/user_model.dart';
 import '../../domain/models/challenge_model.dart';
@@ -203,7 +204,9 @@ class CommunityRepository {
       for (final c in comments.docs) {
         await c.reference.delete();
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'community.deletePost.comments');
+    }
     await postRef.delete();
   }
 

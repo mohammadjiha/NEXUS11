@@ -21,6 +21,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -92,7 +93,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
             .collection('users').doc(user.uid)
             .collection('credentials').doc('current')
             .delete();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentError(e, st, 'auth.changePassword.clearCredentials');
+      }
 
       completeRequiredPasswordChange();
 

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -192,7 +193,9 @@ Future<void> tellCoach(
       'senderId': me.uid,
       'createdAt': FieldValue.serverTimestamp(),
     });
-  } catch (_) {}
+  } catch (e, st) {
+    reportSilentError(e, st, 'workout.quickCheck.notifyCoach');
+  }
 }
 
 // ── «جاهز اليوم؟» ──────────────────────────────────────────────────────────

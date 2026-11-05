@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -64,7 +65,9 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
           ),
         );
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'nutrition.coachPlan.scheduleAlarms');
+    }
     if (mounted) setState(() => _following = false);
   }
 
