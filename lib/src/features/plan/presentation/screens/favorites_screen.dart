@@ -6,7 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/pinned_header.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../gym/presentation/screens/exercises_screen.dart'
@@ -31,7 +31,7 @@ class FavoritesScreen extends ConsumerWidget {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         // The header is pinned; the list scrolls beneath it, under its
         // rounded corners.
         body: PinnedHeader(
@@ -48,9 +48,9 @@ class FavoritesScreen extends ConsumerWidget {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
-        color: Ax.hero,
+        color: Hp.hero,
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(7.w)),
-        boxShadow: Ax.heroShadow,
+        boxShadow: Hp.heroShadow,
       ),
       padding: EdgeInsets.fromLTRB(
         4.8.w,
@@ -66,7 +66,7 @@ class FavoritesScreen extends ConsumerWidget {
               width: 11.w,
               height: 11.w,
               decoration: const BoxDecoration(
-                color: Ax.heroRaised,
+                color: Hp.heroRaised,
                 shape: BoxShape.circle,
               ),
               // arrow_back_rounded mirrors under RTL; the old
@@ -97,7 +97,7 @@ class FavoritesScreen extends ConsumerWidget {
                           'التمارين اللي بتحفظها بتكون هون')
                       : L.t('$count saved exercises', '$count تمرين محفوظ'),
                   style: TextStyle(
-                    color: Ax.onHeroMuted,
+                    color: Hp.onHeroMuted,
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w500,
                   ),
@@ -109,13 +109,13 @@ class FavoritesScreen extends ConsumerWidget {
             width: 11.w,
             height: 11.w,
             decoration: BoxDecoration(
-              color: Ax.orange,
+              color: Hp.orange,
               borderRadius: BorderRadius.circular(3.5.w),
             ),
             child: AppGlyph(
               PhosphorIconsDuotone.heart,
               size: 17.sp,
-              color: Ax.onOrange,
+              color: Hp.onOrange,
             ),
           ),
         ],
@@ -143,12 +143,12 @@ class FavoritesScreen extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  boxShadow: Ax.cardShadow,
+                  boxShadow: Hp.cardShadow,
                 ),
                 child: AppGlyph(
                   PhosphorIconsDuotone.heart,
                   size: 30.sp,
-                  color: Ax.orangeText,
+                  color: Hp.orangeText,
                 ),
               ),
               SizedBox(height: 2.4.h),
@@ -158,7 +158,7 @@ class FavoritesScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 18.sp,
                   fontWeight: FontWeight.w900,
-                  color: Ax.ink,
+                  color: Hp.ink,
                 ),
               ),
               SizedBox(height: 1.h),
@@ -173,7 +173,7 @@ class FavoritesScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
-                  color: Ax.muted,
+                  color: Hp.muted,
                   height: 1.5,
                 ),
               ),
@@ -207,12 +207,12 @@ class FavoritesScreen extends ConsumerWidget {
                     width: 9.w,
                     height: 9.w,
                     decoration: BoxDecoration(
-                      color: Ax.blueBg,
+                      color: Hp.blueBg,
                       borderRadius: BorderRadius.circular(2.8.w),
                     ),
                     child: AppGlyph(
                       PhosphorIconsDuotone.personArmsSpread,
-                      color: Ax.blueText,
+                      color: Hp.blueText,
                       size: 16.sp,
                     ),
                   ),
@@ -224,7 +224,7 @@ class FavoritesScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 16.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                         letterSpacing: -0.3,
                       ),
                     ),
@@ -237,7 +237,7 @@ class FavoritesScreen extends ConsumerWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(99),
-                      boxShadow: Ax.cardShadow,
+                      boxShadow: Hp.cardShadow,
                     ),
                     child: Text(
                       '${exercises.length}',
@@ -250,7 +250,7 @@ class FavoritesScreen extends ConsumerWidget {
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w900,
-                        color: Ax.ink,
+                        color: Hp.ink,
                         height: 1,
                       ),
                     ),
@@ -279,19 +279,19 @@ class FavoritesScreen extends ConsumerWidget {
       child: Container(
         margin: EdgeInsets.only(bottom: 1.4.h),
         padding: EdgeInsets.all(3.4.w),
-        decoration: Ax.card,
+        decoration: Hp.card,
         child: Row(
           children: [
             Container(
               width: 13.w,
               height: 13.w,
               decoration: BoxDecoration(
-                color: Ax.orangeBg,
+                color: Hp.orangeBg,
                 borderRadius: BorderRadius.circular(4.w),
               ),
               child: AppGlyph(
                 PhosphorIconsDuotone.barbell,
-                color: Ax.orangeText,
+                color: Hp.orangeText,
                 size: 19.sp,
               ),
             ),
@@ -305,7 +305,7 @@ class FavoritesScreen extends ConsumerWidget {
                     style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800,
-                      color: Ax.ink,
+                      color: Hp.ink,
                       letterSpacing: -0.2,
                     ),
                     maxLines: 2,
@@ -318,7 +318,7 @@ class FavoritesScreen extends ConsumerWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5.sp,
-                      color: Ax.muted,
+                      color: Hp.muted,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -335,12 +335,12 @@ class FavoritesScreen extends ConsumerWidget {
                 width: 10.w,
                 height: 10.w,
                 decoration: const BoxDecoration(
-                  color: Ax.dangerBg,
+                  color: Hp.dangerBg,
                   shape: BoxShape.circle,
                 ),
                 child: AppGlyph(
                   PhosphorIconsDuotone.heart,
-                  color: Ax.danger,
+                  color: Hp.danger,
                   size: 17.sp,
                 ),
               ),

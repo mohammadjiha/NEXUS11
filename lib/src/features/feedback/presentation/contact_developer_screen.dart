@@ -5,7 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
-import '../../../core/design/nexus_athletic.dart';
+import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../../core/widgets/pressable.dart';
 
@@ -45,7 +45,7 @@ class ContactDeveloperScreen extends StatelessWidget {
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: Ax.ground,
+        backgroundColor: Hp.ground,
         body: ListView(
           padding: EdgeInsets.only(bottom: 4.h),
           children: [
@@ -54,11 +54,11 @@ class ContactDeveloperScreen extends StatelessWidget {
             // the promise and the brand mark on it.
             Container(
               decoration: BoxDecoration(
-                color: Ax.hero,
+                color: Hp.hero,
                 borderRadius: BorderRadius.vertical(
                   bottom: Radius.circular(7.w),
                 ),
-                boxShadow: Ax.heroShadow,
+                boxShadow: Hp.heroShadow,
               ),
               padding: EdgeInsets.fromLTRB(
                 4.8.w,
@@ -76,7 +76,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                           width: 11.w,
                           height: 11.w,
                           decoration: const BoxDecoration(
-                            color: Ax.heroRaised,
+                            color: Hp.heroRaised,
                             shape: BoxShape.circle,
                           ),
                           // Mirrors itself under RTL.
@@ -105,20 +105,20 @@ class ContactDeveloperScreen extends StatelessWidget {
                     width: 20.w,
                     height: 20.w,
                     decoration: BoxDecoration(
-                      color: Ax.orange,
+                      color: Hp.orange,
                       borderRadius: BorderRadius.circular(6.w),
                       boxShadow: [
                         BoxShadow(
-                          color: Ax.orange.withValues(alpha: 0.4),
+                          color: Hp.orange.withValues(alpha: 0.4),
                           blurRadius: 24,
                           offset: const Offset(0, 10),
                         ),
                       ],
                     ),
-                    // Navy on the orange: white on #F97316 is 2.8:1.
+                    // White on indigo is 6.3:1.
                     child: AppGlyph(
                       PhosphorIconsDuotone.headset,
-                      color: Ax.onOrange,
+                      color: Hp.onOrange,
                       size: 11.w,
                     ),
                   ),
@@ -137,7 +137,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                         'استفسار، فكرة، أو مشكلة؟ تواصل معنا بأي وقت.'),
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Ax.onHeroMuted,
+                      color: Hp.onHeroMuted,
                       fontSize: 13.5.sp,
                       fontWeight: FontWeight.w500,
                       height: 1.45,
@@ -171,8 +171,8 @@ class ContactDeveloperScreen extends StatelessWidget {
                     context,
                     isAr: isAr,
                     icon: PhosphorIconsDuotone.phone,
-                    color: Ax.orangeText,
-                    ground: Ax.orangeBg,
+                    color: Hp.orangeText,
+                    ground: Hp.orangeBg,
                     label: L.t('Call', 'اتصال'),
                     value: _phone,
                     onTap: () => _launch(context, Uri.parse('tel:$_phone')),
@@ -181,8 +181,8 @@ class ContactDeveloperScreen extends StatelessWidget {
                     context,
                     isAr: isAr,
                     icon: PhosphorIconsDuotone.envelope,
-                    color: Ax.blueText,
-                    ground: Ax.blueBg,
+                    color: Hp.blueText,
+                    ground: Hp.blueBg,
                     label: L.t('Email', 'البريد الإلكتروني'),
                     value: _email,
                     onTap: () => _launch(
@@ -194,8 +194,8 @@ class ContactDeveloperScreen extends StatelessWidget {
                     context,
                     isAr: isAr,
                     icon: PhosphorIconsDuotone.globe,
-                    color: Ax.ink,
-                    ground: Ax.fill,
+                    color: Hp.ink,
+                    ground: Hp.fill,
                     label: L.t('Website', 'الموقع الإلكتروني'),
                     value: 'nexusjo.fit',
                     onTap: () => _launch(context, Uri.parse(_website)),
@@ -230,7 +230,7 @@ class ContactDeveloperScreen extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(5.w),
-            boxShadow: Ax.cardShadow,
+            boxShadow: Hp.cardShadow,
           ),
           child: Row(
             children: [
@@ -251,7 +251,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                     Text(
                       label,
                       style: TextStyle(
-                        color: Ax.muted,
+                        color: Hp.muted,
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w700,
                       ),
@@ -266,7 +266,7 @@ class ContactDeveloperScreen extends StatelessWidget {
                       textDirection: TextDirection.ltr,
                       textAlign: isAr ? TextAlign.right : TextAlign.left,
                       style: TextStyle(
-                        color: Ax.ink,
+                        color: Hp.ink,
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w800,
                       ),
@@ -279,13 +279,13 @@ class ContactDeveloperScreen extends StatelessWidget {
                 width: 8.w,
                 height: 8.w,
                 decoration: const BoxDecoration(
-                  color: Ax.fill,
+                  color: Hp.fill,
                   shape: BoxShape.circle,
                 ),
                 // Mirrors itself under RTL, unlike arrow_forward_ios.
                 child: AppGlyph(
                   PhosphorIconsDuotone.caretRight, matchTextDirection: true,
-                  color: Ax.inkSoft,
+                  color: Hp.inkSoft,
                   size: 16.sp,
                 ),
               ),
