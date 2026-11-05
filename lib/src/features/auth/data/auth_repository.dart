@@ -13,6 +13,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../device_lock/device_lock_service.dart';
 
+import '../../../core/utils/role_utils.dart';
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
 import 'terms_version.dart';
@@ -259,6 +260,7 @@ class AuthRepository {
       await _ensureCurrentUserBelongsToGym(
         credential.user,
         requiredGymId: requiredGymId,
+        gymCodeRequired: true,
       );
       await _ensureGymIsActive(credential.user);
       await _syncFirebaseUser(
@@ -825,10 +827,12 @@ class AuthRepository {
   Future<void> _ensureCurrentUserBelongsToGym(
     User? user, {
     String? requiredGymId,
+    bool gymCodeRequired = false,
   }) async {
     final normalizedGymId = requiredGymId?.trim();
-    if (normalizedGymId == null || normalizedGymId.isEmpty) return;
+    final noGymCode = normalizedGymId == null || normalizedGymId.isEmpty;
     if (user == null) {
+      if (noGymCode) return;
       throw FirebaseAuthException(
         code: 'missing-user',
         message: 'Firebase Auth did not return a user.',
@@ -836,7 +840,33 @@ class AuthRepository {
     }
     // No profile yet: not "the wrong gym" but a first sign-in. Whether it may
     // join THIS gym is _syncFirebaseUser's call (invite check), next.
-    if (await _userRepo.getUser(user.uid) == null) return;
+    final profile = await _userRepo.getUser(user.uid);
+    if (profile == null) return;
+
+    // No gym code at all. The login form is also reachable WITHOUT one — the
+    // super-admin code and the kitchen screen's «sign in with email» link
+    // both open it with no gym pending — and this used to return early for
+    // it, so any club's player or coach could skip the gym code entirely
+    // through either door. Only accounts that belong to no club come in that
+    // way: the super admin, kitchens, and any account with no gym on file
+    // (an independent player). An account that HAS a club needs that club's
+    // code, and the check below makes it the RIGHT club.
+    if (noGymCode) {
+      // Social sign-in from the sign-up wizard carries its gym in the
+      // profile instead and is judged by _ensureEmailCanJoinGym.
+      if (!gymCodeRequired) return;
+      final role = profile.role?.toLowerCase();
+      final belongsToNoGym = AppRole.isSuperAdmin(role) ||
+          role == AppRole.vendor ||
+          role == 'meal_vendor' ||
+          (profile.gymId?.trim() ?? '').isEmpty;
+      if (belongsToNoGym) return;
+      await _auth.signOut();
+      throw FirebaseAuthException(
+        code: 'gym-code-required',
+        message: 'Enter your gym code before signing in.',
+      );
+    }
 
     final belongsToGym = await _userRepo.userBelongsToGym(
       uid: user.uid,
