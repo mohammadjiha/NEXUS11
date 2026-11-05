@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -312,6 +314,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
+  Future<void> _showGymMismatchDialog(String code) {
+    final noCode = code == 'gym-code-needed';
+    return showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5.w)),
+        icon: AppGlyph(PhosphorIconsDuotone.buildings, color: Hp.orange, size: 28.sp),
+        title: Text(
+          noCode
+              ? L.t('Enter your gym code first', 'اكتب كود ناديك أول')
+              : L.t('This email is not registered in this gym',
+                  'هالإيميل مش مسجّل بهالنادي'),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Hp.ink),
+        ),
+        content: Text(
+          noCode
+              ? L.t(
+                  'This account belongs to a gym. Go back, enter your gym\'s code, then sign in. Ask your coach or the gym owner for the code.',
+                  'هالحساب تابع لنادي. ارجع واكتب كود ناديك، وبعدين سجّل دخول. الكود بتاخده من المدرب تبعك أو من صاحب النادي.',
+                )
+              : L.t(
+                  'The email you entered does not belong to the gym whose code you typed. Check the gym code with your coach or the gym owner.',
+                  'الإيميل اللي حطيته مش مخصّص للنادي اللي كتبت كوده. تأكد من كود النادي من المدرب تبعك أو من صاحب النادي.',
+                ),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 14.sp, height: 1.55, color: Hp.inkSoft),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L.t('OK', 'تمام'),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.muted)),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              // Back to the gym-code screen this form was opened from.
+              if (context.canPop()) {
+                context.pop();
+              } else {
+                context.go('/onboarding_gym');
+              }
+            },
+            child: Text(L.t('Change gym code', 'غيّر كود النادي'),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.orangeText)),
+          ),
+        ],
+      ),
+    );
+  }
+
   /// Every animation here collapses to nothing when the system asks for
   /// reduced motion; the end state is the same either way.
   Duration _motion(Duration d) =>
@@ -356,6 +412,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         // yes, usually once the router has already left this screen — the
         // controller shows those app-wide (AuthController.isPostAuthRejection).
         if (AuthController.isPostAuthRejection(error)) return;
+        // The account is not this club's (or no club code was given). Said
+        // in a dialog that cannot be missed, and said BEFORE any phone code:
+        // the router keeps this screen up until the sign-in has finished its
+        // gym check, and the gym check signs the account back out, so the
+        // OTP screen — and the SMS it sends — is never reached.
+        if (error is FirebaseAuthException &&
+            (error.code == 'wrong-gym' ||
+                error.code == 'email-not-in-gym' ||
+                error.code == 'gym-code-needed')) {
+          unawaited(_showGymMismatchDialog(error.code));
+          return;
+        }
         final String message;
         if (error is AccountLockedException) {
           final minutes = (error.remaining.inSeconds / 60).ceil().clamp(1, 999);

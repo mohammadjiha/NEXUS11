@@ -428,6 +428,11 @@ class _AuthChangeNotifier extends ChangeNotifier {
         // waits on this, and a stale true would wave the next sign-in through
         // before ITS document has answered.
         _userDocLoaded = false;
+        // Signed out, there is no session left for a pending OTP to guard.
+        // Left set, a refused sign-in (wrong gym — the document can arm the
+        // OTP before the gym check signs the account back out) would push the
+        // NEXT sign-in on this device through the OTP screen, SMS and all.
+        _setLocal2FAPending(false);
         _currentGymId = null;
         _lockTimer?.cancel();
         _lockTimer = null;
