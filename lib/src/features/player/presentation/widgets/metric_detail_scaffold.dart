@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../providers/dashboard_providers.dart';
 
-// The player palette, under the names these screens already use.
-const Color kMdInk = Ax.ink;
-const Color kMdMuted = Ax.muted;
-const Color kMdFill = Ax.fill;
-const Color kMdLine = Ax.line;
+// The home palette, under the names these screens already use.
+const Color kMdInk = Hp.ink;
+const Color kMdMuted = Hp.muted;
+const Color kMdFill = Hp.fill;
+const Color kMdLine = Hp.line;
 
 /// Shared chrome for the four metric-detail screens (BMI, hydration, calories,
 /// macros).
@@ -64,7 +64,7 @@ class MetricDetailScaffold extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
-                        boxShadow: Ax.cardShadow,
+                        boxShadow: Hp.cardShadow,
                       ),
                       // Mirrors itself under an RTL Directionality.
                       child: AppGlyph(
@@ -217,7 +217,7 @@ class MetricRangeTabs extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: selected == range ? Colors.white : Colors.transparent,
                       borderRadius: BorderRadius.circular(3.w),
-                      boxShadow: selected == range ? Ax.cardShadow : const [],
+                      boxShadow: selected == range ? Hp.cardShadow : const [],
                     ),
                     alignment: Alignment.center,
                     child: Text(
@@ -268,9 +268,9 @@ class MetricEmptyState extends StatelessWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              boxShadow: Ax.cardShadow,
+              boxShadow: Hp.cardShadow,
             ),
-            child: AppGlyph(icon, size: 22.sp, color: Ax.orangeText),
+            child: AppGlyph(icon, size: 22.sp, color: Hp.orangeText),
           ),
           SizedBox(height: 1.4.h),
           Text(
