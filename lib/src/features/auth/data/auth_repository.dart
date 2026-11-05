@@ -863,7 +863,7 @@ class AuthRepository {
       if (belongsToNoGym) return;
       await _auth.signOut();
       throw FirebaseAuthException(
-        code: 'gym-code-required',
+        code: 'gym-code-needed',
         message: 'Enter your gym code before signing in.',
       );
     }

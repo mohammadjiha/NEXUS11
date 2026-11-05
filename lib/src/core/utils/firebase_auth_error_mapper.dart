@@ -93,6 +93,8 @@ abstract final class FirebaseAuthErrorMapper {
       // the app itself; they used to fall through to "unexpected error".
       case 'gym-code-required':
         return 'auth_gym_code_required';
+      case 'gym-code-needed':
+        return 'auth_gym_code_needed_login';
       case 'email-not-in-gym':
         return 'auth_email_not_in_gym';
       case 'wrong-gym':
