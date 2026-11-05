@@ -9,6 +9,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../device_lock/device_lock_service.dart';
@@ -633,7 +634,9 @@ class AuthRepository {
         await _userRepo.updateFcmToken(user.uid, null);
       }
       await GoogleSignIn.instance.signOut();
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'auth.signOut.clearFcmToken');
+    }
     // The background step counter belongs to the player who was signed in;
     // the next account on this phone may be a coach. It starts again from
     // the player's home screen.

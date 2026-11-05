@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../device_lock/device_lock_service.dart';
 
@@ -242,7 +243,9 @@ class SuperAdminService {
       // Always release the secondary session, success or failure.
       try {
         await created.auth.signOut();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentError(e, st, 'superAdmin.createUser.releaseSession');
+      }
     }
 
     return GymCreationResult(

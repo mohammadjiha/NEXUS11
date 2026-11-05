@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -282,7 +283,9 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
     if (url != null) {
       try {
         await _doc.update({slot == 'logo' ? 'logoUrl' : 'coverUrl': url});
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentError(e, st, 'vendor.setup.saveImageUrl');
+      }
     } else if (mounted) {
       AppSnackbar.error(context, L.t('Could not upload the picture', 'تعذّر رفع الصورة'));
     }

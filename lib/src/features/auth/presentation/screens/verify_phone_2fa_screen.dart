@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -107,7 +108,9 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       try {
         final model = await ref.read(userRepositoryProvider).getUser(user.uid);
         phone = model?.phone?.trim();
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentError(e, st, 'auth.verify2fa.loadPhone');
+      }
     }
 
     if (phone == null || phone.isEmpty) {

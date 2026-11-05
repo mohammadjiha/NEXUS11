@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -357,7 +358,9 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
       await ref.read(stepConfigProvider.notifier).setLang(L.isAr ? 'ar' : 'en');
       final started = await StepTracker.instance.ensureBackground();
       if (started && mounted) ref.invalidate(stepsProvider);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'dashboard.startStepTracker');
+    }
   }
 
   /// Watch data: push a fresh snapshot for the coach and re-read the numbers

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -88,7 +89,9 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     bool pending = false;
     try {
       pending = await service.dailyRunPending(user.uid, lang);
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'aiTracking.dailyRunPending');
+    }
     if (!mounted) return;
     if (pending) setState(() => _analyzing = true);
     await service.runDailyIfNeeded(

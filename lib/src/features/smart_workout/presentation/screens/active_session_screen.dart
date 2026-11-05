@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' hide TextDirection;
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -337,7 +338,9 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     if (!coachSession && regionId.isNotEmpty) {
       try {
         await prefs.avoidRegion(uid, regionId);
-      } catch (_) {}
+      } catch (e, st) {
+        reportSilentError(e, st, 'workout.session.avoidRegion');
+      }
     }
     final where = regionId.isEmpty ? '' : ' بـ${painRegionLabelAr(regionId)}';
     await tellCoach(

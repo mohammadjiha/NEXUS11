@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../models/user_model.dart';
@@ -503,7 +504,9 @@ class UserRepository {
       final normalizedGymId = gymId.trim();
       final doc = await _firestore.collection('gyms').doc(normalizedGymId).collection('members').doc(uid).get();
       if (doc.exists && doc.data()?['status'] == 'active') return true;
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'user.gymMembership.members');
+    }
 
     final user = await getUser(uid);
     final userGymId = user?.gymId?.trim();
@@ -522,7 +525,9 @@ class UserRepository {
         // any club signed in under any other club's code.
         if (code != null && userGymId == code) return true;
       }
-    } catch (_) {}
+    } catch (e, st) {
+      reportSilentError(e, st, 'user.gymMembership.userDoc');
+    }
     return false;
   }
 }
