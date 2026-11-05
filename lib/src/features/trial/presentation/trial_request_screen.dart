@@ -14,6 +14,8 @@ import '../../../core/utils/phone_utils.dart';
 import '../../../core/widgets/otp_code_boxes.dart';
 import '../../auth/presentation/screens/forgot_phone_screen.dart'
     show PendingPhoneVerification;
+import '../../../core/router/app_router.dart'
+    show beginPhoneAuthFlow, endPhoneAuthFlow, isPhoneAuthFlowPending;
 import '../data/trial_service.dart';
 import '../domain/trial_info.dart';
 
@@ -210,6 +212,9 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
       _busy = true;
       _error = null;
     });
+    // The code signs this device in before the request exists — see
+    // beginAuthFlow in app_router.
+    beginPhoneAuthFlow();
     try {
       final res = await FirebaseAuth.instance.signInWithCredential(cred);
       final user = res.user;
@@ -223,7 +228,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
             .doc(user.uid)
             .get();
         if (doc.exists) {
-          await FirebaseAuth.instance.signOut();
+          await _signOutOfFlow();
           PendingPhoneVerification.clear();
           if (!mounted) return;
           setState(() {
@@ -244,6 +249,9 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
       );
       PendingPhoneVerification.clear();
       _TrialDraft.clear();
+      // The request exists now: from here the router's own trial gate
+      // (/trial_status) governs this account.
+      endPhoneAuthFlow();
       if (!mounted) return;
       context.go('/trial_status');
     } on FirebaseAuthException catch (e) {
@@ -268,23 +276,55 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
     }
   }
 
-  void _back() {
+  Future<void> _back() async {
     if (_otpStep) {
       setState(() {
         _otpStep = false;
         _error = null;
       });
       PendingPhoneVerification.clear();
-    } else if (context.canPop()) {
+      return;
+    }
+    // A code already checked but a request that failed to send leaves this
+    // device signed in with no account behind it. Out of this screen that is
+    // nobody's session.
+    if (!await _signOutOfFlow()) return;
+    if (!mounted) return;
+    if (context.canPop()) {
       context.pop();
     } else {
       context.go('/onboarding');
     }
   }
 
+  /// Ends the code's sign-in if the flow did not get to finish it. Popping a
+  /// route does not run the router's redirect, so leaving with the session
+  /// alive used to be picked up as a real sign-in by the next refresh.
+  Future<bool> _signOutOfFlow() async {
+    // Only a session THIS screen's code started. A requester who was already
+    // signed in (sent here from /trial_status) keeps theirs.
+    if (!isPhoneAuthFlowPending) return true;
+    try {
+      if (FirebaseAuth.instance.currentUser != null) {
+        await FirebaseAuth.instance.signOut();
+      }
+    } catch (_) {
+      return false;
+    }
+    endPhoneAuthFlow();
+    return true;
+  }
+
+
   @override
   Widget build(BuildContext context) {
-    return Directionality(
+    return PopScope(
+      // The system back button takes the same path as the arrow.
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_busy) _back();
+      },
+      child: Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: Colors.white,
@@ -343,6 +383,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
           ]),
         ),
       ),
+    ),
     );
   }
 

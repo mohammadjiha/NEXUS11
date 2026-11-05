@@ -95,7 +95,28 @@ class _AuthChangeNotifier extends ChangeNotifier {
       // truth and overwrites this the moment it answers.
       _termsAccepted =
           app_main.globalSharedPrefs.getBool('terms_accepted') ?? false;
+      // And the pending phone OTP, for the same reason again. The role comes
+      // back from cache on the first frame, so rule 3 sent a relaunch from
+      // /splash straight home — and only when the user document arrived did
+      // the restart backstop below notice the OTP was never entered, and pull
+      // the user off their own dashboard onto /phone_2fa. That frame of home
+      // is exactly what an unverified sign-in must never show. The flag is
+      // device-local already (see _setLocal2FAPending), so reading it here is
+      // the same fact, just early enough. Signed out, the auth listener's
+      // sign-out branch resets it.
+      _needsPhone2FA = _readLocal2FAPending();
     } catch (_) {}
+
+    // A phone-code flow (forgot password, kitchen sign-in, trial request)
+    // was still open when the app last died. Its SMS code signed the person
+    // in as the account behind that number BEFORE the flow was finished, so
+    // the Firebase session that survived the restart is not a real sign-in —
+    // reopening the app would otherwise land straight inside that account
+    // (a coach's, an admin's) without the new password ever being set.
+    // Treat it as signed out from the very first frame, and sign it out.
+    if (_readAuthFlowPending()) {
+      _abandonAuthFlow();
+    }
 
     // This phone's id for the one-device lock. Until it is known the lock
     // reads as open (fail open), then the router re-checks.
@@ -403,6 +424,10 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _trialEnded = false;
         _trialStartAsked = false;
         _userDocExists = false;
+        // Unconditionally, not only inside the reset below: the /login rule
+        // waits on this, and a stale true would wave the next sign-in through
+        // before ITS document has answered.
+        _userDocLoaded = false;
         _currentGymId = null;
         _lockTimer?.cancel();
         _lockTimer = null;
@@ -578,7 +603,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
   /// OTP step. Cleared by [markPhone2FADone].
   bool _needsPhone2FA = false;
 
-  bool get isAuthenticated => FirebaseAuth.instance.currentUser != null;
+  bool get isAuthenticated =>
+      FirebaseAuth.instance.currentUser != null && !_purgingAuthFlow;
   String? get role => _role;
   bool get needsPhone2FA => _needsPhone2FA;
   bool get gymInactive          => _gymInactive;
@@ -602,6 +628,79 @@ class _AuthChangeNotifier extends ChangeNotifier {
   /// Call this immediately before signIn() to arm the 2FA trigger.
   void prepareFreshLogin() {
     _freshLoginPending = true;
+    _signInInProgress = true;
+  }
+
+  // ── Email sign-in still running ────────────────────────────────────────────
+  //
+  // Firebase reports "signed in" the moment the password checks out, but the
+  // sign-in is not over: the repository still checks the account belongs to
+  // the gym being joined and that the gym is open, and signs straight back
+  // out if not. Judged during that gap, the router saw a signed-in user on
+  // /login and could send them home — the home screen of an account that was
+  // about to be refused. While this is set the router keeps them on /login.
+  bool _signInInProgress = false;
+  bool get signInInProgress => _signInInProgress;
+
+  /// Called by LoginScreen when its sign-in call has finished, either way.
+  void finishSignInAttempt() {
+    if (_signInInProgress) {
+      _signInInProgress = false;
+      notifyListeners();
+    }
+  }
+
+  // ── Phone-code flows that sign in before they are finished ────────────────
+  //
+  // /forgot_phone, /vendor_login and /trial_request verify the SMS code with
+  // signInWithCredential(), which signs the person in AS the account behind
+  // that number — a coach, an admin — before the flow has done its job (new
+  // password set, kitchen confirmed, request sent). Those screens are exempt
+  // from the gates below so they can finish. This flag is what stops that
+  // half-finished session from ever being used as a real one: set just
+  // before the code is checked, cleared when the flow ends; if it is still
+  // set when the user is anywhere else — backed out, killed the app,
+  // followed a link — the session is treated as signed out and signed out.
+  static const _kAuthFlowKey = 'phone_auth_flow_pending';
+  bool _authFlowPending = false;
+  bool _purgingAuthFlow = false;
+  bool get authFlowPending => _authFlowPending;
+
+  void beginAuthFlow() {
+    _authFlowPending = true;
+    try {
+      app_main.globalSharedPrefs.setBool(_kAuthFlowKey, true);
+    } catch (_) {}
+  }
+
+  void endAuthFlow() {
+    _authFlowPending = false;
+    try {
+      app_main.globalSharedPrefs.remove(_kAuthFlowKey);
+    } catch (_) {}
+  }
+
+  bool _readAuthFlowPending() {
+    try {
+      return app_main.globalSharedPrefs.getBool(_kAuthFlowKey) ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Ends a half-finished phone-code session. Reads as signed out at once
+  /// (isAuthenticated honours _purgingAuthFlow) so no screen of the account
+  /// is built while the real sign-out is on its way.
+  void _abandonAuthFlow() {
+    if (_purgingAuthFlow) return;
+    _purgingAuthFlow = true;
+    endAuthFlow();
+    FirebaseAuth.instance.signOut().catchError((Object e) {
+      debugPrint('AuthNotifier: abandoning phone flow sign-out failed: $e');
+    }).whenComplete(() {
+      _purgingAuthFlow = false;
+      notifyListeners();
+    });
   }
 
   /// Called by VerifyPhone2FAScreen after OTP is confirmed (or after an
@@ -690,6 +789,20 @@ void prepareLogin2FA() => _authNotifier.prepareFreshLogin();
 /// True when a fresh login is waiting for phone OTP confirmation.
 bool get isLogin2FAPending => _authNotifier.needsPhone2FA;
 
+/// The login screen's sign-in call has finished (success or failure).
+void finishSignInAttempt() => _authNotifier.finishSignInAttempt();
+
+/// Call right before a phone-code screen (/forgot_phone, /vendor_login,
+/// /trial_request) checks the SMS code — see _AuthChangeNotifier.beginAuthFlow.
+void beginPhoneAuthFlow() => _authNotifier.beginAuthFlow();
+
+/// The phone-code flow is over: its session was signed out, or it is now a
+/// real sign-in (a confirmed kitchen, a sent trial request).
+void endPhoneAuthFlow() => _authNotifier.endAuthFlow();
+
+/// True while a phone-code screen's own sign-in is still unfinished.
+bool get isPhoneAuthFlowPending => _authNotifier.authFlowPending;
+
 /// Mark 2FA as complete — router will then allow navigation to dashboard.
 void completeLogin2FA() => _authNotifier.markPhone2FADone();
 
@@ -742,6 +855,9 @@ const _protectedPaths = {
   '/trial_expired',
   '/maintenance',
 };
+
+/// Screens whose SMS code signs the user in before the flow is finished.
+const _phoneAuthFlowPaths = {'/forgot_phone', '/vendor_login', '/trial_request'};
 
 /// المسارات التي يجب تجاوزها إذا كان المستخدم مسجّلاً
 const _authPaths = {'/splash', '/onboarding', '/onboarding_gym', '/login', '/signup'};
@@ -1032,8 +1148,14 @@ final appRouter = GoRouter(
     return const _RouterRecoveryScreen();
   },
   redirect: (context, state) {
-    final isAuthenticated = _authNotifier.isAuthenticated;
     final loc = state.matchedLocation;
+    // A phone-code session found anywhere but its own screen was abandoned
+    // half-way (back button, killed app, a link): it is not a sign-in.
+    // See _AuthChangeNotifier.beginAuthFlow.
+    if (_authNotifier.authFlowPending && !_phoneAuthFlowPaths.contains(loc)) {
+      _authNotifier._abandonAuthFlow();
+    }
+    final isAuthenticated = _authNotifier.isAuthenticated;
     final mustChangePassword = _authNotifier.mustChangePassword;
 
     // Remember where the user actually was, so a hijacked navigation can put
@@ -1099,6 +1221,14 @@ final appRouter = GoRouter(
     // account behind them the gates below would send them to the waiting
     // screen mid-form. The screen go()'s to /trial_status itself once sent.
     if (loc == '/trial_request') {
+      return null;
+    }
+
+    // The email sign-in has not finished its own checks yet (gym, gym open).
+    // Hold the user on /login until it has — every gate below, and the
+    // rule that sends a signed-in user home, would otherwise judge an
+    // account that may be signed straight back out. See signInInProgress.
+    if (loc == '/login' && isAuthenticated && _authNotifier.signInInProgress) {
       return null;
     }
 
@@ -1255,7 +1385,23 @@ final appRouter = GoRouter(
     // ── 3. Authenticated (password OK) on an auth/onboarding path ────────────
     if (isAuthenticated && !mustChangePassword && _authPaths.contains(loc)) {
       final role = _authNotifier.role?.toLowerCase();
-      if (role == null) return null; // Wait for role snapshot
+      // Wait for the role — and, coming from /login, for the user document
+      // itself. A fresh sign-in has no cached role, but the role is not the
+      // only thing that document carries: it is what arms the phone OTP, the
+      // temporary password and the consent screen above. Sending the user on
+      // before it lands showed the home screen for a frame before those gates
+      // caught up. (From /splash a cached role is still enough, so relaunches
+      // stay instant; the cached flags in the constructor cover that path.)
+      // Once the document HAS answered, a missing role is just a player —
+      // homeRouteForCurrentRole sends an unknown role to /dashboard — instead
+      // of waiting on /login forever.
+      if (!_authNotifier.userDocLoaded) {
+        if (role == null || loc == '/login') return null;
+      } else if (!_authNotifier.userDocExists) {
+        // Signed in, but there is no account behind it — a half-made sign-up
+        // or a phone number nobody registered. Never a home screen.
+        return null;
+      }
 
       // homeRouteForCurrentRole, not a copy of it. This used to repeat the
       // role switch inline — without the vendor branch, which was added to

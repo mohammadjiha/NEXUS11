@@ -187,7 +187,39 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     if (state.currentStep > 1) {
       ref.read(signupControllerProvider.notifier).prevStep();
     } else {
+      _leaveWizard();
+    }
+  }
+
+  bool _leaving = false;
+
+  /// Leaves the wizard without leaving a half-made account signed in.
+  ///
+  /// Step 1 creates the Firebase account and signs it in, long before the
+  /// email is verified or a gym is chosen. Walking back to step 1 and out used
+  /// to pop with that account still signed in, and the router — seeing a
+  /// signed-in user on /login — sent it to the home screen of an account that
+  /// never finished signing up. Signing out first means leaving the wizard
+  /// always lands on the login screen, signed out, with no home screen shown
+  /// on the way. Finishing the wizard is the only way in.
+  Future<void> _leaveWizard() async {
+    if (_leaving) return;
+    _leaving = true;
+    if (FirebaseAuth.instance.currentUser != null) {
+      try {
+        await FirebaseAuth.instance.signOut();
+      } catch (_) {
+        // Still signed in: stay on the wizard rather than leave a half-made
+        // account behind on a screen that would send it home.
+        _leaving = false;
+        return;
+      }
+    }
+    if (!mounted) return;
+    if (context.canPop()) {
       context.pop();
+    } else {
+      context.go('/login');
     }
   }
 
@@ -1179,7 +1211,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
       }
     });
 
-    return Scaffold(
+    // The system back gesture/button takes the same path as the on-screen
+    // arrow: one step back inside the wizard, and out of it only through
+    // _leaveWizard, which signs a half-made account out first.
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _handlePrev(ref.read(signupControllerProvider));
+      },
+      child: Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
         child: Column(
@@ -1299,6 +1339,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

@@ -11,10 +11,9 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart' show NxMotion;
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/router/app_router.dart'
-    show prepareLogin2FA, isLogin2FAPending;
+    show prepareLogin2FA;
 import '../../../../core/utils/firebase_auth_error_mapper.dart';
 import '../../../../core/utils/image_decode.dart';
-import '../../../../core/utils/role_utils.dart';
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
     show AccountLockedException, WrongCredentialsException;
@@ -333,30 +332,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ref.read(pendingGymIdProvider.notifier).set(null);
         ref.read(pendingGymCodeProvider.notifier).set(null);
 
-        // If 2FA is pending the router already redirected to /phone_2fa.
-        // Skip manual navigation here — let VerifyPhone2FAScreen handle it.
-        if (isLogin2FAPending) return;
-
-        final user = FirebaseAuth.instance.currentUser;
-        if (user != null) {
-          final userRepo = ref.read(userRepositoryProvider);
-          final userModel = await userRepo.getUser(user.uid);
-          final role = userModel?.role?.toLowerCase() ?? 'player';
-
-          if (!context.mounted) return;
-          if (AppRole.isSuperAdmin(role)) {
-            context.go('/super_admin');
-          } else if (role == AppRole.admin || role == AppRole.owner || role == AppRole.gymAdmin) {
-            context.go('/admin');
-          } else if (AppRole.isPrivileged(role)) {
-            context.go('/coach_dashboard');
-          } else {
-            context.go('/dashboard');
-          }
-        } else {
-          if (!context.mounted) return;
-          context.go('/dashboard');
-        }
+        // No navigation from here — the router decides where a fresh sign-in
+        // goes, and it is the only one that can.
+        //
+        // This used to read the role and context.go() home itself. But it ran
+        // the moment Firebase said "signed in", which is BEFORE the user
+        // document arrives — and the document is what arms the phone OTP, the
+        // temporary-password change, the consent screen and the account
+        // checks. So the home screen was built for a frame and then yanked to
+        // /phone_2fa (or wherever) when the document landed: the inside of
+        // the account flashed in front of someone who had not finished
+        // signing in. The `isLogin2FAPending` guard here could not help — it
+        // was still false at that point for the same reason.
+        //
+        // The router's rule for a signed-in user on /login waits for the
+        // document, runs every gate first, and only then sends them home.
       }
       if (state.hasError && !state.isLoading) {
         if (!context.mounted) return;

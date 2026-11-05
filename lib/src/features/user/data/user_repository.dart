@@ -515,7 +515,12 @@ class UserRepository {
       final gymDoc = await _firestore.collection('gyms').doc(gymId.trim()).get();
       if (gymDoc.exists) {
         final code = gymDoc.data()?['gymCode']?.toString();
-        if (code != null && (userGymId == code || code == gymId.trim())) return true;
+        // Only "the user's gym is stored as this gym's CODE" (older
+        // documents). The old second half — `code == gymId` — compared the gym
+        // with ITSELF: every gym whose gymCode equals its document id (which
+        // is how admin_repository creates them) passed it, so any account of
+        // any club signed in under any other club's code.
+        if (code != null && userGymId == code) return true;
       }
     } catch (_) {}
     return false;
