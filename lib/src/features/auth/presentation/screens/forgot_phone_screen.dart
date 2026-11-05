@@ -382,14 +382,45 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
 
       final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('resetPasswordViaPhone');
-      final result =
-          await callable.call({
-            'newPassword': pass,
-            'deviceId': device.id,
-            'deviceName': device.name,
-            'platform': device.platform,
-          });
-      final email  = (result.data as Map<String, dynamic>?)?['email'] as String?;
+      final payload = <String, dynamic>{
+        'newPassword': pass,
+        'deviceId': device.id,
+        'deviceName': device.name,
+        'platform': device.platform,
+      };
+      var data = _asMap((await callable.call(payload)).data);
+
+      // A number shared by several accounts (a family on one line). The
+      // server refuses to guess and changes NOTHING — it answers
+      // {success: false, needsChoice: true, candidates: [...]}. This screen
+      // never read that answer: it signed out and told the user «password
+      // changed» when no password had been touched, so everybody on a shared
+      // number was locked out of a reset that claimed to have worked. Ask
+      // which account is theirs, then ask the server again for that one (it
+      // validates the choice against its own list).
+      if (data['needsChoice'] == true) {
+        final candidates = ((data['candidates'] as List?) ?? const [])
+            .map(_asMap)
+            .where((c) => (c['uid'] as String? ?? '').isNotEmpty)
+            .toList();
+        if (!mounted) return;
+        final chosenUid = await _pickAccount(candidates);
+        if (chosenUid == null) {
+          // Still signed in on purpose: they can press «change» again and
+          // pick. Leaving the screen signs out (_goBack).
+          if (mounted) setState(() => _isLoading = false);
+          return;
+        }
+        data = _asMap(
+          (await callable.call({...payload, 'chosenUid': chosenUid})).data,
+        );
+      }
+      // Only an explicit success counts. Anything else must never reach the
+      // «password changed» message below.
+      if (data['success'] != true) {
+        throw StateError('resetPasswordViaPhone did not succeed: $data');
+      }
+      final email = data['email'] as String?;
 
       await FirebaseAuth.instance.signOut();
       endPhoneAuthFlow();
@@ -414,13 +445,73 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       context.go('/login$emailParam');
     } on FirebaseFunctionsException catch (e) {
       await _signOutOfFlow();
+      _restartAfterFailedReset();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = _functionError(e); });
     } catch (_) {
       await _signOutOfFlow();
+      _restartAfterFailedReset();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = 'generic_error_retry'.tr(context); });
     }
+  }
+
+  /// Signed out after a failed reset, the new-password step can only fail
+  /// again («session expired»): the code that proved the number is spent.
+  /// Start over from the number, keeping the error on screen.
+  void _restartAfterFailedReset() {
+    PendingPhoneVerification.clear();
+    _otpController.clear();
+    if (mounted) setState(() => _step = _Step.phone);
+  }
+
+  static Map<String, dynamic> _asMap(Object? v) =>
+      v is Map ? Map<String, dynamic>.from(v) : <String, dynamic>{};
+
+  /// Which of the accounts on this shared number is theirs. Shows only what
+  /// the server chose to reveal: a first name and a masked email.
+  Future<String?> _pickAccount(List<Map<String, dynamic>> candidates) {
+    return showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        title: Text(
+          L.t('Which account is yours?', 'أي حساب إلك؟'),
+          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Hp.ink),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              L.t(
+                'More than one account uses this phone number. Pick the one whose password you want to change.',
+                'في أكثر من حساب على هالرقم. اختار الحساب اللي بدك تغيّر كلمة مروره.',
+              ),
+              style: TextStyle(fontSize: 13.5.sp, height: 1.5, color: Hp.inkSoft),
+            ),
+            SizedBox(height: 1.5.h),
+            for (final c in candidates)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text('${c['name'] ?? '—'}',
+                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
+                subtitle: Text('${c['emailHint'] ?? ''}',
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
+                onTap: () => Navigator.pop(ctx, c['uid'] as String),
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(L.t('Cancel', 'إلغاء'),
+                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.muted)),
+          ),
+        ],
+      ),
+    );
   }
 
   // ---------------------------------------------------------------------------

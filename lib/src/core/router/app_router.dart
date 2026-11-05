@@ -800,6 +800,9 @@ void beginPhoneAuthFlow() => _authNotifier.beginAuthFlow();
 /// real sign-in (a confirmed kitchen, a sent trial request).
 void endPhoneAuthFlow() => _authNotifier.endAuthFlow();
 
+/// True while a phone-code screen's own sign-in is still unfinished.
+bool get isPhoneAuthFlowPending => _authNotifier.authFlowPending;
+
 /// Mark 2FA as complete — router will then allow navigation to dashboard.
 void completeLogin2FA() => _authNotifier.markPhone2FADone();
 

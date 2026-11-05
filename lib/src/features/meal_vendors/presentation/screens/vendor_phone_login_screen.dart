@@ -11,7 +11,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/router/app_router.dart'
-    show beginPhoneAuthFlow, endPhoneAuthFlow;
+    show beginPhoneAuthFlow, endPhoneAuthFlow, isPhoneAuthFlowPending;
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../auth/presentation/screens/forgot_phone_screen.dart'
@@ -299,6 +299,9 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
   /// route does not run the router's redirect, so leaving with the session
   /// alive used to be picked up as a real sign-in by the next refresh.
   Future<bool> _signOutOfFlow() async {
+    // Only a session THIS screen's code started. A requester who was already
+    // signed in (sent here from /trial_status) keeps theirs.
+    if (!isPhoneAuthFlowPending) return true;
     try {
       if (FirebaseAuth.instance.currentUser != null) {
         await FirebaseAuth.instance.signOut();

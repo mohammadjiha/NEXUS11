@@ -15,7 +15,7 @@ import '../../../core/widgets/otp_code_boxes.dart';
 import '../../auth/presentation/screens/forgot_phone_screen.dart'
     show PendingPhoneVerification;
 import '../../../core/router/app_router.dart'
-    show beginPhoneAuthFlow, endPhoneAuthFlow;
+    show beginPhoneAuthFlow, endPhoneAuthFlow, isPhoneAuthFlowPending;
 import '../data/trial_service.dart';
 import '../domain/trial_info.dart';
 
@@ -301,6 +301,9 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
   /// route does not run the router's redirect, so leaving with the session
   /// alive used to be picked up as a real sign-in by the next refresh.
   Future<bool> _signOutOfFlow() async {
+    // Only a session THIS screen's code started. A requester who was already
+    // signed in (sent here from /trial_status) keeps theirs.
+    if (!isPhoneAuthFlowPending) return true;
     try {
       if (FirebaseAuth.instance.currentUser != null) {
         await FirebaseAuth.instance.signOut();
