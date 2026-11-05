@@ -5,7 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/home_palette.dart';
 import '../../../wearables/providers/wearables_provider.dart';
 import '../../providers/dashboard_providers.dart';
 import '../widgets/metric_detail_scaffold.dart';
@@ -58,7 +58,7 @@ class _CalorieDetailScreenState extends ConsumerState<CalorieDetailScreen> {
     return MetricDetailScaffold(
       title: L.t('Calorie', 'السعرات'),
       icon: PhosphorIconsDuotone.fire,
-      iconColor: kBrandOrange,
+      iconColor: Hp.orange,
       value: NumberFormat('#,##0').format(consumed),
       unit: kcalUnit,
       caption: caption,
@@ -86,7 +86,7 @@ class _CalorieDetailScreenState extends ConsumerState<CalorieDetailScreen> {
               child: CustomPaint(
                 painter: _CalorieAreaPainter(
                   values: series.points,
-                  color: kBrandOrange,
+                  color: Hp.orange,
                 ),
               ),
             ),
@@ -233,7 +233,7 @@ class _CalorieAreaPainter extends CustomPainter {
         style: const TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF0B1B3F), // navy on the orange tag (white was 2.8:1)
+          color: Hp.onOrange, // white on the indigo tag is 6.3:1
         ),
       ),
       textDirection: TextDirection.ltr,

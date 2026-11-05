@@ -4,7 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../onboarding/views/splash_screen.dart' show kBrandOrange;
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../providers/metric_history_provider.dart';
@@ -42,7 +42,7 @@ class BmiDetailScreen extends ConsumerWidget {
     return MetricDetailScaffold(
       title: L.t('BMI Index', 'مؤشر الكتلة'),
       icon: PhosphorIconsDuotone.scales,
-      iconColor: Ax.orangeText,
+      iconColor: Hp.orangeText,
       value: bmi > 0 ? bmi.toStringAsFixed(1) : '--',
       // BMI has no unit; the "pt" that was here read as "points".
       unit: '',
@@ -273,7 +273,7 @@ class BmiDetailScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w700,
-                color: inRange ? Ax.goodText : Ax.orangeText,
+                color: inRange ? Hp.goodText : Hp.warn,
               ),
             ),
           ],
@@ -313,7 +313,7 @@ class BmiDetailScreen extends ConsumerWidget {
               child: AppGlyph(
                 PhosphorIconsDuotone.pencilSimple,
                 size: 14.sp,
-                color: Ax.orangeText,
+                color: Hp.orangeText,
               ),
             ),
           ],
@@ -385,7 +385,7 @@ class _BandLegend extends StatelessWidget {
                     padding: EdgeInsets.symmetric(
                         horizontal: 2.4.w, vertical: 0.3.h),
                     decoration: BoxDecoration(
-                      color: Ax.ink,
+                      color: Hp.ink,
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
@@ -613,20 +613,20 @@ class _LogWeightButton extends ConsumerWidget {
         width: double.infinity,
         padding: EdgeInsets.symmetric(vertical: 1.9.h),
         decoration: BoxDecoration(
-          color: kBrandOrange,
+          color: Hp.orange,
           borderRadius: BorderRadius.circular(99),
         ),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            AppGlyph(PhosphorIconsDuotone.plus, color: Ax.onOrange, size: 18.sp),
+            AppGlyph(PhosphorIconsDuotone.plus, color: Hp.onOrange, size: 18.sp),
             SizedBox(width: 2.5.w),
             Text(
               L.t("Log today's weight", 'سجّل وزن اليوم'),
               style: TextStyle(
                 fontSize: 14.5.sp,
                 fontWeight: FontWeight.w800,
-                color: Ax.onOrange,
+                color: Hp.onOrange,
               ),
             ),
           ],
@@ -861,7 +861,7 @@ class _NumberSheetState extends State<_NumberSheet> {
                     ),
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _save(),
-                    cursorColor: kBrandOrange,
+                    cursorColor: Hp.orange,
                     style: TextStyle(
                       fontSize: 22.sp,
                       fontWeight: FontWeight.w800,
@@ -903,7 +903,7 @@ class _NumberSheetState extends State<_NumberSheet> {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w600,
-                color: Ax.danger,
+                color: Hp.danger,
               ),
             ),
           ],
@@ -914,7 +914,7 @@ class _NumberSheetState extends State<_NumberSheet> {
               width: double.infinity,
               padding: EdgeInsets.symmetric(vertical: 1.9.h),
               decoration: BoxDecoration(
-                color: _saving ? kMdLine : kBrandOrange,
+                color: _saving ? kMdLine : Hp.orange,
                 borderRadius: BorderRadius.circular(99),
               ),
               alignment: Alignment.center,
@@ -924,7 +924,7 @@ class _NumberSheetState extends State<_NumberSheet> {
                       height: 5.w,
                       child: const CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Ax.onOrange,
+                        color: Hp.onOrange,
                       ),
                     )
                   : Text(
@@ -932,7 +932,7 @@ class _NumberSheetState extends State<_NumberSheet> {
                       style: TextStyle(
                         fontSize: 14.5.sp,
                         fontWeight: FontWeight.w800,
-                        color: Ax.onOrange,
+                        color: Hp.onOrange,
                       ),
                     ),
             ),
