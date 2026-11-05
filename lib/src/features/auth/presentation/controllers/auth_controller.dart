@@ -37,10 +37,14 @@ class AuthController extends Notifier<AsyncValue<void>> {
   /// screen's own SnackBar listener is gone and the user just landed back at
   /// the start with no reason given. These are shown app-wide instead; the
   /// login screen leaves them to this.
+  ///
+  /// Not the wrong-gym refusal any more: the router now keeps the login
+  /// screen up until the sign-in finishes, so LoginScreen shows that one
+  /// itself, as a dialog (see _showGymMismatchDialog).
   static bool isPostAuthRejection(Object? error) =>
       error is DeviceLockedException ||
       (error is FirebaseAuthException &&
-          (error.code == 'wrong-gym' || error.code == 'gym-inactive'));
+          error.code == 'gym-inactive');
 
   static String postAuthRejectionMessage(BuildContext context, Object error) {
     if (error is DeviceLockedException) {
