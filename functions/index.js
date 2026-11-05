@@ -2680,6 +2680,18 @@ exports.geminiChat = functions
     const sys = data && data.systemInstruction ? String(data.systemInstruction) : "";
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
 
+    // ownModelOnly: a short in-app tip (the plan setup's «المدرب الذكي»
+    // card) that only NEXUS's own model writes. When the model is off or
+    // fails the reply is empty and the app keeps its built-in text: no
+    // Gemini call for a line the player may not even wait for.
+    if (data && data.ownModelOnly === true) {
+      const tip = await nexusLlm.tryOwn(
+        nexusLlm.toMessages({ system: sys, history, message }),
+        { maxTokens: 160, timeoutMs: 25000 }
+      );
+      return { text: tip || "", source: tip ? "nexus" : "none" };
+    }
+
     const own = await nexusLlm.tryComplete(
       nexusLlm.taskOfChat(sys, message),
       nexusLlm.toMessages({ system: sys, history, message }),
