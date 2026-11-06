@@ -159,7 +159,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
     final subText = Text(
       (record?.completed ?? 0) > 0 && !on
           ? L.t('You have helped ${record!.completed} times',
-              'ساعدت ${record!.completed} مرة')
+              'ساعدت ${record.completed} مرة')
           : sub,
       maxLines: widget.tile ? 2 : null,
       overflow: widget.tile ? TextOverflow.ellipsis : null,
@@ -692,7 +692,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
             AppGlyph(PhosphorIconsDuotone.timer, size: 15.sp, color: Hp.muted),
             SizedBox(width: 1.5.w),
             Text(
-              '⁦${_mmss(left)}⁩ ${L.t('left', 'باقي')}',
+              '\u2066${_mmss(left)}\u2069 ${L.t('left', 'باقي')}',
               style: TextStyle(fontSize: 12.5.sp, color: Hp.muted),
             ),
             if (mine && r.notified > 0) ...[

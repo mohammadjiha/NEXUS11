@@ -810,58 +810,6 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
     );
   }
 
-  Widget _buildDoubleBar(String label, double rRatio, double eRatio,
-      {bool isNow = false}) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 1.w),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.end,
-        children: [
-          SizedBox(
-          height: 9.h,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Container(
-                width: 3.5.w,
-                height: 9.h * rRatio,
-                decoration: BoxDecoration(
-                  color: isNow
-                      ? Hp.good
-                      : Hp.line,
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(0.8.w)),
-                ),
-              ),
-              SizedBox(width: 0.5.w),
-              Container(
-                width: 3.5.w,
-                height: eRatio == 0 ? 0 : 9.h * eRatio,
-                decoration: BoxDecoration(
-                  color: isNow
-                      ? Hp.orange
-                      : Hp.orange.withValues(alpha: 0.35),
-                  borderRadius:
-                      BorderRadius.vertical(top: Radius.circular(0.8.w)),
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(height: 1.h),
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 12.5.sp,
-            fontWeight: isNow ? FontWeight.w800 : FontWeight.w600,
-            color: isNow ? Hp.ink : Hp.muted,
-          ),
-        ),
-      ],
-    ),
-  );
-}
-
   Widget _buildWeekBar(
     String label, double rRatio, double eRatio,
     double revAmount, double expAmount,
@@ -2460,15 +2408,6 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   /// Arabic short day names
   static const _arDays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
   static String _arabicDay(DateTime d) => _arDays[d.weekday % 7];
-
-  static String _monthLabel(DateTime d) {
-    final months = L.isAr
-        ? const ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
-                 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
-        : const ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return months[d.month - 1];
-  }
 
   /// Localized display label for a stored (English) expense category.
   static String _catLabel(String cat) {

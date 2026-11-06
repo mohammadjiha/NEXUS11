@@ -1329,7 +1329,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
             ? 'Standard'
             : _planCtrl.text.trim(),
         subscriptionStart: _startDate,
-        durationMonths: durationMonths ?? 1,
+        durationMonths: durationMonths,
         subscriptionEnd: _endDate,
         totalAmount: totalAmount,
         discountAmount: discountAmount,

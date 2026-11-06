@@ -186,7 +186,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                 // How the total is made up, so the number can be checked
                 // at a glance: bar + one side + the other.
                 Text(
-                  '⁦${_kg(barWeight)} + ${_kg(plateWeight)} × 2 = ${_kg(barWeight + plateWeight * 2)}⁩ $kgLabel',
+                  '\u2066${_kg(barWeight)} + ${_kg(plateWeight)} × 2 = ${_kg(barWeight + plateWeight * 2)}\u2069 $kgLabel',
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w700,

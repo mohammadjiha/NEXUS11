@@ -123,7 +123,6 @@ class ImportPlayersScreen extends ConsumerStatefulWidget {
 }
 
 class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
-  List<_UpsertRow> _rows         = [];
   bool             _isParsing    = false;
   bool             _isMerging    = false;
   bool             _isMigrating  = false;
@@ -353,7 +352,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     final bytes = file.bytes;
     if (bytes == null) return;
 
-    setState(() { _isParsing = true; _fileName = file.name; _rows = []; });
+    setState(() { _isParsing = true; _fileName = file.name; });
     // Yield so the loading spinner renders before heavy parsing begins
     await Future.delayed(const Duration(milliseconds: 80));
 
@@ -367,7 +366,6 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         parsed = _parseExcel(bytes);
       }
       if (mounted) {
-        setState(() => _rows = parsed);
         if (parsed.isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('لم يتم العثور على بيانات — تحقق من أعمدة الملف'),

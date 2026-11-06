@@ -238,7 +238,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
           title: '${t?['userName'] ?? '…'}',
           subtitle: [
             saRoleLabel(t?['userRole'] as String?),
-            if ((t?['phone'] as String? ?? '').isNotEmpty) '⁦${t!['phone']}⁩',
+            if ((t?['phone'] as String? ?? '').isNotEmpty) '\u2066${t!['phone']}\u2069',
             open ? 'مفتوحة' : 'مسكّرة',
           ].join(' · '),
           trailing: IconButton(

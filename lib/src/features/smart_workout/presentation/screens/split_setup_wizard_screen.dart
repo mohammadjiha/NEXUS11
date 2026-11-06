@@ -156,42 +156,6 @@ class _SplitSetupWizardScreenState
     return _categoryLabel(value);
   }
 
-  String _splitTitle(String id, String fallback) {
-    if (!_isAr) return fallback;
-    const map = {
-      'ai_decide': 'الذكاء يختار لك',
-      'fb': 'كامل الجسم',
-      'ul': 'علوي / سفلي',
-      'ppl': 'دفع / سحب / أرجل',
-      'bro_split': 'تقسيم عضلة لكل يوم',
-      'ppl_ul': 'دفع/سحب/أرجل + علوي/سفلي',
-      'advanced': 'تقسيم متقدم',
-      'custom': 'ابنِ خطتي بنفسي',
-    };
-    return map[id] ?? fallback;
-  }
-
-  String _splitDesc(String id, String fallback) {
-    if (!_isAr) return fallback;
-    const map = {
-      'ai_decide':
-          'غير متأكد من التقسيم المناسب؟ الذكاء بيختاره حسب كل إجاباتك.',
-      'fb': 'درّب كل العضلات في كل حصة. مناسب للمبتدئين والجداول المزدحمة.',
-      'ul':
-          'يومان للجزء العلوي ويومان للجزء السفلي. تكرار ممتاز لبناء العضلات.',
-      'ppl':
-          'دفع للصدر والأكتاف، سحب للظهر والبايسبس، وأرجل للفخذين والمؤخرة.',
-      'bro_split':
-          'كل يوم يركز على عضلة رئيسية واحدة مثل الصدر أو الظهر أو الأرجل.',
-      'ppl_ul':
-          'تقسيم عالي التكرار يجمع بين دفع/سحب/أرجل ويومين علوي/سفلي.',
-      'advanced':
-          'بدون أيام راحة. مناسب للمتقدمين جدًا ومع متابعة استشفاء دقيقة.',
-      'custom': 'اختر بنفسك العضلات التي تتمرنها في كل يوم.',
-    };
-    return map[id] ?? fallback;
-  }
-
   void _nextPage() {
     if (_currentPage < 5) {
       _pageController.animateToPage(

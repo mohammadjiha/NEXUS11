@@ -14,7 +14,6 @@ class PlanGenerator {
     Map<String, String> swaps = const {},
   }) {
     List<WorkoutDay> plan = [];
-    final random = Random();
 
     // Map the split type to an ordered list of categories to assign
     List<List<String>> assignedCategoriesPerDay = _getCategoryMapping(daysPerWeek, splitType);
@@ -25,9 +24,6 @@ class PlanGenerator {
     }
     assignedCategoriesPerDay = assignedCategoriesPerDay.take(trainingDays.length).toList();
 
-    // Sort training days into actual order (e.g., MON, TUE, WED) starting from today
-    final orderedWeekdays = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'];
-    
     int dayCount = 0;
     Map<String, int> categoryUsage = {};
     for (int i = 0; i < 7; i++) {

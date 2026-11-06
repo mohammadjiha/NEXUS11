@@ -1,0 +1,14 @@
+{
+  "name": "nexus-isolation-tests",
+  "private": true,
+  "description": "Club isolation, sign-up and account rules on the Firestore emulator: who may read or change whose data.",
+  "scripts": {
+    "test": "cd ../.. && firebase emulators:exec --only firestore --project demo-isolation \"node --test --test-concurrency=1 firebase/isolation_tests/rules.test.js\"",
+    "test:all": "cd ../.. && NODE_PATH=firebase/isolation_tests/node_modules firebase emulators:exec --only firestore --project demo-rules \"node --test --test-concurrency=1 firebase/isolation_tests/rules.test.js firebase/finance_tests/rules.test.js firebase/oversight_tests/rules.test.js firebase/trial_tests/rules.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.0",
+    "firebase": "^12.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}

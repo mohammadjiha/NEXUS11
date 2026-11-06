@@ -703,7 +703,7 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
                 children: [
                   Expanded(
                     child: Text(
-                      '⁦$from⁩',
+                      '\u2066$from\u2069',
                       style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
@@ -721,7 +721,7 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
                   SizedBox(width: 2.w),
                   Expanded(
                     child: Text(
-                      '⁦$to⁩',
+                      '\u2066$to\u2069',
                       textAlign: TextAlign.end,
                       style: TextStyle(
                         fontSize: 14.sp,

@@ -36,8 +36,6 @@ import '../../../../core/design/home_palette.dart';
 // readable. Change a colour in NexusPalette, not here.
 const _kInk = Hp.ink;
 const _kMuted = Hp.muted;
-const _kFill = Hp.fill;
-const _kGreen = Hp.good;
 
 class BuildMyOwnScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;
@@ -59,7 +57,6 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
   late final PageController _pageController;
 
   Timer? _warningTimer;
-  bool _showWarnings = false;
 
   // Step 1
   String _selectedGoal = 'fat';
@@ -366,16 +363,8 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
       .fold(0, (sum, item) => sum + item.totalFat.round());
 
   void _checkWarningsAndStartTimer() {
-    final w = _getMacroWarnings();
-    if (w.isNotEmpty) {
-      _warningTimer?.cancel();
-      setState(() => _showWarnings = true);
-      _warningTimer = Timer(AppDurations.warningAutoDismiss, () {
-        if (mounted) setState(() => _showWarnings = false);
-      });
-    } else {
-      setState(() => _showWarnings = false);
-    }
+    _warningTimer?.cancel();
+    setState(() {});
   }
 
   void _showFiberInfoDialog(BuildContext context) {
@@ -1686,36 +1675,6 @@ class _BuildMyOwnScreenState extends ConsumerState<BuildMyOwnScreen> {
         ),
         _buildCta('continue_build_meals'.tr(context), () => _nextStep(context)),
       ],
-    );
-  }
-
-  Widget _buildWarningCard(String text) {
-    return Container(
-      margin: EdgeInsets.only(bottom: 1.h),
-      padding: EdgeInsets.all(3.w),
-      decoration: BoxDecoration(
-        color: Hp.fill,
-        borderRadius: BorderRadius.circular(3.5.w),
-        border: Border.all(
-          color: Hp.orange.withValues(alpha: 0.25),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                fontSize: 12.5.sp,
-                color: Hp.ink,
-                fontWeight: FontWeight.w600,
-                height: 1.3,
-              ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 

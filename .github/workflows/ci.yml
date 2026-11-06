@@ -168,3 +168,36 @@ jobs:
           fi
 
           echo "✅  Coverage ${TOTAL}% meets the ${THRESHOLD}% threshold."
+
+  # ── 4. Firestore security rules on the emulator ────────────────────────────
+  #
+  # Club isolation, sign-up, passwords, phone recovery, subscriptions, money
+  # and the trial/oversight rules: every rules test file, against
+  # firebase/firestore.rules exactly as it will be deployed.
+  rules:
+    name: firestore rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java (for the emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install test dependencies
+        working-directory: firebase/isolation_tests
+        run: npm install --no-audit --no-fund
+
+      - name: Run rules tests
+        working-directory: firebase/isolation_tests
+        run: PATH="$PWD/node_modules/.bin:$PATH" npm run test:all

@@ -133,7 +133,6 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                     ...List.generate(_getSteps(context).length, (index) {
                       final isDone = _currentStep > index;
                       final isCurrent = _currentStep == index;
-                      final isWaiting = _currentStep < index;
 
                       return Padding(
                         padding: EdgeInsets.only(bottom: 2.h),

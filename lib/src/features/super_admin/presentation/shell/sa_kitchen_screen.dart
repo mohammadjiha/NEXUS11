@@ -367,7 +367,7 @@ Expanded(child: CustomScrollView(
               icon: Icons.call_rounded,
               color: Ax.goodText,
               title: 'اتصل بالمطبخ',
-              subtitle: '⁦${v.phone}⁩',
+              subtitle: '\u2066${v.phone}\u2069',
               onTap: () => _call(v.phone),
             ),
           SaTile(

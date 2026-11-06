@@ -156,7 +156,7 @@ class _RequestCard extends StatelessWidget {
                       Text(
                         [
                           if (gym.isNotEmpty) gym,
-                          if (phone.isNotEmpty) '⁦$phone⁩',
+                          if (phone.isNotEmpty) '\u2066$phone\u2069',
                         ].join(' · '),
                         style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
                       ),

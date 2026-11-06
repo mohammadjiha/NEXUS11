@@ -84,7 +84,6 @@ class _AiCoachDashboardScreenState
     final tomorrowCategory = _getCategoryForDay((todayWeekday % 7) + 1);
 
     final history = ref.watch(workoutHistoryProvider);
-    final now = DateTime.now();
     CompletedSession? completedSessionToday;
     if (history.isNotEmpty) {
       final last = history.first;

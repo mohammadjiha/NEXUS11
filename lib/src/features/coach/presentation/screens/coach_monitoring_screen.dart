@@ -472,7 +472,6 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     List<CompletedSession> history,
   ) {
     int workoutCompletion = 0;
-    int hr = 0;
     final plannedSets =
         activeRoutine?.exercises.fold<int>(0, (sum, ex) => sum + ex.sets) ?? 0;
     if (hasSessionToday && history.isNotEmpty) {
@@ -482,7 +481,6 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 .clamp(0, 100)
                 .toInt()
           : 100;
-      hr = 0; // avgHeartRate is not defined in CompletedSession
     }
 
     int cKcal = 0;
@@ -1090,97 +1088,6 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           ),
         ],
       ],
-    );
-  }
-
-  Widget _buildLiveSessionCard(
-    RoutineModel routine,
-    CompletedSession? sessionToday,
-  ) {
-    final hasSession = sessionToday != null;
-    return Container(
-      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
-      padding: EdgeInsets.all(4.w),
-      decoration: BoxDecoration(
-        color: Hp.hero,
-        borderRadius: NxRadius.lgAll,
-        boxShadow: Hp.heroShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 2.w,
-                height: 2.w,
-                decoration: BoxDecoration(
-                  color: hasSession
-                      ? Hp.good
-                      : Hp.muted,
-                  shape: BoxShape.circle,
-                ),
-              ),
-              SizedBox(width: 2.w),
-              Text(
-                hasSession
-                    ? 'completed_today'.tr(context).toUpperCase()
-                    : 'offline_pending'.tr(context).toUpperCase(),
-                style: TextStyle(
-                  fontSize: 10.sp,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white.withValues(alpha: 0.5),
-                  letterSpacing: 0.5,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 1.h),
-          Text(
-            hasSession ? sessionToday.routineName : routine.routineName,
-            style: TextStyle(
-              fontSize: 20.sp,
-              fontWeight: FontWeight.w900,
-              color: Colors.white,
-            ),
-          ),
-          SizedBox(height: 0.5.h),
-          Text(
-            '${routine.exercises.length} exercises',
-            style: TextStyle(
-              fontSize: 12.sp,
-              color: Colors.white.withValues(alpha: 0.4),
-            ),
-          ),
-          SizedBox(height: 2.h),
-          Container(
-            padding: EdgeInsets.only(top: 2.h),
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(color: Colors.white.withValues(alpha: 0.1)),
-              ),
-            ),
-            child: Row(
-              children: [
-                _buildHeroStat(
-                  hasSession ? '${sessionToday.completedSets}' : '0',
-                  'sets_done_upper'.tr(context),
-                ),
-                _buildHeroStatDivider(),
-                _buildHeroStat(hasSession ? '--' : '0',
-                    L.t('VOLUME (${ref.read(weightUnitProvider).label.toUpperCase()})',
-                        'الحجم (${ref.read(weightUnitProvider).word})')),
-                _buildHeroStatDivider(),
-                _buildHeroStat(
-                  hasSession ? '--' : '0',
-                  'avg_hr_upper'.tr(context),
-                  valColor: const Color(0xFFFF8A80),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 

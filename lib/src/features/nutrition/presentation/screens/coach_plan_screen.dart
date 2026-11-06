@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
-import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -15,7 +14,6 @@ import '../../../nutrition/data/coach_nutrition_repository.dart';
 import '../../../nutrition/data/daily_meal_tracking_repository.dart';
 import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
 import '../../../nutrition/domain/models/daily_meal_tracking.dart';
-import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'meal_tracking_screen.dart';
 import '../../../../core/design/home_palette.dart';
@@ -38,55 +36,6 @@ class CoachPlanScreen extends ConsumerStatefulWidget {
 }
 
 class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
-  bool _following = false;
-
-  Future<void> _followPlan(BuildContext context, CoachNutritionPlan plan) async {
-    setState(() => _following = true);
-    try {
-      final alarm = AlarmService();
-      await alarm.cancelAll(); // clear old meal alarms
-      int id = 200;
-      for (final meal in plan.meals) {
-        final t = _parseTimeOfDay(meal.time);
-        if (t != null) {
-          await alarm.scheduleMealAlarm(
-            id: id++,
-            title: '🍽️ ${meal.name}',
-            body: meal.time.isNotEmpty ? 'Meal time: ${meal.time}' : 'Time to eat!',
-            time: t,
-          );
-        }
-      }
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('meal_reminders_set'.tr(context)),
-            backgroundColor: Hp.good,
-          ),
-        );
-      }
-    } catch (e, st) {
-      reportSilentError(e, st, 'nutrition.coachPlan.scheduleAlarms');
-    }
-    if (mounted) setState(() => _following = false);
-  }
-
-  TimeOfDay? _parseTimeOfDay(String s) {
-    if (s.isEmpty) return null;
-    try {
-      final parts = s.split(':');
-      if (parts.length < 2) return null;
-      int hour = int.parse(parts[0].trim());
-      final rest = parts[1].trim().split(' ');
-      int minute = int.parse(rest[0]);
-      final isPm = rest.length > 1 && rest[1].toUpperCase() == 'PM';
-      if (isPm && hour != 12) hour += 12;
-      if (!isPm && hour == 12) hour = 0;
-      return TimeOfDay(hour: hour, minute: minute);
-    } catch (_) {
-      return null;
-    }
-  }
 
   @override
   Widget build(BuildContext context) {

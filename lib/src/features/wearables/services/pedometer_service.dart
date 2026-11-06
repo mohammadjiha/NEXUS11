@@ -66,7 +66,7 @@ class PedometerService {
         // pending future would leave the axis stuck loading, so it is capped.
         const Duration(seconds: 5),
       );
-      return _todayFromCumulative(event.steps);
+      return await _todayFromCumulative(event.steps);
     } catch (e) {
       debugPrint('PedometerService: step count unavailable: $e');
       return null;

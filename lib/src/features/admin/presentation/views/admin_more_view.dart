@@ -857,24 +857,6 @@ class AdminMoreView extends ConsumerWidget {
 
   // ── Invite Codes sheet ────────────────────────────────────────────────────
 
-  void _showInviteCodesSheet(
-    BuildContext context,
-    WidgetRef ref,
-    String gymId,
-    String adminUid,
-  ) {
-    showModalBottomSheet(useSafeArea: true, 
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _InviteCodesSheet(
-        gymId: gymId,
-        adminUid: adminUid,
-        adminRepo: ref.read(adminRepositoryProvider),
-      ),
-    );
-  }
-
   // ── Invite coach sheet ────────────────────────────────────────────────────
 
   void _showInviteCoachSheet(

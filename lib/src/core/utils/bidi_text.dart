@@ -15,7 +15,7 @@ String isolateLatinRuns(String text) {
   if (text.isEmpty) return text;
   return text.replaceAllMapped(
     _latinRun,
-    (m) => '⁦${m[0]}⁩',
+    (m) => '\u2066${m[0]}\u2069',
   );
 }
 

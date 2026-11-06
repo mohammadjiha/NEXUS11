@@ -390,7 +390,7 @@ class _NutritionHistoryScreenState
               Text('calories_title'.tr(context), style: Ax.caption),
               const Spacer(),
               Text(
-                '⁦$consumedKcal / $targetKcal kcal⁩',
+                '\u2066$consumedKcal / $targetKcal kcal\u2069',
                 style: Ax.heading.copyWith(
                   fontFeatures: const [FontFeature.tabularFigures()],
                 ),
