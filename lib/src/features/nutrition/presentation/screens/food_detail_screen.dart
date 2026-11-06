@@ -607,7 +607,7 @@ class FoodDetailScreen extends StatelessWidget {
         border: isLast
             ? null
             : const Border(
-                bottom: BorderSide(color: Ax.line, width: 1),
+                bottom: BorderSide(color: Ax.line),
               ),
       ),
       child: Row(

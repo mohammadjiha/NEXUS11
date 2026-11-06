@@ -137,7 +137,6 @@ extension _HeaderAndFilters on _AdminFinanceViewState {
                   data: ThemeData.light().copyWith(
                     colorScheme: const ColorScheme.light(
                       primary: Hp.good,
-                      surface: Colors.white,
                     ),
                   ),
                   child: child!,
@@ -160,7 +159,6 @@ extension _HeaderAndFilters on _AdminFinanceViewState {
                   data: ThemeData.light().copyWith(
                     colorScheme: const ColorScheme.light(
                       primary: Hp.good,
-                      surface: Colors.white,
                     ),
                   ),
                   child: child!,
@@ -250,7 +248,7 @@ extension _HeaderAndFilters on _AdminFinanceViewState {
             ],
           ),
           SizedBox(height: 1.5.h),
-          Divider(color: Hp.line),
+          const Divider(color: Hp.line),
           SizedBox(height: 1.5.h),
           Row(
             children: [

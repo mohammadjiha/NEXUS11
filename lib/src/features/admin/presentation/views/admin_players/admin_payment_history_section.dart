@@ -45,7 +45,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Divider(color: Hp.line),
+        const Divider(color: Hp.line),
         SizedBox(height: 1.h),
         Row(
           children: [
@@ -67,7 +67,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
         ),
         SizedBox(height: 1.5.h),
         paymentsAsync.when(
-          loading: () => const SkeletonListPage(count: 6),
+          loading: () => const SkeletonListPage(),
           error: (e, _) => Text(
             'Error: $e',
             style: TextStyle(color: Colors.red, fontSize: 12.sp),

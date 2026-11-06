@@ -3,13 +3,12 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../../core/providers/locale_provider.dart';
-
 import '../../auth/data/auth_repository.dart';
-import '../data/body_data.dart';
 import '../../onboarding/controllers/goal_selection_provider.dart';
 import '../../smart_workout/providers/exercise_history_provider.dart';
 import '../../smart_workout/providers/workout_history_provider.dart';
 import '../../user/data/user_repository.dart';
+import '../data/body_data.dart';
 import 'body_metrics_provider.dart';
 
 enum ProfileTab { overview, stats, records }

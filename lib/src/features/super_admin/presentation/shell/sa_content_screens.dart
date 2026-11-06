@@ -251,7 +251,7 @@ Expanded(child: CustomScrollView(slivers: [
                       ],
                     ),
                   );
-                  if (ok == true) {
+                  if (ok ?? false) {
                     await _run(() => _col.doc(t['id'] as String).delete(),
                         ok: 'انحذف');
                   }

@@ -107,9 +107,9 @@ class _VendorMenuAiImportScreenState extends State<VendorMenuAiImportScreen> {
           .httpsCallable('extractMenuDraft',
               options: HttpsCallableOptions(timeout: const Duration(seconds: 120)))
           .call({
-        if (text != null) 'text': text,
+        'text': ?text,
         if (bytes != null) 'fileBase64': base64Encode(bytes),
-        if (mime != null) 'mimeType': mime,
+        'mimeType': ?mime,
       });
       final items = ((res.data as Map?)?['items'] as List?) ?? const [];
       if (!mounted) return;

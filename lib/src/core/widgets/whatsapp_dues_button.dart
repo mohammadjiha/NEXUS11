@@ -3,9 +3,9 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../design/app_glyph.dart';
 import '../utils/phone_utils.dart';
 import 'app_snackbar.dart';
-import '../design/app_glyph.dart';
 
 /// Opens WhatsApp on a chat with one player, with the message already typed.
 ///

@@ -11,6 +11,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/design/app_glyph.dart';
 import 'package:nexus/src/core/providers/shared_preferences_provider.dart';
 import 'package:nexus/src/features/auth/data/auth_repository.dart';
 import 'package:nexus/src/features/player/presentation/screens/player_dashboard_screen.dart';
@@ -19,7 +20,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../helpers/test_helpers.dart';
-import 'package:nexus/src/core/design/app_glyph.dart';
 
 UserModel _player({
   DateTime? subscriptionEnd,

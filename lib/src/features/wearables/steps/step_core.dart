@@ -41,7 +41,6 @@ class StepCore {
 
     return StepState(
       day: key,
-      today: 0,
       base: base,
       lastRaw: s.lastRaw,
       lastRawAt: s.lastRawAt,

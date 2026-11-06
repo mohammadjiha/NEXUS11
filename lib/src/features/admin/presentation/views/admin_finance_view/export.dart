@@ -250,9 +250,11 @@ extension _Export on _AdminFinanceViewState {
     try {
       final safeTitle = periodTitle.replaceAll(RegExp(r'[^\w]'), '_');
       final bytes     = Uint8List.fromList(utf8.encode(buf.toString()));
-      await Share.shareXFiles(
-        [XFile.fromData(bytes, name: 'NEXUS_Finance_$safeTitle.csv', mimeType: 'text/csv')],
-        subject: 'NEXUS Finance — $periodTitle',
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile.fromData(bytes, name: 'NEXUS_Finance_$safeTitle.csv', mimeType: 'text/csv')],
+          subject: 'NEXUS Finance — $periodTitle',
+        ),
       );
     } catch (e) {
       if (context.mounted) {

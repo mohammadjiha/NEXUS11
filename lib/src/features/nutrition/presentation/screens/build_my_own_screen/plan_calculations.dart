@@ -219,7 +219,7 @@ extension _PlanCalculations on _BuildMyOwnScreenState {
       _rebuild(() {
         _mealTimes[mealName] = picked;
       });
-      _savePlanToPrefs();
+      unawaited(_savePlanToPrefs());
     }
   }
 
@@ -302,7 +302,7 @@ extension _PlanCalculations on _BuildMyOwnScreenState {
       return;
     }
 
-    _savePlanToPrefs();
+    unawaited(_savePlanToPrefs());
     _scheduleAllAlarms(context);
 
     List<DietTemplateMeal> finalMeals = [];

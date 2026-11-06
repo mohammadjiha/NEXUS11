@@ -3,8 +3,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
-import 'progress_report_data.dart';
 import '../../core/units/weight_unit.dart';
+import 'progress_report_data.dart';
 
 const _navy = PdfColor.fromInt(0xFF0B1B3F);
 const _orange = PdfColor.fromInt(0xFFF97316);
@@ -150,7 +150,6 @@ Future<void> shareProgressReportPdf({
             borderRadius: pw.BorderRadius.circular(14),
           ),
           child: pw.Row(
-            crossAxisAlignment: pw.CrossAxisAlignment.center,
             children: [
               pw.Expanded(
                 child: pw.Column(
@@ -227,8 +226,8 @@ Future<void> shareProgressReportPdf({
                   headerStyle: t(10, b: true, color: _muted),
                   cellStyle: t(11),
                   headerDecoration: const pw.BoxDecoration(color: _ice),
-                  border: pw.TableBorder(
-                    horizontalInside: const pw.BorderSide(color: _line),
+                  border: const pw.TableBorder(
+                    horizontalInside: pw.BorderSide(color: _line),
                   ),
                   cellAlignment: pw.Alignment.centerRight,
                   cellPadding: const pw.EdgeInsets.symmetric(
@@ -276,8 +275,8 @@ Future<void> shareProgressReportPdf({
                         headerStyle: t(10, b: true, color: _muted),
                         cellStyle: t(10.5),
                         headerDecoration: const pw.BoxDecoration(color: _ice),
-                        border: pw.TableBorder(
-                          horizontalInside: const pw.BorderSide(color: _line),
+                        border: const pw.TableBorder(
+                          horizontalInside: pw.BorderSide(color: _line),
                         ),
                         cellAlignment: pw.Alignment.centerRight,
                         cellPadding: const pw.EdgeInsets.symmetric(

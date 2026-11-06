@@ -4,13 +4,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
-import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/home_palette.dart';
 
 /// Renewals: who is about to lapse, who just did, and whether they come back.
 ///

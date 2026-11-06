@@ -803,7 +803,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
           seedPlan: ref.read(followedWeeklyPlanProvider),
           languageCode: Localizations.localeOf(context).languageCode,
         );
-        if (!mounted) return;
+        if (!mounted || !context.mounted) return;
         setState(() => _applyingSuggestionId = null);
         final msg = !ok
             ? 'ai_apply_failed'
@@ -1415,7 +1415,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
                         mealIndex: i,
                         totalMeals: plan.meals.length,
                       );
-                      if (willComplete && mounted) {
+                      if (willComplete && mounted && context.mounted) {
                         final review = await showAiReviewSheet(
                           context,
                           title: 'ai_review_meals_title'.tr(context),

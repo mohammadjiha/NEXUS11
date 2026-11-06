@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -125,7 +127,7 @@ class _VendorPrepScreenState extends ConsumerState<VendorPrepScreen> {
         });
       }
       await batch.commit();
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
     } catch (_) {
       if (mounted) AppSnackbar.error(context, L.t('Could not update', 'تعذّر التحديث'));
     }
@@ -138,7 +140,7 @@ class _VendorPrepScreenState extends ConsumerState<VendorPrepScreen> {
         'daysDone': FieldValue.arrayUnion([_today]),
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
     } catch (_) {
       if (mounted) AppSnackbar.error(context, L.t('Could not update', 'تعذّر التحديث'));
     }

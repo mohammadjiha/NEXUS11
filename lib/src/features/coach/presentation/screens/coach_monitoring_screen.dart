@@ -13,8 +13,8 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/utils/intl_formatter.dart';
-import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../../core/widgets/skeleton.dart';
+import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
@@ -487,10 +487,10 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
     int tKcal = 0;
     double nutCompletion = 0;
     if (nutData != null) {
-      cKcal =
-          ((nutData['proteinCurrent'] ?? 0) * 4) +
-          ((nutData['carbsCurrent'] ?? 0) * 4) +
-          ((nutData['fatCurrent'] ?? 0) * 9);
+      cKcal = (((nutData['proteinCurrent'] as num?) ?? 0) * 4 +
+              ((nutData['carbsCurrent'] as num?) ?? 0) * 4 +
+              ((nutData['fatCurrent'] as num?) ?? 0) * 9)
+          .round();
       tKcal = nutData['totalCaloriesTarget'] ?? 0;
       if (tKcal > 0) {
         nutCompletion = ((cKcal / tKcal) * 100).clamp(0, 100);
@@ -856,7 +856,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                   ),
                   SizedBox(width: 2.w),
                   Text(
-                    '${'completed_upper'.tr(context)}',
+                    'completed_upper'.tr(context),
                     style: TextStyle(
                       fontSize: 10.sp,
                       fontWeight: FontWeight.w700,
@@ -1776,7 +1776,7 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 _showToast('please_write_message_first'.tr(context));
                 return;
               }
-              _showToast('${'feedback_sent_to'.trP(context, {'name': _displayName(player)})}');
+              _showToast('feedback_sent_to'.trP(context, {'name': _displayName(player)}));
               controller.clear();
             },
             child: Container(

@@ -115,7 +115,7 @@ extension _PlayersTab on _AdminFinanceViewState {
       onTap: noData ? null : () => _showAddPaymentSheet(p, gymId, adminUid),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           border: Border(
               top: BorderSide(
                   color: Hp.line, width: 0.5)),
@@ -304,7 +304,7 @@ extension _PlayersTab on _AdminFinanceViewState {
               ],
             ),
           ),
-          Divider(color: Hp.line, height: 1),
+          const Divider(color: Hp.line, height: 1),
           child,
           SizedBox(height: 0.5.h),
         ],

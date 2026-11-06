@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../smart_workout/models/routine_model.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/coach_monitoring_provider.dart';
-import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/home_palette.dart';
 
 class CoachPlayerTrainingTab extends ConsumerWidget {
   final UserModel player;

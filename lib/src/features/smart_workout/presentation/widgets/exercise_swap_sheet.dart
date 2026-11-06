@@ -198,7 +198,7 @@ class _ExerciseSwapSheetState extends ConsumerState<ExerciseSwapSheet> {
                       controller: scroll,
                       padding: EdgeInsets.only(bottom: 4.h),
                       itemCount: list.length,
-                      separatorBuilder: (_, __) =>
+                      separatorBuilder: (_, _) =>
                           const Divider(height: 1, color: Hp.line),
                       itemBuilder: (c, i) {
                         final e = list[i];

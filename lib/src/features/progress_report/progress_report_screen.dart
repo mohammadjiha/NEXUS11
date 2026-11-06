@@ -5,16 +5,16 @@ import 'package:sizer/sizer.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
+import '../../core/units/weight_unit.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../admin/data/admin_repository.dart';
 import '../auth/data/auth_repository.dart';
-import '../user/models/user_model.dart';
 import '../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../smart_workout/presentation/widgets/ai_text_sheet.dart';
 import '../smart_workout/services/ai_training_text.dart' show monthlyFallback;
+import '../user/models/user_model.dart';
 import 'progress_report_data.dart';
 import 'progress_report_pdf.dart';
-import '../../core/units/weight_unit.dart';
 
 /// Progress Passport: one month of a player's progress — training, body,
 /// strength and the coach's note — shareable as a PDF.
@@ -394,7 +394,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                 style: TextStyle(
                   fontSize: 12.5.sp,
                   fontWeight: FontWeight.w800,
-                  color: good == true ? Hp.goodText : Hp.warn,
+                  color: good ?? false ? Hp.goodText : Hp.warn,
                 ),
               ),
             ],

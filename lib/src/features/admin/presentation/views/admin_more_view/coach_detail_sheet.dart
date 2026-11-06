@@ -433,7 +433,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
           ),
 
           SizedBox(height: 3.h),
-          Divider(color: Hp.line),
+          const Divider(color: Hp.line),
           SizedBox(height: 2.h),
 
           Row(
@@ -613,7 +613,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
               Container(
                 width: 12.w,
                 height: 12.w,
-                decoration: BoxDecoration(
+                decoration: const BoxDecoration(
                   color: Hp.fill,
                   shape: BoxShape.circle,
                 ),

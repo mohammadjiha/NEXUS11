@@ -84,7 +84,7 @@ extension _ExpensesTab on _AdminFinanceViewState {
       String cat, double amount, double pct, String emoji, Color color) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         border: Border(
             top: BorderSide(
                 color: Hp.line, width: 0.5)),
@@ -141,7 +141,7 @@ extension _ExpensesTab on _AdminFinanceViewState {
 
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         border: Border(
             top: BorderSide(
                 color: Hp.line, width: 0.5)),

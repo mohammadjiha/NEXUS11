@@ -4,9 +4,9 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 /// Super-admin view of the legal-consent log: everyone who accepted the Terms
 /// & Privacy policy, with when and which version. Reads users where
@@ -55,7 +55,7 @@ class SuperAdminConsentsScreen extends StatelessWidget {
             );
           }
           if (!snap.hasData) {
-            return const SkeletonListPage(count: 6);
+            return const SkeletonListPage();
           }
 
           final docs = snap.data!.docs.toList()

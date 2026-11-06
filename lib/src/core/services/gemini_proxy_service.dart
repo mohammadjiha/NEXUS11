@@ -119,7 +119,7 @@ class GeminiProxy {
       _functions
           .httpsCallable(
             'warmNexusLlm',
-            options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
+            options: HttpsCallableOptions(),
           )
           .call<dynamic>()
           .then<void>((_) {}, onError: (Object _) {});

@@ -287,7 +287,7 @@ class _InviteCodesSheetState extends State<_InviteCodesSheet> {
               stream: widget.adminRepo.getMemberEmailsStream(widget.gymId),
               builder: (context, snap) {
                 if (snap.connectionState == ConnectionState.waiting) {
-                  return const SkeletonListPage(count: 6);
+                  return const SkeletonListPage();
                 }
                 final invites = snap.data ?? [];
                 if (invites.isEmpty) {

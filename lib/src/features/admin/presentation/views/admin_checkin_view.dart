@@ -251,7 +251,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
           // Players list
           Expanded(
             child: playersAsync.when(
-              loading: () => const SkeletonListPage(count: 6),
+              loading: () => const SkeletonListPage(),
               error: (e, _) => Center(
                   child: Text('error_with_detail'.trP(context, {'e': e}),
                       style: TextStyle(color: _muted))),

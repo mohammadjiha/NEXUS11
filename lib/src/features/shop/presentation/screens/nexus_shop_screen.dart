@@ -5,13 +5,13 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/shop_product_model.dart';
 import '../../data/shop_service.dart';
 import 'my_shop_orders_screen.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 class NexusShopScreen extends ConsumerWidget {
   const NexusShopScreen({super.key});
@@ -606,6 +606,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
       return;
     }
 
+    final createError = 'shop_payment_create_error'.tr(context);
     setState(() => _processing = true);
     try {
       final result = await ShopService.createPayment(
@@ -616,7 +617,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
       );
 
       if (result.clientSecret == null || result.paymentIntentId == null) {
-        throw Exception('shop_payment_create_error'.tr(context));
+        throw Exception(createError);
       }
 
       if (!mounted) return;

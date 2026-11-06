@@ -17,6 +17,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/design/app_glyph.dart';
 import 'package:nexus/src/core/providers/shared_preferences_provider.dart';
 import 'package:nexus/src/features/admin/presentation/screens/admin_dashboard_screen.dart';
 import 'package:nexus/src/features/admin/presentation/views/admin_overview_view.dart';
@@ -30,7 +31,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import 'helpers/test_helpers.dart';
-import 'package:nexus/src/core/design/app_glyph.dart';
 
 /// Finds the [AppGlyph] showing [icon].
 Finder findGlyph(DuoIcon icon) =>

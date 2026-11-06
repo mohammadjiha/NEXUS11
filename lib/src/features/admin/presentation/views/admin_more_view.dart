@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -8,28 +9,28 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
-import '../../../user/models/user_model.dart';
-import '../../data/admin_repository.dart';
-import 'admin_checkin_view.dart';
-import 'admin_subscription_plans_view.dart';
 import '../../../machines/presentation/gym_machines_screen.dart';
 import '../../../smart_workout/presentation/screens/gym_training_screen.dart';
 import '../../../smart_workout/presentation/widgets/gym_missing_exercises_tile.dart';
 import '../../../spotter/spotter_widgets.dart';
-import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/home_palette.dart';
+import '../../../user/models/user_model.dart';
+import '../../data/admin_repository.dart';
+import 'admin_checkin_view.dart';
+import 'admin_subscription_plans_view.dart';
 
-part 'admin_more_view/coach_detail_sheet.dart';
 part 'admin_more_view/assign_players_sheet.dart';
-part 'admin_more_view/edit_coach_sheet.dart';
+part 'admin_more_view/coach_detail_sheet.dart';
 part 'admin_more_view/dumbbell_loader.dart';
-part 'admin_more_view/invite_codes_sheet.dart';
+part 'admin_more_view/edit_coach_sheet.dart';
 part 'admin_more_view/invite_coach_sheet.dart';
+part 'admin_more_view/invite_codes_sheet.dart';
 
 // ─── Admin More / Coaches View ────────────────────────────────────────────────
 
@@ -382,12 +383,12 @@ class AdminMoreView extends ConsumerWidget {
   }
 
   Future<void> _signOutWithLoader(BuildContext context, WidgetRef ref) async {
-    showDialog(
+    unawaited(showDialog(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.7),
       builder: (_) => const _DumbbellLoader(),
-    );
+    ));
     await ref.read(authRepositoryProvider).signOut();
     if (context.mounted) context.go('/login');
   }
@@ -432,12 +433,12 @@ class AdminMoreView extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
 
-    showDialog(
+    unawaited(showDialog(
       context: context,
       barrierDismissible: false,
       barrierColor: Colors.black.withValues(alpha: 0.7),
       builder: (_) => const _DumbbellLoader(),
-    );
+    ));
     try {
       await ref.read(authRepositoryProvider).deleteMyAccount();
       if (context.mounted) context.go('/login');
@@ -731,7 +732,7 @@ class AdminMoreView extends ConsumerWidget {
             // Stats row
             Container(
               padding: EdgeInsets.symmetric(vertical: 1.8.h),
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 border: Border(
                   top: BorderSide(
                     color: Hp.line,
@@ -772,7 +773,7 @@ class AdminMoreView extends ConsumerWidget {
       child: Container(
         decoration: isLast
             ? null
-            : BoxDecoration(
+            : const BoxDecoration(
                 border: Border(
                   right: BorderSide(
                     color: Hp.line,

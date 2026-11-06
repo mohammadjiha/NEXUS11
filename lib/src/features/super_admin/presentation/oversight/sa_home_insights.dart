@@ -73,7 +73,7 @@ class SaHomeInsights extends ConsumerWidget {
     ];
 
     // ── Revenue per month (shared with the finance screen) ────────────────
-    final months = [for (var i = 5; i >= 0; i--) DateTime(now.year, now.month - i, 1)];
+    final months = [for (var i = 5; i >= 0; i--) DateTime(now.year, now.month - i)];
     final revenue = [
       for (final m in months)
         pays.where((p) {

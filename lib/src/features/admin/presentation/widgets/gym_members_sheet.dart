@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/admin_repository.dart';
@@ -10,7 +11,6 @@ import '../../data/admin_repository.dart';
 // gymMembersStreamProvider / gymInvitationsStreamProvider streams used below;
 // adminRepositoryProvider now comes from data/admin_repository.dart (above).
 import '../../providers/admin_provider.dart';
-import '../../../../core/design/home_palette.dart';
 
 /// Quick "manage gym members" panel reachable from the admin dashboard FAB.
 ///

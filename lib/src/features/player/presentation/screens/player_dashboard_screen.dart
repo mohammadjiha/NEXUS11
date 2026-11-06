@@ -14,18 +14,17 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
+import '../../../../core/utils/image_decode.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/utils/subscription_dates.dart';
-import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
-import '../../../../core/utils/image_decode.dart';
-import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../core/widgets/fade_indexed_stack.dart';
-import '../../../trial/domain/trial_info.dart';
-import '../../../trial/presentation/trial_gate.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../core/widgets/push_permission_banner.dart';
+import '../../../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../../../features/ai_tracking/providers/followed_plan_provider.dart';
 import '../../../../features/ai_tracking/services/ai_tracking_service.dart';
 import '../../../../features/app_tour/app_tour_gate.dart';
@@ -33,7 +32,6 @@ import '../../../../features/app_tour/tour_practice.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../../features/coach/presentation/screens/notifications_sheet.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
-import '../../../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.dart';
 import '../../../../features/coaching/presentation/screens/human_coach_chat_screen.dart';
@@ -66,24 +64,26 @@ import '../../../../features/wearables/providers/wearables_provider.dart'
         stepsProvider;
 import '../../../../features/wearables/services/health_sync_service.dart';
 import '../../../../features/wearables/steps/step_tracker.dart';
+import '../../../journey/journey_widgets.dart';
+import '../../../nutrition/data/water_repository.dart';
 import '../../../profile/data/avatar_catalog.dart';
-import '../../../user/models/user_model.dart';
 import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart';
+import '../../../spotter/auto_attendance.dart';
+import '../../../trial/domain/trial_info.dart';
+import '../../../trial/presentation/trial_gate.dart';
+import '../../../user/models/user_model.dart';
 import '../../providers/dashboard_providers.dart';
 import '../../providers/weather_provider.dart';
 import 'fitness_score_screen.dart';
-import '../../../nutrition/data/water_repository.dart';
 import 'steps_detail_screen.dart';
 import 'water_detail_screen.dart';
-import '../../../journey/journey_widgets.dart';
-import '../../../spotter/auto_attendance.dart';
 
 part 'player_dashboard_screen/status_pills.dart';
+part 'player_dashboard_screen/steps_bar_card.dart';
+part 'player_dashboard_screen/tick_dial_painter.dart';
+part 'player_dashboard_screen/today_foods_card.dart';
 part 'player_dashboard_screen/week_strip.dart';
 part 'player_dashboard_screen/weight_card.dart';
-part 'player_dashboard_screen/steps_bar_card.dart';
-part 'player_dashboard_screen/today_foods_card.dart';
-part 'player_dashboard_screen/tick_dial_painter.dart';
 
 // ── Dashboard palette — "clean athletic" ─────────────────────────────────────
 // The player's own identity, distinct from the kitchen's warm cream: an ice
@@ -1331,7 +1331,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
     return Padding(
       padding: EdgeInsetsDirectional.only(top: NxSpace.xs, start: NxSpace.xxs),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(child: Text(title, style: _title)),
           Semantics(
@@ -1552,7 +1551,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   ///
   /// Both destinations survive the merge — the AI row still opens
   /// AiCoachChatScreen and the human row still builds the same
-  /// "<playerUid>_<coachUid>" chat id, with the same "no coach assigned"
+  /// "`<playerUid>_<coachUid>`" chat id, with the same "no coach assigned"
   /// snackbar when either uid is missing. The reference's "1,879 AI
   /// Conversations" counter is absent on purpose: AiCoachChatScreen keeps its
   /// messages in a plain in-memory list that is discarded when the screen
@@ -1912,7 +1911,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       _buildNavItem(
                         PhosphorIconsDuotone.house,

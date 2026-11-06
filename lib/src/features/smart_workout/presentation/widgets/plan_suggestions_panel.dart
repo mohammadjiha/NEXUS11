@@ -367,7 +367,7 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
           'status': status,
           'decidedAt': FieldValue.serverTimestamp(),
           'decidedBy': ref.read(authStateProvider).asData?.value?.uid,
-          if (applied != null) 'applied': applied,
+          'applied': ?applied,
         });
   }
 

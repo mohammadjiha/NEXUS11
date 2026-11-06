@@ -56,12 +56,12 @@ class AdConsentService {
       () async {
         // Shows the form only when one is actually required (i.e. the user is
         // in a region that mandates it and hasn't answered yet).
-        ConsentForm.loadAndShowConsentFormIfRequired((formError) {
+        unawaited(ConsentForm.loadAndShowConsentFormIfRequired((formError) {
           if (formError != null) {
             debugPrint('AdConsent: consent form error — ${formError.message}');
           }
           if (!completer.isCompleted) completer.complete();
-        });
+        }));
       },
       (requestError) {
         debugPrint('AdConsent: consent update failed — ${requestError.message}');

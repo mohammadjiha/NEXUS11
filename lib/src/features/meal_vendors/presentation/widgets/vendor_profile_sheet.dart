@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -94,7 +96,7 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
             'minOrderAmount': min,
           });
       if (!mounted) return;
-      HapticFeedback.lightImpact();
+      unawaited(HapticFeedback.lightImpact());
       Navigator.pop(context);
       AppSnackbar.success(context, L.t('Saved', 'انحفظت التعديلات'));
     } catch (_) {

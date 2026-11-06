@@ -255,19 +255,19 @@ extension _PlanStorageAndFlow on _BuildMyOwnScreenState {
 
   int _getLoggedKcal() => _meals.values
       .expand((e) => e)
-      .fold(0, (sum, item) => sum + item.totalCalories.round());
+      .fold(0, (total, item) => total + item.totalCalories.round());
 
   int _getLoggedProtein() => _meals.values
       .expand((e) => e)
-      .fold(0, (sum, item) => sum + item.totalProtein.round());
+      .fold(0, (total, item) => total + item.totalProtein.round());
 
   int _getLoggedCarbs() => _meals.values
       .expand((e) => e)
-      .fold(0, (sum, item) => sum + item.totalCarbs.round());
+      .fold(0, (total, item) => total + item.totalCarbs.round());
 
   int _getLoggedFat() => _meals.values
       .expand((e) => e)
-      .fold(0, (sum, item) => sum + item.totalFat.round());
+      .fold(0, (total, item) => total + item.totalFat.round());
 
   void _checkWarningsAndStartTimer() {
     _warningTimer?.cancel();

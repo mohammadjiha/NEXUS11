@@ -221,7 +221,6 @@ class _MealBundleSheetState extends ConsumerState<MealBundleSheet> {
       status: MealOrderStatus.placed,
       startDate: DateTime.parse(keys.first),
       fulfillment: _fulfillment,
-      paymentMethod: 'cash',
       schedule: schedule,
     );
     try {

@@ -82,7 +82,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
       recovered = false;
     }
 
-    if (!mounted) return;
+    if (!mounted || !context.mounted) return;
 
     if (!recovered) {
       // Failed → go home

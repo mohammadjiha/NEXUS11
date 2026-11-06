@@ -10,6 +10,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/theme/nexus_palette.dart';
@@ -30,7 +31,6 @@ import '../widgets/nutrition_settings_sheet.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
 import 'daily_meal_plan_screen.dart';
-import '../../../../core/design/home_palette.dart';
 
 part 'build_my_own_screen/food_picker_overlay.dart';
 part 'build_my_own_screen/food_picker_sheets.dart';

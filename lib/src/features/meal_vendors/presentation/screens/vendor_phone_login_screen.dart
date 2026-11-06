@@ -236,7 +236,7 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
       if (!isVendor) {
         // A number nobody registered: phone sign-in just created an empty
         // Auth account for it. Remove it so nothing is left behind.
-        if (res.additionalUserInfo?.isNewUser == true) {
+        if (res.additionalUserInfo?.isNewUser ?? false) {
           try {
             await user.delete();
           } catch (e, st) {

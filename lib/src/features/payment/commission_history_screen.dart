@@ -195,7 +195,7 @@ class _CommissionHistoryScreenState
       stream: _stream(),
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
-          return const SkeletonListPage(count: 6);
+          return const SkeletonListPage();
         }
         if (snap.hasError) {
           return Center(

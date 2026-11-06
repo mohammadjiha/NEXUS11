@@ -105,7 +105,7 @@ class _AICoachLiveScreenState extends ConsumerState<AICoachLiveScreen> {
       await _cameraController!.initialize();
       if (!mounted) return;
 
-      _cameraController!.startImageStream(_processCameraImage);
+      unawaited(_cameraController!.startImageStream(_processCameraImage));
       setState(() {});
     } catch (e) {
       // Previously unhandled: a denied camera permission, a device with no

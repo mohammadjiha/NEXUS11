@@ -449,7 +449,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     );
     // A draft or a dish hidden for review was hidden by the system, not by
     // choice — once confirmed it should go live, so the switch starts on.
-    _active = (e?.isActive ?? true) || e?.isDraft == true || e?.needsReview == true;
+    _active = (e?.isActive ?? true) || (e?.isDraft ?? false) || (e?.needsReview ?? false);
     _photoUrl = (e?.images.isNotEmpty ?? false) ? e!.images.first : '';
   }
 
@@ -649,7 +649,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
                     NxNotice(
                       color: NxColor.bad,
                       icon: Icons.fact_check_rounded,
-                      text: widget.existing?.isDraft == true
+                      text: widget.existing?.isDraft ?? false
                           ? L.t('Imported draft — fill in calories, macros and allergens, then confirm.',
                               'مسودة مستوردة — عبّي السعرات والماكروز والحساسية وبعدين أكّد.')
                           : L.t('The recipe changed — update calories, macros and allergens, then confirm. Until then the dish stays hidden.',
@@ -787,7 +787,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
           .toList(),
       // Hidden while the recipe is unconfirmed — see _needsConfirm.
       isActive: _active && !(_needsConfirm && !_recipeConfirmed),
-      isDraft: widget.existing?.isDraft == true && !_recipeConfirmed,
+      isDraft: (widget.existing?.isDraft ?? false) && !_recipeConfirmed,
       needsReview: _needsConfirm && !_recipeConfirmed && widget.existing?.isDraft != true,
       bundleMeals: _kind == MealPlanKind.weekly
           ? (int.tryParse(_bundleMeals.text.trim()) ?? 0).clamp(0, 14)

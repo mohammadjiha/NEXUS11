@@ -11,15 +11,15 @@ import '../../../admin/data/admin_repository.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coach/presentation/screens/coach_player_detail_screen.dart'
     show RenewSubscriptionSheet;
+import '../../../device_lock/device_requests_screen.dart' show showDeviceHistorySheet;
+import '../../../profile/data/body_data.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/super_admin_service.dart';
 import '../oversight/sa_account_oversight.dart';
 import 'sa_actions.dart';
 import 'sa_attendance.dart';
 import 'sa_transfer_sheet.dart';
-import '../../../device_lock/device_requests_screen.dart' show showDeviceHistorySheet;
 import 'sa_ui.dart';
-import '../../../profile/data/body_data.dart';
 
 /// One person, with everything the Super Admin can do to them.
 final saUserDocProvider = StreamProvider.autoDispose
@@ -92,7 +92,7 @@ class SaUserScreen extends ConsumerWidget {
         ],
       ),
     );
-    return r == true;
+    return r ?? false;
   }
 
   @override
@@ -339,7 +339,7 @@ Expanded(child: ListView(
                   SaTile(
                     icon: Icons.sports_rounded,
                     title: 'المدرب',
-                    subtitle: (u['assignedCoachName'] as String?)?.isNotEmpty == true
+                    subtitle: (u['assignedCoachName'] as String?)?.isNotEmpty ?? false
                         ? u['assignedCoachName'] as String
                         : 'بدون مدرب',
                     onTap: gymId == null
@@ -352,7 +352,7 @@ Expanded(child: ListView(
               const SaSectionTitle('الجهاز'),
               SaCard(children: [
                 if (ref.watch(saDeviceLockProvider).asData?.value == false)
-                  SaTile(
+                  const SaTile(
                     icon: Icons.lock_open_rounded,
                     color: Ax.warn,
                     title: 'قفل الجهاز مطفّى لكل التطبيق',
@@ -392,7 +392,7 @@ Expanded(child: ListView(
                 SaTile(
                   icon: Icons.phonelink_erase_rounded,
                   title: 'فك ربط الجهاز',
-                  subtitle: (u['boundDeviceId'] as String?)?.isNotEmpty == true
+                  subtitle: (u['boundDeviceId'] as String?)?.isNotEmpty ?? false
                       ? 'مربوط بـ${(u['boundDevice'] is Map && ((u['boundDevice'] as Map)['name'] as String? ?? '').isNotEmpty) ? ' ${(u['boundDevice'] as Map)['name']}' : 'جهاز'} · لو فكّيته أول جهاز بيدخل بينربط'
                       : 'مش مربوط بجهاز لسا',
                   onTap: () async {
@@ -512,7 +512,7 @@ Expanded(child: ListView(
         ],
       ),
     );
-    if (ok == true && t.text.trim().isNotEmpty && context.mounted) {
+    if ((ok ?? false) && t.text.trim().isNotEmpty && context.mounted) {
       DocumentReference<Map<String, dynamic>>? sent;
       await _run(context, () async {
         sent = await SaActions.notify(uid, t.text, b.text, senderUid: me);
@@ -573,7 +573,7 @@ Expanded(child: ListView(
         ],
       ),
     );
-    if (ok == true && context.mounted) {
+    if ((ok ?? false) && context.mounted) {
       await _run(context,
           () => SaActions.editProfile(uid, gymId,
               firstName: f.text, lastName: l.text, phone: p.text));
@@ -614,7 +614,7 @@ Expanded(child: ListView(
       ),
     );
     final n = int.tryParse(days.text.trim()) ?? 0;
-    if (ok == true && n > 0 && context.mounted) {
+    if ((ok ?? false) && n > 0 && context.mounted) {
       await _run(context,
           () => SaActions.freeze(uid, gymId, days: n, reason: reason.text, currentEnd: end));
     }

@@ -141,7 +141,6 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
             color: Hp.surface,
             shape: const CircleBorder(),
             clipBehavior: Clip.antiAlias,
-            elevation: 0,
             child: InkWell(onTap: onTap, child: Center(child: child)),
           ),
         ),

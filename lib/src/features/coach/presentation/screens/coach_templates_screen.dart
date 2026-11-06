@@ -417,7 +417,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 ),
                 if (mine)
                   PopupMenuButton<String>(
-                    icon: AppGlyph(PhosphorIconsDuotone.dotsThreeVertical, color: Hp.muted),
+                    icon: const AppGlyph(PhosphorIconsDuotone.dotsThreeVertical, color: Hp.muted),
                     color: Colors.white,
                     onSelected: (v) {
                       if (v == 'rename') _rename();
@@ -425,9 +425,9 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                       if (v == 'copy') _copyToMine();
                     },
                     itemBuilder: (_) => [
-                      PopupMenuItem(value: 'copy', child: EmojiLabel('📋 نسخ لقوالبي')),
-                      PopupMenuItem(value: 'rename', child: EmojiLabel('✏️ إعادة تسمية')),
-                      PopupMenuItem(value: 'delete', child: EmojiLabel('🗑️ حذف')),
+                      const PopupMenuItem(value: 'copy', child: EmojiLabel('📋 نسخ لقوالبي')),
+                      const PopupMenuItem(value: 'rename', child: EmojiLabel('✏️ إعادة تسمية')),
+                      const PopupMenuItem(value: 'delete', child: EmojiLabel('🗑️ حذف')),
                     ],
                   ),
               ],
@@ -478,7 +478,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
           ),
 
           if (_expanded) ...[
-            Divider(height: 1, color: Hp.line),
+            const Divider(height: 1, color: Hp.line),
             Padding(
               padding: EdgeInsets.fromLTRB(NxSpace.md, NxSpace.sm, NxSpace.md, NxSpace.sm),
               child: Column(

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'spinning_dumbbell.dart';
@@ -50,7 +52,7 @@ Future<void> runSignOutWithLoader({
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
 
-  showDialog(
+  unawaited(showDialog(
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.black.withValues(alpha: 0.7),
@@ -58,7 +60,7 @@ Future<void> runSignOutWithLoader({
       canPop: false,
       child: LogoutLoaderOverlay(message: message),
     ),
-  );
+  ));
 
   try {
     await signOut();

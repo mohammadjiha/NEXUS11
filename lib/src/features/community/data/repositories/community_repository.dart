@@ -132,6 +132,7 @@ class CommunityRepository {
     controller.onCancel = () async {
       await subA.cancel();
       await subB.cancel();
+      await controller.close();
     };
     return controller.stream;
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,11 +8,12 @@ import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/app_glyph.dart';
-import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/services/reminder_defaults.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../../player/providers/dashboard_providers.dart';
@@ -21,7 +23,6 @@ import '../../services/alarm_service.dart';
 import '../../utils/meal_labels.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'nutrition_history_screen.dart';
-import '../../../../core/design/home_palette.dart';
 
 class DailyMealPlanScreen extends ConsumerStatefulWidget {
   final DietTemplateModel template;
@@ -146,7 +147,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
     List<dynamic> history = historyStr != null ? jsonDecode(historyStr) : [];
 
     // Check if today already saved
-    final existingIndex = history.indexWhere((e) => e['date'] == _todayDateStr);
+    final existingIndex = history.indexWhere((e) => (e as Map)['date'] == _todayDateStr);
     final dayRecord = {
       'date': _todayDateStr,
       'consumedKcal': cKcal,
@@ -191,12 +192,12 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
       // calories eaten) — this only shows the animation when it pays.
       final user = ref.read(currentUserModelProvider).asData?.value;
       if (user != null) {
-        ref.read(trophyServiceProvider).showWhenAwarded(
+        unawaited(ref.read(trophyServiceProvider).showWhenAwarded(
               context: context,
               uid: user.uid,
               awardId: TrophyService.nutritionAwardId(_todayDateStr),
               reason: 'completed_daily_meals'.tr(context),
-            );
+            ));
       }
 
       Navigator.push(
@@ -287,10 +288,12 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
       context: context,
       initialTime: _mealTimes[mealName] ?? TimeOfDay.now(),
     );
-    if (picked != null) {
+    if (picked != null && mounted && context.mounted) {
       setState(() {
         _mealTimes[mealName] = picked;
       });
+      final alarmTitle = '${'time_for'.tr(context)} $mealName! 🍽️';
+      final alarmBody = 'meal_ready_tracked'.tr(context);
 
       // Save and reschedule immediately
       final prefs = await SharedPreferences.getInstance();
@@ -305,8 +308,8 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
 
       await AlarmService().scheduleMealAlarm(
         id: index,
-        title: '${'time_for'.tr(context)} $mealName! 🍽️',
-        body: 'meal_ready_tracked'.tr(context),
+        title: alarmTitle,
+        body: alarmBody,
         time: picked,
       );
     }

@@ -185,7 +185,7 @@ final _liveOffersProvider = StreamProvider.autoDispose<List<(VendorOffer, MealVe
         };
         return [
           for (final o in offers)
-            if (vendors[o.vendorId]?.isLive == true) (o, vendors[o.vendorId]!),
+            if (vendors[o.vendorId]?.isLive ?? false) (o, vendors[o.vendorId]!),
         ]..sort((a, b) => a.$1.endsAt!.compareTo(b.$1.endsAt!));
       });
 });

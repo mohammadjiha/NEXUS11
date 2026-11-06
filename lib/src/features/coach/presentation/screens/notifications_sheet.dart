@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,11 +7,11 @@ import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
-import '../../../../core/units/weight_unit.dart';
 import '../../../../core/services/notification_service.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/push_permission_banner.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -235,7 +237,7 @@ class NotificationsSheet extends ConsumerWidget {
                       // it points if that is still live. If it has ended
                       // (an expired spot request…), it says so instead.
                       onTap: () async {
-                        HapticFeedback.selectionClick();
+                        unawaited(HapticFeedback.selectionClick());
                         final nav = Navigator.of(context);
                         final r = await NotificationService.resolveTapped(
                           route: note.route,

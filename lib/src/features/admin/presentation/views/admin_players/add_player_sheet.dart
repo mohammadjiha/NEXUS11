@@ -327,7 +327,6 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   data: ThemeData.light().copyWith(
                     colorScheme: const ColorScheme.light(
                       primary: Hp.orange,
-                      surface: Colors.white,
                     ),
                   ),
                   child: child!,

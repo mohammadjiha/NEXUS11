@@ -18,7 +18,7 @@ const _months = 6;
 final saRecentPaymentsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final now = DateTime.now();
-  final from = DateTime(now.year, now.month - (_months - 1), 1);
+  final from = DateTime(now.year, now.month - (_months - 1));
   return FirebaseFirestore.instance
       .collectionGroup('payments')
       .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
@@ -65,7 +65,7 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
 
     // Revenue by month (oldest → newest).
     final months = [
-      for (var i = _months - 1; i >= 0; i--) DateTime(now.year, now.month - i, 1)
+      for (var i = _months - 1; i >= 0; i--) DateTime(now.year, now.month - i)
     ];
     double monthTotal(DateTime m) => pays.where((p) {
           final t = _paidOn(p);

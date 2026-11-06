@@ -5,11 +5,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../profile/data/avatar_catalog.dart';
-import '../../../../core/design/home_palette.dart';
-import '../../../../core/design/nexus_tokens.dart';
 
 /// One gym member, as another gym member may see them.
 ///

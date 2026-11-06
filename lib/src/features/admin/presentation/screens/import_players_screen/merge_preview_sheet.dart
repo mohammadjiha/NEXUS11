@@ -45,7 +45,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
   @override
   Widget build(BuildContext context) {
     final totalDupes = widget.groups.fold<int>(
-        0, (sum, g) => sum + ((g['count'] as int) - 1));
+        0, (total, g) => total + ((g['count'] as int) - 1));
 
     return Container(
       constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
@@ -73,7 +73,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
               onTap: () => Navigator.pop(context),
               child: Container(
                 padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
+                decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
                 child: AppGlyph(PhosphorIconsDuotone.x, color: Hp.muted, size: 14.sp),
               ),
             ),

@@ -164,16 +164,16 @@ class ExerciseModel {
   late final SearchIndex searchIndex = SearchIndex(
     name: name,
     others: [
-      if (nameAr != null) nameAr!,
+      ?nameAr,
       ...aliases,
       targetMuscleGroup,
-      if (targetMuscleGroupAr != null) targetMuscleGroupAr!,
+      ?targetMuscleGroupAr,
       equipmentRequired,
-      if (equipmentRequiredAr != null) equipmentRequiredAr!,
+      ?equipmentRequiredAr,
       secondaryMuscles,
-      if (secondaryMusclesAr != null) secondaryMusclesAr!,
+      ?secondaryMusclesAr,
       exerciseType,
-      if (exerciseTypeAr != null) exerciseTypeAr!,
+      ?exerciseTypeAr,
     ],
   );
 

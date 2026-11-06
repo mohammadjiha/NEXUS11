@@ -5,9 +5,9 @@ import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../providers/coach_plan_provider.dart';
-import '../../../../core/design/home_palette.dart';
 
 /// Lets the player choose / switch which plan they follow: their coach's plan
 /// or their own. Shows a first-time chooser, then a compact switcher. Renders

@@ -8,8 +8,8 @@ import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -114,7 +114,7 @@ void main() async {
     // per-device, which breaks Phone Auth on unregistered devices).
     if (!kDebugMode) {
       await FirebaseAppCheck.instance.activate(
-        appleProvider: AppleProvider.appAttestWithDeviceCheckFallback,
+        providerApple: const AppleAppAttestWithDeviceCheckFallbackProvider(),
       );
     }
 

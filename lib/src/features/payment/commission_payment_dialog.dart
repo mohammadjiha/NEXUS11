@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+
 import '../../core/design/app_glyph.dart';
-import 'commission_service.dart';
 import '../../core/design/nexus_athletic.dart';
+import 'commission_service.dart';
 
 // ─── Check if commission is enabled for a gym ────────────────────────────────
 Future<bool> _isCommissionEnabled(String gymId) async {
@@ -31,6 +34,8 @@ Future<bool> showCommissionPaymentDialog({
   // Skip payment entirely if gym is in free trial mode
   final enabled = await _isCommissionEnabled(gymId);
   if (!enabled) return true;
+  // Payment is owed but the screen is gone: never treat that as paid.
+  if (!context.mounted) return false;
   final rate = getCommissionRate(months);
   final roundedMonthly = double.parse(monthlyPrice.toStringAsFixed(2));
   final total = roundedMonthly * months;
@@ -131,6 +136,8 @@ Future<bool> showBulkCommissionPaymentDialog({
   // Skip payment entirely if gym is in free trial mode
   final enabled = await _isCommissionEnabled(gymId);
   if (!enabled) return true;
+  // Payment is owed but the screen is gone: never treat that as paid.
+  if (!context.mounted) return false;
 
   // Pre-calculate total
   double totalCommission = 0;
@@ -253,7 +260,7 @@ Future<bool> _processPayment({
     // Fully covered by credit — save credit invoice, no Stripe needed
     if (isFullyByCredit(result)) {
       // Fire-and-forget invoice save (don't block user)
-      CommissionService.saveCreditInvoice(
+      unawaited(CommissionService.saveCreditInvoice(
         creditUsed: creditUsed,
         gymId: gymId,
         playerName: playerName,
@@ -262,7 +269,7 @@ Future<bool> _processPayment({
         monthlyPrice: monthlyPrice,
         rate: rate,
         commissionJod: commissionJod,
-      ).catchError((_) {}); // Ignore errors — invoice is secondary
+      ).catchError((_) {})); // Ignore errors — invoice is secondary
 
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

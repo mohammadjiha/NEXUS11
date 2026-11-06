@@ -291,7 +291,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
               scrollDirection: Axis.horizontal,
               padding: EdgeInsets.symmetric(horizontal: 3.w),
               itemCount: _quick.length,
-              separatorBuilder: (_, __) => SizedBox(width: 2.w),
+              separatorBuilder: (_, _) => SizedBox(width: 2.w),
               itemBuilder: (_, i) => ActionChip(
                 label: Text(_quick[i], style: TextStyle(fontSize: 13.sp)),
                 backgroundColor: Colors.white,

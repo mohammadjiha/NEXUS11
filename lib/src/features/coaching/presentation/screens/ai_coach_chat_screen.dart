@@ -7,8 +7,12 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
+import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../player/presentation/screens/player_dashboard_screen.dart'
     show bottomNavIndexProvider, todaysRoutineProvider;
@@ -20,15 +24,11 @@ import '../../../smart_workout/presentation/screens/smart_workout_home_screen.da
 import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
-import '../../../../core/services/gemini_proxy_service.dart';
 import '../../services/ai_chat_store.dart';
 import '../../services/ai_coach_service.dart';
 import '../../services/chat_actions.dart';
 import '../../services/player_file.dart';
 import '../widgets/chat_attachments.dart';
-import '../../../../core/design/home_palette.dart';
-import '../../../../core/design/nexus_tokens.dart';
-import '../../../../core/widgets/pressable.dart';
 
 class AiCoachChatScreen extends ConsumerStatefulWidget {
   const AiCoachChatScreen({super.key});

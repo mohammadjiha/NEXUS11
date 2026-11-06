@@ -1284,13 +1284,13 @@ class _QuickLogScreenState extends ConsumerState<QuickLogScreen> {
             'exercises': combined.map((e) => e.toJson()).toList(),
             'createdAt': FieldValue.serverTimestamp(),
           });
-      if (mounted) {
+      if (mounted && context.mounted) {
         ScaffoldMessenger.of(
           context,
         ).showSnackBar(SnackBar(content: Text('template_saved'.tr(context))));
       }
     } catch (e) {
-      if (mounted) {
+      if (mounted && context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text('${'failed_to_save'.tr(context)} $e')),
         );
