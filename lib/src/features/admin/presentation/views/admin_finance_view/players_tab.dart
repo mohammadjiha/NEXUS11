@@ -115,7 +115,7 @@ extension _PlayersTab on _AdminFinanceViewState {
       onTap: noData ? null : () => _showAddPaymentSheet(p, gymId, adminUid),
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-        decoration: BoxDecoration(
+        decoration: const BoxDecoration(
           border: Border(
               top: BorderSide(
                   color: Hp.line, width: 0.5)),
@@ -171,13 +171,12 @@ extension _PlayersTab on _AdminFinanceViewState {
                       // in users/{uid}/credentials/current (see
                       // firestore.rules), not on the bulk-loaded UserModel,
                       // so it's fetched on demand instead of read off `p`.
-                      FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-                        future: FirebaseFirestore.instance
-                            .collection('users').doc(p.uid)
-                            .collection('credentials').doc('current')
-                            .get(),
-                        builder: (context, snap) {
-                          final pw = snap.data?.data()?['password'] as String?;
+                      Consumer(
+                        builder: (context, ref, _) {
+                          final pw = ref
+                              .watch(adminTempPasswordProvider(p.uid))
+                              .asData
+                              ?.value;
                           if (pw == null || pw.isEmpty) {
                             return const SizedBox.shrink();
                           }
@@ -304,7 +303,7 @@ extension _PlayersTab on _AdminFinanceViewState {
               ],
             ),
           ),
-          Divider(color: Hp.line, height: 1),
+          const Divider(color: Hp.line, height: 1),
           child,
           SizedBox(height: 0.5.h),
         ],

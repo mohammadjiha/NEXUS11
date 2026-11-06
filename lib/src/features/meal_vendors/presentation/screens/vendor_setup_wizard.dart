@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -233,7 +235,7 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
     if (_saving) return;
     if (!await _saveStep()) return;
     if (!mounted) return;
-    HapticFeedback.selectionClick();
+    unawaited(HapticFeedback.selectionClick());
     if (_step < 4) setState(() => _step++);
   }
 
@@ -380,7 +382,7 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
                   tooltip: L.t('Sign out', 'تسجيل خروج'),
                   onPressed: () async {
                     await FirebaseAuth.instance.signOut();
-                    if (context.mounted) context.go('/onboarding');
+                    if (mounted) context.go('/onboarding');
                   },
                   icon: Icon(Icons.logout_rounded, color: Ax.onHeroMuted, size: 18.sp),
                 ),

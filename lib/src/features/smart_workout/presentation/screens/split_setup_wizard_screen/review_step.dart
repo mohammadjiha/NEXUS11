@@ -344,7 +344,7 @@ extension _ReviewStep on _SplitSetupWizardScreenState {
         child: child!,
       ),
     );
-    if (picked == null || !mounted) return;
+    if (picked == null || !mounted || !context.mounted) return;
 
     await ref.read(splitSetupDataProvider.notifier).setReminderTime(
           picked,
@@ -354,7 +354,7 @@ extension _ReviewStep on _SplitSetupWizardScreenState {
               : "It's time for today's training session — let's go!",
         );
 
-    if (!mounted) return;
+    if (!mounted || !context.mounted) return;
     _coachWarn(_isAr
         ? 'تم ضبط التذكير الساعة ${picked.format(context)} لكل أيام تمرينك'
         : 'Reminder set for ${picked.format(context)} on every training day');

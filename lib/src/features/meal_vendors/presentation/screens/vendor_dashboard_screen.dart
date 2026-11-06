@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -14,8 +16,8 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
-import '../widgets/vendor_image_guide.dart';
 import '../widgets/vendor_finance.dart';
+import '../widgets/vendor_image_guide.dart';
 import '../widgets/vendor_settings_sheet.dart';
 import 'vendor_menu_screen.dart';
 import 'vendor_offers_screen.dart';
@@ -282,7 +284,6 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
                 vendorId: vendorId,
                 logoUrl: vendor?.logoUrl ?? '',
                 size: 13.w - 4,
-                radiusFactor: 0.28,
                 color: NxColor.surface,
                 letterColor: NxColor.brandInk,
               ),
@@ -1030,7 +1031,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
       icon: Icons.arrow_forward_rounded,
       haptic: false,
       onPressed: () async {
-        HapticFeedback.mediumImpact();
+        unawaited(HapticFeedback.mediumImpact());
         // Allergies: the kitchen confirms it can cook around them BEFORE
         // it accepts — not after the food is made.
         if (next == MealOrderStatus.accepted &&
@@ -1091,7 +1092,7 @@ class _VendorDashboardScreenState extends ConsumerState<VendorDashboardScreen> {
         ),
       ),
     );
-    return r == true;
+    return r ?? false;
   }
 
   Future<void> _setStatus(MealOrder o, MealOrderStatus next,

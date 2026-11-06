@@ -142,6 +142,7 @@ class TourPracticeNotifier extends Notifier<TourPractice> {
       final at = tourSectionKeys[s]?.currentContext;
       final box = at?.findRenderObject();
       if (at != null &&
+          at.mounted &&
           box is RenderBox &&
           box.hasSize &&
           box.size.height >= 8) {

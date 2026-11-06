@@ -9,6 +9,7 @@ import 'package:youtube_player_flutter/youtube_player_flutter.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/ad_native_widget.dart';
@@ -17,7 +18,6 @@ import '../../../../features/coaching/presentation/screens/ai_coach_live_screen.
 import '../../../../features/plan/providers/my_plan_provider.dart';
 import '../../../smart_workout/providers/exercise_media_provider.dart';
 import '../../models/exercise_model.dart';
-import '../../../../core/design/home_palette.dart';
 
 class ExerciseDetailsScreen extends ConsumerStatefulWidget {
   final ExerciseModel exercise;

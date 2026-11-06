@@ -286,7 +286,7 @@ class FoodModel {
   }
 
   factory FoodModel.fromJson(String source) {
-    final map = json.decode(source);
+    final map = json.decode(source) as Map<String, dynamic>;
     return FoodModel.fromMap(map['id'] as String? ?? '', map);
   }
 

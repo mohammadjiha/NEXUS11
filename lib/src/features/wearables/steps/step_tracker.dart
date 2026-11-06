@@ -45,7 +45,10 @@ class StepTracker {
       onListen: () {
         session = _StepSession(out)..start();
       },
-      onCancel: () => session?.stop(),
+      onCancel: () async {
+        await session?.stop();
+        await out.close();
+      },
     );
     return out.stream;
   }

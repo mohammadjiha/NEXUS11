@@ -7,11 +7,11 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
-import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/home_palette.dart';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 final archivedPlayersProvider =
@@ -123,7 +123,7 @@ class _ArchivedPlayersScreenState
           _buildSearch(),
           Expanded(
             child: async.when(
-              loading: () => const SkeletonListPage(count: 6),
+              loading: () => const SkeletonListPage(),
               error: (e, _) =>
                   Center(child: Text('خطأ: $e', style: const TextStyle(color: Colors.red))),
               data: (list) {

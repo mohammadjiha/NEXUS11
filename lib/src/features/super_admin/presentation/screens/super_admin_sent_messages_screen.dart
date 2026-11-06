@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/super_admin_service.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 class SuperAdminSentMessagesScreen extends ConsumerStatefulWidget {
   const SuperAdminSentMessagesScreen({super.key});
@@ -55,7 +55,7 @@ class _SuperAdminSentMessagesScreenState
             child: Container(
               width: 9.w,
               height: 9.w,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: Ax.fill,
                 shape: BoxShape.circle,
               ),
@@ -233,7 +233,7 @@ class _SuperAdminSentMessagesScreenState
 
   Widget _buildTable(AsyncValue<List<Map<String, dynamic>>> sentAsync) {
     return sentAsync.when(
-      loading: () => const SkeletonListPage(count: 6),
+      loading: () => const SkeletonListPage(),
       error: (e, _) => Center(
         child: Text(
           'خطأ: $e',
@@ -312,7 +312,7 @@ class _SuperAdminSentMessagesScreenState
         color: index.isEven
             ? Colors.transparent
             : Ax.fill,
-        border: Border(
+        border: const Border(
             bottom: BorderSide(color: Ax.line)),
       ),
       padding:

@@ -9,13 +9,13 @@ import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
+import '../../../core/router/app_router.dart'
+    show beginPhoneAuthFlow, endPhoneAuthFlow, isPhoneAuthFlowPending;
 import '../../../core/utils/otp_rate_limiter.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/widgets/otp_code_boxes.dart';
 import '../../auth/presentation/screens/forgot_phone_screen.dart'
     show PendingPhoneVerification;
-import '../../../core/router/app_router.dart'
-    show beginPhoneAuthFlow, endPhoneAuthFlow, isPhoneAuthFlowPending;
 import '../data/trial_service.dart';
 import '../domain/trial_info.dart';
 

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../design/app_glyph.dart';
 import '../design/nexus_athletic.dart';
 import '../services/notification_service.dart';
-import '../design/app_glyph.dart';
 
 /// "Notifications are off on this phone" — with the one button that fixes it.
 ///

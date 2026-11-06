@@ -722,7 +722,7 @@ class _RenewSubscriptionSheetState
                           ));
                           return;
                         }
-                        if (!mounted) return;
+                        if (!mounted || !context.mounted) return;
                         navigator.pop();
                         messenger.showSnackBar(
                           SnackBar(

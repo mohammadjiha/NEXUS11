@@ -5,10 +5,10 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../design/nexus_athletic.dart';
 import '../providers/pro_features_provider.dart';
 import 'app_snackbar.dart';
 import 'pressable.dart';
-import '../design/nexus_athletic.dart';
 
 /// What a player sees where a Pro feature would be.
 ///

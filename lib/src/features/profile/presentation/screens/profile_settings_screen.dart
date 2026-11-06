@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -12,12 +14,16 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
+import '../../../../core/units/weight_unit.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../smart_workout/presentation/widgets/excluded_exercises_sheet.dart';
+import '../../../smart_workout/providers/exercise_prefs_provider.dart';
 import '../../data/avatar_catalog.dart';
 import '../../data/body_data.dart';
 import '../../providers/ai_training_share_provider.dart';
@@ -25,10 +31,6 @@ import '../../providers/auto_reminders_provider.dart';
 import '../../providers/body_metrics_provider.dart';
 import '../../providers/daily_reminder_provider.dart';
 import '../../providers/profile_provider.dart';
-import '../../../../core/design/home_palette.dart';
-import '../../../../core/units/weight_unit.dart';
-import '../../../smart_workout/presentation/widgets/excluded_exercises_sheet.dart';
-import '../../../smart_workout/providers/exercise_prefs_provider.dart';
 
 class ProfileSettingsScreen extends ConsumerWidget {
   const ProfileSettingsScreen({super.key});
@@ -556,9 +558,9 @@ class ProfileSettingsScreen extends ConsumerWidget {
                     ],
                   ),
                 );
-                if (confirmed != true) return;
+                if (confirmed != true || !context.mounted) return;
 
-                showDialog(
+                unawaited(showDialog(
                   context: context,
                   barrierDismissible: false,
                   barrierColor: Colors.black.withValues(alpha: 0.7),
@@ -580,7 +582,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                );
+                ));
 
                 try {
                   await ref.read(authRepositoryProvider).deleteMyAccount();

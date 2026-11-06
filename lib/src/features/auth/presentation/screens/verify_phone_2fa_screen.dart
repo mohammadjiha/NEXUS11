@@ -73,7 +73,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
 
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) {
-      _abortAndGoLogin();
+      unawaited(_abortAndGoLogin());
       return;
     }
 
@@ -254,7 +254,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     try {
       final currentUser = FirebaseAuth.instance.currentUser;
       if (currentUser == null) {
-        _abortAndGoLogin();
+        unawaited(_abortAndGoLogin());
         return;
       }
 

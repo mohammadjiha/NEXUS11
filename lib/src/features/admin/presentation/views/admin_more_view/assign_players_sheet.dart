@@ -128,7 +128,7 @@ class _AssignPlayersSheetState extends State<_AssignPlayersSheet> {
               ],
             ),
           ),
-          Divider(height: 1, color: Hp.line),
+          const Divider(height: 1, color: Hp.line),
           Expanded(
             child: shown.isEmpty
                 ? Center(child: Text(L.t('No players match', 'ما في لاعبين بهالبحث'), style: TextStyle(color: Hp.muted, fontSize: 13.sp)))

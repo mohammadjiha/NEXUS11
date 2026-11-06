@@ -266,7 +266,7 @@ extension _RevenueTab on _AdminFinanceViewState {
   Widget _buildPlanRow(String plan, double amount, double pct) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         border: Border(
             top: BorderSide(
                 color: Hp.line, width: 0.5)),
@@ -354,8 +354,11 @@ extension _RevenueTab on _AdminFinanceViewState {
     String dayLabel;
     if (dayDate == today) {
       dayLabel = L.t('Today', 'اليوم');
-    } else if (dayDate == yday) dayLabel = L.t('Yesterday', 'أمس');
-    else                      dayLabel = DateFormat('EEE, d MMM yyyy').format(date);
+    } else if (dayDate == yday) {
+      dayLabel = L.t('Yesterday', 'أمس');
+    } else {
+      dayLabel = DateFormat('EEE, d MMM yyyy').format(date);
+    }
 
     final dayTotal = dayPayments.fold(0.0, (s, p) => s + p.amount);
 
@@ -366,7 +369,7 @@ extension _RevenueTab on _AdminFinanceViewState {
         Container(
           margin: EdgeInsets.only(top: 1.h),
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.8.h),
-          decoration: BoxDecoration(
+          decoration: const BoxDecoration(
             color: Colors.white,
             border: Border(
               top: BorderSide(color: Hp.line),
@@ -398,7 +401,7 @@ extension _RevenueTab on _AdminFinanceViewState {
   Widget _buildPaymentRow(PaymentRecord p) {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         border: Border(
             top: BorderSide(
                 color: Hp.line, width: 0.5)),
@@ -467,7 +470,7 @@ extension _RevenueTab on _AdminFinanceViewState {
             : Hp.warnBg;
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         border: Border(
             top: BorderSide(
                 color: Hp.line, width: 0.5)),

@@ -369,7 +369,7 @@ Expanded(child: CustomScrollView(
         ],
       ),
     );
-    if (ok == true && n.text.trim().isNotEmpty) {
+    if ((ok ?? false) && n.text.trim().isNotEmpty) {
       await _run(() => SaActions.updateGym(
           _id, {'name': n.text.trim(), 'city': c.text.trim()}));
     }

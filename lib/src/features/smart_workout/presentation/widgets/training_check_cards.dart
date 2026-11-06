@@ -13,19 +13,19 @@ import '../../../profile/presentation/widgets/body_data_sheet.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../models/injury_catalog.dart';
 import '../../providers/coach_plan_provider.dart';
+import '../../providers/cycle_review_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
+import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/weekly_review_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../../services/training_conditions.dart';
 import '../../services/workout_plan_engine.dart';
-import 'temporary_modes_sheet.dart' show travelKitLabel;
-import '../../providers/cycle_review_provider.dart';
-import '../../providers/plan_questionnaire_provider.dart';
 import 'cycle_review_sheet.dart';
 import 'plan_suggestions_panel.dart' show muscleReliefProvider;
 import 'quick_check_sheets.dart';
+import 'temporary_modes_sheet.dart' show travelKitLabel;
 import 'training_profile_form.dart';
 
 /// The three training check-ins on the workout home, in the order they

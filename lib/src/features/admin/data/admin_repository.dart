@@ -590,6 +590,13 @@ final gymInfoProvider = StreamProvider.family<Map<String, dynamic>, String>((
       .map((doc) => doc.data() ?? {});
 });
 
+/// A player's temporary password, read once per player while a list shows
+/// it (not again on every rebuild). Null when none is stored.
+final adminTempPasswordProvider =
+    FutureProvider.autoDispose.family<String?, String>((ref, uid) {
+  return ref.watch(adminRepositoryProvider).getTempPassword(uid);
+});
+
 final adminExpensesProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
       return ref.watch(adminRepositoryProvider).getExpensesStream(gymId);

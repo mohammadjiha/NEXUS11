@@ -11,8 +11,8 @@ import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../../../core/services/store_review_service.dart';
 import '../../auth/data/auth_repository.dart';
-import '../data/feedback_repository.dart';
 import '../../support/support_chat.dart';
+import '../data/feedback_repository.dart';
 
 /// App-wide feedback / support form. Reachable from the floating button on
 /// every player, coach and admin screen. Submissions land in the top-level

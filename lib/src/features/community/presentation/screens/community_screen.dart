@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,17 +8,17 @@ import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
-import '../../../../core/design/app_glyph.dart';
-import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
-import '../../../../core/widgets/pressable.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../../core/widgets/ad_banner_widget.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../buddy/presentation/buddy_card.dart';
 import '../../../profile/data/avatar_catalog.dart';

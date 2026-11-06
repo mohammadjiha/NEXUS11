@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/services/reminder_defaults.dart';
 import '../../auth/data/auth_repository.dart';
@@ -18,12 +19,12 @@ import '../services/training_conditions.dart';
 import '../services/workout_plan_engine.dart';
 import 'coach_plan_provider.dart';
 import 'exercise_history_provider.dart';
+import 'exercise_meta_provider.dart';
 import 'exercise_prefs_provider.dart';
 import 'gym_training_provider.dart';
 import 'health_screen_provider.dart';
-import 'exercise_meta_provider.dart';
-import 'weekly_review_provider.dart';
 import 'routines_provider.dart';
+import 'weekly_review_provider.dart';
 import 'workout_history_provider.dart';
 
 /// Stable notification ids for the weekly workout-reminder alarms — one slot
@@ -788,7 +789,7 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
             reminderMinute: time.minute,
           );
     state = AsyncData(data);
-    _saveData(data);
+    unawaited(_saveData(data));
     await _rescheduleWorkoutAlarms(data, title: title, body: body);
   }
 

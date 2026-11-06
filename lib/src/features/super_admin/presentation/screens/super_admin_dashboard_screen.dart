@@ -4,19 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../feedback/data/feedback_repository.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
 import '../../data/super_admin_service.dart';
 import 'create_gym_screen.dart';
 import 'shop_products_screen.dart';
 import 'super_admin_consents_screen.dart';
 import 'super_admin_device_requests_screen.dart';
-import '../../../feedback/data/feedback_repository.dart';
 import 'super_admin_feedback_screen.dart';
 import 'super_admin_gym_detail_screen.dart';
 import 'super_admin_sent_messages_screen.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 class SuperAdminDashboardScreen extends ConsumerWidget {
   const SuperAdminDashboardScreen({super.key});
@@ -34,7 +34,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
             _buildTopbar(context, ref, user?.firstName ?? 'Super Admin'),
             Expanded(
               child: gymsAsync.when(
-                loading: () => const SkeletonListPage(count: 6),
+                loading: () => const SkeletonListPage(),
                 error: (e, _) => Center(
                   child: Text(
                     'خطأ: $e',
@@ -604,7 +604,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
 // ─── Broadcast Sheet ──────────────────────────────────────────────────────────
 
 class SuperAdminBroadcastSheet extends StatefulWidget {
-  const SuperAdminBroadcastSheet();
+  const SuperAdminBroadcastSheet({super.key});
 
   @override
   State<SuperAdminBroadcastSheet> createState() => SuperAdminBroadcastSheetState();
@@ -824,11 +824,11 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
               EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),
-            borderSide: BorderSide(color: Ax.line),
+            borderSide: const BorderSide(color: Ax.line),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),
-            borderSide: BorderSide(color: Ax.line),
+            borderSide: const BorderSide(color: Ax.line),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(2.5.w),

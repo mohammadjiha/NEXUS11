@@ -95,7 +95,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
             ),
             SizedBox(height: 1.h),
             coachesAsync.when(
-              loading: () => const SkeletonListPage(count: 6),
+              loading: () => const SkeletonListPage(),
               error: (e, _) => _ErrorTile('$e'),
               data: (coaches) {
                 if (coaches.isEmpty) {
@@ -161,7 +161,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
             ),
             playersAsync.when(
               loading: () => const SliverToBoxAdapter(
-                child: SkeletonListPage(count: 6),
+                child: SkeletonListPage(),
               ),
               error: (e, _) => SliverToBoxAdapter(child: _ErrorTile('$e')),
               data: (players) {
@@ -681,7 +681,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
             // List
             Expanded(
               child: paymentsAsync.when(
-                loading: () => const SkeletonListPage(count: 6),
+                loading: () => const SkeletonListPage(),
                 error: (e, _) => Center(
                     child: Text('error_with_detail'.trP(context, {'e': e}),
                         style: const TextStyle(color: Colors.red))),

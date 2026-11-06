@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -325,9 +326,9 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
     // coach's level, a spreadsheet import's height, the training profile's
     // goal). See reconcileBodyData.
     if (_reconciled.add(user.uid)) {
-      reconcileBodyData(user.uid).catchError((Object e) {
+      unawaited(reconcileBodyData(user.uid).catchError((Object e) {
         debugPrint('BodyMetrics: reconcile skipped: $e');
-      });
+      }));
     }
 
     return cached; // Show cache while first stream event loads

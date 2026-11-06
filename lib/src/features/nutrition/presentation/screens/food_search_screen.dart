@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../../core/providers/locale_provider.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
@@ -19,7 +20,6 @@ import '../../providers/food_image_provider.dart';
 import '../widgets/food_filter_bar.dart';
 import 'ai_food_scanner_screen.dart';
 import 'barcode_scanner_screen.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 // Local aliases for the shared tokens, so the widget code below stays
 // readable. Change a colour in NexusPalette, not here.

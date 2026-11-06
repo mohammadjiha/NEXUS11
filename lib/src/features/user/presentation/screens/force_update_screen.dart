@@ -39,7 +39,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   width: 28.w,
                   height: 28.w,
                   decoration: const BoxDecoration(
-                    color: Color(0xff007aff15),
+                    color: Color(0x15007AFF),
                     shape: BoxShape.circle,
                   ),
                   child: AppGlyph(

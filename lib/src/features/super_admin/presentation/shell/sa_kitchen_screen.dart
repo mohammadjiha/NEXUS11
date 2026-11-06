@@ -424,7 +424,7 @@ Expanded(child: CustomScrollView(
                               )
                             : Image(image: netImage(p.images.first, cacheWidth: decodePxNoContext(13.w)),
                                 width: 13.w, height: 13.w, fit: BoxFit.cover,
-                                errorBuilder: (_, __, ___) => SizedBox(
+                                errorBuilder: (_, _, _) => SizedBox(
                                     width: 13.w, height: 13.w)),
                       ),
                       SizedBox(width: 3.w),

@@ -12,11 +12,11 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../coaching/presentation/screens/human_coach_chat_screen.dart';
+import '../../../journey/journey_model.dart';
+import '../../../journey/journey_widgets.dart';
 import '../../../smart_workout/models/injury_catalog.dart' show injuryLabel;
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
-import '../../../journey/journey_model.dart';
-import '../../../journey/journey_widgets.dart';
 
 /// Today's priorities: which of my players need me today, and why.
 ///

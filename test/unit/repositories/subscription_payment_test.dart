@@ -10,6 +10,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:nexus/src/core/utils/subscription_dates.dart';
 import 'package:nexus/src/features/admin/data/admin_repository.dart';
 import 'package:nexus/src/features/coach/data/coach_repository.dart';
 
@@ -411,9 +412,12 @@ void main() {
     });
 
     test(
-      'freeze extends subscription end immediately and unfreeze does not extend again',
+      'freeze extends the end straight away; unfreezing the same day gives '
+      'the unused days back',
       () async {
-        final originalEnd = DateTime(2026, 10, 9);
+        // Relative to today: freezing an already-ended subscription is refused.
+        final today = DateTime.now();
+        final originalEnd = DateTime(today.year, today.month, today.day + 30);
         await seedPlayer(db, subscriptionEnd: originalEnd);
         await db
             .collection('gyms')
@@ -435,7 +439,10 @@ void main() {
           currentSubscriptionEnd: originalEnd,
         );
 
-        final expectedEnd = originalEnd.add(const Duration(days: 2));
+        // A midnight end counts as the end of that day; the freeze moves
+        // it out by two whole days.
+        final expectedEnd =
+            subscriptionEndOfDay(originalEnd.add(const Duration(days: 2)));
         final userAfterFreeze =
             (await db.collection('users').doc(kPlayerUid).get()).data()!;
         final memberAfterFreeze =
@@ -473,10 +480,17 @@ void main() {
                     .get())
                 .data()!;
 
+        // Lifted on day 0, none of the two days were used, so both come back
+        // off: the end is where it started (as the end of that day).
+        final endAfterUnfreeze = subscriptionEndOfDay(originalEnd);
         expect(userAfterUnfreeze['isFrozen'], isFalse);
         expect(
           (userAfterUnfreeze['subscriptionEnd'] as Timestamp).toDate(),
-          equals(expectedEnd),
+          equals(endAfterUnfreeze),
+        );
+        expect(
+          (memberAfterUnfreeze['subscriptionEnd'] as Timestamp).toDate(),
+          equals(endAfterUnfreeze),
         );
         expect(memberAfterUnfreeze.containsKey('freezeDays'), isFalse);
       },

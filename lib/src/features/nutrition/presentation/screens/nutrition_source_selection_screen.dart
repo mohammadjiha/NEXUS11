@@ -3,19 +3,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/app_glyph.dart';
-import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
+import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../meal_vendors/presentation/widgets/meal_market_entry.dart';
-import '../../../../core/design/home_palette.dart';
-import '../../../../core/design/nexus_tokens.dart';
 
 class NutritionSourceSelectionScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;

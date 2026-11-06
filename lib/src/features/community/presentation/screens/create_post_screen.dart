@@ -7,12 +7,12 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/role_utils.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/repositories/community_repository.dart';
 import '../../domain/models/post_model.dart';
-import '../../../../core/design/home_palette.dart';
 
 /// Create a community post, in two steps: pick a category, then write it.
 ///

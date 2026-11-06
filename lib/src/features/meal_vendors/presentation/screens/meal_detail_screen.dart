@@ -299,7 +299,6 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
       ),
       SizedBox(height: 1.4.h),
       Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           // Deep orange: #F97316 as text on this ground is 2.8:1.
           Text(

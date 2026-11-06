@@ -22,6 +22,7 @@ import '../../../smart_workout/presentation/widgets/exercise_video_sheet.dart';
 import '../../../smart_workout/presentation/widgets/machine_info_sheet.dart';
 import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../smart_workout/providers/gym_training_provider.dart';
+import '../../../smart_workout/providers/split_setup_provider.dart' show WorkoutDay;
 import '../../../smart_workout/services/workout_plan_engine.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/coach_monitoring_provider.dart';
@@ -115,7 +116,7 @@ class _CoachWorkoutBuilderScreenState
     if (!planAsync.hasValue) return; // wait for the auto plan to load
     final generated =
         ref.watch(playerGeneratedRoutinesProvider(widget.player!.uid));
-    for (final d in (planAsync.value ?? const [])) {
+    for (final d in planAsync.value ?? const <WorkoutDay>[]) {
       if (d.dayName == widget.dayName && d.assignedRoutineId != null) {
         final r = generated[d.assignedRoutineId];
         if (r != null) {
@@ -664,7 +665,7 @@ class _CoachWorkoutBuilderScreenState
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: list.length,
-            onReorder: _reorder,
+            onReorderItem: _reorder,
             itemBuilder: (context, i) => _exerciseRow(i, list[i]),
           ),
           SizedBox(height: 1.h),
@@ -731,9 +732,9 @@ class _CoachWorkoutBuilderScreenState
   /// The -1 is ReorderableListView's contract, not an off-by-one: while the
   /// dragged row is still in the list, an index below it counts the row
   /// itself, so dropping downwards lands one place too far without it.
+  /// [newIndex] already accounts for the removed item (onReorderItem).
   void _reorder(int oldIndex, int newIndex) {
     setState(() {
-      if (newIndex > oldIndex) newIndex -= 1;
       final moved = _exercises!.removeAt(oldIndex);
       _exercises!.insert(newIndex, moved);
     });

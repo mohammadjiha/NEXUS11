@@ -603,7 +603,6 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
               'استلام: ${widget.vendor.pickupAddress}')
           : address,
       fulfillment: _fulfillment,
-      paymentMethod: 'cash',
       offerId: widget.offer?.id ?? '',
       allergyMatches: mealAllergyMatches(me.allergies, [widget.product]),
       note: _note.text.trim(),

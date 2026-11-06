@@ -16,8 +16,11 @@ import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/utils/phone_utils.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -32,15 +35,12 @@ import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/archived_players_screen.dart';
 import '../screens/import_players_screen.dart';
-import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/home_palette.dart';
-import '../../../../core/widgets/pressable.dart';
 
-part 'admin_players/player_detail_sheet.dart';
-part 'admin_players/admin_payment_history_section.dart';
-part 'admin_players/update_subscription_sheet.dart';
 part 'admin_players/add_player_sheet.dart';
+part 'admin_players/admin_payment_history_section.dart';
 part 'admin_players/credentials_dialog.dart';
+part 'admin_players/player_detail_sheet.dart';
+part 'admin_players/update_subscription_sheet.dart';
 
 final adminPlayerFilterProvider = StateProvider<String>((ref) => 'all');
 final adminPlayerTabProvider = StateProvider<int>((ref) => 0);
@@ -1158,7 +1158,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
             Container(
               width: 12.w,
               height: 12.w,
-              decoration: BoxDecoration(
+              decoration: const BoxDecoration(
                 color: Hp.fill,
                 shape: BoxShape.circle,
               ),
@@ -1368,7 +1368,7 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
                         Container(
                           width: 13.w,
                           height: 13.w,
-                          decoration: BoxDecoration(
+                          decoration: const BoxDecoration(
                             color: Hp.line,
                             shape: BoxShape.circle,
                           ),

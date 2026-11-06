@@ -9,11 +9,11 @@ import '../../profile/providers/body_metrics_provider.dart';
 import '../../smart_workout/models/routine_model.dart';
 import '../../smart_workout/providers/coach_plan_provider.dart';
 import '../../smart_workout/providers/exercise_history_provider.dart';
+import '../../smart_workout/providers/exercise_meta_provider.dart';
 import '../../smart_workout/providers/exercise_prefs_provider.dart';
 import '../../smart_workout/providers/gym_training_provider.dart';
 import '../../smart_workout/providers/health_screen_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
-import '../../smart_workout/providers/exercise_meta_provider.dart';
 import '../../smart_workout/providers/weekly_review_provider.dart'
     show playerLatestWeeklyReviewProvider;
 import '../../smart_workout/providers/workout_history_provider.dart';

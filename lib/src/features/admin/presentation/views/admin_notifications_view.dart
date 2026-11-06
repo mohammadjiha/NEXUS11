@@ -6,14 +6,14 @@ import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/utils/debounce.dart';
-import '../../../../core/widgets/skeleton.dart';
-import '../../../auth/data/auth_repository.dart';
-import '../../data/admin_repository.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
+import '../../../../core/utils/debounce.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
+import '../../data/admin_repository.dart';
 
 final adminNotifHistoryProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
@@ -762,7 +762,7 @@ class _AdminNotificationsViewState
                   child: Container(
                     padding: EdgeInsets.symmetric(horizontal: 3.w, vertical: 1.2.h),
                     decoration: BoxDecoration(
-                      border: isLast ? null : Border(
+                      border: isLast ? null : const Border(
                         bottom: BorderSide(color: Hp.line),
                       ),
                     ),
@@ -1155,7 +1155,7 @@ class _AdminNotificationsViewState
               }).toList(),
             );
           },
-          loading: () => const SkeletonListPage(count: 6),
+          loading: () => const SkeletonListPage(),
           error: (e, _) =>
               Center(child: Text('error_with_detail'.trP(context, {'e': e}))),
         ),
@@ -1358,7 +1358,7 @@ class _AdminNotificationsViewState
           },
         );
       },
-      loading: () => const SkeletonListPage(count: 6),
+      loading: () => const SkeletonListPage(),
       error: (e, _) => Center(
           child: Text('error_with_detail'.trP(context, {'e': e}),
               style: const TextStyle(color: Hp.muted))),

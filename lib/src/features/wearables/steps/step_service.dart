@@ -293,13 +293,10 @@ class StepBackground {
         channelDescription: en
             ? "Today's steps, counted while the app is closed"
             : 'خطوات اليوم، بتنعدّ والتطبيق مسكّر',
-        channelImportance: NotificationChannelImportance.LOW,
-        priority: NotificationPriority.LOW,
         onlyAlertOnce: true,
       ),
       iosNotificationOptions: const IOSNotificationOptions(
         showNotification: false,
-        playSound: false,
       ),
       foregroundTaskOptions: ForegroundTaskOptions(
         eventAction: ForegroundTaskEventAction.repeat(60000),
@@ -310,7 +307,6 @@ class StepBackground {
         // battery. The minute tick may wait for the phone to wake; the count
         // never does.
         allowWakeLock: false,
-        allowWifiLock: false,
       ),
     );
   }

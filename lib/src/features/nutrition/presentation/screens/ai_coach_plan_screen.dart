@@ -637,7 +637,7 @@ class AiCoachPlanScreen extends ConsumerWidget {
                         // it went unnoticed instead of failing to build.
                         final newTimeStr = '$hourStr:$minuteStr $ampm';
 
-                        ref.read(aiCoachPlanProvider.notifier).updateMealTime(idx, newTimeStr);
+                        unawaited(ref.read(aiCoachPlanProvider.notifier).updateMealTime(idx, newTimeStr));
                       }
                     },
                     child: Column(

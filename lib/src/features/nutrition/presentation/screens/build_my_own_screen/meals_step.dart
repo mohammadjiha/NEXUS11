@@ -131,10 +131,10 @@ extension _MealsStep on _BuildMyOwnScreenState {
     final foods = _meals[mealName]!;
     final time = _mealTimes[mealName];
     String timeStr = time != null ? time.format(context) : 'Set Time';
-    int mKcal = foods.fold(0, (sum, f) => sum + f.totalCalories.round());
-    int mP = foods.fold(0, (sum, f) => sum + f.totalProtein.round());
-    int mC = foods.fold(0, (sum, f) => sum + f.totalCarbs.round());
-    int mF = foods.fold(0, (sum, f) => sum + f.totalFat.round());
+    int mKcal = foods.fold(0, (total, f) => total + f.totalCalories.round());
+    int mP = foods.fold(0, (total, f) => total + f.totalProtein.round());
+    int mC = foods.fold(0, (total, f) => total + f.totalCarbs.round());
+    int mF = foods.fold(0, (total, f) => total + f.totalFat.round());
 
     final hasFood = foods.isNotEmpty;
 

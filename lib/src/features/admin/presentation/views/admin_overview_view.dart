@@ -8,12 +8,12 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
-import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
 import '../../../auth/data/auth_repository.dart';
+import '../../../journey/journey_board_screen.dart';
+import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/admin_dashboard_screen.dart';
-import '../../../journey/journey_board_screen.dart';
 import '../screens/club360_screen.dart';
 import '../screens/renewals_board_screen.dart';
 
@@ -721,7 +721,7 @@ class AdminOverviewView extends ConsumerWidget {
                   ],
                 ),
               ),
-              Divider(color: Hp.line, height: 1),
+              const Divider(color: Hp.line, height: 1),
               Expanded(
                 child: checkins.isEmpty
                     ? Center(
@@ -953,7 +953,7 @@ class AdminOverviewView extends ConsumerWidget {
   Widget _buildLiveRow(String name, String meta, String badge, Color badgeColor) {
     final initial = name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase();
     return Container(
-      decoration: BoxDecoration(border: Border(top: BorderSide(color: Hp.line))),
+      decoration: const BoxDecoration(border: Border(top: BorderSide(color: Hp.line))),
       padding: EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.sm),
       child: Row(
         children: [

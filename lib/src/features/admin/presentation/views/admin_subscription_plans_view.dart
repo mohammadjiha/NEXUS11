@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/admin_repository.dart';
-import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/home_palette.dart';
 
 class AdminSubscriptionPlansView extends ConsumerStatefulWidget {
   final String gymId;
@@ -113,7 +113,7 @@ class _AdminSubscriptionPlansViewState
         ],
       ),
       body: plansAsync.when(
-        loading: () => const SkeletonListPage(count: 6),
+        loading: () => const SkeletonListPage(),
         error: (e, _) => Center(
             child: Text('Error: $e',
                 style: const TextStyle(color: Hp.muted))),

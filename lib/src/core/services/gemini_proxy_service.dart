@@ -115,13 +115,19 @@ class GeminiProxy {
       return;
     }
     _lastWarm = now;
-    _functions
-        .httpsCallable(
-          'warmNexusLlm',
-          options: HttpsCallableOptions(timeout: const Duration(seconds: 60)),
-        )
-        .call<dynamic>()
-        .then<void>((_) {}, onError: (Object _) {});
+    try {
+      _functions
+          .httpsCallable(
+            'warmNexusLlm',
+            options: HttpsCallableOptions(),
+          )
+          .call<dynamic>()
+          .then<void>((_) {}, onError: (Object _) {});
+    } catch (_) {
+      // FirebaseFunctions.instance throws synchronously when Firebase isn't
+      // initialised (widget tests, a failed start-up). A warm-up is only a
+      // nicety, so it stays silent rather than breaking the screen's initState.
+    }
   }
 
   /// Calls an AI callable that answers with structured data rather than text

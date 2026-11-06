@@ -3,11 +3,13 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/app_glyph.dart';
-import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
 import '../../../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../../../features/coaching/presentation/screens/ai_coach_chat_screen.dart';
@@ -17,12 +19,10 @@ import '../../../../features/gym/presentation/screens/exercises_screen.dart';
 import '../../../../features/nutrition/presentation/screens/ai_food_scanner_screen.dart';
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/shop/presentation/screens/nexus_shop_screen.dart';
+import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../trial/domain/trial_info.dart';
 import '../../../trial/presentation/trial_gate.dart';
-import '../../../../core/design/nexus_athletic.dart';
-import '../../../../core/design/nexus_tokens.dart';
-import '../../../../core/widgets/pressable.dart';
 
 class HubScreen extends ConsumerWidget {
   const HubScreen({super.key});

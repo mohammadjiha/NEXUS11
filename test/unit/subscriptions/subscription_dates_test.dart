@@ -75,7 +75,7 @@ void main() {
       expect(unusedFreezeDays(start, 7, DateTime(2026, 4, 1, 23)), 7);
       expect(unusedFreezeDays(start, 7, DateTime(2026, 4, 4, 8)), 4);
       // Past the end: none come back, never negative.
-      expect(unusedFreezeDays(start, 7, DateTime(2026, 5, 1)), 0);
+      expect(unusedFreezeDays(start, 7, DateTime(2026, 5)), 0);
       expect(unusedFreezeDays(null, 7, DateTime(2026, 4, 4)), 0);
     });
   });

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../shop/data/shop_product_model.dart';
 import '../../../shop/data/shop_service.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 class ShopProductsScreen extends StatelessWidget {
   const ShopProductsScreen({super.key});
@@ -45,7 +45,7 @@ class ShopProductsScreen extends StatelessWidget {
         stream: ShopService.allProductsStream(),
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const SkeletonListPage(count: 6);
+            return const SkeletonListPage();
           }
           final products = snapshot.data ?? const [];
           if (products.isEmpty) {

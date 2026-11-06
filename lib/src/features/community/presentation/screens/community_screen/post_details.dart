@@ -186,12 +186,13 @@ extension _PostDetails on CommunityScreen {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !context.mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final errorPrefix = 'error_prefix'.tr(context);
     try {
       await ref.read(communityRepositoryProvider).deletePost(post.id);
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('${'error_prefix'.tr(context)}$e')));
+      messenger.showSnackBar(SnackBar(content: Text('$errorPrefix$e')));
     }
   }
 }

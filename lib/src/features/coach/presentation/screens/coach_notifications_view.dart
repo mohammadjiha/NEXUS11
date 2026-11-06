@@ -328,7 +328,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
     try {
       await ref.read(coachRepositoryProvider).clearSentNotifications(uid);
     } catch (e) {
-      _showSnack('${'error_prefix'.tr(context)}$e');
+      if (mounted) _showSnack('${'error_prefix'.tr(context)}$e');
     }
   }
 
@@ -356,7 +356,7 @@ class _CoachNotificationsViewState extends ConsumerState<CoachNotificationsView>
     try {
       await ref.read(coachRepositoryProvider).deleteSentNotification(id);
     } catch (e) {
-      _showSnack('${'error_prefix'.tr(context)}$e');
+      if (mounted) _showSnack('${'error_prefix'.tr(context)}$e');
     }
   }
 

@@ -161,7 +161,7 @@ Future<bool> saConfirm(BuildContext context, String title, String body,
       ],
     ),
   );
-  return r == true;
+  return r ?? false;
 }
 
 /// Asks for one line of text; null when cancelled.

@@ -8,11 +8,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:nexus/src/core/design/app_glyph.dart';
 import 'package:nexus/src/features/auth/presentation/screens/login_screen.dart';
 
 import '../../helpers/test_helpers.dart';
-import 'package:nexus/src/core/design/app_glyph.dart';
 
 /// Finds the [AppGlyph] showing [icon].
 Finder findGlyph(DuoIcon icon) =>

@@ -342,6 +342,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                             }
                             try {
                               final bytes = await picked.readAsBytes();
+                              if (!sheetCtx.mounted) return;
                               final lang = Localizations.localeOf(sheetCtx)
                                   .languageCode;
                               final res = await AIFoodService()

@@ -7,9 +7,9 @@ import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
+import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
 import 'spotter_service.dart';
-import '../../core/design/nexus_athletic.dart';
 
 /// The gym owner places the gym on a map and draws the circle members must
 /// be inside to ask for, or take, spot requests.

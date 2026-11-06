@@ -91,7 +91,7 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
     final ctx = appRouter.routerDelegate.navigatorKey.currentContext;
     if (ctx == null) return;
     _open = true;
-    HapticFeedback.heavyImpact();
+    unawaited(HapticFeedback.heavyImpact());
     final accepted = await showDialog<bool>(
       context: ctx,
       barrierDismissible: false,
@@ -104,7 +104,7 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Container(
               padding: EdgeInsets.all(3.w),
-              decoration: BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
+              decoration: const BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
               child: AppGlyph(PhosphorIconsDuotone.hand, color: Ax.orange, size: 24.sp),
             ),
             SizedBox(height: 1.6.h),
@@ -160,11 +160,11 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
     if (accepted != true) return;
 
     final uid = FirebaseAuth.instance.currentUser?.uid;
-    final ctx2 = appRouter.routerDelegate.navigatorKey.currentContext;
     if (uid == null) return;
     // The helper must be in the gym — checked here, enforced by the server.
     // Every failure is shown; nothing may end silently after «أقبل».
-    _toast(ctx2, L.t('Checking you are in the gym…', 'عم نتأكد إنك بالنادي…'));
+    _toast(appRouter.routerDelegate.navigatorKey.currentContext,
+        L.t('Checking you are in the gym…', 'عم نتأكد إنك بالنادي…'));
     try {
       final c = await SpotterService.markPresent(gymId: r.gymId, uid: uid, accepting: true);
       if (!c.inside) {
@@ -176,7 +176,7 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
         _toast(appRouter.routerDelegate.navigatorKey.currentContext, err);
         return;
       }
-      appRouter.push('/spot_chat?id=${r.id}');
+      unawaited(appRouter.push('/spot_chat?id=${r.id}'));
     } catch (e) {
       _toast(appRouter.routerDelegate.navigatorKey.currentContext,
           L.t('Could not accept: $e', 'ما زبط القبول: $e'));

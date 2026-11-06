@@ -664,7 +664,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     ),
 
                     SizedBox(height: 2.h),
-                    Divider(color: Hp.line),
+                    const Divider(color: Hp.line),
                     SizedBox(height: 2.h),
 
                     // Info grid

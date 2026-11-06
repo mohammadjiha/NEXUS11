@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../auth/data/auth_repository.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../auth/data/auth_repository.dart';
 
 /// Club 360 — where the club gains or loses: money, members, renewals, how
 /// the plans are used, what each coach does, and what members buy.
@@ -734,7 +734,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
             children: [
               Expanded(
                 child: Text(
-                  (c['name'] as String?)?.isNotEmpty == true
+                  (c['name'] as String?)?.isNotEmpty ?? false
                       ? c['name'] as String
                       : L.t('Coach', 'مدرب'),
                   maxLines: 1,

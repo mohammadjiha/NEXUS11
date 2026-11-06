@@ -17,6 +17,10 @@ import '../../helpers/test_helpers.dart';
 // Saturday, June 13, 2026, 16:30:00
 final _dt = DateTime(2026, 6, 13, 16, 30);
 
+/// intl (CLDR 42+) puts a narrow no-break space (U+202F) before AM/PM. It
+/// looks like a space on screen; compare against a plain one.
+String? _plainSpaces(String? s) => s?.replaceAll('\u202F', ' ');
+
 void main() {
   // ── AppIntl.date ──────────────────────────────────────────────────────────
 
@@ -92,7 +96,7 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pump();
 
-      expect(captured, equals('4:30 PM'));
+      expect(_plainSpaces(captured), equals('4:30 PM'));
     });
 
     testWidgets('weekday in English gives short day name', (tester) async {
@@ -148,7 +152,7 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pump();
 
-      expect(captured, equals('Jun 13 · 4:30 PM'));
+      expect(_plainSpaces(captured), equals('Jun 13 · 4:30 PM'));
     });
 
     testWidgets('fullDateTime combines long date and time', (tester) async {
@@ -166,7 +170,7 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pump();
 
-      expect(captured, equals('June 13, 2026 · 4:30 PM'));
+      expect(_plainSpaces(captured), equals('June 13, 2026 · 4:30 PM'));
     });
   });
 

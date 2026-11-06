@@ -105,11 +105,13 @@ void main() {
       expect(find.byType(Scaffold), findsOneWidget);
     });
 
-    testWidgets('3: has AppBar', (tester) async {
+    testWidgets('3: has the Nutrition header', (tester) async {
       _setPhone(tester);
       await tester.pumpWidget(await _nutritionSourceApp());
       await tester.pump();
-      expect(find.byType(AppBar), findsOneWidget);
+      // A custom navy header replaced the AppBar.
+      expect(find.byType(AppBar), findsNothing);
+      expect(find.text('Nutrition'), findsOneWidget);
     });
 
     testWidgets('4: is scrollable', (tester) async {

@@ -280,6 +280,7 @@ mixin _ClubOperations on _AdminRepositoryBase {
         gymId: gymId,
         days: freezeDays,
         reason: reason,
+        firestore: _firestore,
       );
 
   /// Lift a freeze now. Days of it not used come back off the end date.
@@ -287,7 +288,11 @@ mixin _ClubOperations on _AdminRepositoryBase {
     required String gymId,
     required String playerUid,
   }) =>
-      SubscriptionFreezeService.unfreeze(uid: playerUid, gymId: gymId);
+      SubscriptionFreezeService.unfreeze(
+        uid: playerUid,
+        gymId: gymId,
+        firestore: _firestore,
+      );
 
   // ── Add Coach (full — creates Firebase Auth account immediately) ──────────
 }

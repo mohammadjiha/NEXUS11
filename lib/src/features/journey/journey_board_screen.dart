@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/skeleton.dart';
 import '../../core/widgets/whatsapp_dues_button.dart';
 import '../admin/data/admin_repository.dart';
 import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
 import 'journey_model.dart';
-import '../../core/design/nexus_athletic.dart';
 
 /// Member journey for the gym owner: how many members are at each stage,
 /// how that moved over the last 30 days, and who is at each stage — with the

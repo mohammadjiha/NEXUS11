@@ -1292,7 +1292,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
     final normalizedPhone = normalizePhone(_phoneCtrl.text);
     if (_phoneCtrl.text.trim().isNotEmpty) {
       final free = await _ensurePhoneCanBeUsed(normalizedPhone);
-      if (!mounted) return;
+      if (!mounted || !context.mounted) return;
       if (!free) {
         setState(() {
           _phoneError = 'phone_already_registered'.tr(context);
@@ -1343,7 +1343,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
             .updatePlayer(playerUid: widget.player!.uid, input: input);
       } else {
         // ── Commission payment required before adding player ──────────────
-        if (!mounted) return;
+        if (!mounted || !context.mounted) return;
         final gymId = ref.read(currentUserModelProvider).asData?.value?.gymId ?? '';
         final paid = await showCommissionPaymentDialog(
           context: context,

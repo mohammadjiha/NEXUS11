@@ -234,8 +234,8 @@ extension _SessionActions on _ActiveSessionScreenState {
 
     if (always) _saveSwapToPlan(old.name, replacement);
     if (_isCoachSession) {
-      _notifyCoachOfSwap(old.shownName, cleanExerciseName(picked.name),
-          reason: choice.reason);
+      unawaited(_notifyCoachOfSwap(old.shownName, cleanExerciseName(picked.name),
+          reason: choice.reason));
     }
     if (missing) {
       // Excludes it from the player's own plan and votes on the gym's list.

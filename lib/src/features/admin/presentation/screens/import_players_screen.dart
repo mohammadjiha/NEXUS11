@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
@@ -10,12 +11,12 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../auth/data/auth_repository.dart';
-import '../../../payment/commission_payment_dialog.dart';
-import '../../data/admin_repository.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/subscription_dates.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../../payment/commission_payment_dialog.dart';
+import '../../data/admin_repository.dart';
 
 part 'import_players_screen/merge_preview_sheet.dart';
 part 'import_players_screen/preview_sheet.dart';
@@ -318,7 +319,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       }
 
       // Show preview sheet
-      showModalBottomSheet(useSafeArea: true, 
+      unawaited(showModalBottomSheet(useSafeArea: true, 
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,
@@ -327,7 +328,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
           gymId:  gymId,
           onMerged: () => ref.invalidate(adminPlayersProvider(gymId)),
         ),
-      );
+      ));
     } catch (e) {
       setState(() => _isMerging = false);
       if (mounted) {
@@ -821,7 +822,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                 onTap: () => Navigator.pop(context),
                 child: Container(
                   width: 9.w, height: 9.w,
-                  decoration: BoxDecoration(
+                  decoration: const BoxDecoration(
                     color: Hp.fill, shape: BoxShape.circle),
                   child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
                       color: Hp.ink, size: 12.sp),
@@ -1110,10 +1111,15 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     String timeAgo;
     if (diff.inMinutes < 1) {
       timeAgo = 'الآن';
-    } else if (diff.inMinutes < 60) timeAgo = 'منذ ${diff.inMinutes} دقيقة';
-    else if (diff.inHours < 24)   timeAgo = 'منذ ${diff.inHours} ساعة';
-    else if (diff.inDays == 1)     timeAgo = 'أمس';
-    else                           timeAgo = 'منذ ${diff.inDays} يوم';
+    } else if (diff.inMinutes < 60) {
+      timeAgo = 'منذ ${diff.inMinutes} دقيقة';
+    } else if (diff.inHours < 24) {
+      timeAgo = 'منذ ${diff.inHours} ساعة';
+    } else if (diff.inDays == 1) {
+      timeAgo = 'أمس';
+    } else {
+      timeAgo = 'منذ ${diff.inDays} يوم';
+    }
 
     final hasFailed = e.failedCount > 0;
 

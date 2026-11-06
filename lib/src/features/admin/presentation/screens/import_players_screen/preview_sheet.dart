@@ -180,7 +180,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
         } catch (_) { /* non-critical — don't block UX */ }
       }
 
-      Navigator.pop(context);
+      if (mounted) Navigator.pop(context);
       widget.onUploaded(results);
     }
   }
@@ -436,7 +436,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               return Container(
                 decoration: BoxDecoration(
                   color: i.isOdd ? Colors.white : Colors.transparent,
-                  border: Border(bottom: BorderSide(color: Hp.line)),
+                  border: const Border(bottom: BorderSide(color: Hp.line)),
                 ),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: SingleChildScrollView(

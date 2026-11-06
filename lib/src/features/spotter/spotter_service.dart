@@ -468,9 +468,10 @@ final mySpotRequestsProvider = StreamProvider.autoDispose.family<List<SpotReques
         emit();
       }, onError: out.addError);
     },
-    onCancel: () {
-      sa?.cancel();
-      sb?.cancel();
+    onCancel: () async {
+      await sa?.cancel();
+      await sb?.cancel();
+      await out.close();
     },
   );
   return out.stream;

@@ -102,7 +102,6 @@ class TemporaryModesRow extends ConsumerWidget {
                     'Ramadan mode works in Ramadan only — the next one starts around ${next.day}/${next.month}/${next.year}.',
                     'وضع رمضان بيشتغل برمضان بس — رمضان الجاي تقريباً ${next.day}/${next.month}/${next.year}.',
                   ),
-                  type: SnackType.info,
                 );
               },
               enabled: inRamadan,

@@ -5,11 +5,10 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
+import 'package:nexus/src/core/design/app_glyph.dart';
 import 'package:nexus/src/features/auth/presentation/screens/login_screen.dart';
 
 import '../../helpers/test_helpers.dart';
-import 'package:nexus/src/core/design/app_glyph.dart';
 
 /// Finds the [AppGlyph] showing [icon].
 Finder findGlyph(DuoIcon icon) =>
@@ -74,8 +73,8 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pump();
 
-      // Sign In button uses 'auth_sign_in' key → 'Sign In →'
-      final signInBtn = find.text('Sign In →');
+      // Sign In button uses the 'auth_sign_in' key → 'Sign In'
+      final signInBtn = find.text('Sign In');
       expect(signInBtn, findsOneWidget);
 
       // Tap — should not throw (will fail silently without network)

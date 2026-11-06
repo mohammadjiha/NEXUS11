@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -5,16 +7,19 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
 
-import '../../../../core/design/app_glyph.dart';
-import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/services/reminder_defaults.dart';
+import '../../../../core/utils/report_error.dart';
 import '../../../../core/utils/subscription_action.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/auth/data/auth_repository.dart';
+import '../../../app_tour/tour_practice.dart';
 import '../../../machines/presentation/nexus_scan_bar.dart';
 import '../../../nutrition/services/alarm_service.dart';
+import '../../../spotter/spotter_widgets.dart';
 import '../../models/routine_model.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/coach_session_provider.dart';
@@ -34,8 +39,6 @@ import '../widgets/week_cards_carousel.dart';
 import '../widgets/weekly_volume_card.dart';
 import '../widgets/workout_section_label.dart';
 import 'workout_log_screen.dart';
-import '../../../../core/design/home_palette.dart';
-import '../../../spotter/spotter_widgets.dart';
 
 part 'smart_workout_home_screen/history_and_upcoming.dart';
 part 'smart_workout_home_screen/routine_details.dart';
@@ -107,12 +110,20 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         debugPrint('SmartWorkoutHome: coach session stream failed: $error'),
         (previous, next) {
       final session = next.asData?.value;
+      // A notification failure must not surface as an unhandled error from
+      // a provider listener; report it and carry on.
+      void onAlarmError(Object e, StackTrace st) =>
+          reportSilentError(e, st, 'smartWorkoutHome.coachSessionAlarm');
       if (session == null) {
-        AlarmService().cancelAlarm(CoachSession.alarmId);
+        unawaited(
+          AlarmService()
+              .cancelAlarm(CoachSession.alarmId)
+              .catchError(onAlarmError),
+        );
         return;
       }
       final isAr = Localizations.localeOf(context).languageCode == 'ar';
-      AlarmService().scheduleOneTimeAlarm(
+      unawaited(AlarmService().scheduleOneTimeAlarm(
         id: CoachSession.alarmId,
         title: isAr ? '⏰ جلستك مع الكوتش' : '⏰ Your coach session',
         body: session.note?.isNotEmpty ?? false
@@ -121,7 +132,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   ? 'حان وقت جلستك المجدولة مع الكوتش'
                   : "It's time for your scheduled coach session"),
         dateTime: session.sessionAt,
-      );
+      ).catchError(onAlarmError));
     });
 
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';

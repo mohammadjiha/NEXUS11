@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
+import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
-import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/home_palette.dart';
 
 /// Per-player attendance history. Shows how many times a player checked in
 /// over a chosen period (week / 2w / 3w / month / custom range), a monthly
@@ -130,7 +130,7 @@ class _PlayerAttendanceHistoryScreenState
         ),
       ),
       body: historyAsync.when(
-        loading: () => const SkeletonListPage(count: 6),
+        loading: () => const SkeletonListPage(),
         error: (e, _) => Center(
           child: Padding(
             padding: EdgeInsets.all(6.w),

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -64,7 +66,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
   Future<void> _send(String text, {String kind = 'text'}) async {
     try {
       await SpotterService.send(widget.requestId, _me, text, kind: kind);
-      HapticFeedback.selectionClick();
+      unawaited(HapticFeedback.selectionClick());
     } catch (_) {
       if (mounted) AppSnackbar.error(context, L.t('Message not sent', 'الرسالة ما انبعتت'));
     }
@@ -143,7 +145,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     setState(() => _busy = true);
     try {
       await SpotterService.confirmDone(widget.requestId, _me);
-      HapticFeedback.mediumImpact();
+      unawaited(HapticFeedback.mediumImpact());
     } catch (_) {
       if (mounted) AppSnackbar.error(context, L.t('Try again', 'جرّب كمان مرة'));
     }

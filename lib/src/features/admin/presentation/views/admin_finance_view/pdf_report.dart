@@ -213,7 +213,7 @@ extension _PdfReport on _AdminFinanceViewState {
             pw.SizedBox(height: 8),
             pw.Directionality(
               textDirection: pw.TextDirection.rtl,
-              child: pw.Table.fromTextArray(
+              child: pw.TableHelper.fromTextArray(
                 headers: ['التاريخ', 'المبلغ', 'الوصف', 'الفئة'],
                 data: monthExpenses.map((e) {
                   final ts = e['date'];
@@ -246,7 +246,7 @@ extension _PdfReport on _AdminFinanceViewState {
           pw.SizedBox(height: 8),
           pw.Directionality(
             textDirection: pw.TextDirection.rtl,
-            child: pw.Table.fromTextArray(
+            child: pw.TableHelper.fromTextArray(
               // RTL order: first column appears on the RIGHT
               headers: ['الاسم', 'الهاتف', 'الخطة', 'الإجمالي', 'المدفوع', 'المتبقي', 'نهاية الاشتراك', 'البريد'],
               data: players.map((p) {

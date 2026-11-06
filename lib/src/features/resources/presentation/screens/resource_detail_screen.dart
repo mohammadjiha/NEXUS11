@@ -7,12 +7,12 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
 import 'resources_tab.dart' show ResourceCover;
-import '../../../../core/design/home_palette.dart';
 
 /// One article, workshop or tip, read in full.
 class ResourceDetailScreen extends ConsumerWidget {

@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../feedback/data/feedback_repository.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 /// Super Admin inbox for every feedback / support request submitted from any
 /// gym (players, coaches, admins). Filter by category & status; mark entries
@@ -98,7 +98,7 @@ class _SuperAdminFeedbackScreenState
           const SizedBox(height: 8),
           Expanded(
             child: feedbackAsync.when(
-              loading: () => const SkeletonListPage(count: 6),
+              loading: () => const SkeletonListPage(),
               error: (e, _) => Center(
                 child: Text('خطأ: $e',
                     style: const TextStyle(color: Ax.inkSoft)),
@@ -184,7 +184,7 @@ class _SuperAdminFeedbackScreenState
 
   Widget _reportsList() {
     return ref.watch(contentReportsProvider).when(
-          loading: () => const SkeletonListPage(count: 6),
+          loading: () => const SkeletonListPage(),
           error: (e, _) => Center(
             child: Text('خطأ: $e',
                 style: const TextStyle(color: Ax.inkSoft)),

@@ -6,10 +6,10 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
-import '../../providers/workout_history_provider.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
+import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
+import '../../providers/workout_history_provider.dart';
 
 /// "My Log" — the player's full workout history for the last 30 days, grouped
 /// newest-first. Each session expands to show every exercise with its logged

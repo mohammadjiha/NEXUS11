@@ -86,7 +86,7 @@ Future<void> _confirmReport(
       );
     },
   );
-  if (chosen == null) return;
+  if (chosen == null || !context.mounted) return;
 
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -154,7 +154,7 @@ Future<void> _confirmBlockUser(
       ],
     ),
   );
-  if (ok != true) return;
+  if (ok != true || !context.mounted) return;
 
   final messenger = ScaffoldMessenger.of(context);
   try {
@@ -200,15 +200,15 @@ Future<void> _confirmDeleteComment(
       ],
     ),
   );
-  if (ok != true) return;
+  if (ok != true || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
+  final errorPrefix = 'error_prefix'.tr(context);
   try {
     await ref
         .read(communityRepositoryProvider)
         .deleteComment(post.id, comment.id);
   } catch (e) {
-    messenger.showSnackBar(
-        SnackBar(content: Text('${'error_prefix'.tr(context)}$e')));
+    messenger.showSnackBar(SnackBar(content: Text('$errorPrefix$e')));
   }
 }
 

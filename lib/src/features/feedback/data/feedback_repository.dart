@@ -185,6 +185,7 @@ final superAdminInboxCountProvider = StreamProvider.autoDispose<int>((ref) {
     onCancel: () async {
       await s1?.cancel();
       await s2?.cancel();
+      await ctrl.close();
     },
   );
   return ctrl.stream;

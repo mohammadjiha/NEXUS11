@@ -8,22 +8,22 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../achievements/presentation/achievements_section.dart';
 import '../../../buddy/presentation/buddy_card.dart';
-import '../../../../core/design/home_palette.dart';
-import '../../../../core/design/nexus_tokens.dart';
+import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart'
+    show PlanQuestionnaireProfileSection;
+import '../../../spotter/spot_chat_screen.dart' show SpotRecordCard;
+import '../../../trial/presentation/trial_profile_card.dart';
 import '../../data/avatar_catalog.dart';
 import '../../data/profile_photo_service.dart';
 import '../../providers/body_metrics_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../services/inbody_ai_service.dart';
 import 'avatar_picker_screen.dart';
-import '../../../trial/presentation/trial_profile_card.dart';
-import '../../../spotter/spot_chat_screen.dart' show SpotRecordCard;
-import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart'
-    show PlanQuestionnaireProfileSection;
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});

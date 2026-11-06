@@ -221,7 +221,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                             builder: (_) => const BarcodeScannerScreen(),
                           ),
                         );
-                    if (result != null && mounted) {
+                    if (result != null && mounted && context.mounted) {
                       widget.onAdd(result);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -259,14 +259,14 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                       await ProLockSheet.show(context, ProFeature.foodScan);
                       return;
                     }
-                    if (!mounted) return;
+                    if (!mounted || !context.mounted) return;
                     final result = await Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (_) => const AIFoodScannerScreen(),
                       ),
                     );
-                    if (result != null && result is FoodModel && mounted) {
+                    if (result != null && result is FoodModel && mounted && context.mounted) {
                       widget.onAdd(result);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

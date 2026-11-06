@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -207,11 +209,11 @@ class _VendorSettingsSheet extends ConsumerWidget {
     // left the kitchen on its dashboard as if nothing had been asked, with no
     // word that its account still exists.
     final nav = Navigator.of(context, rootNavigator: true);
-    showDialog<void>(
+    unawaited(showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    ));
     try {
       await FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('deleteMealVendor')

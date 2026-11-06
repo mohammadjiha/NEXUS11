@@ -3,9 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
+import '../../../../core/design/nexus_athletic.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../data/super_admin_service.dart';
-import '../../../../core/design/nexus_athletic.dart';
 
 class CreateGymScreen extends ConsumerStatefulWidget {
   const CreateGymScreen({super.key});
@@ -480,11 +480,11 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             fillColor: Ax.fill,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Ax.line),
+              borderSide: const BorderSide(color: Ax.line),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),
-              borderSide: BorderSide(color: Ax.line),
+              borderSide: const BorderSide(color: Ax.line),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(10),

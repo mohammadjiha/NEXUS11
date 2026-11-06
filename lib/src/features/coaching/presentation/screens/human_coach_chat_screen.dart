@@ -6,6 +6,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/design/home_palette.dart';
+import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../community/data/repositories/community_repository.dart';
@@ -13,8 +15,6 @@ import '../../../profile/data/avatar_catalog.dart';
 import '../../data/chat_repository.dart';
 import '../../models/message_model.dart';
 import '../../providers/chat_provider.dart';
-import '../../../../core/design/home_palette.dart';
-import '../../../../core/design/nexus_tokens.dart';
 
 class HumanCoachChatScreen extends ConsumerStatefulWidget {
   final String chatId;
@@ -509,14 +509,14 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
     if (ok != true || !mounted) return;
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
+    final deletedMsg = 'chat_deleted'.tr(context);
+    final errorPrefix = 'error_prefix'.tr(context);
     try {
       await ref.read(chatRepositoryProvider).deleteChat(widget.chatId);
       if (mounted) navigator.pop();
-      messenger.showSnackBar(
-          SnackBar(content: Text('chat_deleted'.tr(context))));
+      messenger.showSnackBar(SnackBar(content: Text(deletedMsg)));
     } catch (e) {
-      messenger.showSnackBar(
-          SnackBar(content: Text('${'error_prefix'.tr(context)}$e')));
+      messenger.showSnackBar(SnackBar(content: Text('$errorPrefix$e')));
     }
   }
 

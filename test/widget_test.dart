@@ -17,8 +17,10 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/design/app_glyph.dart';
 import 'package:nexus/src/core/providers/shared_preferences_provider.dart';
 import 'package:nexus/src/features/admin/presentation/screens/admin_dashboard_screen.dart';
+import 'package:nexus/src/features/admin/presentation/views/admin_overview_view.dart';
 import 'package:nexus/src/features/admin/providers/admin_provider.dart';
 import 'package:nexus/src/features/auth/data/auth_repository.dart';
 import 'package:nexus/src/features/auth/presentation/screens/login_screen.dart';
@@ -29,7 +31,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
 import 'helpers/test_helpers.dart';
-import 'package:nexus/src/core/design/app_glyph.dart';
 
 /// Finds the [AppGlyph] showing [icon].
 Finder findGlyph(DuoIcon icon) =>
@@ -47,13 +48,15 @@ void main() {
       expect(find.text('NEXUS'), findsOneWidget);
     });
 
-    testWidgets('renders the subtitle tagline', (tester) async {
+    testWidgets('renders the N-E-X-U-S backronym under the wordmark',
+        (tester) async {
       final app = await makeTestApp(const OnboardingView());
       await tester.pumpWidget(app);
       await tester.pump();
 
+      // One Text.rich, the initials in the accent colour.
       expect(
-        find.text('Your intelligent gym & fitness platform'),
+        find.text('Never Ending Xcellence Until Success', findRichText: true),
         findsOneWidget,
       );
     });
@@ -80,25 +83,26 @@ void main() {
       expect(find.text('Welcome back'), findsOneWidget);
     });
 
-    testWidgets('renders EMAIL ADDRESS and PASSWORD labels', (tester) async {
+    testWidgets('renders the Email Address and Password labels',
+        (tester) async {
       setPhoneViewport(tester);
       final app = await makeTestApp(const LoginScreen());
       await tester.pumpWidget(app);
       await tester.pump();
 
-      // Labels are rendered via label.toUpperCase() → "EMAIL ADDRESS" / "PASSWORD"
-      expect(find.text('EMAIL ADDRESS'), findsOneWidget);
-      expect(find.text('PASSWORD'), findsOneWidget);
+      expect(find.text('Email Address'), findsOneWidget);
+      expect(find.text('Password'), findsOneWidget);
     });
 
-    testWidgets('renders Google and Apple sign-in buttons', (tester) async {
+    testWidgets('signs in by email only: no Google or Apple buttons',
+        (tester) async {
       setPhoneViewport(tester);
       final app = await makeTestApp(const LoginScreen());
       await tester.pumpWidget(app);
       await tester.pump();
 
-      expect(find.text('Google'), findsOneWidget);
-      expect(find.text('Apple'), findsOneWidget);
+      expect(find.text('Google'), findsNothing);
+      expect(find.text('Apple'), findsNothing);
     });
 
     testWidgets('renders Forgot password link', (tester) async {
@@ -110,13 +114,15 @@ void main() {
       expect(find.text('Forgot password?'), findsOneWidget);
     });
 
-    testWidgets('renders Create account link', (tester) async {
+    testWidgets('renders the Request a NEXUS trial link', (tester) async {
       setPhoneViewport(tester);
       final app = await makeTestApp(const LoginScreen());
       await tester.pumpWidget(app);
       await tester.pump();
 
-      expect(find.text('Create account'), findsOneWidget);
+      // Accounts come from a gym invite; a newcomer asks for a trial.
+      expect(find.text("Don't have an account?"), findsOneWidget);
+      expect(find.text('Request a NEXUS trial'), findsOneWidget);
     });
 
     testWidgets('password visibility toggle icon is present', (tester) async {
@@ -163,7 +169,7 @@ void main() {
       await tester.pump();
 
       expect(findGlyph(PhosphorIconsDuotone.prohibit), findsOneWidget);
-      expect(find.text('Account Suspended'), findsOneWidget);
+      expect(find.text('Your account is paused'), findsOneWidget);
     });
 
     testWidgets('renders the Logout button', (tester) async {
@@ -172,7 +178,7 @@ void main() {
       await tester.pump();
 
       expect(find.text('Logout'), findsOneWidget);
-      expect(find.byType(ElevatedButton), findsOneWidget);
+      expect(findGlyph(PhosphorIconsDuotone.signOut), findsOneWidget);
     });
   });
 
@@ -204,7 +210,7 @@ void main() {
     );
 
     testWidgets(
-      'shows FAB when role is privileged (coach) and gymId is set',
+      'opens on the overview tab when the role is privileged and gymId is set',
       (tester) async {
         SharedPreferences.setMockInitialValues({});
         final prefs = await SharedPreferences.getInstance();
@@ -230,8 +236,10 @@ void main() {
         );
         await tester.pump();
 
-        // coach is in AppRole.privileged → FAB must be present
-        expect(find.byType(FloatingActionButton), findsOneWidget);
+        // The admin shell (a five-tab bottom bar) replaced the old screen and
+        // its add button; it opens on the overview tab.
+        expect(find.byType(AdminOverviewView), findsOneWidget);
+        expect(find.byType(FloatingActionButton), findsNothing);
       },
     );
   });

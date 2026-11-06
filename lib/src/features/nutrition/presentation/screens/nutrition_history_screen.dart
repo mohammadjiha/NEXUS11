@@ -7,12 +7,12 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/widgets/skeleton.dart';
-import '../../../player/providers/dashboard_providers.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
+import '../../../player/providers/dashboard_providers.dart';
 
 /// ConsumerStatefulWidget, not StatefulWidget.
 ///
@@ -31,7 +31,7 @@ class NutritionHistoryScreen extends ConsumerStatefulWidget {
 
 class _NutritionHistoryScreenState
     extends ConsumerState<NutritionHistoryScreen> {
-  List<dynamic> _history = [];
+  List<Map<String, dynamic>> _history = [];
   bool _isLoading = true;
 
   @override
@@ -45,9 +45,11 @@ class _NutritionHistoryScreenState
     final historyStr = prefs.getString('nutrition_history');
     if (historyStr != null) {
       setState(() {
-        _history = jsonDecode(historyStr);
+        _history = (jsonDecode(historyStr) as List)
+            .cast<Map<String, dynamic>>()
+            .toList();
         // Sort descending by date (newest first)
-        _history.sort((a, b) => b['date'].compareTo(a['date']));
+        _history.sort(_newestFirst);
         _isLoading = false;
       });
     } else {
@@ -119,7 +121,7 @@ class _NutritionHistoryScreenState
           onPressed: () async {
             setState(() {
               _history.insert(index.clamp(0, _history.length), removed);
-              _history.sort((a, b) => b['date'].compareTo(a['date']));
+              _history.sort(_newestFirst);
             });
             await _persist();
           },
@@ -294,13 +296,17 @@ class _NutritionHistoryScreenState
     );
   }
 
-  Widget _buildHistoryCard(dynamic record, BuildContext context) {
+  /// Records carry their day as `yyyy-MM-dd`, so string order is date order.
+  static int _newestFirst(Map<String, dynamic> a, Map<String, dynamic> b) =>
+      (b['date'] as String? ?? '').compareTo(a['date'] as String? ?? '');
+
+  Widget _buildHistoryCard(Map<String, dynamic> record, BuildContext context) {
     final date = record['date'];
-    final consumedKcal = record['consumedKcal'] ?? 0;
-    final targetKcal = record['targetKcal'] ?? 0;
-    final protein = record['protein'] ?? 0;
-    final carbs = record['carbs'] ?? 0;
-    final fat = record['fat'] ?? 0;
+    final num consumedKcal = record['consumedKcal'] as num? ?? 0;
+    final num targetKcal = record['targetKcal'] as num? ?? 0;
+    final num protein = record['protein'] as num? ?? 0;
+    final num carbs = record['carbs'] as num? ?? 0;
+    final num fat = record['fat'] as num? ?? 0;
 
     final progress = targetKcal == 0 ? 0.0 : consumedKcal / targetKcal;
     final onTarget = progress >= 0.7;

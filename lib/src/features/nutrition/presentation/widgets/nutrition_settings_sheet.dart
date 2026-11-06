@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
@@ -23,7 +25,7 @@ class NutritionSettingsSheet {
 
     if (!context.mounted) return;
 
-    showModalBottomSheet(
+    unawaited(showModalBottomSheet(
       useSafeArea: true,
       // On the ROOT navigator. The nutrition tab runs its own nested
       // navigator, and a sheet opened there was drawn UNDER the app's
@@ -42,7 +44,7 @@ class NutritionSettingsSheet {
         playerName: playerName,
         assignedCoachUid: assignedCoachUid,
       ),
-    );
+    ));
   }
 
   static Widget _buildSheet(
@@ -169,7 +171,7 @@ class NutritionSettingsSheet {
             SizedBox(height: NxSpace.md),
             Row(
               children: [
-                Expanded(child: Divider(height: 1, color: Hp.line)),
+                const Expanded(child: Divider(height: 1, color: Hp.line)),
                 Padding(
                   padding: EdgeInsets.symmetric(horizontal: NxSpace.xs),
                   child: Text(
@@ -177,7 +179,7 @@ class NutritionSettingsSheet {
                     style: Hp.caption,
                   ),
                 ),
-                Expanded(child: Divider(height: 1, color: Hp.line)),
+                const Expanded(child: Divider(height: 1, color: Hp.line)),
               ],
             ),
             SizedBox(height: NxSpace.md),

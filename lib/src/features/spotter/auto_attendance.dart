@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -127,7 +129,7 @@ class _AutoAttendanceCardState extends ConsumerState<AutoAttendanceCard> {
       return;
     }
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(_prefDismissed) == true) {
+    if (prefs.getBool(_prefDismissed) ?? false) {
       if (mounted) setState(() => _show = false);
       return;
     }
@@ -144,6 +146,7 @@ class _AutoAttendanceCardState extends ConsumerState<AutoAttendanceCard> {
     final c = await SpotterService.checkInsideGym(me.gymId ?? '');
     if (!mounted) return;
     final p = await Geolocator.checkPermission();
+    if (!mounted) return;
     final granted =
         p == LocationPermission.whileInUse || p == LocationPermission.always;
     if (!granted) {
@@ -156,7 +159,7 @@ class _AutoAttendanceCardState extends ConsumerState<AutoAttendanceCard> {
       L.t('Done — your attendance will be recorded when you train.',
           'تمام — حضورك رح ينسجّل لحاله لما تتمرّن بالنادي ✅'),
     );
-    AutoAttendance.sighting(uid: me.uid, gymId: me.gymId, role: me.role);
+    unawaited(AutoAttendance.sighting(uid: me.uid, gymId: me.gymId, role: me.role));
   }
 
   Future<void> _dismiss() async {

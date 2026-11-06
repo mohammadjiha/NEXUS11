@@ -646,7 +646,6 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
           ? L.t('Pickup: ${v.pickupAddress}', 'استلام: ${v.pickupAddress}')
           : address,
       fulfillment: fulfillment,
-      paymentMethod: 'cash',
       allergyMatches: matches,
       note: _note.text.trim(),
       allergies: me.allergies.trim(),

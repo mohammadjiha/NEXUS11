@@ -435,7 +435,6 @@ class _CodeFieldState extends State<_CodeField> {
             ? [
                 BoxShadow(
                   color: Hp.orange.withValues(alpha: 0.16),
-                  blurRadius: 0,
                   spreadRadius: 4,
                 ),
               ]

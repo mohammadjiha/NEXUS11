@@ -520,7 +520,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                         : r.success ? Colors.transparent : Colors.red.withValues(alpha: 0.06),
                     border: Border(
                       left: BorderSide(color: leftColor, width: 3),
-                      bottom: BorderSide(color: Hp.line),
+                      bottom: const BorderSide(color: Hp.line),
                     ),
                   ),
                   padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 1.h),
