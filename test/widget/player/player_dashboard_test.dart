@@ -89,6 +89,14 @@ Widget _wrap(SharedPreferences prefs, UserModel user) {
   );
 }
 
+/// Settles the dashboard, then runs out the plan-questionnaire prompt's
+/// 1.8 s start-up delay so no timer is left pending when the test ends.
+Future<void> _settle(WidgetTester tester) async {
+  await tester.pumpAndSettle();
+  await tester.pump(const Duration(seconds: 2));
+  await tester.pumpAndSettle();
+}
+
 /// Finds the [AppGlyph] showing [icon].
 Finder findGlyph(DuoIcon icon) =>
     find.byWidgetPredicate((w) => w is AppGlyph && w.icon == icon);
@@ -102,32 +110,33 @@ void main() {
   });
 
   group('PlayerDashboardScreen — rendering', () {
-    testWidgets('renders greeting with first name, streak card and stats',
+    testWidgets('renders greeting with first name, plan card and day stats',
         (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
-      expect(find.textContaining('Sami'), findsWidgets);
-      expect(find.text('ACTIVE DAYS'), findsOneWidget);
-      expect(find.text("Today's Stats"), findsOneWidget);
-      expect(find.text('No Workout Scheduled'), findsOneWidget);
+      expect(find.text('Hello, Sami'), findsOneWidget);
+      // No plan set up yet: the plan card invites the player to build one.
+      expect(find.text('No plan yet'), findsOneWidget);
+      expect(find.text('Calories'), findsWidgets);
+      expect(find.text('Steps'), findsOneWidget);
+      expect(find.text('Water'), findsOneWidget);
     });
 
-    testWidgets('shows 7 streak day cells', (tester) async {
+    testWidgets('shows the week strip with today marked', (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
-      await tester.pumpAndSettle();
-      // 7 day-cells each contain a day-initial + date; assert via the fire icon
-      // card existing and at least 7 small date texts is fragile — instead
-      // assert the streak number equals days since subscriptionStart + 1 ≥ 1.
-      expect(findGlyph(PhosphorIconsDuotone.fire), findsOneWidget);
+      await _settle(tester);
+      // Seven day cells; today's reads "Today" instead of its initial.
+      expect(find.text('Today'), findsWidgets);
+      expect(find.text('No training yet this week'), findsOneWidget);
     });
 
     testWidgets('no admin shortcut for player role', (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(findGlyph(PhosphorIconsDuotone.shieldCheck), findsNothing);
     });
 
@@ -138,7 +147,7 @@ void main() {
         (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player(role: 'coach')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(findGlyph(PhosphorIconsDuotone.shieldCheck), findsNothing);
     });
 
@@ -146,7 +155,7 @@ void main() {
         (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player(role: 'owner')));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(findGlyph(PhosphorIconsDuotone.shieldCheck), findsOneWidget);
     });
   });
@@ -165,7 +174,7 @@ void main() {
         prefs,
         _player(subscriptionEnd: DateTime.now().subtract(const Duration(days: 10))),
       ));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(find.text('Subscription Expired'), findsNothing,
           reason: 'The local AlertDialog was removed — the router owns this now');
@@ -192,7 +201,7 @@ void main() {
         prefs,
         _player(subscriptionEnd: DateTime.now().add(const Duration(days: 30))),
       ));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       expect(find.text('Subscription Expired'), findsNothing);
       final absorbers = tester.widgetList<AbsorbPointer>(find.ancestor(
@@ -209,23 +218,23 @@ void main() {
         prefs,
         _player(subscriptionEnd: DateTime.now().add(const Duration(days: 5))),
       ));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Your subscription expires in'), findsOneWidget);
+      await _settle(tester);
+      expect(find.text('Your subscription ends in 5 days'), findsOneWidget);
     });
 
     testWidgets('outstanding balance banner appears when amountRemaining > 0',
         (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player(amountRemaining: 150)));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(findGlyph(PhosphorIconsDuotone.money), findsOneWidget);
-      expect(find.textContaining('outstanding balance'), findsOneWidget);
+      expect(find.textContaining('150.00 JOD outstanding'), findsOneWidget);
     });
 
     testWidgets('no balance banner when amountRemaining == 0', (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(findGlyph(PhosphorIconsDuotone.money), findsNothing);
     });
 
@@ -240,12 +249,12 @@ void main() {
         "suspended' from here)", (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player(isActive: false)));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       expect(find.text('SUSPENDED_ROUTE'), findsNothing);
       // The dashboard itself still renders normally — it doesn't crash or
       // block on a suspended model; the router is solely responsible for
       // keeping a suspended player off this screen in the first place.
-      expect(find.text("Today's Stats"), findsOneWidget);
+      expect(find.text('Calories'), findsWidgets);
     });
   });
 
@@ -254,7 +263,7 @@ void main() {
         (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       await tester.dragUntilVisible(
         find.text('Assigned Coach'),
@@ -273,7 +282,7 @@ void main() {
         prefs,
         _player(assignedCoachUid: 'c9', assignedCoachName: 'Captain Omar'),
       ));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       await tester.dragUntilVisible(
         find.text('Captain Omar'),
         find.byType(SingleChildScrollView).first,
@@ -283,7 +292,7 @@ void main() {
     });
   });
 
-  // ─── BUGS — these assert INTENDED behaviour and currently FAIL ────
+  // ─── BUGS — regressions guards for bugs that were fixed ────
   group('BUGS — assert intended behaviour', () {
     testWidgets(
         'BUG-5: sub that expired hours ago must show "expired", not '
@@ -296,18 +305,18 @@ void main() {
         prefs,
         _player(subscriptionEnd: DateTime.now().subtract(const Duration(hours: 3))),
       ));
-      await tester.pumpAndSettle();
+      await _settle(tester);
 
       // Only the inline stats card shows this now — the top red banner was
       // removed in the S2 fix (it duplicated the router's own full-screen
       // /subscription_expired block, and never worked correctly anyway).
       expect(
-        find.textContaining('Your subscription has expired'),
+        find.textContaining('Your subscription has ended'),
         findsOneWidget,
         reason: 'Expired sub must show the expired message',
       );
       expect(
-        find.textContaining('expires in 0'),
+        find.textContaining('ends in 0'),
         findsNothing,
         reason: 'Must not claim the sub is still active for 0 more days',
       );
@@ -318,7 +327,7 @@ void main() {
         'should not be presented as real data', (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       // No wearable is connected in this test — showing literal values is
       // misleading. Expect placeholders instead.
       expect(find.text('148'), findsNothing,
@@ -332,16 +341,16 @@ void main() {
         (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
-      await tester.pumpAndSettle();
+      await _settle(tester);
       await tester.dragUntilVisible(
-        find.text('NEXUS AI Coach'),
+        find.text('Smart Coach'),
         find.byType(SingleChildScrollView).first,
         const Offset(0, -300),
       );
       // Scope to the AI coach card so calendar date numbers don't collide.
       final aiCard = find
           .ancestor(
-            of: find.text('NEXUS AI Coach'),
+            of: find.text('Smart Coach'),
             matching: find.byType(GestureDetector),
           )
           .first;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +11,7 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/services/reminder_defaults.dart';
+import '../../../../core/utils/report_error.dart';
 import '../../../../core/utils/subscription_action.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
@@ -107,12 +110,20 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
         debugPrint('SmartWorkoutHome: coach session stream failed: $error'),
         (previous, next) {
       final session = next.asData?.value;
+      // A notification failure must not surface as an unhandled error from
+      // a provider listener; report it and carry on.
+      void onAlarmError(Object e, StackTrace st) =>
+          reportSilentError(e, st, 'smartWorkoutHome.coachSessionAlarm');
       if (session == null) {
-        AlarmService().cancelAlarm(CoachSession.alarmId);
+        unawaited(
+          AlarmService()
+              .cancelAlarm(CoachSession.alarmId)
+              .catchError(onAlarmError),
+        );
         return;
       }
       final isAr = Localizations.localeOf(context).languageCode == 'ar';
-      AlarmService().scheduleOneTimeAlarm(
+      unawaited(AlarmService().scheduleOneTimeAlarm(
         id: CoachSession.alarmId,
         title: isAr ? '⏰ جلستك مع الكوتش' : '⏰ Your coach session',
         body: session.note?.isNotEmpty ?? false
@@ -121,7 +132,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                   ? 'حان وقت جلستك المجدولة مع الكوتش'
                   : "It's time for your scheduled coach session"),
         dateTime: session.sessionAt,
-      );
+      ).catchError(onAlarmError));
     });
 
     final isArabic = Localizations.localeOf(context).languageCode == 'ar';

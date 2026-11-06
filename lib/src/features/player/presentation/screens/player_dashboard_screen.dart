@@ -16,6 +16,7 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
 import '../../../../core/utils/role_utils.dart';
+import '../../../../core/utils/subscription_dates.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/utils/image_decode.dart';
@@ -628,13 +629,25 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
 
                         int? daysLeft;
                         if (subEnd != null) {
-                          // difference().inDays truncates toward zero, so a sub
-                          // that expired a few hours ago reported "0 days left"
-                          // while the expired overlay was already showing
-                          // (BUG-5 fix): anything before now counts as expired.
-                          daysLeft = subEnd.isBefore(now)
-                              ? -1
-                              : subEnd.difference(now).inDays;
+                          // Same rule as the router and the security rules: a
+                          // midnight end date runs to the end of that day, and
+                          // anything past the end is over (BUG-5: a sub that
+                          // ended hours ago used to read "0 days left"). Days
+                          // are counted by calendar date, so an end five days
+                          // from now says 5, not the 4 that difference().inDays
+                          // truncated 4 d 23 h to.
+                          if (isSubscriptionOver(subEnd, now)) {
+                            daysLeft = -1;
+                          } else {
+                            final end = effectiveSubscriptionEnd(subEnd);
+                            // Rounded hours, so a DST shift can't drop a day.
+                            daysLeft = (DateTime(end.year, end.month, end.day)
+                                        .difference(DateTime(
+                                            now.year, now.month, now.day))
+                                        .inHours /
+                                    24)
+                                .round();
+                          }
                         }
 
                         // Slim notices, not banners. They used to be the first

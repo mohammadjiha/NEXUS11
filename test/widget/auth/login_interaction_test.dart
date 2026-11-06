@@ -74,8 +74,8 @@ void main() {
       await tester.pumpWidget(app);
       await tester.pump();
 
-      // Sign In button uses 'auth_sign_in' key → 'Sign In →'
-      final signInBtn = find.text('Sign In →');
+      // Sign In button uses the 'auth_sign_in' key → 'Sign In'
+      final signInBtn = find.text('Sign In');
       expect(signInBtn, findsOneWidget);
 
       // Tap — should not throw (will fail silently without network)

@@ -117,15 +117,18 @@ void main() {
       expect(find.byType(Scaffold), findsWidgets);
     });
 
-    testWidgets('displays Google and Apple sign-in options', (tester) async {
+    testWidgets('signs up with email only: no Google or Apple buttons',
+        (tester) async {
       setPhoneViewport(tester);
       final app = await makeTestApp(const SignupScreen());
       await tester.pumpWidget(app);
       await tester.pump();
 
-      // Social buttons show "Google" and "Apple" text (from localization keys).
-      expect(find.text('Google'), findsOneWidget);
-      expect(find.text('Apple'), findsOneWidget);
+      // The social sign-in buttons were taken off this screen; sign-up is by
+      // email and password.
+      expect(find.text('Google'), findsNothing);
+      expect(find.text('Apple'), findsNothing);
+      expect(find.byType(TextFormField), findsWidgets);
     });
   });
 }

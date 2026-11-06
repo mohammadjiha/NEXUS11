@@ -20,15 +20,14 @@ import '../utils/subscription_dates.dart';
 class SubscriptionFreezeService {
   SubscriptionFreezeService._();
 
-  static final _db = FirebaseFirestore.instance;
-
   static DocumentReference<Map<String, dynamic>>? _mirrorRef(
+    FirebaseFirestore db,
     String? gymId,
     String uid,
   ) =>
       gymId == null || gymId.isEmpty
           ? null
-          : _db.collection('gyms').doc(gymId).collection('members').doc(uid);
+          : db.collection('gyms').doc(gymId).collection('members').doc(uid);
 
   /// Freezes for [days] days. Throws a [StateError] with an Arabic message
   /// when the subscription has already ended (renew it instead) or is
@@ -38,11 +37,13 @@ class SubscriptionFreezeService {
     required String? gymId,
     required int days,
     required String reason,
+    FirebaseFirestore? firestore,
   }) async {
     if (days <= 0) throw StateError('عدد أيام التجميد لازم يكون أكثر من صفر');
-    final userRef = _db.collection('users').doc(uid);
-    final mirrorRef = _mirrorRef(gymId, uid);
-    await _db.runTransaction((tx) async {
+    final db = firestore ?? FirebaseFirestore.instance;
+    final userRef = db.collection('users').doc(uid);
+    final mirrorRef = _mirrorRef(db, gymId, uid);
+    await db.runTransaction((tx) async {
       final snap = await tx.get(userRef);
       final mirror = mirrorRef == null ? null : await tx.get(mirrorRef);
       final data = snap.data() ?? const <String, dynamic>{};
@@ -81,10 +82,12 @@ class SubscriptionFreezeService {
   static Future<void> unfreeze({
     required String uid,
     required String? gymId,
+    FirebaseFirestore? firestore,
   }) async {
-    final userRef = _db.collection('users').doc(uid);
-    final mirrorRef = _mirrorRef(gymId, uid);
-    await _db.runTransaction((tx) async {
+    final db = firestore ?? FirebaseFirestore.instance;
+    final userRef = db.collection('users').doc(uid);
+    final mirrorRef = _mirrorRef(db, gymId, uid);
+    await db.runTransaction((tx) async {
       final snap = await tx.get(userRef);
       final mirror = mirrorRef == null ? null : await tx.get(mirrorRef);
       final data = snap.data() ?? const <String, dynamic>{};
