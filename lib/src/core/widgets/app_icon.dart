@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import '../utils/image_decode.dart';
 
 /// Paths to the PNG icons under assets/icons/.
@@ -88,7 +89,7 @@ class AppIcon extends StatelessWidget {
           errorBuilder: (_, _, _) => Icon(
             Icons.image_not_supported_rounded,
             size: size * 0.8,
-            color: const Color(0xFFC7C7CC),
+            color: Hp.faint,
           ),
         ),
       ),

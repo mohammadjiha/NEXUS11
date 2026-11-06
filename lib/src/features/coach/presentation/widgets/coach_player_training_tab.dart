@@ -360,7 +360,7 @@ class CoachPlayerTrainingTab extends ConsumerWidget {
                       size: 16.sp,
                       color: day.isRest
                           ? Hp.muted
-                          : const Color(0xFF007AFF),
+                          : Hp.blue,
                     ),
                   ],
                 ),

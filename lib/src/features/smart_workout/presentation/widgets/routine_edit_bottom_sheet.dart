@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -198,7 +199,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                 'No problem — we\'ve got you.',
                 style: TextStyle(
                   fontSize: 14.sp,
-                  color: const Color(0xFF8E8E93),
+                  color: Hp.muted,
                 ),
               ),
               SizedBox(height: 3.h),
@@ -302,7 +303,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
       ), // Increased from 15.sp
       subtitle: Text(
         subtitle,
-        style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+        style: TextStyle(fontSize: 12.sp, color: Hp.muted),
       ), // Increased from 11.sp
       onTap: () {
         Navigator.pop(context);
@@ -612,7 +613,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
               width: 12.w,
               height: 0.6.h,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E5EA),
+                color: Hp.line,
                 borderRadius: BorderRadius.circular(1.w),
               ),
             ),
@@ -624,7 +625,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
             style: TextStyle(
               fontSize: 22.sp, // Increased from 18.sp
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: Hp.ink,
               letterSpacing: -0.5,
             ),
           ),
@@ -633,7 +634,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
             'tell_ai_adjust_workout'.tr(context),
             style: TextStyle(
               fontSize: 14.sp, // Increased from 12.sp
-              color: const Color(0xFF8E8E93),
+              color: Hp.muted,
               height: 1.4,
             ),
           ),
@@ -704,17 +705,17 @@ class RoutineEditBottomSheet extends StatelessWidget {
         decoration: BoxDecoration(
           border: isLast
               ? null
-              : const Border(bottom: BorderSide(color: Color(0xFFF5F5F7))),
+              : const Border(bottom: BorderSide(color: Hp.fill)),
         ),
         child: Row(
           children: [
             Container(
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F7),
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: AppGlyph(icon, color: const Color(0xFF1C1C1E), size: 18.sp),
+              child: AppGlyph(icon, color: Hp.ink, size: 18.sp),
             ),
             SizedBox(width: 4.w),
             Expanded(
@@ -726,7 +727,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16.sp, // Increased from 14.sp
                       fontWeight: FontWeight.bold,
-                      color: const Color(0xFF1C1C1E),
+                      color: Hp.ink,
                     ),
                   ),
                   SizedBox(height: 0.3.h),
@@ -734,7 +735,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
                     subtitle,
                     style: TextStyle(
                       fontSize: 12.sp, // Increased from 11.sp
-                      color: const Color(0xFF8E8E93),
+                      color: Hp.muted,
                     ),
                   ),
                 ],
@@ -742,7 +743,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
             ),
             AppGlyph(
               PhosphorIconsDuotone.caretRight, matchTextDirection: true,
-              color: const Color(0xFFC7C7CC),
+              color: Hp.faint,
               size: 20.sp,
             ),
           ],

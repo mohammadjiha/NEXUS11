@@ -242,7 +242,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
           ? BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(4.w),
-              border: Border.all(color: const Color(0xFFE5E5EA)),
+              border: Border.all(color: Hp.line),
             )
           : Hp.card,
       child: Row(

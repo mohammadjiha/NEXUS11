@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -90,7 +91,7 @@ class _ExerciseFeedbackSheetState extends ConsumerState<ExerciseFeedbackSheet> {
             2.h,
       ),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: Hp.ink,
         borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
       ),
       child: Column(

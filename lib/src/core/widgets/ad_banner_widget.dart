@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../services/ad_manager.dart';
 
@@ -124,7 +125,7 @@ class _AdBannerWidgetState extends ConsumerState<AdBannerWidget> {
 
     if (_isLoaded && _bannerAd != null) {
       return Container(
-        color: const Color(0xFFF5F5F7),
+        color: Hp.fill,
         alignment: Alignment.center,
         width: double.infinity,
         padding: const EdgeInsets.only(bottom: _kBannerBottomGap),

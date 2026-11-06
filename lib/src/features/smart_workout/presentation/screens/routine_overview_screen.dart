@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -26,9 +27,9 @@ class RoutineOverviewScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Hp.fill,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F5F7),
+        backgroundColor: Hp.fill,
         elevation: 0,
         leading: AppBackButton(onPressed: () => context.pop()),
         title: Text(
@@ -36,7 +37,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 20.sp, // Increased from 16.sp
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: Hp.ink,
           ),
         ),
       ),
@@ -52,7 +53,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(4.w),
-                border: Border.all(color: const Color(0xFFE5E5EA)),
+                border: Border.all(color: Hp.line),
               ),
               child: Row(
                 children: [
@@ -60,13 +61,13 @@ class RoutineOverviewScreen extends ConsumerWidget {
                     width: 14.w,
                     height: 14.w,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F7),
+                      color: Hp.fill,
                       borderRadius: BorderRadius.circular(3.w),
                     ),
                     alignment: Alignment.center,
                     child: AppGlyph(
                       PhosphorIconsDuotone.barbell,
-                      color: const Color(0xFF1C1C1E),
+                      color: Hp.ink,
                       size: 20.sp,
                     ),
                   ),
@@ -80,7 +81,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 16.sp, // Increased from 14.sp
                             fontWeight: FontWeight.w800,
-                            color: const Color(0xFF1C1C1E),
+                            color: Hp.ink,
                           ),
                         ),
                         SizedBox(height: 0.5.h),
@@ -88,7 +89,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
                           '${exercise.sets} ${'sets'.tr(context).toLowerCase()} x ${exercise.reps}',
                           style: TextStyle(
                             fontSize: 13.sp, // Increased from 12.sp
-                            color: const Color(0xFF8E8E93),
+                            color: Hp.muted,
                           ),
                         ),
                         if (visibleMachineInfo(ref, exercise)
@@ -119,7 +120,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
                         vertical: 1.2.h,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF1C1C1E),
+                        color: Hp.ink,
                         borderRadius: BorderRadius.circular(2.w),
                       ),
                       child: Text(

@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 
 import '../../../../main.dart' as app_main;
 import '../../core/utils/role_utils.dart';
@@ -1135,7 +1136,7 @@ final appRouter = GoRouter(
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF1C1C1E),
+                    color: Hp.ink,
                   ),
                 ),
               ],
@@ -1919,7 +1920,7 @@ class _RouterRecoveryScreenState extends State<_RouterRecoveryScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+              const CircularProgressIndicator(color: Hp.ink),
               const SizedBox(height: 28),
               const Text(
                 'جارٍ إعادة توجيهك…',
@@ -1927,7 +1928,7 @@ class _RouterRecoveryScreenState extends State<_RouterRecoveryScreen> {
                 style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF1C1C1E),
+                  color: Hp.ink,
                 ),
               ),
               const SizedBox(height: 8),
@@ -1936,7 +1937,7 @@ class _RouterRecoveryScreenState extends State<_RouterRecoveryScreen> {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 13,
-                  color: Color(0xFF8E8E93),
+                  color: Hp.muted,
                 ),
               ),
               const SizedBox(height: 24),

@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
@@ -89,27 +90,27 @@ part 'player_dashboard_screen/tick_dial_painter.dart';
 // page (today's workout), and the NEXUS orange kept for actions and for
 // food. Blue means body (weight). Measured on white: ink 16:1, muted 5.4:1,
 // link blue 5.7:1, orange-ink 5.2:1; navy on the orange button 6.0:1.
-const Color _kInk = Color(0xFF252B5C); // deep navy — text, icons, the header
-const Color _kMuted = Color(0xFF6B7280); // secondary text
-const Color _kLine = Color(0xFFE5E7EB); // hairlines, empty bars
-const Color _kFill = Color(0xFFF1F3F8); // insets, chips, quiet buttons
-const Color _kGround = Color(0xFFF8F9FC); // the page
-const Color _kBlue = Color(0xFF4F46E5); // body metrics — fills and lines
-const Color _kBlueText = Color(0xFF4F46E5); // indigo as text on white
-const Color _kBlueBg = Color(0xFFEEF0FF);
-const Color _kAccentInk = Color(0xFF4F46E5); // indigo as text on white
-const Color _kAccent = Color(0xFF4F46E5); // indigo — buttons, today, active tab
-const Color _kOnHeroMuted = Color(0xFFB4B9DA); // quiet text on the navy header
+const Color _kInk = Hp.ink; // deep navy — text, icons, the header
+const Color _kMuted = Hp.muted; // secondary text
+const Color _kLine = Hp.line; // hairlines, empty bars
+const Color _kFill = Hp.fill; // insets, chips, quiet buttons
+const Color _kGround = Hp.ground; // the page
+const Color _kBlue = Hp.blue; // body metrics — fills and lines
+const Color _kBlueText = Hp.blue; // indigo as text on white
+const Color _kBlueBg = Hp.blueBg;
+const Color _kAccentInk = Hp.blue; // indigo as text on white
+const Color _kAccent = Hp.blue; // indigo — buttons, today, active tab
+const Color _kOnHeroMuted = Hp.onHeroMuted; // quiet text on the navy header
 const Color _kNavInactive = Color(0xFF9CA3AF); // bottom bar, tabs not open
 // One colour per stat: calories orange, steps indigo, workout green.
 const Color _kCalories = Color(0xFFF59E0B);
-const Color _kSteps = Color(0xFF4F46E5);
-const Color _kWorkout = Color(0xFF10B981);
+const Color _kSteps = Hp.blue;
+const Color _kWorkout = Hp.good;
 const Color _kWater = Color(0xFF2563EB); // the water screen's blue
 const Color _kMissed = Color(0xFFF87171); // a soft red for missed days
-const Color _kOnline = Color(0xFF10B981);
-const Color _kWarn = Color(0xFFB45309);
-const Color _kWarnBg = Color(0xFFFFF7E6);
+const Color _kOnline = Hp.good;
+const Color _kWarn = Hp.warn;
+const Color _kWarnBg = Hp.warnBg;
 const Color _kDanger = Color(0xFFB42318);
 const Color _kDangerBg = Color(0xFFFEECEB);
 

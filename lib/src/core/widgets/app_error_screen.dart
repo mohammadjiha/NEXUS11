@@ -4,6 +4,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -94,7 +95,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9FB),
+      backgroundColor: Hp.ground,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 4.h),
@@ -106,13 +107,13 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                 width: 22.w,
                 height: 22.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withValues(alpha: 0.08),
+                  color: Hp.danger.withValues(alpha: 0.08),
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
                   Icons.error_outline_rounded,
                   size: 11.w,
-                  color: const Color(0xFFFF3B30),
+                  color: Hp.danger,
                 ),
               ),
               SizedBox(height: 3.h),
@@ -124,7 +125,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                 style: TextStyle(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF1C1C1E),
+                  color: Hp.ink,
                 ),
               ),
               SizedBox(height: 1.5.h),
@@ -136,7 +137,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w400,
-                  color: const Color(0xFF8E8E93),
+                  color: Hp.muted,
                   height: 1.6,
                 ),
               ),
@@ -148,8 +149,8 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                 child: ElevatedButton(
                   onPressed: _retrying ? null : () => _goHome(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1C1C1E),
-                    disabledBackgroundColor: const Color(0xFF1C1C1E).withValues(alpha: 0.4),
+                    backgroundColor: Hp.ink,
+                    disabledBackgroundColor: Hp.ink.withValues(alpha: 0.4),
                     padding: EdgeInsets.symmetric(vertical: 1.8.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),
@@ -187,7 +188,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                             height: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Color(0xFF1C1C1E),
+                              color: Hp.ink,
                             ),
                           )
                         : Text(
@@ -195,7 +196,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w600,
-                              color: const Color(0xFF1C1C1E),
+                              color: Hp.ink,
                             ),
                           ),
                   ),
@@ -214,7 +215,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF8E8E93),
+                      color: Hp.muted,
                       decoration: TextDecoration.underline,
                     ),
                   ),
@@ -226,7 +227,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                     constraints: BoxConstraints(maxHeight: 22.h),
                     padding: EdgeInsets.all(3.w),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1C1C1E),
+                      color: Hp.ink,
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: SingleChildScrollView(
@@ -263,17 +264,17 @@ class _CompactError extends StatelessWidget {
       margin: EdgeInsets.all(4.w),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFFF3B30).withValues(alpha: 0.06),
+        color: Hp.danger.withValues(alpha: 0.06),
         borderRadius: BorderRadius.circular(3.w),
         border: Border.all(
-          color: const Color(0xFFFF3B30).withValues(alpha: 0.2),
+          color: Hp.danger.withValues(alpha: 0.2),
         ),
       ),
       child: Row(
         children: [
           const Icon(
             Icons.error_outline_rounded,
-            color: Color(0xFFFF3B30),
+            color: Hp.danger,
             size: 22,
           ),
           SizedBox(width: 3.w),
@@ -282,7 +283,7 @@ class _CompactError extends StatelessWidget {
               'something_went_wrong'.tr(context),
               style: TextStyle(
                 fontSize: 13.sp,
-                color: const Color(0xFF1C1C1E),
+                color: Hp.ink,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -296,7 +297,7 @@ class _CompactError extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFFFF3B30),
+                  color: Hp.danger,
                 ),
               ),
             ),

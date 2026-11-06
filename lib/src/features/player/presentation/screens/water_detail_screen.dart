@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -90,7 +91,7 @@ class WaterDetailScreen extends ConsumerWidget {
             content: Text(
               L.t("Couldn't save ($error).", 'تعذّر الحفظ ($error).'),
             ),
-            backgroundColor: const Color(0xFFE53935),
+            backgroundColor: Hp.danger,
             behavior: SnackBarBehavior.floating,
             duration: const Duration(seconds: 5),
           ),

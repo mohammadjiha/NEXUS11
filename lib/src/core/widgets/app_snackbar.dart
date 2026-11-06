@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 
 /// The kind of message — drives the accent color and icon.
 enum SnackType { success, error, warning, info }
@@ -13,16 +14,16 @@ enum SnackType { success, error, warning, info }
 ///   AppSnackbar.error(context, 'حدث خطأ');
 ///   AppSnackbar.show(context, 'رسالة', type: SnackType.info);
 class AppSnackbar {
-  static const _bg = Color(0xFF1C1C1E); // elegant dark
+  static const _bg = Hp.ink; // elegant dark
 
   static (Color, IconData) _style(SnackType type) {
     switch (type) {
       case SnackType.success:
-        return (const Color(0xFF34C759), Icons.check_circle_rounded);
+        return (Hp.good, Icons.check_circle_rounded);
       case SnackType.error:
-        return (const Color(0xFFFF3B30), Icons.error_rounded);
+        return (Hp.danger, Icons.error_rounded);
       case SnackType.warning:
-        return (const Color(0xFFFF9500), Icons.warning_amber_rounded);
+        return (Hp.warn, Icons.warning_amber_rounded);
       case SnackType.info:
         return (const Color(0xFF0A84FF), Icons.info_rounded);
     }

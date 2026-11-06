@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
@@ -56,7 +57,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
                 EdgeInsets.symmetric(horizontal: 3.w, vertical: 0.5.h),
             decoration: BoxDecoration(
               color: isActive
-                  ? const Color(0xFF34C759).withValues(alpha: 0.15)
+                  ? Hp.good.withValues(alpha: 0.15)
                   : Colors.red.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(20),
             ),
@@ -66,8 +67,8 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
                 fontSize: 9.sp,
                 fontWeight: FontWeight.w700,
                 color: isActive
-                    ? const Color(0xFF34C759)
-                    : const Color(0xFFFF3B30),
+                    ? Hp.good
+                    : Hp.danger,
               ),
             ),
           ),
@@ -207,7 +208,7 @@ class _StatsStrip extends StatelessWidget {
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFF3B30), Color(0xFFC0392B)],
+          colors: [Hp.danger, Color(0xFFC0392B)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -275,7 +276,7 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Icon(icon, color: const Color(0xFFFF3B30), size: 16.sp),
+        Icon(icon, color: Hp.danger, size: 16.sp),
         SizedBox(width: 2.w),
         Text(label,
             style: TextStyle(
@@ -330,7 +331,7 @@ class _CoachCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.white.withValues(alpha: 0.05),
         border: Border.all(
-            color: const Color(0xFFFF3B30).withValues(alpha: 0.2), width: 0.5),
+            color: Hp.danger.withValues(alpha: 0.2), width: 0.5),
         borderRadius: BorderRadius.circular(4.w),
       ),
       child: Column(
@@ -343,7 +344,7 @@ class _CoachCard extends StatelessWidget {
                 width: 12.w,
                 height: 12.w,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
+                  color: Hp.danger.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -352,7 +353,7 @@ class _CoachCard extends StatelessWidget {
                   style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFFFF3B30)),
+                      color: Hp.danger),
                 ),
               ),
               SizedBox(width: 3.w),
@@ -381,7 +382,7 @@ class _CoachCard extends StatelessWidget {
                     horizontal: 2.5.w, vertical: 0.4.h),
                 decoration: BoxDecoration(
                   color: isActive
-                      ? const Color(0xFF34C759).withValues(alpha: 0.15)
+                      ? Hp.good.withValues(alpha: 0.15)
                       : Colors.red.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -391,8 +392,8 @@ class _CoachCard extends StatelessWidget {
                     fontSize: 8.sp,
                     fontWeight: FontWeight.w700,
                     color: isActive
-                        ? const Color(0xFF34C759)
-                        : const Color(0xFFFF3B30),
+                        ? Hp.good
+                        : Hp.danger,
                   ),
                 ),
               ),
@@ -434,7 +435,7 @@ class _CoachCard extends StatelessWidget {
                         height: 6,
                         decoration: BoxDecoration(
                           color: pActive
-                              ? const Color(0xFF34C759)
+                              ? Hp.good
                               : Colors.red,
                           shape: BoxShape.circle,
                         ),
@@ -554,7 +555,7 @@ class _PlayerTile extends ConsumerWidget {
               width: 8,
               height: 8,
               decoration: BoxDecoration(
-                color: isActive ? const Color(0xFF34C759) : Colors.red,
+                color: isActive ? Hp.good : Colors.red,
                 shape: BoxShape.circle,
               ),
             ),
@@ -609,7 +610,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
       maxChildSize: 0.9,
       builder: (_, scrollCtrl) => Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
+          color: Hp.ink,
           borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
         ),
         child: Column(
@@ -629,7 +630,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
               child: Row(
                 children: [
                   const Icon(Icons.receipt_long_rounded,
-                      color: Color(0xFFFF9500), size: 20),
+                      color: Hp.warn, size: 20),
                   SizedBox(width: 2.w),
                   Expanded(
                     child: Text('سجل مدفوعات $displayName',
@@ -725,10 +726,10 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                             children: [
                               Expanded(child: _chip('الإجمالي', effectiveTotal, Colors.white70)),
                               _vLine(),
-                              Expanded(child: _chip('المدفوع', totalPaid, const Color(0xFF34C759))),
+                              Expanded(child: _chip('المدفوع', totalPaid, Hp.good)),
                               _vLine(),
                               Expanded(child: _chip('المتبقي', remaining,
-                                  remaining > 0 ? const Color(0xFFFF9500) : const Color(0xFF34C759))),
+                                  remaining > 0 ? Hp.warn : Hp.good)),
                             ],
                           ),
                         ),
@@ -755,7 +756,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                         child: Row(
                           children: [
                             const Icon(Icons.credit_card_rounded,
-                                color: Color(0xFFFF9500), size: 18),
+                                color: Hp.warn, size: 18),
                             SizedBox(width: 3.w),
                             Expanded(
                               child: Column(
@@ -778,7 +779,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                             ),
                             Text('+${p.amount.toStringAsFixed(0)} JD',
                                 style: TextStyle(
-                                    color: const Color(0xFF34C759),
+                                    color: Hp.good,
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w800)),
                             SizedBox(width: 2.w),
@@ -789,7 +790,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                                   context: context,
                                   builder: (ctx) => AlertDialog(
                                     backgroundColor:
-                                        const Color(0xFF1C1C1E),
+                                        Hp.ink,
                                     title: Text('حذف السجل',
                                         style: TextStyle(
                                             color: Colors.white,
@@ -811,7 +812,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                                           child: const Text('حذف',
                                               style: TextStyle(
                                                   color:
-                                                      Color(0xFFFF3B30)))),
+                                                      Hp.danger))),
                                     ],
                                   ),
                                 );
@@ -1004,7 +1005,7 @@ class _SuperAdminEditSubSheetState
         style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w700),
       ),
       trailing: Icon(Icons.calendar_today_rounded,
-          color: const Color(0xFFFF9500), size: 16.sp),
+          color: Hp.warn, size: 16.sp),
       onTap: () => _pickDate(isStart),
     );
   }
@@ -1019,7 +1020,7 @@ class _SuperAdminEditSubSheetState
       child: Container(
         constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.85),
         decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
+          color: Hp.ink,
           borderRadius: BorderRadius.vertical(top: Radius.circular(5.w)),
         ),
         child: Column(
@@ -1126,7 +1127,7 @@ class _SuperAdminEditSubSheetState
                       Text('المتبقي', style: TextStyle(color: Colors.white54, fontSize: 12.sp)),
                       Text('${remaining.toStringAsFixed(0)} JD',
                           style: TextStyle(
-                              color: remaining > 0 ? Colors.orange : const Color(0xFF34C759),
+                              color: remaining > 0 ? Colors.orange : Hp.good,
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w800)),
                     ],
@@ -1149,7 +1150,7 @@ class _SuperAdminEditSubSheetState
 
                 if (_error.isNotEmpty) ...[
                   SizedBox(height: 1.h),
-                  Text(_error, style: const TextStyle(color: Color(0xFFFF3B30))),
+                  Text(_error, style: const TextStyle(color: Hp.danger)),
                 ],
                 SizedBox(height: 3.h),
 

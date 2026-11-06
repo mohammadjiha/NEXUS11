@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 
 /// The app-wide ScaffoldMessenger (MaterialApp.scaffoldMessengerKey).
 ///
@@ -20,7 +21,7 @@ void showRootError(String Function(BuildContext context) message) {
   messenger.showSnackBar(
     SnackBar(
       content: Text(message(context)),
-      backgroundColor: const Color(0xFFE53935),
+      backgroundColor: Hp.danger,
       behavior: SnackBarBehavior.floating,
       duration: const Duration(seconds: 6),
     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -27,7 +28,7 @@ class ForceUpdateScreen extends StatelessWidget {
     return PopScope(
       canPop: false,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF9F9FB),
+        backgroundColor: Hp.ground,
         body: SafeArea(
           child: Padding(
             padding: EdgeInsets.all(6.w),
@@ -44,7 +45,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   child: AppGlyph(
                     PhosphorIconsDuotone.deviceMobile,
                     size: 14.w,
-                    color: const Color(0xFF007AFF),
+                    color: Hp.blue,
                   ),
                 ),
                 SizedBox(height: 4.h),
@@ -53,7 +54,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 22.sp,
                     fontWeight: FontWeight.w900,
-                    color: const Color(0xFF1C1C1E),
+                    color: Hp.ink,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -64,7 +65,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF8E8E93),
+                    color: Hp.muted,
                     height: 1.6,
                   ),
                 ),
@@ -74,7 +75,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () => _openStore(context),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF007AFF),
+                      backgroundColor: Hp.blue,
                       padding: EdgeInsets.symmetric(vertical: 2.h),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(3.w),

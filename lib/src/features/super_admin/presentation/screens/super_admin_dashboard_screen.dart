@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/widgets/skeleton.dart';
@@ -49,7 +50,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
         ),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFFFF3B30),
+        backgroundColor: Hp.danger,
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const CreateGymScreen()),
         ),
@@ -82,7 +83,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 8.sp,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFFFF3B30).withValues(alpha: 0.7),
+                  color: Hp.danger.withValues(alpha: 0.7),
                   letterSpacing: 0.5,
                 ),
               ),
@@ -109,13 +110,13 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF9500).withValues(alpha: 0.12),
+                    color: Hp.warn.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.campaign_rounded,
-                          color: const Color(0xFFFF9500),
+                          color: Hp.warn,
                           size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
@@ -123,7 +124,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFFFF9500)),
+                            color: Hp.warn),
                       ),
                     ],
                   ),
@@ -175,13 +176,13 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withValues(alpha: 0.12),
+                    color: Hp.good.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.receipt_long,
-                          color: const Color(0xFF34C759),
+                          color: Hp.good,
                           size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
@@ -189,7 +190,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF34C759)),
+                            color: Hp.good),
                       ),
                     ],
                   ),
@@ -208,13 +209,13 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFF9500).withValues(alpha: 0.12),
+                    color: Hp.warn.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.shopping_bag_rounded,
-                          color: const Color(0xFFFF9500),
+                          color: Hp.warn,
                           size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
@@ -222,7 +223,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFFFF9500)),
+                            color: Hp.warn),
                       ),
                     ],
                   ),
@@ -249,20 +250,20 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                     padding: EdgeInsets.symmetric(
                         horizontal: 3.w, vertical: 1.h),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFF3B30).withValues(alpha: 0.12),
+                      color: Hp.danger.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: Row(
                       children: [
                         Icon(Icons.devices_rounded,
-                            color: const Color(0xFFFF3B30), size: 11.sp),
+                            color: Hp.danger, size: 11.sp),
                         SizedBox(width: 1.w),
                         Text(
                           count > 0 ? 'الأجهزة ($count)' : 'الأجهزة',
                           style: TextStyle(
                               fontSize: 9.sp,
                               fontWeight: FontWeight.w700,
-                              color: const Color(0xFFFF3B30)),
+                              color: Hp.danger),
                         ),
                       ],
                     ),
@@ -318,20 +319,20 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                   padding: EdgeInsets.symmetric(
                       horizontal: 3.w, vertical: 1.h),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF34C759).withValues(alpha: 0.12),
+                    color: Hp.good.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(2.w),
                   ),
                   child: Row(
                     children: [
                       Icon(Icons.verified_user_rounded,
-                          color: const Color(0xFF34C759), size: 11.sp),
+                          color: Hp.good, size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
                         'الموافقات',
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF34C759)),
+                            color: Hp.good),
                       ),
                     ],
                   ),
@@ -391,7 +392,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFF3B30), Color(0xFFC0392B)],
+          colors: [Hp.danger, Color(0xFFC0392B)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -470,7 +471,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
             width: 11.w,
             height: 11.w,
             decoration: BoxDecoration(
-              color: const Color(0xFFFF3B30).withValues(alpha: 0.15),
+              color: Hp.danger.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(3.w),
             ),
             alignment: Alignment.center,
@@ -537,7 +538,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.5.h),
             decoration: BoxDecoration(
               color: isActive
-                  ? const Color(0xFF34C759).withValues(alpha: 0.15)
+                  ? Hp.good.withValues(alpha: 0.15)
                   : Colors.red.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(20),
             ),
@@ -547,8 +548,8 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                 fontSize: 8.sp,
                 fontWeight: FontWeight.w700,
                 color: isActive
-                    ? const Color(0xFF34C759)
-                    : const Color(0xFFFF3B30),
+                    ? Hp.good
+                    : Hp.danger,
               ),
             ),
           ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/design/app_glyph.dart';
@@ -155,7 +156,7 @@ class _SupportBubble extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
+          color: Hp.ink,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(

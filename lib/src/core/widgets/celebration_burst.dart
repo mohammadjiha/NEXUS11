@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 
 /// A one-shot burst of confetti behind a badge, plus the badge's own pop-in.
 ///
@@ -25,7 +26,7 @@ class CelebrationBurst extends StatefulWidget {
     super.key,
     required this.child,
     this.colors = const [
-      Color(0xFF34C759),
+      Hp.good,
       Color(0xFFF97316),
       Color(0xFF2E7C9E),
       Color(0xFFB8730E),

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 
 import '../../../core/localization/app_localizations.dart';
 
@@ -66,8 +67,8 @@ extension JourneyStageX on JourneyStage {
   /// Readable on the admin area's near-black.
   Color get colorOnDark => switch (this) {
     JourneyStage.newMember => const Color(0xFF64A0FF),
-    JourneyStage.regular => const Color(0xFF34C759),
-    JourneyStage.attention => const Color(0xFFFF9500),
+    JourneyStage.regular => Hp.good,
+    JourneyStage.attention => Hp.warn,
     JourneyStage.frozen => const Color(0xFFB9C4D8),
     JourneyStage.lapsed => const Color(0xFFFF453A),
     JourneyStage.unknown => Colors.white54,

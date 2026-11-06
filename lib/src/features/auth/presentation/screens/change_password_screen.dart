@@ -21,6 +21,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
@@ -121,7 +122,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Hp.fill,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -130,7 +131,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         title: Text(
           'change_password'.tr(context),
           style: TextStyle(
-            color: const Color(0xFF1C1C1E),
+            color: Hp.ink,
             fontSize: 17.sp,
             fontWeight: FontWeight.w700,
           ),
@@ -138,7 +139,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const AppGlyph(PhosphorIconsDuotone.signOut, color: Color(0xFF1C1C1E)),
+            icon: const AppGlyph(PhosphorIconsDuotone.signOut, color: Hp.ink),
             onPressed: () async {
               await FirebaseAuth.instance.signOut();
             },
@@ -194,7 +195,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1C1C1E),
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 1.h),
@@ -215,7 +216,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         _obscureNew
                             ? PhosphorIconsDuotone.eyeSlash
                             : PhosphorIconsDuotone.eye,
-                        color: const Color(0xFF8E8E93),
+                        color: Hp.muted,
                       ),
                       onPressed: () =>
                           setState(() => _obscureNew = !_obscureNew),
@@ -240,7 +241,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1C1C1E),
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 1.h),
@@ -261,7 +262,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         _obscureConfirm
                             ? PhosphorIconsDuotone.eyeSlash
                             : PhosphorIconsDuotone.eye,
-                        color: const Color(0xFF8E8E93),
+                        color: Hp.muted,
                       ),
                       onPressed: () =>
                           setState(() => _obscureConfirm = !_obscureConfirm),

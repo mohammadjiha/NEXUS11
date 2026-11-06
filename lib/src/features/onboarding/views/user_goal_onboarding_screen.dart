@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -42,7 +43,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
                     width: 10.w,
                     height: 0.5.h,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0F0F5),
+                      color: Hp.fill,
                       borderRadius: BorderRadius.circular(1.w),
                     ),
                   ),
@@ -54,7 +55,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 24.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+                  color: Hp.ink,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -63,7 +64,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
                 'onboarding_goal_desc'.tr(context),
                 style: TextStyle(
                   fontSize: 16.sp,
-                  color: const Color(0xFF8E8E93),
+                  color: Hp.muted,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -73,7 +74,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF3A3A3C),
+                  color: Hp.inkSoft,
                   letterSpacing: 1.0,
                 ),
               ),
@@ -85,7 +86,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF3A3A3C),
+                  color: Hp.inkSoft,
                   letterSpacing: 1.0,
                 ),
               ),
@@ -99,7 +100,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
                   'onboarding_personalized_msg'.tr(context),
                   style: TextStyle(
                     fontSize: 13.sp,
-                    color: const Color(0xFF8E8E93),
+                    color: Hp.muted,
                     fontWeight: FontWeight.w500,
                   ),
                 ),
@@ -125,9 +126,9 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
             height: 10.w,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              border: Border.all(color: const Color(0xFFE5E5EA)),
+              border: Border.all(color: Hp.line),
             ),
-            child: const AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, size: 16, color: Color(0xFF1C1C1E)),
+            child: const AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true, size: 16, color: Hp.ink),
           ),
         ),
         Container(
@@ -150,7 +151,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 15.sp,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF8E8E93),
+            color: Hp.muted,
           ),
         ),
       ],
@@ -215,10 +216,10 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
       child: Container(
         padding: EdgeInsets.all(3.5.w),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFFF9F9FB),
+          color: isSelected ? Hp.ink : Hp.ground,
           borderRadius: BorderRadius.circular(4.w),
           border: Border.all(
-            color: isSelected ? const Color(0xFF1C1C1E) : const Color(0xFFE5E5EA),
+            color: isSelected ? Hp.ink : Hp.line,
             width: 1.5,
           ),
         ),
@@ -233,7 +234,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 16.sp,
                 fontWeight: FontWeight.w800,
-                color: isSelected ? Colors.white : const Color(0xFF1C1C1E),
+                color: isSelected ? Colors.white : Hp.ink,
                 letterSpacing: -0.5,
               ),
             ),
@@ -243,7 +244,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 12.5.sp,
                 fontWeight: FontWeight.w500,
-                color: isSelected ? Colors.white.withValues(alpha: 0.7) : const Color(0xFF8E8E93),
+                color: isSelected ? Colors.white.withValues(alpha: 0.7) : Hp.muted,
               ),
             ),
           ],
@@ -289,10 +290,10 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
       child: Container(
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
         decoration: BoxDecoration(
-          color: isSelected ? const Color(0xFFE8FFF0) : const Color(0xFFF9F9FB),
+          color: isSelected ? const Color(0xFFE8FFF0) : Hp.ground,
           borderRadius: BorderRadius.circular(3.w),
           border: Border.all(
-            color: isSelected ? const Color(0xFF34C759) : const Color(0xFFE5E5EA),
+            color: isSelected ? Hp.good : Hp.line,
             width: 1.5,
           ),
         ),
@@ -301,7 +302,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 14.sp,
             fontWeight: FontWeight.w700,
-            color: isSelected ? const Color(0xFF1A7A30) : const Color(0xFF3A3A3C),
+            color: isSelected ? const Color(0xFF1A7A30) : Hp.inkSoft,
           ),
         ),
       ),
@@ -319,7 +320,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(3.w),
-          border: Border.all(color: const Color(0xFFE5E5EA), width: 1.5),
+          border: Border.all(color: Hp.line, width: 1.5),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.03),
@@ -338,7 +339,7 @@ class UserGoalOnboardingScreen extends ConsumerWidget {
               style: TextStyle(
                 fontSize: 15.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+                color: Hp.ink,
                 letterSpacing: -0.5,
               ),
             ),

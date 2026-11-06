@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -32,9 +33,9 @@ class ExerciseSelectionScreen extends ConsumerWidget {
     // unused local; it was really an unused dependency.
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Hp.fill,
       appBar: AppBar(
-        backgroundColor: const Color(0xFFF5F5F7),
+        backgroundColor: Hp.fill,
         elevation: 0,
         leading: AppBackButton(onPressed: () => context.pop()),
         title: Text(
@@ -42,7 +43,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
           style: TextStyle(
             fontSize: 16.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: Hp.ink,
           ),
         ),
       ),
@@ -54,7 +55,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
               padding: EdgeInsets.all(5.w),
               decoration: const BoxDecoration(
                 color: Colors.white,
-                border: Border(bottom: BorderSide(color: Color(0xFFE5E5EA))),
+                border: Border(bottom: BorderSide(color: Hp.line)),
               ),
               child: Row(
                 children: [
@@ -62,12 +63,12 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                     width: 12.w,
                     height: 12.w,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F5F7),
+                      color: Hp.fill,
                       borderRadius: BorderRadius.circular(2.w),
                     ),
                     child: AppGlyph(
                       PhosphorIconsDuotone.barbell,
-                      color: const Color(0xFF8E8E93),
+                      color: Hp.muted,
                       size: 18.sp,
                     ),
                   ),
@@ -80,7 +81,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                           'original'.tr(context),
                           style: TextStyle(
                             fontSize: 11.sp,
-                            color: const Color(0xFF8E8E93),
+                            color: Hp.muted,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -90,7 +91,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontSize: 15.sp,
                             fontWeight: FontWeight.bold,
-                            color: const Color(0xFF1C1C1E),
+                            color: Hp.ink,
                           ),
                         ),
                         if (substitutionInfo != null) ...[
@@ -99,7 +100,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                             substitutionInfo.targetPortion,
                             style: TextStyle(
                               fontSize: 11.sp,
-                              color: const Color(0xFF007AFF),
+                              color: Hp.blue,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -124,7 +125,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 14.sp,
-                            color: const Color(0xFF8E8E93),
+                            color: Hp.muted,
                           ),
                         ),
                       ),
@@ -158,7 +159,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(4.w),
-                            border: Border.all(color: const Color(0xFFE5E5EA)),
+                            border: Border.all(color: Hp.line),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.02),
@@ -232,7 +233,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                               style: TextStyle(
                                                 fontSize: 16.sp,
                                                 fontWeight: FontWeight.w800,
-                                                color: const Color(0xFF1C1C1E),
+                                                color: Hp.ink,
                                               ),
                                             ),
                                             SizedBox(height: 0.3.h),
@@ -240,7 +241,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                               substitutionInfo.targetPortion,
                                               style: TextStyle(
                                                 fontSize: 12.sp,
-                                                color: const Color(0xFF007AFF),
+                                                color: Hp.blue,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                             ),
@@ -249,7 +250,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                               alt.subtitle,
                                               style: TextStyle(
                                                 fontSize: 12.sp,
-                                                color: const Color(0xFF8E8E93),
+                                                color: Hp.muted,
                                               ),
                                             ),
                                           ],
@@ -257,14 +258,14 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                       ),
                                       AppGlyph(
                                         PhosphorIconsDuotone.arrowsLeftRight,
-                                        color: const Color(0xFFC7C7CC),
+                                        color: Hp.faint,
                                         size: 24.sp,
                                       ),
                                     ],
                                   ),
                                   SizedBox(height: 2.h),
                                   const Divider(
-                                    color: Color(0xFFF5F5F7),
+                                    color: Hp.fill,
                                     height: 1,
                                   ),
                                   SizedBox(height: 1.5.h),
@@ -276,7 +277,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                           vertical: 0.8.h,
                                         ),
                                         decoration: BoxDecoration(
-                                          color: const Color(0xFFF5F5F7),
+                                          color: Hp.fill,
                                           borderRadius: BorderRadius.circular(
                                             1.5.w,
                                           ),
@@ -286,7 +287,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                           style: TextStyle(
                                             fontSize: 11.sp,
                                             fontWeight: FontWeight.w600,
-                                            color: const Color(0xFF1C1C1E),
+                                            color: Hp.ink,
                                           ),
                                         ),
                                       ),
@@ -297,7 +298,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                                             historyText,
                                             style: TextStyle(
                                               fontSize: 11.sp,
-                                              color: const Color(0xFF34C759),
+                                              color: Hp.good,
                                               fontWeight: FontWeight.w600,
                                             ),
                                             maxLines: 1,
@@ -325,7 +326,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                   children: [
                     AppGlyph(
                       PhosphorIconsDuotone.info,
-                      color: const Color(0xFF8E8E93),
+                      color: Hp.muted,
                       size: 16.sp,
                     ),
                     SizedBox(width: 3.w),
@@ -334,7 +335,7 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                         'Only ${substitutionInfo.alternatives.length} alternative(s) target the exact same muscle portion — showing best match.',
                         style: TextStyle(
                           fontSize: 11.sp,
-                          color: const Color(0xFF8E8E93),
+                          color: Hp.muted,
                           height: 1.3,
                         ),
                       ),
