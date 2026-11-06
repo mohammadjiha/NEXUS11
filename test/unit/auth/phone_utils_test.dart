@@ -30,8 +30,8 @@ void main() {
 
     test('spaces, dashes, brackets and RTL marks copied from a chat go', () {
       expect(normalizePhone(' (079) 659-2789 '), '+962796592789');
-      expect(normalizePhone('‏0796592789‎'), '+962796592789');
-      expect(normalizePhone('⁦0796592789⁩'), '+962796592789');
+      expect(normalizePhone('\u200f0796592789\u200e'), '+962796592789');
+      expect(normalizePhone('\u20660796592789\u2069'), '+962796592789');
     });
 
     test('nothing in, nothing out', () {
