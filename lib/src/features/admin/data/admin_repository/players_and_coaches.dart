@@ -22,6 +22,18 @@ mixin _PlayersAndCoaches on _AdminRepositoryBase {
         );
   }
 
+  /// The player's temporary password (users/{uid}/credentials/current), or
+  /// null when none is stored.
+  Future<String?> getTempPassword(String uid) async {
+    final doc = await _firestore
+        .collection('users')
+        .doc(uid)
+        .collection('credentials')
+        .doc('current')
+        .get();
+    return doc.data()?['password'] as String?;
+  }
+
   /// Real-time stream of all coaches in the gym.
   Stream<List<UserModel>> getCoachesStream(String gymId) {
     return _firestore
