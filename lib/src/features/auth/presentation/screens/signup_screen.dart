@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -237,8 +238,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           width: isActive ? 6.w : 2.w,
           decoration: BoxDecoration(
             color: isActive
-                ? const Color(0xFF1C1C1E)
-                : (isDone ? const Color(0xFF34C759) : const Color(0xFFE5E5EA)),
+                ? Hp.ink
+                : (isDone ? Hp.good : Hp.line),
             borderRadius: BorderRadius.circular(1.w),
           ),
         );
@@ -284,7 +285,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF3A3A3C),
+                color: Hp.inkSoft,
                 letterSpacing: 0.5,
               ),
             ),
@@ -297,10 +298,10 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             borderRadius: BorderRadius.circular(4.w),
             border: Border.all(
               color: isOk
-                  ? const Color(0xFF34C759)
+                  ? Hp.good
                   : (isFocusedBlue
                         ? const Color(0xFFFA4D5E)
-                        : const Color(0xFFE5E5EA)),
+                        : Hp.line),
               width: isOk || isFocusedBlue ? 1.5 : 1,
             ),
           ),
@@ -310,7 +311,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               if (prefixIcon != null) ...[
                 AppGlyph(
                   prefixIcon,
-                  color: prefixIconColor ?? const Color(0xFF8E8E93),
+                  color: prefixIconColor ?? Hp.muted,
                   size: 18.sp,
                 ),
                 SizedBox(width: 3.w),
@@ -322,21 +323,21 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   style: TextStyle(
                     fontSize: 17.sp,
                     fontWeight: FontWeight.w500,
-                    color: const Color(0xFF1C1C1E),
+                    color: Hp.ink,
                   ),
-                  cursorColor: const Color(0xFF1C1C1E),
+                  cursorColor: Hp.ink,
                   keyboardType: prefixText == '+' ? TextInputType.phone : null,
                   decoration: InputDecoration(
                     hintText: hint,
                     hintStyle: TextStyle(
-                      color: const Color(0xFFC7C7CC),
+                      color: Hp.faint,
                       fontSize: 17.sp,
                     ),
                     prefixText: prefixText,
                     prefixStyle: TextStyle(
                       fontSize: 17.sp,
                       fontWeight: FontWeight.w500,
-                      color: const Color(0xFF1C1C1E),
+                      color: Hp.ink,
                     ),
                     border: InputBorder.none,
                     enabledBorder: InputBorder.none,
@@ -368,7 +369,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 children: [
                   ?suffixWidget,
                   if (suffixWidget == null && isOk && !isPassword)
-                    AppGlyph(PhosphorIconsDuotone.check, color: const Color(0xFF34C759), size: 18.sp),
+                    AppGlyph(PhosphorIconsDuotone.check, color: Hp.good, size: 18.sp),
                   if (isPassword && onToggleVisibility != null) ...[
                     if (suffixWidget != null) SizedBox(width: 3.w),
                     GestureDetector(
@@ -377,7 +378,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                         obscureText
                             ? PhosphorIconsDuotone.eyeSlash
                             : PhosphorIconsDuotone.eye,
-                        color: const Color(0xFFC7C7CC),
+                        color: Hp.faint,
                         size: 20.sp,
                       ),
                     ),
@@ -415,7 +416,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           style: TextStyle(
             fontSize: 26.sp,
             fontWeight: FontWeight.w800,
-            color: const Color(0xFF1C1C1E),
+            color: Hp.ink,
             letterSpacing: -0.5,
             height: 1.2,
           ),
@@ -425,7 +426,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           subtitle,
           style: TextStyle(
             fontSize: 15.sp,
-            color: const Color(0xFF6E6E73),
+            color: Hp.muted,
             height: 1.5,
           ),
         ),
@@ -482,7 +483,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           border: Border.all(
             color: isSelected
                 ? const Color(0xFFFA4D5E)
-                : const Color(0xFFE5E5EA),
+                : Hp.line,
             width: isSelected ? 1.5 : 1,
           ),
         ),
@@ -507,13 +508,13 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     style: TextStyle(
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1C1C1E),
+                      color: Hp.ink,
                     ),
                   ),
                   SizedBox(height: 0.5.h),
                   Text(
                     subtitle,
-                    style: TextStyle(fontSize: 13.sp, color: const Color(0xFF6E6E73)),
+                    style: TextStyle(fontSize: 13.sp, color: Hp.muted),
                   ),
                 ],
               ),
@@ -524,7 +525,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: isSelected ? const Color(0xFFFA4D5E) : const Color(0xFFD1D1D6),
+                  color: isSelected ? const Color(0xFFFA4D5E) : Hp.faint,
                   width: 1.5,
                 ),
                 color: isSelected ? const Color(0xFFFA4D5E) : Colors.transparent,
@@ -592,7 +593,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               prefixIcon: PhosphorIconsDuotone.envelope,
               prefixIconColor: _isEmailOk
                   ? const Color(0xFFFA4D5E)
-                  : const Color(0xFF8E8E93),
+                  : Hp.muted,
             ),
             SizedBox(height: 2.h),
             _buildInputField(
@@ -603,7 +604,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               prefixIcon: PhosphorIconsDuotone.deviceMobile,
               prefixIconColor: _isPhoneOk
                   ? const Color(0xFFFA4D5E)
-                  : const Color(0xFF8E8E93),
+                  : Hp.muted,
               prefixText: '+',
               suffixWidget: Text(
                 _countrySuffix,
@@ -626,8 +627,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   ref.read(signupPasswordVisibilityProvider.notifier).toggle(),
               prefixIcon: PhosphorIconsDuotone.lock,
               prefixIconColor: _isPasswordOk
-                  ? const Color(0xFF34C759)
-                  : const Color(0xFF8E8E93),
+                  ? Hp.good
+                  : Hp.muted,
             ),
 
             // Password Strength Indicator
@@ -639,7 +640,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     child: Container(
                       height: 0.5.h,
                       decoration: BoxDecoration(
-                        color: const Color(0xFF34C759),
+                        color: Hp.good,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -650,8 +651,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       height: 0.5.h,
                       decoration: BoxDecoration(
                         color: _passwordController.text.length >= 4
-                            ? const Color(0xFF34C759)
-                            : const Color(0xFFE5E5EA),
+                            ? Hp.good
+                            : Hp.line,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -662,8 +663,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       height: 0.5.h,
                       decoration: BoxDecoration(
                         color: _passwordController.text.length >= 6
-                            ? const Color(0xFF34C759)
-                            : const Color(0xFFE5E5EA),
+                            ? Hp.good
+                            : Hp.line,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -674,8 +675,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       height: 0.5.h,
                       decoration: BoxDecoration(
                         color: _passwordController.text.length >= 8
-                            ? const Color(0xFF34C759)
-                            : const Color(0xFFE5E5EA),
+                            ? Hp.good
+                            : Hp.line,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -690,8 +691,8 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                 style: TextStyle(
                   fontSize: 14.sp,
                   color: _passwordController.text.length >= 8
-                      ? const Color(0xFF34C759)
-                      : const Color(0xFFE53935),
+                      ? Hp.good
+                      : Hp.danger,
                 ),
               ),
             ],
@@ -708,15 +709,15 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   ref.read(signupPasswordVisibilityProvider.notifier).toggle(),
               prefixIcon: PhosphorIconsDuotone.lock,
               prefixIconColor: _isConfirmPasswordOk
-                  ? const Color(0xFF34C759)
-                  : const Color(0xFF8E8E93),
+                  ? Hp.good
+                  : Hp.muted,
               suffixWidget: _isConfirmPasswordOk
                   ? Text(
                       'auth_match'.tr(context),
                       style: TextStyle(
                         fontSize: 15.sp,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF34C759),
+                        color: Hp.good,
                       ),
                     )
                   : null,
@@ -732,11 +733,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     height: 6.w,
                     margin: EdgeInsetsDirectional.only(top: 0.5.h, end: 3.w),
                     decoration: BoxDecoration(
-                      color: _termsAccepted ? const Color(0xFF1C1C1E) : Colors.white,
+                      color: _termsAccepted ? Hp.ink : Colors.white,
                       border: Border.all(
                         color: _termsAccepted
-                            ? const Color(0xFF1C1C1E)
-                            : const Color(0xFFD1D1D6),
+                            ? Hp.ink
+                            : Hp.faint,
                         width: 1.5,
                       ),
                       borderRadius: BorderRadius.circular(1.5.w),
@@ -751,7 +752,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     'auth_agree_terms'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF6E6E73),
+                      color: Hp.muted,
                       height: 1.5,
                     ),
                   ),
@@ -789,7 +790,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             title: 'auth_role_coach'.tr(context),
             subtitle: 'auth_role_coach_desc'.tr(context),
             icon: PhosphorIconsDuotone.soccerBall,
-            iconColor: const Color(0xFFFF3B30),
+            iconColor: Hp.danger,
             iconBg: const Color(0xFFFFF0F0),
             selectedRole: selectedRole,
           ),
@@ -798,7 +799,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             title: 'auth_role_owner'.tr(context),
             subtitle: 'auth_role_owner_desc'.tr(context),
             icon: PhosphorIconsDuotone.buildings,
-            iconColor: const Color(0xFF34C759),
+            iconColor: Hp.good,
             iconBg: const Color(0xFFF0FFF4),
             selectedRole: selectedRole,
           ),
@@ -836,14 +837,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               margin: EdgeInsets.only(top: 1.h, bottom: 3.h),
               padding: EdgeInsets.all(5.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F7),
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(5.w),
-                border: Border.all(color: const Color(0xFFE5E5EA)),
+                border: Border.all(color: Hp.line),
               ),
               child: AppGlyph(
                 PhosphorIconsDuotone.envelopeOpen,
                 size: 36.sp,
-                color: const Color(0xFF1C1C1E),
+                color: Hp.ink,
               ),
             ),
           ),
@@ -867,7 +868,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     borderRadius: BorderRadius.circular(4.w),
                     border: Border.all(
                       color: state.emailVerified
-                          ? const Color(0xFF34C759)
+                          ? Hp.good
                           : const Color(0xFFFA4D5E),
                       width: 1.5,
                     ),
@@ -880,7 +881,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                             ? PhosphorIconsDuotone.checkCircle
                             : PhosphorIconsDuotone.link,
                         color: state.emailVerified
-                            ? const Color(0xFF34C759)
+                            ? Hp.good
                             : const Color(0xFFFA4D5E),
                         size: 20.sp,
                       ),
@@ -908,7 +909,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             child: RichText(
               text: TextSpan(
                 text: 'auth_didnt_receive_email'.tr(context),
-                style: TextStyle(fontSize: 14.sp, color: const Color(0xFF8E8E93)),
+                style: TextStyle(fontSize: 14.sp, color: Hp.muted),
                 children: [
                   WidgetSpan(
                     alignment: PlaceholderAlignment.middle,
@@ -924,7 +925,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                           fontSize: 14.sp,
                           color: canResend
                               ? const Color(0xFFFA4D5E)
-                              : const Color(0xFF1C1C1E),
+                              : Hp.ink,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -943,14 +944,14 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             Center(
               child: Text(
                 'auth_verification_link_sent'.tr(context),
-                style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                style: TextStyle(fontSize: 12.sp, color: Hp.muted),
               ),
             ),
           SizedBox(height: 4.h),
           Container(
             padding: EdgeInsets.all(5.w),
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F7),
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(4.w),
             ),
             child: Row(
@@ -963,7 +964,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     'auth_firebase_secure_link'.tr(context),
                     style: TextStyle(
                       fontSize: 13.sp,
-                      color: const Color(0xFF6E6E73),
+                      color: Hp.muted,
                       height: 1.5,
                     ),
                   ),
@@ -992,7 +993,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF3A3A3C),
+              color: Hp.inkSoft,
               letterSpacing: 0.5,
             ),
           ),
@@ -1001,7 +1002,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(4.w),
-              border: Border.all(color: const Color(0xFF34C759), width: 1.5),
+              border: Border.all(color: Hp.good, width: 1.5),
             ),
             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.8.h),
             child: Row(
@@ -1014,7 +1015,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF1C1C1E),
+                      color: Hp.ink,
                       letterSpacing: 2,
                     ),
                   ),
@@ -1024,7 +1025,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF34C759),
+                    color: Hp.good,
                   ),
                 ),
               ],
@@ -1033,7 +1034,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
           SizedBox(height: 1.h),
           Text(
             'auth_iron_peak'.tr(context),
-            style: TextStyle(fontSize: 13.sp, color: const Color(0xFF34C759)),
+            style: TextStyle(fontSize: 13.sp, color: Hp.good),
           ),
           SizedBox(height: 3.h),
           Container(
@@ -1049,7 +1050,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                   width: 14.w,
                   height: 14.w,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF1C1C1E),
+                    color: Hp.ink,
                     borderRadius: BorderRadius.circular(4.w),
                   ),
                   child: AppGlyph(
@@ -1108,7 +1109,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             width: 26.w,
             height: 26.w,
             decoration: BoxDecoration(
-              color: const Color(0xFF1C1C1E),
+              color: Hp.ink,
               borderRadius: BorderRadius.circular(8.w),
             ),
             child: AppGlyph(PhosphorIconsDuotone.check, color: Colors.white, size: 40.sp),
@@ -1119,7 +1120,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
             style: TextStyle(
               fontSize: 24.sp,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF1C1C1E),
+              color: Hp.ink,
               letterSpacing: -0.5,
             ),
           ),
@@ -1131,7 +1132,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 14.sp,
-                color: const Color(0xFF6E6E73),
+                color: Hp.muted,
                 height: 1.5,
               ),
             ),
@@ -1176,7 +1177,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.2.h),
       decoration: BoxDecoration(
-        color: isGreen ? const Color(0xFFE8FFF0) : const Color(0xFFF5F5F7),
+        color: isGreen ? const Color(0xFFE8FFF0) : Hp.fill,
         borderRadius: BorderRadius.circular(5.w),
       ),
       child: Text(
@@ -1184,7 +1185,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
         style: TextStyle(
           fontSize: 12.sp,
           fontWeight: FontWeight.w600,
-          color: isGreen ? const Color(0xFF1A7A30) : const Color(0xFF1C1C1E),
+          color: isGreen ? const Color(0xFF1A7A30) : Hp.ink,
         ),
       ),
     );
@@ -1238,12 +1239,12 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
-                        border: Border.all(color: const Color(0xFFE5E5EA)),
+                        border: Border.all(color: Hp.line),
                       ),
                       child: AppGlyph(
                         PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
                         size: 14.sp,
-                        color: const Color(0xFF1C1C1E),
+                        color: Hp.ink,
                       ),
                     ),
                   ),
@@ -1330,7 +1331,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> {
                               ),
                             ),
                             SizedBox(height: 2.h),
-                            // if (state.currentStep == 1) Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text("Have an account? ", style: TextStyle(fontSize: 14.sp, color: Color(0xFF8E8E93))), GestureDetector(onTap: () => context.pop(), child: Text('Sign In', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, color: Color(0xFFFA4D5E))))]),
+                            // if (state.currentStep == 1) Row(mainAxisAlignment: MainAxisAlignment.center, children: [Text("Have an account? ", style: TextStyle(fontSize: 14.sp, color: Hp.muted)), GestureDetector(onTap: () => context.pop(), child: Text('Sign In', style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w500, color: Color(0xFFFA4D5E))))]),
                           ],
                         ),
                       ),

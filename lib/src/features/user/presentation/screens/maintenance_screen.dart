@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -21,7 +22,7 @@ class MaintenanceScreen extends ConsumerWidget {
         ? MaintenanceGate.message.trim()
         : 'عم نحسّن التطبيق هلأ. ارجع بعد شوي وكل شي رح يكون جاهز.';
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9FB),
+      backgroundColor: Hp.ground,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(6.w),
@@ -36,7 +37,7 @@ class MaintenanceScreen extends ConsumerWidget {
                   shape: BoxShape.circle,
                 ),
                 child: AppGlyph(PhosphorIconsDuotone.hammer,
-                    size: 14.w, color: const Color(0xFFFF9500)),
+                    size: 14.w, color: Hp.warn),
               ),
               SizedBox(height: 4.h),
               Text(
@@ -44,7 +45,7 @@ class MaintenanceScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 22.sp,
                   fontWeight: FontWeight.w900,
-                  color: const Color(0xFF1C1C1E),
+                  color: Hp.ink,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -55,7 +56,7 @@ class MaintenanceScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
-                  color: const Color(0xFF8E8E93),
+                  color: Hp.muted,
                   height: 1.6,
                 ),
               ),

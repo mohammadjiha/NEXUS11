@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -11,8 +12,8 @@ Future<Map<String, dynamic>?> showAiReviewSheet(
   BuildContext context, {
   required String title,
 }) {
-  const ink = Color(0xFF1C1C1E);
-  const gray = Color(0xFF8E8E93);
+  const ink = Hp.ink;
+  const gray = Hp.muted;
   const accent = Color(0xFF8E2DE2);
 
   int rating = 0;
@@ -100,7 +101,7 @@ Future<Map<String, dynamic>?> showAiReviewSheet(
                     hintText: 'ai_review_hint'.tr(sheetContext),
                     hintStyle: TextStyle(fontSize: 12.5.sp, color: gray),
                     filled: true,
-                    fillColor: const Color(0xFFF5F5F7),
+                    fillColor: Hp.fill,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(3.w),
                       borderSide: BorderSide.none,

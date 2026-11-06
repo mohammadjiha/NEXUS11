@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
@@ -125,7 +126,7 @@ class CoachJourneyCard extends ConsumerWidget {
             Container(
               padding: EdgeInsets.all(3.w),
               decoration: BoxDecoration(
-                color: const Color(0xFFF5F5F7),
+                color: Hp.fill,
                 borderRadius: BorderRadius.circular(3.w),
               ),
               child: Row(
@@ -259,7 +260,7 @@ class PlayerJourneyCard extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 14.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF252B5C),
+                    color: Hp.ink,
                   ),
                 ),
                 SizedBox(height: 0.3.h),
@@ -267,7 +268,7 @@ class PlayerJourneyCard extends ConsumerWidget {
                   body,
                   style: TextStyle(
                     fontSize: 12.5.sp,
-                    color: const Color(0xFF6B7280),
+                    color: Hp.muted,
                     height: 1.4,
                   ),
                 ),
@@ -281,7 +282,7 @@ class PlayerJourneyCard extends ConsumerWidget {
               child: Container(
                 padding: EdgeInsets.symmetric(horizontal: 3.5.w, vertical: 1.h),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF4F46E5),
+                  color: Hp.blue,
                   borderRadius: BorderRadius.circular(99),
                 ),
                 child: Text(

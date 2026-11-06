@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import '../../features/auth/data/auth_repository.dart';
 import '../services/ad_manager.dart';
 
@@ -36,24 +37,24 @@ class _AdNativeWidgetState extends ConsumerState<AdNativeWidget> {
         cornerRadius: 16.0,
         callToActionTextStyle: NativeTemplateTextStyle(
           textColor: Colors.white,
-          backgroundColor: const Color(0xFF007AFF),
+          backgroundColor: Hp.blue,
           style: NativeTemplateFontStyle.bold,
           size: 16.0,
         ),
         primaryTextStyle: NativeTemplateTextStyle(
-          textColor: const Color(0xFF1C1C1E),
+          textColor: Hp.ink,
           backgroundColor: Colors.transparent,
           style: NativeTemplateFontStyle.bold,
           size: 16.0,
         ),
         secondaryTextStyle: NativeTemplateTextStyle(
-          textColor: const Color(0xFF8E8E93),
+          textColor: Hp.muted,
           backgroundColor: Colors.transparent,
           style: NativeTemplateFontStyle.normal,
           size: 14.0,
         ),
         tertiaryTextStyle: NativeTemplateTextStyle(
-          textColor: const Color(0xFF8E8E93),
+          textColor: Hp.muted,
           backgroundColor: Colors.transparent,
           style: NativeTemplateFontStyle.normal,
           size: 14.0,

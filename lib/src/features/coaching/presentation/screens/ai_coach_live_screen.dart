@@ -985,15 +985,15 @@ class PosePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..color = goodForm
-          ? const Color(0xFF34C759).withValues(alpha: 0.9)
-          : const Color(0xFFFF9500).withValues(alpha: 0.9);
+          ? Hp.good.withValues(alpha: 0.9)
+          : Hp.warn.withValues(alpha: 0.9);
 
     final leftPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3.0
       ..color = goodForm
-          ? const Color(0xFF34C759).withValues(alpha: 0.9)
-          : const Color(0xFFFF3B30).withValues(alpha: 0.9);
+          ? Hp.good.withValues(alpha: 0.9)
+          : Hp.danger.withValues(alpha: 0.9);
 
     for (final pose in poses) {
       void paintLine(PoseLandmarkType type1, PoseLandmarkType type2, Paint p) {

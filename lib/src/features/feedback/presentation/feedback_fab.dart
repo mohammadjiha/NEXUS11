@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 
 import '../../../core/design/app_glyph.dart';
 import 'feedback_screen.dart';
@@ -15,7 +16,7 @@ class FeedbackFab extends StatelessWidget {
     return FloatingActionButton(
       heroTag: 'feedback_fab',
       mini: true,
-      backgroundColor: const Color(0xFF1C1C1E),
+      backgroundColor: Hp.ink,
       foregroundColor: Colors.white,
       elevation: 3,
       tooltip: 'fb_title_tooltip',

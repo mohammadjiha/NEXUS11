@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 /// Grey blocks in the shape of the content that is coming, instead of a
@@ -124,7 +125,7 @@ class SkeletonWorkoutCard extends StatelessWidget {
       margin: EdgeInsets.only(bottom: 1.4.h),
       padding: EdgeInsets.all(4.w),
       decoration: BoxDecoration(
-        color: const Color(0xFFF5F5F7),
+        color: Hp.fill,
         borderRadius: BorderRadius.circular(5.w),
       ),
       child: Row(

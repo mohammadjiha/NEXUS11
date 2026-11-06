@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -45,13 +46,13 @@ class AiCoachFlowCoordinator extends ConsumerWidget {
         }
       },
       loading: () => const Scaffold(
-        backgroundColor: Color(0xFFF5F5F7),
+        backgroundColor: Hp.fill,
         body: Center(
-          child: CircularProgressIndicator(color: Color(0xFF1C1C1E)),
+          child: CircularProgressIndicator(color: Hp.ink),
         ),
       ),
       error: (err, stack) => Scaffold(
-        backgroundColor: const Color(0xFFF5F5F7),
+        backgroundColor: Hp.fill,
         body: Center(
           child: Text(
             '${'error_prefix'.tr(context)} $err',

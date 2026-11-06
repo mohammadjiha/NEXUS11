@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -14,7 +15,7 @@ class GymInactiveScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF9F9FB),
+      backgroundColor: Hp.ground,
       body: SafeArea(
         child: Padding(
           padding: EdgeInsets.all(6.w),
@@ -32,7 +33,7 @@ class GymInactiveScreen extends ConsumerWidget {
                 child: AppGlyph(
                   PhosphorIconsDuotone.barbell,
                   size: 14.w,
-                  color: const Color(0xFFFF9500),
+                  color: Hp.warn,
                 ),
               ),
               SizedBox(height: 4.h),
@@ -41,7 +42,7 @@ class GymInactiveScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 22.sp,
                   fontWeight: FontWeight.w900,
-                  color: const Color(0xFF1C1C1E),
+                  color: Hp.ink,
                 ),
                 textAlign: TextAlign.center,
               ),
@@ -52,7 +53,7 @@ class GymInactiveScreen extends ConsumerWidget {
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w500,
-                  color: const Color(0xFF8E8E93),
+                  color: Hp.muted,
                   height: 1.6,
                 ),
               ),
@@ -68,7 +69,7 @@ class GymInactiveScreen extends ConsumerWidget {
                     onDone: () => context.go('/onboarding'),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1C1C1E),
+                    backgroundColor: Hp.ink,
                     padding: EdgeInsets.symmetric(vertical: 2.h),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(3.w),

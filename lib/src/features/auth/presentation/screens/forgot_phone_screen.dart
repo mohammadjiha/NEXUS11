@@ -430,7 +430,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('password_changed_can_login'.tr(context)),
-          backgroundColor: const Color(0xFF34C759),
+          backgroundColor: Hp.good,
           behavior: SnackBarBehavior.floating,
         ),
       );

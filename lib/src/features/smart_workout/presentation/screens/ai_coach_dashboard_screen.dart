@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -105,7 +106,7 @@ class _AiCoachDashboardScreenState
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F7),
+      backgroundColor: Hp.fill,
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
@@ -145,18 +146,18 @@ class _AiCoachDashboardScreenState
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        AppGlyph(PhosphorIconsDuotone.warningCircle, size: 10.w, color: const Color(0xFFFF3B30)),
+                        AppGlyph(PhosphorIconsDuotone.warningCircle, size: 10.w, color: Hp.danger),
                         SizedBox(height: 1.h),
                         Text(
                           '${'error'.tr(context)}: $err',
                           textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 13.sp, color: const Color(0xFF8E8E93)),
+                          style: TextStyle(fontSize: 13.sp, color: Hp.muted),
                         ),
                         SizedBox(height: 2.h),
                         ElevatedButton.icon(
                           onPressed: () => ref.refresh(msRoutinesProvider),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1C1C1E),
+                            backgroundColor: Hp.ink,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
@@ -198,7 +199,7 @@ class _AiCoachDashboardScreenState
                 style: TextStyle(
                   fontSize: 10.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF8E8E93),
+                  color: Hp.muted,
                   letterSpacing: 0.5,
                 ),
               ),
@@ -208,7 +209,7 @@ class _AiCoachDashboardScreenState
                 style: TextStyle(
                   fontSize: 20.sp,
                   fontWeight: FontWeight.w900,
-                  color: const Color(0xFF1C1C1E),
+                  color: Hp.ink,
                   letterSpacing: -0.5,
                 ),
               ),
@@ -222,14 +223,14 @@ class _AiCoachDashboardScreenState
                 decoration: BoxDecoration(
                   color: Colors.white,
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFE5E5EA)),
+                  border: Border.all(color: Hp.line),
                 ),
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     AppGlyph(
                       PhosphorIconsDuotone.bell,
-                      color: const Color(0xFF1C1C1E),
+                      color: Hp.ink,
                       size: 16.sp,
                     ),
                     PositionedDirectional(
@@ -239,7 +240,7 @@ class _AiCoachDashboardScreenState
                         width: 2.w,
                         height: 2.w,
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFF3B30),
+                          color: Hp.danger,
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 1.5),
                         ),
@@ -253,7 +254,7 @@ class _AiCoachDashboardScreenState
                 width: 9.w,
                 height: 9.w,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF1C1C1E),
+                  color: Hp.ink,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -278,7 +279,7 @@ class _AiCoachDashboardScreenState
       margin: EdgeInsets.all(4.8.w),
       padding: EdgeInsets.all(6.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: Hp.ink,
         borderRadius: BorderRadius.circular(5.5.w),
         boxShadow: [
           BoxShadow(
@@ -297,7 +298,7 @@ class _AiCoachDashboardScreenState
                 width: 1.5.w,
                 height: 1.5.w,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF007AFF),
+                  color: Hp.blue,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -343,7 +344,7 @@ class _AiCoachDashboardScreenState
               children: [
                 AppGlyph(
                   PhosphorIconsDuotone.personSimpleWalk,
-                  color: const Color(0xFF007AFF),
+                  color: Hp.blue,
                   size: 24.sp,
                 ),
                 SizedBox(width: 3.w),
@@ -385,7 +386,7 @@ class _AiCoachDashboardScreenState
       margin: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.h),
       padding: EdgeInsets.all(6.w),
       decoration: BoxDecoration(
-        color: const Color(0xFF1C1C1E),
+        color: Hp.ink,
         borderRadius: BorderRadius.circular(5.5.w),
       ),
       child: Column(
@@ -397,7 +398,7 @@ class _AiCoachDashboardScreenState
                 width: 1.5.w,
                 height: 1.5.w,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF34C759),
+                  color: Hp.good,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -490,7 +491,7 @@ class _AiCoachDashboardScreenState
       child: Container(
         margin: EdgeInsets.symmetric(horizontal: 4.8.w, vertical: 1.h),
         decoration: BoxDecoration(
-          color: const Color(0xFF1C1C1E),
+          color: Hp.ink,
           borderRadius: BorderRadius.circular(5.5.w),
         ),
         child: Column(
@@ -523,7 +524,7 @@ class _AiCoachDashboardScreenState
                                 width: 1.5.w,
                                 height: 1.5.w,
                                 decoration: const BoxDecoration(
-                                  color: Color(0xFF34C759),
+                                  color: Hp.good,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -562,7 +563,7 @@ class _AiCoachDashboardScreenState
                                   style: TextStyle(
                                     fontSize: 16.sp,
                                     fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF34C759),
+                                    color: Hp.good,
                                     height: 1,
                                   ),
                                 ),
@@ -593,7 +594,7 @@ class _AiCoachDashboardScreenState
                                     width: (recoveryScore / 100) * 8.w,
                                     height: 0.4.h,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF34C759),
+                                      color: Hp.good,
                                       borderRadius: BorderRadius.circular(1.w),
                                     ),
                                   ),
@@ -690,7 +691,7 @@ class _AiCoachDashboardScreenState
                           '+${routine.exercises.length - 1} ${'more_exercises'.tr(context)}',
                           style: TextStyle(
                             fontSize: 11.sp,
-                            color: const Color(0xFF8E8E93),
+                            color: Hp.muted,
                           ),
                         ),
                       ),
@@ -739,13 +740,13 @@ class _AiCoachDashboardScreenState
                           width: 13.w,
                           height: 13.w,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF5F5F7),
+                            color: Hp.fill,
                             borderRadius: BorderRadius.circular(3.5.w),
-                            border: Border.all(color: const Color(0xFFE5E5EA)),
+                            border: Border.all(color: Hp.line),
                           ),
                           child: AppGlyph(
                             PhosphorIconsDuotone.pencilSimple,
-                            color: const Color(0xFF1C1C1E),
+                            color: Hp.ink,
                             size: 16.sp,
                           ),
                         ),
@@ -827,7 +828,7 @@ class _AiCoachDashboardScreenState
             width: 2.w,
             height: 2.w,
             decoration: BoxDecoration(
-              color: isDone ? const Color(0xFF34C759) : const Color(0xFF8E8E93),
+              color: isDone ? Hp.good : Hp.muted,
               shape: BoxShape.circle,
             ),
           ),
@@ -838,13 +839,13 @@ class _AiCoachDashboardScreenState
               style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF1C1C1E),
+                color: Hp.ink,
               ),
             ),
           ),
           Text(
             sets,
-            style: TextStyle(fontSize: 11.sp, color: const Color(0xFF8E8E93)),
+            style: TextStyle(fontSize: 11.sp, color: Hp.muted),
           ),
         ],
       ),
@@ -858,7 +859,7 @@ class _AiCoachDashboardScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(5.5.w),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+        border: Border.all(color: Hp.line, width: 0.5),
       ),
       child: Row(
         children: [
@@ -866,7 +867,7 @@ class _AiCoachDashboardScreenState
             width: 14.w,
             height: 14.w,
             decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F7),
+              color: Hp.fill,
               borderRadius: BorderRadius.circular(4.w),
             ),
             alignment: Alignment.center,
@@ -882,7 +883,7 @@ class _AiCoachDashboardScreenState
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF1C1C1E),
+                    color: Hp.ink,
                     letterSpacing: -0.3,
                   ),
                 ),
@@ -891,7 +892,7 @@ class _AiCoachDashboardScreenState
                   'active_recovery_light_walk'.tr(context),
                   style: TextStyle(
                     fontSize: 11.sp,
-                    color: const Color(0xFF8E8E93),
+                    color: Hp.muted,
                     height: 1.4,
                   ),
                 ),
@@ -925,7 +926,7 @@ class _AiCoachDashboardScreenState
                 style: TextStyle(
                   fontSize: 14.sp,
                   fontWeight: FontWeight.w800,
-                  color: const Color(0xFF1C1C1E),
+                  color: Hp.ink,
                 ),
               ),
               Text(
@@ -933,7 +934,7 @@ class _AiCoachDashboardScreenState
                 style: TextStyle(
                   fontSize: 12.sp,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF007AFF),
+                  color: Hp.blue,
                 ),
               ),
             ],
@@ -985,7 +986,7 @@ class _AiCoachDashboardScreenState
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 1.5.w, vertical: 1.h),
       decoration: BoxDecoration(
-        color: isToday ? const Color(0xFF1C1C1E) : Colors.transparent,
+        color: isToday ? Hp.ink : Colors.transparent,
         borderRadius: BorderRadius.circular(3.w),
       ),
       child: Column(
@@ -997,7 +998,7 @@ class _AiCoachDashboardScreenState
               fontWeight: FontWeight.w800,
               color: isToday
                   ? Colors.white.withValues(alpha: 0.4)
-                  : const Color(0xFF8E8E93),
+                  : Hp.muted,
             ),
           ),
           SizedBox(height: 0.5.h),
@@ -1006,7 +1007,7 @@ class _AiCoachDashboardScreenState
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w900,
-              color: isToday ? Colors.white : const Color(0xFF3A3A3C),
+              color: isToday ? Colors.white : Hp.inkSoft,
             ),
           ),
           SizedBox(height: 0.5.h),
@@ -1017,7 +1018,7 @@ class _AiCoachDashboardScreenState
               fontWeight: FontWeight.w800,
               color: isToday
                   ? Colors.white.withValues(alpha: 0.5)
-                  : const Color(0xFF8E8E93),
+                  : Hp.muted,
             ),
           ),
           SizedBox(height: 0.5.h),
@@ -1026,8 +1027,8 @@ class _AiCoachDashboardScreenState
             height: 1.w,
             decoration: BoxDecoration(
               color: isToday || isDone
-                  ? const Color(0xFF34C759)
-                  : const Color(0xFFD1D1D6),
+                  ? Hp.good
+                  : Hp.faint,
               shape: BoxShape.circle,
             ),
           ),
@@ -1052,7 +1053,7 @@ class _AiCoachDashboardScreenState
               style: TextStyle(
                 fontSize: 13.sp,
                 fontWeight: FontWeight.w800,
-                color: const Color(0xFF1C1C1E),
+                color: Hp.ink,
               ),
             ),
           ),
@@ -1062,7 +1063,7 @@ class _AiCoachDashboardScreenState
               padding: EdgeInsets.symmetric(horizontal: 4.8.w),
               child: Text(
                 'no_sessions_yet'.tr(context),
-                style: TextStyle(fontSize: 12.sp, color: const Color(0xFF8E8E93)),
+                style: TextStyle(fontSize: 12.sp, color: Hp.muted),
               ),
             )
           else
@@ -1101,7 +1102,7 @@ class _AiCoachDashboardScreenState
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5E5EA), width: 0.5),
+        border: Border.all(color: Hp.line, width: 0.5),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1111,7 +1112,7 @@ class _AiCoachDashboardScreenState
             style: TextStyle(
               fontSize: 10.sp,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF8E8E93),
+              color: Hp.muted,
               letterSpacing: 0.4,
             ),
           ),
@@ -1121,7 +1122,7 @@ class _AiCoachDashboardScreenState
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF1C1C1E),
+              color: Hp.ink,
             ),
           ),
           SizedBox(height: 0.4.h),
@@ -1129,7 +1130,7 @@ class _AiCoachDashboardScreenState
             meta,
             style: TextStyle(
               fontSize: 11.sp,
-              color: const Color(0xFF8E8E93),
+              color: Hp.muted,
             ),
           ),
         ],
