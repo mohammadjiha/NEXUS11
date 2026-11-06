@@ -307,19 +307,6 @@ class CommunityScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildIconButton(DuoIcon icon) {
-    return Container(
-      width: 10.w,
-      height: 10.w,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-        border: Border.all(color: Hp.line),
-      ),
-      child: AppGlyph(icon, size: 16.sp, color: Hp.ink),
-    );
-  }
-
   Widget _buildTabs(WidgetRef ref, BuildContext context) {
     final currentTab = ref.watch(communityTabProvider);
     return Builder(

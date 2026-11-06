@@ -490,7 +490,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
                       borderRadius: BorderRadius.circular(99),
                     ),
                     child: Text(
-                      '⁦${p.name}⁩ · ${_tw(p.weight)} $_twUnit',
+                      '\u2066${p.name}\u2069 · ${_tw(p.weight)} $_twUnit',
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         fontWeight: FontWeight.w800,

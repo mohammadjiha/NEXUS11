@@ -822,7 +822,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
       final ago = today.difference(DateTime(day.year, day.month, day.day)).inDays;
-      final date = '⁦${DateFormat('d/M').format(day)}⁩';
+      final date = '\u2066${DateFormat('d/M').format(day)}\u2069';
       text = switch (ago) {
         0 => '${L.t('Today', 'اليوم')} · $date',
         1 => '${L.t('Yesterday', 'أمس')} · $date',
@@ -864,7 +864,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
   Widget _timeLabel(Object? time) {
     return Text(
       // Isolated LTR: "PM 6:34" read backwards in Arabic.
-      '⁦${time ?? ''}⁩',
+      '\u2066${time ?? ''}\u2069',
       style: TextStyle(
         fontSize: 11.5.sp,
         fontWeight: FontWeight.w600,

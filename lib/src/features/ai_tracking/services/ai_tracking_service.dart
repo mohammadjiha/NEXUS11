@@ -418,7 +418,7 @@ $langDirective''';
           '${suggestion.title}. ${suggestion.reason}. ${suggestion.advice ?? ''}';
 
       if (base.isEmpty) {
-        return generateWeeklyPlan(uid,
+        return await generateWeeklyPlan(uid,
             languageCode: languageCode,
             followedPlan: followedPlan,
             directive: directive);
@@ -602,7 +602,7 @@ ${languageCode == 'ar' ? 'LANGUAGE: write "name", "items" and "note" values in n
           '${suggestion.title}. ${suggestion.reason}. ${suggestion.advice ?? ''}';
 
       if (s.aiMealPlan.isEmpty) {
-        return generateMealPlan(uid,
+        return await generateMealPlan(uid,
             languageCode: languageCode, directive: directive);
       }
 

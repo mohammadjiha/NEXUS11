@@ -239,36 +239,6 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
     }
   }
 
-  Future<void> _handleSignUp() async {
-    final gymCode = _gymIdController.text.trim();
-    // A new account is always made inside a gym — no code, no sign-up. This
-    // used to open the wizard with no gym at all and end in a gym-less player.
-    if (gymCode.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('auth_enter_gym_code'.tr(context))));
-      return;
-    }
-
-    setState(() => _isLoading = true);
-    final gym = await ref.read(userRepositoryProvider).findGymByCode(gymCode);
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    if (gym == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('${'auth_gym_code_not_found'.tr(context)}: $gymCode'),
-        ),
-      );
-      return;
-    }
-
-    ref.read(pendingGymIdProvider.notifier).set(gym.id);
-    ref.read(pendingGymCodeProvider.notifier).set(gym.code);
-    context.push('/signup');
-  }
-
   void _handleBack() {
     if (context.canPop()) {
       context.pop();

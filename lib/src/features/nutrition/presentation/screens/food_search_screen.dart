@@ -26,7 +26,6 @@ import '../../../../core/design/nexus_athletic.dart';
 const _kInk = Ax.ink;
 const _kMuted = Ax.muted;
 const _kFill = Ax.fill;
-const _kGreen = Ax.good;
 
 class FoodSearchScreen extends ConsumerStatefulWidget {
   final GlobalKey<NavigatorState> navigatorKey;

@@ -94,16 +94,6 @@ void main() {
   // ── formattedTimeProvider ─────────────────────────────────────────────────
 
   group('formattedTimeProvider', () {
-    ProviderContainer containerWithSeconds(int seconds) {
-      return ProviderContainer(
-        overrides: [
-          activeSessionTimerProvider.overrideWith(() {
-            final notifier = ActiveSessionTimerNotifier();
-            return notifier;
-          }),
-        ],
-      );
-    }
 
     test('formats 0 seconds as "0:00"', () {
       final container = ProviderContainer();

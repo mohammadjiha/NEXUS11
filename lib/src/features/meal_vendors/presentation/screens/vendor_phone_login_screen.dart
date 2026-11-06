@@ -357,7 +357,7 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
                 Text(
                   _otpStep
                       ? L.t('We sent a code to ${_phone.text}',
-                          'بعتنالك رمز على ⁦${normalizePhone(_phone.text)}⁩')
+                          'بعتنالك رمز على \u2066${normalizePhone(_phone.text)}\u2069')
                       : L.t('Use the number NEXUS registered for your kitchen',
                           'استعمل الرقم يلي سجّلته NEXUS لمطبخك'),
                   style: TextStyle(color: Ax.onHeroMuted, fontSize: 14.sp),

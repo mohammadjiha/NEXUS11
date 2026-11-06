@@ -379,17 +379,6 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
     return '${months[now.month - 1]} ${now.day}';
   }
 
-  String _formatTime(String isoTime) {
-    try {
-      final dt = DateTime.parse(isoTime).toLocal();
-      final h = dt.hour > 12 ? dt.hour - 12 : (dt.hour == 0 ? 12 : dt.hour);
-      final m = dt.minute.toString().padLeft(2, '0');
-      final ampm = dt.hour >= 12 ? 'PM' : 'AM';
-      return '$h:$m $ampm';
-    } catch (_) {
-      return '';
-    }
-  }
 }
 
 // ─── Player Check-in Tile ─────────────────────────────────────────────────────

@@ -272,8 +272,8 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
               const SaSectionTitle('المطبخ'),
               SaCard(children: [
                 _row('النبذة', v.description.isEmpty ? '—' : v.description),
-                _row('رقم اللاعبين', v.phone.isEmpty ? '—' : '⁦${v.phone}⁩'),
-                _row('رقم الدخول', v.ownerPhone.isEmpty ? 'مش مربوط' : '⁦${v.ownerPhone}⁩'),
+                _row('رقم اللاعبين', v.phone.isEmpty ? '—' : '\u2066${v.phone}\u2069'),
+                _row('رقم الدخول', v.ownerPhone.isEmpty ? 'مش مربوط' : '\u2066${v.ownerPhone}\u2069'),
                 _row('التوصيل', v.deliveryEnabled ? 'نعم · ${v.areas.isEmpty ? '—' : v.areas.join('، ')}' : 'لا'),
                 _row('الاستلام', v.pickupEnabled ? 'نعم · ${v.pickupAddress}' : 'لا'),
                 _row('أقل طلب', '${v.minOrderAmount.toStringAsFixed(0)} د.أ'),

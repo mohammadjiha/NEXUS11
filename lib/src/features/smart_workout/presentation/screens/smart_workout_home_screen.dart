@@ -1330,23 +1330,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     );
   }
 
-  // Shown when the player follows their coach's plan and today is a coach
-  // training day, but the coach hasn't added exercises for it yet — instead
-  // of silently showing the auto-generated plan under a "coach" label.
-  Widget _buildCoachPendingCard(BuildContext context) {
-    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
-    return _todayShell(
-      context: context,
-      tag: isArabic ? 'خطة مدرّبك' : "YOUR COACH'S PLAN",
-      icon: PhosphorIconsDuotone.hourglass,
-      iconColor: Hp.orangeText,
-      title: isArabic ? 'لسا ما حط تمارين' : 'Not set yet',
-      subtitle: isArabic
-          ? 'مدرّبك حدّد اليوم كيوم تمرين، بس لسا ما ضاف التمارين.'
-          : "Your coach marked today as a training day but hasn't added exercises yet.",
-    );
-  }
-
   Widget _buildTodayCard(
     BuildContext context,
     WidgetRef ref,
@@ -1727,79 +1710,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildQuickLog(BuildContext context) {
-    return Pressable(
-      onTap: () {
-        // Need BuildContext, we are inside a widget that has it but we should pass it or use ConsumerWidget context
-      },
-      child: Builder(
-        builder: (context) {
-          return GestureDetector(
-            onTap: () => context.push('/quick-log'),
-            child: Container(
-              margin: EdgeInsets.symmetric(horizontal: 4.4.w),
-              padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4.w),
-                border: Border.all(
-                  color: Hp.line,
-                  strokeAlign: BorderSide.strokeAlignOutside,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 11.w,
-                    height: 11.w,
-                    decoration: BoxDecoration(
-                      color: Hp.fill,
-                      borderRadius: BorderRadius.circular(2.5.w),
-                    ),
-                    child: AppGlyph(
-                      PhosphorIconsDuotone.plus,
-                      color: Hp.orangeText,
-                      size: 20.sp,
-                    ),
-                  ),
-                  SizedBox(width: 3.w),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'quick_log_free_session'.tr(context),
-                          style: TextStyle(
-                            fontSize: 17.sp,
-                            fontWeight: FontWeight.w600,
-                            color: Hp.ink,
-                          ),
-                        ),
-                        SizedBox(height: 0.3.h),
-                        Text(
-                          'train_what_you_want'.tr(context),
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            color: Hp.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  AppGlyph(
-                    PhosphorIconsDuotone.caretRight, matchTextDirection: true,
-                    color: Hp.faint,
-                    size: 18.sp,
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
       ),
     );
   }
@@ -2626,77 +2536,6 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
   }
 
   // ── Timeline pieces ─────────────────────────────────────────────────────────
-
-  /// "18:00" from the player's saved reminder, or the app-wide default.
-  ///
-  /// Mirrors split_setup_provider's own fallback (ReminderDefaults.workoutTime)
-  /// so the row never shows a time the alarm would not actually fire at.
-  String _reminderClock(int? hour, int? minute) {
-    final h = hour ?? ReminderDefaults.workoutTime.hour;
-    final m = minute ?? ReminderDefaults.workoutTime.minute;
-    return '${h.toString().padLeft(2, '0')}:${m.toString().padLeft(2, '0')}';
-  }
-
-  /// Opens a time picker and re-arms the weekly workout reminders.
-  ///
-  /// This is the ONE reminder hour the plan has — SplitSetupData carries a
-  /// single reminderHour/reminderMinute, not one per weekday — so editing it
-  /// from any row moves every upcoming row. The sheet title says so outright
-  /// rather than letting the player discover it by surprise.
-  ///
-  /// setReminderTime already persists the value AND calls
-  /// _rescheduleWorkoutAlarms, which cancels every weekday slot and re-schedules
-  /// one per training day. Nothing here schedules anything itself.
-  Future<void> _pickReminderTime(BuildContext context, WidgetRef ref) async {
-    final setup = ref.read(splitSetupDataProvider).value;
-    final initial = TimeOfDay(
-      hour: setup?.reminderHour ?? ReminderDefaults.workoutTime.hour,
-      minute: setup?.reminderMinute ?? ReminderDefaults.workoutTime.minute,
-    );
-
-    final picked = await showTimePicker(
-      context: context,
-      initialTime: initial,
-      helpText: L.t(
-        'Workout reminder — applies to every training day',
-        'تذكير التمرين — يسري على كل أيام التمرين',
-      ),
-      builder: (ctx, child) => Theme(
-        data: Theme.of(ctx).copyWith(
-          colorScheme: Theme.of(ctx).colorScheme.copyWith(
-            primary: Hp.orange,
-          ),
-        ),
-        child: child!,
-      ),
-    );
-    if (picked == null || !context.mounted) return;
-
-    await ref
-        .read(splitSetupDataProvider.notifier)
-        .setReminderTime(
-          picked,
-          // Localised here because the notifier has no BuildContext.
-          title: L.t('Workout time!', 'وقت التمرين!'),
-          body: L.t(
-            "It's time for today's training session — let's go!",
-            'حان وقت تمرين اليوم — يلا نبدأ!',
-          ),
-        );
-
-    if (!context.mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          L.t(
-            'Reminder set for ${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')} on every training day.',
-            'تم ضبط التذكير على ${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')} في كل يوم تمرين.',
-          ),
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
 
   Widget _sectionHeader(BuildContext context, String title) {
     return Padding(

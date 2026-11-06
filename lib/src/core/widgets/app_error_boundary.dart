@@ -74,7 +74,6 @@ class AppErrorBoundary extends StatefulWidget {
 
 class AppErrorBoundaryState extends State<AppErrorBoundary> {
   Object? _error;
-  StackTrace? _stack;
 
   /// Mark this boundary as errored.  Shows [AppErrorScreen] in place of the
   /// normal child until [clearError] is called.
@@ -86,14 +85,13 @@ class AppErrorBoundaryState extends State<AppErrorBoundary> {
     if (mounted) {
       setState(() {
         _error = error;
-        _stack = stack;
       });
     }
   }
 
   /// Clears the error state and rebuilds the child.
   void clearError() {
-    if (mounted) setState(() { _error = null; _stack = null; });
+    if (mounted) setState(() => _error = null);
   }
 
   @override
