@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sizer/sizer.dart';
 
@@ -76,7 +77,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
     try {
       final info = await PackageInfo.fromPlatform();
       version = '${info.version}+${info.buildNumber}';
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'feedback_screen.submit');
+    }
 
     String platform = 'other';
     try {
@@ -85,7 +88,9 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
       } else if (Platform.isIOS) {
         platform = 'ios';
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'feedback_screen.submit');
+    }
 
     try {
       await ref.read(feedbackRepositoryProvider).submit(

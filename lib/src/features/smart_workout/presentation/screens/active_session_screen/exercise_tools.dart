@@ -103,7 +103,9 @@ extension _ExerciseTools on _ActiveSessionScreenState {
       gymAlts = await ref
           .read(gymAlternativesProvider.future)
           .timeout(const Duration(seconds: 3));
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'exercise_tools.scanMachine');
+    }
     if (!mounted) return;
     final approved = <String>[
       // The plan's own allowed ones first (set by the coach for this plan).

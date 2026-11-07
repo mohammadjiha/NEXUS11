@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../main.dart' as app_main;
 import '../../core/utils/role_utils.dart';

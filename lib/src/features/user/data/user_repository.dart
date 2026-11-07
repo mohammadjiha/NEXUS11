@@ -221,7 +221,9 @@ class UserRepository {
         final a = await info.androidInfo;
         return '${a.manufacturer} ${a.model}'.trim(); // e.g. "samsung SM-S911B"
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'user_repository.readDeviceModel');
+    }
     return defaultTargetPlatform.name;
   }
 

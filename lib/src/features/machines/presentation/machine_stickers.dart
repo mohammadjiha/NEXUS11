@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -26,7 +27,9 @@ Future<void> printMachineStickers(
           .buffer
           .asUint8List(),
     );
-  } catch (_) {}
+  } catch (e, s) {
+    reportSilentError(e, s, 'machine_stickers.printMachineStickers');
+  }
 
   final doc = pw.Document(
     theme: pw.ThemeData.withFont(base: regular, bold: bold),

@@ -1,5 +1,6 @@
 import 'package:firebase_performance/firebase_performance.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 /// Real-user performance monitoring (Firebase Performance).
 ///
@@ -52,7 +53,9 @@ abstract final class Perf {
         try {
           t.putAttribute('ok', ok ? 'yes' : 'no');
           await t.stop();
-        } catch (_) {}
+        } catch (e) {
+          logIgnoredError(e, 'perf.trace');
+        }
       }
     }
   }

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../core/providers/locale_provider.dart';
@@ -37,7 +38,9 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
       if (cachedStr != null) {
         return AICoachPlan.fromJson(jsonDecode(cachedStr));
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'ai_coach_plan_provider.loadOrGeneratePlan');
+    }
 
     // 2. Generate new plan
     return _generatePlan();
@@ -268,6 +271,8 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
         'meals': plan.meals.map((m) => m.toJson()).toList(),
       };
       await prefs.setString(_cacheKey(lang), jsonEncode(jsonPlan));
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'ai_coach_plan_provider.saveToCache');
+    }
   }
 }

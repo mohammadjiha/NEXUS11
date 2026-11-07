@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -73,7 +74,9 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
     // If they won't agree, they can't use the app — sign them out.
     try {
       await FirebaseAuth.instance.signOut();
-    } catch (_) {}
+    } catch (e, s) {
+      reportSilentError(e, s, 'terms_consent_screen.declineAndSignOut');
+    }
     if (mounted) context.go('/onboarding');
   }
 

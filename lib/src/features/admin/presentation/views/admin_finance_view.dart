@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:ui' as ui show TextDirection;
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -235,7 +236,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       final ts = e['date'];
       DateTime? eDate;
       if (ts != null) {
-        try { eDate = (ts as dynamic).toDate() as DateTime; } catch (_) {}
+        if (ts is Timestamp) eDate = ts.toDate();
       }
       final amount = (e['amount'] as num?)?.toDouble() ?? 0;
       if (eDate != null &&
@@ -351,7 +352,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       for (var e in expenses) {
         final ts = e['date'];
         DateTime? d;
-        try { d = (ts as dynamic).toDate() as DateTime; } catch (_) {}
+        if (ts is Timestamp) d = ts.toDate();
         if (d != null && d.year == month.year && d.month == month.month) {
           total += (e['amount'] as num?)?.toDouble() ?? 0;
         }
@@ -382,7 +383,7 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
       for (var e in expenses) {
         final ts = e['date'];
         DateTime? d;
-        try { d = (ts as dynamic).toDate() as DateTime; } catch (_) {}
+        if (ts is Timestamp) d = ts.toDate();
         if (d != null &&
             d.year == day.year &&
             d.month == day.month &&

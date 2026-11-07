@@ -1,3 +1,4 @@
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../services/steps_history_store.dart';
@@ -21,7 +22,9 @@ class StepStore {
     final p = await SharedPreferences.getInstance();
     try {
       await p.reload();
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'step_store.fresh');
+    }
     return p;
   }
 

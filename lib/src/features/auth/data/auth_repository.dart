@@ -658,10 +658,15 @@ class AuthRepository {
     // The Auth account is already gone server-side; clear any local session.
     try {
       await GoogleSignIn.instance.signOut();
-    } catch (_) {}
+    } catch (e) {
+      // Not signed in with Google is the usual case here.
+      logIgnoredError(e, 'auth_repository.deleteMyAccount.google');
+    }
     try {
       await _auth.signOut();
-    } catch (_) {}
+    } catch (e, s) {
+      reportSilentError(e, s, 'auth_repository.deleteMyAccount');
+    }
   }
 
   Future<void> _syncFirebaseUser(
@@ -786,10 +791,15 @@ class AuthRepository {
   Future<void> _signOutQuietly() async {
     try {
       await GoogleSignIn.instance.signOut();
-    } catch (_) {}
+    } catch (e) {
+      // Not signed in with Google is the usual case here.
+      logIgnoredError(e, 'auth_repository.signOutQuietly.google');
+    }
     try {
       await _auth.signOut();
-    } catch (_) {}
+    } catch (e, s) {
+      reportSilentError(e, s, 'auth_repository.signOutQuietly');
+    }
   }
 
   Future<void> _ensureEmailCanJoinGym(

@@ -111,18 +111,15 @@ final nutritionTodayProvider = Provider<Map<String, int>>((ref) {
   if (history.isEmpty) return {'cKcal': 0, 'tKcal': 0};
 
   final todayStr = DateFormat('yyyy-MM-dd').format(DateTime.now());
-  try {
-    for (final entry in history) {
-      if (entry['date'] == todayStr) {
-        // Values may be stored as int or double — accept both (BUG-1 fix).
-        return {
-          'cKcal': ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
-              .round(),
-          'tKcal': ((entry['targetKcal'] ?? 0) as num).round(),
-        };
-      }
+  for (final entry in history) {
+    if (entry['date'] == todayStr) {
+      // Values may be stored as int or double — accept both (BUG-1 fix).
+      return {
+        'cKcal': _kcal(entry['consumedKcal'] ?? entry['totalKcal']),
+        'tKcal': _kcal(entry['targetKcal']),
+      };
     }
-  } catch (_) {}
+  }
   return {'cKcal': 0, 'tKcal': 0};
 });
 
@@ -135,22 +132,23 @@ final weeklyKcalTotalProvider = Provider<int>((ref) {
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
   var total = 0;
-  try {
-    for (final entry in history) {
-      final dateStr = entry['date'];
-      if (dateStr is! String) continue;
-      final date = DateTime.tryParse(dateStr);
-      if (date == null) continue;
-      final diff = today
-          .difference(DateTime(date.year, date.month, date.day))
-          .inDays;
-      if (diff < 0 || diff > 6) continue;
-      total += ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num)
-          .round();
-    }
-  } catch (_) {}
+  for (final entry in history) {
+    final dateStr = entry['date'];
+    if (dateStr is! String) continue;
+    final date = DateTime.tryParse(dateStr);
+    if (date == null) continue;
+    final diff = today
+        .difference(DateTime(date.year, date.month, date.day))
+        .inDays;
+    if (diff < 0 || diff > 6) continue;
+    total += _kcal(entry['consumedKcal'] ?? entry['totalKcal']);
+  }
   return total;
 });
+
+/// A stored calorie value as a whole number: a value that is missing or not
+/// a number (an old or hand-edited entry) counts as 0.
+int _kcal(Object? v) => v is num ? v.round() : 0;
 
 // ── Today's meals ────────────────────────────────────────────────────────────
 

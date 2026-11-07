@@ -31,3 +31,13 @@ void reportSilentError(Object error, StackTrace stack, String where) {
     // Reporting must never be the thing that breaks the caller.
   }
 }
+
+/// Notes a failure that is expected now and then and safe to carry on past:
+/// a best-effort cache read or write, a platform feature this device lacks,
+/// a slow network the caller already has a fallback for, or a cleanup step.
+///
+/// It reaches the debug console only. Use [reportSilentError] instead when
+/// the failure would point at a bug, so it also reaches Crashlytics.
+void logIgnoredError(Object error, String where) {
+  debugPrint('[$where] $error');
+}

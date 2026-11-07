@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import 'package:health/health.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -194,7 +195,9 @@ class HealthService {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool(_kLinkedKey, value);
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'health_service.setLinked');
+    }
   }
 
   /// Linked AND still allowed. On Android the player can revoke access in
@@ -215,7 +218,9 @@ class HealthService {
           permissions: const [HealthDataAccess.READ],
         );
         if (ok ?? false) return true;
-      } catch (_) {}
+      } catch (e) {
+        logIgnoredError(e, 'health_service.isLinked');
+      }
     }
     await _setLinked(false);
     return false;
@@ -259,7 +264,9 @@ class HealthService {
       // connect their watch at all.
       try {
         await Permission.activityRecognition.request();
-      } catch (_) {}
+      } catch (e) {
+        logIgnoredError(e, 'health_service.requestAccess');
+      }
 
       bool allGranted;
       try {
@@ -327,7 +334,9 @@ class HealthService {
           endTime: now,
         );
         if (points.isNotEmpty) return true;
-      } catch (_) {}
+      } catch (e) {
+        logIgnoredError(e, 'health_service.hasRecentData');
+      }
     }
     return false;
   }
@@ -560,7 +569,9 @@ class HealthService {
           startTime: now.subtract(const Duration(hours: 36)),
           endTime: now,
         ));
-      } catch (_) {}
+      } catch (e) {
+        logIgnoredError(e, 'health_service.getLastNightSleep');
+      }
     }
     data.removeWhere((p) => !p.dateTo.isAfter(p.dateFrom));
     if (data.isEmpty) return null;

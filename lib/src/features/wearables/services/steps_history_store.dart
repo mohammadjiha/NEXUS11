@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A local day-by-day record of the player's step counts.
@@ -44,7 +45,9 @@ class StepsHistoryStore {
       final prefs = await SharedPreferences.getInstance();
       try {
         await prefs.reload();
-      } catch (_) {}
+      } catch (e) {
+        logIgnoredError(e, 'steps_history_store.read');
+      }
       final raw = prefs.getString(_kKey);
       if (raw == null) return <String, int>{};
 

@@ -133,7 +133,7 @@ extension _Export on _AdminFinanceViewState {
     for (var e in expenses) {
       final ts = e['date'];
       DateTime? d;
-      try { d = (ts as dynamic).toDate() as DateTime; } catch (_) {}
+      if (ts is Timestamp) d = ts.toDate();
       if (d != null && !d.isBefore(filterFrom) && !d.isAfter(filterTo)) {
         expPeriod += (e['amount'] as num?)?.toDouble() ?? 0;
       }
@@ -175,7 +175,7 @@ extension _Export on _AdminFinanceViewState {
     final filteredExpenses = expenses.where((e) {
       final ts = e['date'];
       DateTime? d;
-      try { d = (ts as dynamic).toDate() as DateTime; } catch (_) {}
+      if (ts is Timestamp) d = ts.toDate();
       return d != null && !d.isBefore(filterFrom) && !d.isAfter(filterTo);
     }).toList();
 
@@ -219,7 +219,7 @@ extension _Export on _AdminFinanceViewState {
     for (final e in filteredExpenses) {
       final ts = e['date'];
       DateTime? d;
-      try { d = (ts as dynamic).toDate() as DateTime; } catch (_) {}
+      if (ts is Timestamp) d = ts.toDate();
       buf.writeln(
           '${d != null ? DateFormat('yyyy-MM-dd').format(d) : ''},'
           '"${e['category'] ?? ''}",'

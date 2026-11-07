@@ -536,11 +536,8 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
   Widget _buildCoachNote(BuildContext context, CoachNutritionPlan plan) {
     if (plan.coachNote.isEmpty) return const SizedBox.shrink();
 
-    String timeLabel = 'coach_note_updated'.tr(context);
-    try {
-      timeLabel =
-          'Updated ${DateFormat('MMM d').format(plan.updatedAt)}';
-    } catch (_) {}
+    final timeLabel =
+        'Updated ${DateFormat('MMM d').format(plan.updatedAt)}';
 
     return Container(
       margin: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.5.h),

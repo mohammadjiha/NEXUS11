@@ -131,9 +131,7 @@ extension _ExpensesTab on _AdminFinanceViewState {
   Widget _buildExpenseRow(Map<String, dynamic> e, String gymId) {
     final ts = e['date'];
     DateTime? date;
-    try {
-      date = (ts as dynamic).toDate() as DateTime;
-    } catch (_) {}
+    if (ts is Timestamp) date = ts.toDate();
     final amount = (e['amount'] as num?)?.toDouble() ?? 0;
     final cat = e['category'] as String? ?? 'Other';
     final desc = e['description'] as String? ?? '';

@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -53,7 +54,9 @@ class _FullScreenErrorState extends State<_FullScreenError> {
       if (location.startsWith('/super_admin')) return '/super_admin';
       if (location.startsWith('/admin'))       return '/admin';
       if (location.startsWith('/coach'))       return '/coach_dashboard';
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'app_error_screen.homeRoute');
+    }
     return '/dashboard'; // player / fallback
   }
 

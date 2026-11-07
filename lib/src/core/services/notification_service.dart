@@ -33,6 +33,7 @@ import 'package:flutter/foundation.dart';
 // AppLifecycleListener lives in widgets; ScaffoldMessenger in material.
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:permission_handler/permission_handler.dart' show openAppSettings;
 
 import '../../../core/localization/app_localizations.dart';
@@ -428,7 +429,9 @@ class NotificationService {
             type = m['type'] as String?;
             title = m['title'] as String?;
             body = m['body'] as String?;
-          } catch (_) {}
+          } catch (e, s) {
+            reportSilentError(e, s, 'notification_service.initLocalPlugin');
+          }
         }
         unawaited(openTapped(
           route: route,
