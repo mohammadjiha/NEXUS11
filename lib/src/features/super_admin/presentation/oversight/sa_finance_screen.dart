@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -108,31 +109,31 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
     final frozen = players.where((u) => u['isFrozen'] == true).toList();
 
     final lists = {
-      'expiring': ('بتخلص هالأسبوع', expiring),
-      'owing': ('عليهم مبالغ', owing),
-      'lapsed': ('خلصت آخر 30 يوم', lapsed),
-      'frozen': ('مجمّدين', frozen),
+      'expiring': (L.t('Ending this week', 'بتخلص هالأسبوع'), expiring),
+      'owing': (L.t('Owing money', 'عليهم مبالغ'), owing),
+      'lapsed': (L.t('Ended in the last 30 days', 'خلصت آخر 30 يوم'), lapsed),
+      'frozen': (L.t('Frozen', 'مجمّدين'), frozen),
     };
     final shown = lists[_list]!.$2;
 
     return SaPage(
-      title: 'المال والاشتراكات',
-      subtitle: 'كل الأندية',
+      title: L.t('Money and subscriptions', 'المال والاشتراكات'),
+      subtitle: L.t('All clubs', 'كل الأندية'),
       heroChild: Column(children: [
         Row(children: [
-          SaHeroStat(saMoney(thisMonth), 'هالشهر د.أ'),
+          SaHeroStat(saMoney(thisMonth), L.t('This month JD', 'هالشهر د.أ')),
           SizedBox(width: 2.w),
-          SaHeroStat(saMoney(lastMonth), 'الشهر الماضي'),
+          SaHeroStat(saMoney(lastMonth), L.t('Last month', 'الشهر الماضي')),
           SizedBox(width: 2.w),
-          SaHeroStat(saMoney(owed), 'ديون د.أ'),
+          SaHeroStat(saMoney(owed), L.t('Owed JD', 'ديون د.أ')),
         ]),
         SizedBox(height: 1.h),
         Row(children: [
-          SaHeroStat('${expiring.length}', 'بتخلص بأسبوع'),
+          SaHeroStat('${expiring.length}', L.t('End within a week', 'بتخلص بأسبوع')),
           SizedBox(width: 2.w),
-          SaHeroStat('${lapsed.length}', 'خلصت بشهر'),
+          SaHeroStat('${lapsed.length}', L.t('Ended within a month', 'خلصت بشهر')),
           SizedBox(width: 2.w),
-          SaHeroStat('${frozen.length}', 'مجمّد'),
+          SaHeroStat('${frozen.length}', L.t('Frozen', 'مجمّد')),
         ]),
       ]),
       body: ListView(
@@ -142,47 +143,47 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
             SaTile(
               icon: Icons.receipt_long_rounded,
               color: Ax.orangeText,
-              title: 'فواتير العمولة',
+              title: L.t('Commission invoices', 'فواتير العمولة'),
               onTap: () => saPush(context, const SuperAdminInvoicesScreen()),
             ),
             SaTile(
               icon: Icons.shopping_bag_rounded,
               color: Ax.blueText,
-              title: 'طلبات متجر NEXUS',
-              subtitle: 'تحضير، توصيل، إلغاء واسترجاع',
+              title: L.t('NEXUS shop orders', 'طلبات متجر NEXUS'),
+              subtitle: L.t('Preparing, delivery, cancellation and refunds', 'تحضير، توصيل، إلغاء واسترجاع'),
               onTap: () => saPush(context, const SaShopOrdersScreen()),
             ),
           ]),
-          const SaSectionTitle('الإيرادات آخر 6 شهور'),
+          SaSectionTitle(L.t('Revenue, last 6 months', 'الإيرادات آخر 6 شهور')),
           Container(
             padding: EdgeInsets.all(4.w),
             decoration: Ax.card,
             child: payments.hasError
-                ? Text('ما قدرنا نقرا المدفوعات: ${payments.error}')
+                ? Text(L.t("Couldn't read payments: ${payments.error}", 'ما قدرنا نقرا المدفوعات: ${payments.error}'))
                 : SaBarChart(
                     values: byMonth,
                     labels: [for (final m in months) '${m.month}/${m.year % 100}'],
                     valueText: saMoney,
                   ),
           ),
-          SaSectionTitle('هالشهر حسب النادي (${gymRows.length})'),
+          SaSectionTitle(L.t('This month by club (${gymRows.length})', 'هالشهر حسب النادي (${gymRows.length})')),
           if (gymRows.isEmpty)
-            Text('ما في دفعات هالشهر',
+            Text(L.t('No payments this month', 'ما في دفعات هالشهر'),
                 style: TextStyle(fontSize: 14.sp, color: Ax.muted))
           else
             SaCard(children: [
               for (final e in gymRows)
                 SaTile(
                   icon: Icons.apartment_rounded,
-                  title: gymName[e.key] ?? (e.key.isEmpty ? 'بدون نادي' : e.key),
-                  trailing: Text('${saMoney(e.value)} د.أ',
+                  title: gymName[e.key] ?? (e.key.isEmpty ? L.t('No club', 'بدون نادي') : e.key),
+                  trailing: Text(L.t('${saMoney(e.value)} JD', '${saMoney(e.value)} د.أ'),
                       style: TextStyle(
                           fontSize: 14.5.sp,
                           fontWeight: FontWeight.w900,
                           color: Ax.goodText)),
                 ),
             ]),
-          const SaSectionTitle('اللاعبين'),
+          SaSectionTitle(L.t('Players', 'اللاعبين')),
           SaChips(
             value: _list,
             onChanged: (v) => setState(() => _list = v),
@@ -192,7 +193,7 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
           ),
           SizedBox(height: 1.h),
           if (shown.isEmpty)
-            Text('ما في حدا', style: TextStyle(fontSize: 14.sp, color: Ax.muted))
+            Text(L.t('Nobody', 'ما في حدا'), style: TextStyle(fontSize: 14.sp, color: Ax.muted))
           else
             SaCard(children: [
               for (final u in shown.take(200))
@@ -202,20 +203,20 @@ class _SaFinanceScreenState extends ConsumerState<SaFinanceScreen> {
                   subtitle: [
                     gymName['${u['gymId']}'] ?? '',
                     if (_num(u['amountRemaining']) > 0)
-                      'عليه ${saMoney(u['amountRemaining'])} د.أ',
-                    'لحد ${saDay(saDate(u['subscriptionEnd']))}',
-                    if (u['isFrozen'] == true) 'مجمّد',
+                      L.t("Owes ${saMoney(u['amountRemaining'])} JD", 'عليه ${saMoney(u['amountRemaining'])} د.أ'),
+                    L.t("Until ${saDay(saDate(u['subscriptionEnd']))}", 'لحد ${saDay(saDate(u['subscriptionEnd']))}'),
+                    if (u['isFrozen'] == true) L.t('Frozen', 'مجمّد'),
                   ].where((s) => s.isNotEmpty).join(' · '),
                   onTap: () => saPush(context, SaUserScreen(uid: '${u['uid']}')),
                 ),
             ]),
-          const SaSectionTitle('آخر الدفعات'),
+          SaSectionTitle(L.t('Latest payments', 'آخر الدفعات')),
           SaCard(children: [
             for (final p in pays.where((p) => _num(p['amount']) != 0).take(40))
               SaTile(
                 icon: Icons.payments_rounded,
                 color: Ax.goodText,
-                title: '${saMoney(p['amount'])} د.أ · ${p['playerName'] ?? ''}',
+                title: L.t("${saMoney(p['amount'])} JD · ${p['playerName'] ?? ''}", '${saMoney(p['amount'])} د.أ · ${p['playerName'] ?? ''}'),
                 subtitle: [
                   gymName['${p['gymId']}'] ?? '${p['gymId'] ?? ''}',
                   '${p['planName'] ?? ''}',

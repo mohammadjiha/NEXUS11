@@ -4,7 +4,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
+
 import '../../../core/utils/phone_utils.dart';
 import '../../device_lock/device_lock_service.dart';
 
@@ -118,7 +120,7 @@ class SuperAdminService {
     final existingGym = await _db.collection('gyms').doc(gymId).get();
     if (existingGym.exists) {
       throw Exception(
-          'معرّف النادي "$gymId" مستخدم بالفعل — اختر رقماً آخر.');
+          L.t('Club ID "$gymId" is already in use — pick another number.', 'معرّف النادي "$gymId" مستخدم بالفعل — اختر رقماً آخر.'));
     }
 
     // 1. Firebase Auth user (secondary app). Kept signed in on the secondary
@@ -397,7 +399,7 @@ class SuperAdminService {
 
     if (failed.isNotEmpty) {
       throw Exception(
-          'تعذّر إرسال الإشعار إلى ${failed.length} نادٍ: ${failed.join(', ')}');
+          L.t("Couldn't send the notification to ${failed.length} clubs: ${failed.join(', ')}", 'تعذّر إرسال الإشعار إلى ${failed.length} نادٍ: ${failed.join(', ')}'));
     }
   }
 }

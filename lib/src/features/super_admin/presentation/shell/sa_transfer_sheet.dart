@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -81,23 +82,23 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تأكيد النقل'),
+        title: Text(L.t('Confirm the move', 'تأكيد النقل')),
         content: Text(
           _keepSub
-              ? '$name رح ينتقل لنادي ${gym['name']}، واشتراكه بيضل زي ما هو'
+              ? L.t("$name will move to ${gym['name']}, and their subscription stays as it is${end != null ? ' until ${_d(end)}' : ''}.\n\nThey leave their old club's lists, and the old coach no longer sees them.", '$name رح ينتقل لنادي ${gym['name']}، واشتراكه بيضل زي ما هو'
                   '${end != null ? ' لحد ${_d(end)}' : ''}.\n\n'
-                  'بيطلع من قوائم ناديه القديم، والمدرب القديم ما عاد بيشوفه.'
-              : '$name رح ينتقل لنادي ${gym['name']} بدون اشتراك — بيتقفل عليه التطبيق لحد ما النادي الجديد يفعّله.\n\n'
-                  'بيطلع من قوائم ناديه القديم.',
+                  'بيطلع من قوائم ناديه القديم، والمدرب القديم ما عاد بيشوفه.')
+              : L.t("$name will move to ${gym['name']} without a subscription — the app stays locked for them until the new club activates it.\n\nThey leave their old club's lists.", '$name رح ينتقل لنادي ${gym['name']} بدون اشتراك — بيتقفل عليه التطبيق لحد ما النادي الجديد يفعّله.\n\n'
+                  'بيطلع من قوائم ناديه القديم.'),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(L.t('Cancel', 'إلغاء'))),
           TextButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('انقل',
-                  style: TextStyle(color: Ax.orangeText))),
+              child: Text(L.t('Move', 'انقل'),
+                  style: const TextStyle(color: Ax.orangeText))),
         ],
       ),
     );
@@ -114,16 +115,16 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
         'note': _note.text.trim(),
       });
       if (!mounted) return;
-      AppSnackbar.auto(context, 'انتقل لنادي ${gym['name']} ✅');
+      AppSnackbar.auto(context, L.t("Moved to ${gym['name']} ✅", 'انتقل لنادي ${gym['name']} ✅'));
       Navigator.pop(context, true);
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      AppSnackbar.auto(context, 'ما زبط: ${e.message ?? e.code}');
+      AppSnackbar.auto(context, L.t("Didn't work: ${e.message ?? e.code}", 'ما زبط: ${e.message ?? e.code}'));
     } catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      AppSnackbar.auto(context, 'ما زبط: $e');
+      AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     }
   }
 
@@ -203,7 +204,7 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
             .where((g) => g['id'] == _fromGymId)
             .map((g) => '${g['name']}')
             .firstOrNull ??
-        (_fromGymId.isEmpty ? 'بدون نادي' : _fromGymId);
+        (_fromGymId.isEmpty ? L.t('No club', 'بدون نادي') : _fromGymId);
     final q = _query.trim().toLowerCase();
     final options = gyms
         .where((g) => g['id'] != _fromGymId)
@@ -233,7 +234,7 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                 padding: EdgeInsets.fromLTRB(5.w, 2.4.h, 5.w, 2.h),
                 children: [
                   Text(
-                    'نقل لنادي ثاني',
+                    L.t('Move to another club', 'نقل لنادي ثاني'),
                     style: TextStyle(
                       fontSize: 18.sp,
                       fontWeight: FontWeight.w900,
@@ -242,16 +243,16 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                   ),
                   SizedBox(height: 0.5.h),
                   Text(
-                    '${saUserName(p)} · حالياً بـ $fromName',
+                    L.t('${saUserName(p)} · currently at $fromName', '${saUserName(p)} · حالياً بـ $fromName'),
                     style: TextStyle(fontSize: 13.sp, color: Ax.muted),
                   ),
 
                   // ── 1. Which gym ──────────────────────────────────────
-                  _label('لوين؟'),
+                  _label(L.t('Where to?', 'لوين؟')),
                   TextField(
                     onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
                     decoration: InputDecoration(
-                      hintText: 'دوّر باسم النادي أو الكود',
+                      hintText: L.t('Search by club name or code', 'دوّر باسم النادي أو الكود'),
                       prefixIcon: const Icon(Icons.search_rounded),
                       filled: true,
                       fillColor: Ax.fill,
@@ -266,7 +267,7 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                   if (options.isEmpty)
                     Padding(
                       padding: EdgeInsets.symmetric(vertical: 2.h),
-                      child: Text('ما في أندية',
+                      child: Text(L.t('No clubs', 'ما في أندية'),
                           style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
                     )
                   else
@@ -283,11 +284,11 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
 
                   // ── 2. Coach there ────────────────────────────────────
                   if (_gym != null) ...[
-                    _label('المدرب بالنادي الجديد'),
+                    _label(L.t('Coach at the new club', 'المدرب بالنادي الجديد')),
                     _choice(
                       selected: _coachUid.isEmpty,
-                      title: 'بدون مدرب',
-                      sub: 'النادي بيعيّنله مدرب بعدين',
+                      title: L.t('No coach', 'بدون مدرب'),
+                      sub: L.t('The club assigns a coach later', 'النادي بيعيّنله مدرب بعدين'),
                       onTap: () => setState(() => _coachUid = ''),
                     ),
                     for (final c in coaches)
@@ -300,7 +301,7 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                   ],
 
                   // ── 3. The subscription ───────────────────────────────
-                  _label('الاشتراك'),
+                  _label(L.t('Subscription', 'الاشتراك')),
                   Container(
                     padding: EdgeInsets.all(3.6.w),
                     decoration: BoxDecoration(
@@ -311,8 +312,8 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${p['subscriptionPlan'] ?? '—'} · لحد ${_d(end)}'
-                          '${frozen ? ' · مجمّد' : ''}',
+                          L.t("${p['subscriptionPlan'] ?? '—'} · until ${_d(end)}${frozen ? ' · frozen' : ''}", '${p['subscriptionPlan'] ?? '—'} · لحد ${_d(end)}'
+                          '${frozen ? ' · مجمّد' : ''}'),
                           style: TextStyle(
                             fontSize: 13.5.sp,
                             fontWeight: FontWeight.w800,
@@ -322,7 +323,7 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                         if (remaining > 0) ...[
                           SizedBox(height: 0.4.h),
                           Text(
-                            'عليه ${remaining % 1 == 0 ? remaining.toInt() : remaining.toStringAsFixed(2)} د.أ — بينتقل معه للنادي الجديد',
+                            L.t('Owes ${remaining % 1 == 0 ? remaining.toInt() : remaining.toStringAsFixed(2)} JD — it moves with them to the new club', 'عليه ${remaining % 1 == 0 ? remaining.toInt() : remaining.toStringAsFixed(2)} د.أ — بينتقل معه للنادي الجديد'),
                             style: TextStyle(
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700,
@@ -335,7 +336,7 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                           value: _keepSub,
                           onChanged: (v) => setState(() => _keepSub = v),
                           title: Text(
-                            'انقل اشتراكه معه',
+                            L.t('Move their subscription with them', 'انقل اشتراكه معه'),
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w800,
@@ -344,8 +345,8 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                           ),
                           subtitle: Text(
                             _keepSub
-                                ? 'نفس الخطة والتواريخ والمبالغ. الدفعات القديمة بتضل بحسابات ناديه القديم.'
-                                : 'الاشتراك بيخلص هلأ، والنادي الجديد بيفعّله اشتراك جديد.',
+                                ? L.t("Same plan, dates and amounts. Old payments stay in the old club's accounts.", 'نفس الخطة والتواريخ والمبالغ. الدفعات القديمة بتضل بحسابات ناديه القديم.')
+                                : L.t('The subscription ends now, and the new club activates a new one.', 'الاشتراك بيخلص هلأ، والنادي الجديد بيفعّله اشتراك جديد.'),
                             style:
                                 TextStyle(fontSize: 12.sp, color: Ax.muted),
                           ),
@@ -355,12 +356,12 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                   ),
 
                   // ── 4. Note ───────────────────────────────────────────
-                  _label('ملاحظة (اختياري)'),
+                  _label(L.t('Note (optional)', 'ملاحظة (اختياري)')),
                   TextField(
                     controller: _note,
                     maxLines: 2,
                     decoration: InputDecoration(
-                      hintText: 'مثلاً: انتقل لأنه غيّر سكنه',
+                      hintText: L.t('e.g. moved because they changed address', 'مثلاً: انتقل لأنه غيّر سكنه'),
                       filled: true,
                       fillColor: Ax.fill,
                       border: OutlineInputBorder(
@@ -397,8 +398,8 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
                           )
                         : Text(
                             _gym == null
-                                ? 'اختار النادي'
-                                : 'انقله لـ ${_gym!['name']}',
+                                ? L.t('Pick the club', 'اختار النادي')
+                                : L.t("Move them to ${_gym!['name']}", 'انقله لـ ${_gym!['name']}'),
                             style: TextStyle(
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w900,

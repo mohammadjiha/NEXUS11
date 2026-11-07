@@ -31,14 +31,14 @@ class SaMachineTypesScreen extends ConsumerWidget {
         backgroundColor: Ax.ground,
         elevation: 0,
         foregroundColor: Ax.ink,
-        title: Text('مكتبة الأجهزة',
+        title: Text(L.t('Machine library', 'مكتبة الأجهزة'),
             style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900)),
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Ax.orange,
         onPressed: () => _edit(context, ref, null),
         icon: const AppGlyph(PhosphorIconsDuotone.plus, color: Ax.onOrange),
-        label: Text('نوع جديد',
+        label: Text(L.t('New type', 'نوع جديد'),
             style: TextStyle(
                 fontSize: 14.sp,
                 fontWeight: FontWeight.w900,
@@ -48,7 +48,7 @@ class SaMachineTypesScreen extends ConsumerWidget {
         padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 12.h),
         children: [
           Text(
-            'الأنواع اللي بتختار منها الأندية لما تضيف أجهزتها. التعديل هون بيوصل لكل الأندية.',
+            L.t('The types clubs pick from when they add their machines. Changes here reach every club.', 'الأنواع اللي بتختار منها الأندية لما تضيف أجهزتها. التعديل هون بيوصل لكل الأندية.'),
             style: TextStyle(fontSize: 13.sp, color: Ax.muted, height: 1.4),
           ),
           SizedBox(height: 1.4.h),
@@ -116,13 +116,13 @@ class SaMachineTypesScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(t == null ? 'نوع جهاز جديد' : t.ar,
+                Text(t == null ? L.t('New machine type', 'نوع جهاز جديد') : t.ar,
                     style: TextStyle(
                         fontSize: 17.sp, fontWeight: FontWeight.w900)),
                 SizedBox(height: 1.4.h),
-                field(ar, 'الاسم بالعربي'),
-                field(en, 'الاسم بالإنجليزي'),
-                field(eq, 'المعدّات بالمكتبة (machine, cable, smith machine…)'),
+                field(ar, L.t('Arabic name', 'الاسم بالعربي')),
+                field(en, L.t('English name', 'الاسم بالإنجليزي')),
+                field(eq, L.t('Equipment in the library (machine, cable, smith machine…)', 'المعدّات بالمكتبة (machine, cable, smith machine…)')),
                 Wrap(
                   spacing: 2.w,
                   children: [
@@ -137,21 +137,21 @@ class SaMachineTypesScreen extends ConsumerWidget {
                 ),
                 SizedBox(height: 1.2.h),
                 field(hints,
-                    'كلمات تمارينه بالمكتبة، مفصولة بفاصلة (leg press, hack squat)'),
-                field(howAr, 'طريقة الاستخدام بالعربي', lines: 3),
-                field(howEn, 'طريقة الاستخدام بالإنجليزي', lines: 3),
-                field(video, 'رابط فيديو'),
+                    L.t('Its exercise keywords in the library, comma separated (leg press, hack squat)', 'كلمات تمارينه بالمكتبة، مفصولة بفاصلة (leg press, hack squat)')),
+                field(howAr, L.t('How to use it (Arabic)', 'طريقة الاستخدام بالعربي'), lines: 3),
+                field(howEn, L.t('How to use it (English)', 'طريقة الاستخدام بالإنجليزي'), lines: 3),
+                field(video, L.t('Video link', 'رابط فيديو')),
                 FilledButton(
                   style: FilledButton.styleFrom(backgroundColor: Ax.orange),
                   onPressed: () => Navigator.pop(ctx, 'save'),
-                  child: const Text('حفظ',
-                      style: TextStyle(color: Ax.onOrange)),
+                  child: Text(L.t('Save', 'حفظ'),
+                      style: const TextStyle(color: Ax.onOrange)),
                 ),
                 if (t != null)
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, 'hide'),
-                    child: const Text('إخفاء من المكتبة',
-                        style: TextStyle(color: Ax.danger)),
+                    child: Text(L.t('Hide from the library', 'إخفاء من المكتبة'),
+                        style: const TextStyle(color: Ax.danger)),
                   ),
               ],
             ),
@@ -172,7 +172,7 @@ class SaMachineTypesScreen extends ConsumerWidget {
                 .replaceAll(RegExp(r'^_+|_+$'), '');
         if (id.isEmpty || ar.text.trim().isEmpty) {
           if (context.mounted) {
-            AppSnackbar.warning(context, 'لازم اسم عربي وإنجليزي');
+            AppSnackbar.warning(context, L.t('An Arabic and an English name are required', 'لازم اسم عربي وإنجليزي'));
           }
           return;
         }
@@ -193,7 +193,7 @@ class SaMachineTypesScreen extends ConsumerWidget {
         if (context.mounted) AppSnackbar.success(context, L.t('Saved', 'انحفظ'));
       }
     } catch (_) {
-      if (context.mounted) AppSnackbar.error(context, 'ما انحفظ');
+      if (context.mounted) AppSnackbar.error(context, L.t('Not saved', 'ما انحفظ'));
     }
   }
 }

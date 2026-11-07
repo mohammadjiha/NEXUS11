@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -34,12 +35,12 @@ String saDay(DateTime? d) {
 String saAgo(DateTime? d) {
   if (d == null) return '—';
   final m = DateTime.now().difference(d).inMinutes;
-  if (m < 1) return 'هلأ';
-  if (m < 60) return 'قبل $m د';
+  if (m < 1) return L.t('now', 'هلأ');
+  if (m < 60) return L.t('${m}m ago', 'قبل $m د');
   final h = m ~/ 60;
-  if (h < 24) return 'قبل $h س';
+  if (h < 24) return L.t('${h}h ago', 'قبل $h س');
   final days = h ~/ 24;
-  if (days < 60) return 'قبل $days يوم';
+  if (days < 60) return L.t('$days days ago', 'قبل $days يوم');
   return saDay(d);
 }
 
@@ -66,17 +67,17 @@ String saValueText(Object? v) {
   if (v == null) return '—';
   if (v is Timestamp) return saWhen(v.toDate());
   if (v is DateTime) return saWhen(v);
-  if (v is bool) return v ? 'نعم' : 'لا';
+  if (v is bool) return v ? L.t('Yes', 'نعم') : L.t('No', 'لا');
   if (v is GeoPoint) return '${v.latitude}, ${v.longitude}';
   if (v is DocumentReference) return v.path;
   if (v is List) {
     if (v.isEmpty) return '[]';
     if (v.every((e) => e is! Map && e is! List)) {
-      return v.map(saValueText).join('، ');
+      return v.map(saValueText).join(L.t(', ', '، '));
     }
-    return '${v.length} عنصر';
+    return L.t('${v.length} items', '${v.length} عنصر');
   }
-  if (v is Map) return '${v.length} حقل';
+  if (v is Map) return L.t('${v.length} fields', '${v.length} حقل');
   final s = '$v';
   final iso = s.length >= 10 && s.length <= 32 ? DateTime.tryParse(s) : null;
   if (iso != null && s.contains('-')) return saWhen(iso);
@@ -126,10 +127,10 @@ class SaAudit {
 /// Runs [f] with a snackbar for the outcome — the super admin screens' one
 /// way of reporting a write.
 Future<bool> saRun(BuildContext context, Future<void> Function() f,
-    {String ok = 'تم ✅'}) async {
+    {String? ok}) async {
   try {
     await f();
-    if (context.mounted) AppSnackbar.auto(context, ok);
+    if (context.mounted) AppSnackbar.auto(context, ok ?? L.t('Done ✅', 'تم ✅'));
     return true;
   } catch (e) {
     final msg = e is FirebaseException
@@ -137,13 +138,13 @@ Future<bool> saRun(BuildContext context, Future<void> Function() f,
         : e is StateError
             ? e.message
             : '$e';
-    if (context.mounted) AppSnackbar.auto(context, 'ما زبط: $msg');
+    if (context.mounted) AppSnackbar.auto(context, L.t("Didn't work: $msg", 'ما زبط: $msg'));
     return false;
   }
 }
 
 Future<bool> saConfirm(BuildContext context, String title, String body,
-    {String yes = 'تأكيد', bool danger = false}) async {
+    {String? yes, bool danger = false}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -152,10 +153,10 @@ Future<bool> saConfirm(BuildContext context, String title, String body,
       actions: [
         TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء')),
+            child: Text(L.t('Cancel', 'إلغاء'))),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(yes,
+          child: Text(yes ?? L.t('Confirm', 'تأكيد'),
               style: TextStyle(color: danger ? Ax.danger : Ax.orangeText)),
         ),
       ],
@@ -182,10 +183,10 @@ Future<String?> saAskText(BuildContext context, String title,
       ),
       actions: [
         TextButton(
-            onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            onPressed: () => Navigator.pop(ctx), child: Text(L.t('Cancel', 'إلغاء'))),
         TextButton(
             onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: const Text('حفظ')),
+            child: Text(L.t('Save', 'حفظ'))),
       ],
     ),
   );
@@ -249,7 +250,7 @@ class SaLiveList extends StatefulWidget {
     this.limit = 300,
     this.orderedByQuery = false,
     this.filter,
-    this.empty = 'ما في شي',
+    this.empty,
     this.header,
     this.padding,
   });
@@ -259,7 +260,7 @@ class SaLiveList extends StatefulWidget {
   final int limit;
   final bool orderedByQuery;
   final bool Function(Map<String, dynamic> data)? filter;
-  final String empty;
+  final String? empty;
   final Widget? header;
   final EdgeInsets? padding;
 
@@ -290,7 +291,7 @@ class _SaLiveListState extends State<SaLiveList> {
       stream: _stream,
       builder: (context, snap) {
         if (snap.hasError) {
-          return _message('ما قدرنا نقرا: ${snap.error}');
+          return _message(L.t("Couldn't read: ${snap.error}", 'ما قدرنا نقرا: ${snap.error}'));
         }
         if (!snap.hasData) {
           return const SkeletonListPage();
@@ -319,8 +320,8 @@ class _SaLiveListState extends State<SaLiveList> {
                 padding: EdgeInsets.only(bottom: 1.h, top: 0.5.h),
                 child: Text(
                   docs.isEmpty
-                      ? widget.empty
-                      : '${docs.length}${snap.data!.docs.length >= widget.limit ? '+' : ''} عنصر',
+                      ? (widget.empty ?? L.t('Nothing here', 'ما في شي'))
+                      : L.t("${docs.length}${snap.data!.docs.length >= widget.limit ? '+' : ''} items", '${docs.length}${snap.data!.docs.length >= widget.limit ? '+' : ''} عنصر'),
                   style: TextStyle(fontSize: 13.5.sp, color: Ax.muted),
                 ),
               );
@@ -448,7 +449,7 @@ class SaDocScreen extends StatelessWidget {
           }
           final data = snap.data!.data();
           if (data == null) {
-            return const Center(child: Text('انحذف أو مش موجود'));
+            return Center(child: Text(L.t("Deleted or doesn't exist", 'انحذف أو مش موجود')));
           }
           return ListView(
             padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 6.h),
@@ -471,11 +472,11 @@ class SaDocScreen extends StatelessWidget {
                 TextButton.icon(
                   style: TextButton.styleFrom(foregroundColor: Ax.danger),
                   icon: const Icon(Icons.delete_forever_rounded),
-                  label: const Text('حذف هالسجل'),
+                  label: Text(L.t('Delete this record', 'حذف هالسجل')),
                   onPressed: () async {
-                    if (!await saConfirm(context, 'حذف؟',
-                        'رح ينحذف نهائياً ($title).',
-                        yes: 'احذف', danger: true)) {
+                    if (!await saConfirm(context, L.t('Delete?', 'حذف؟'),
+                        L.t('It will be deleted for good ($title).', 'رح ينحذف نهائياً ($title).'),
+                        yes: L.t('Delete', 'احذف'), danger: true)) {
                       return;
                     }
                     if (!context.mounted) return;
@@ -488,7 +489,7 @@ class SaDocScreen extends StatelessWidget {
                         targetLabel: title,
                         gymId: '${data['gymId'] ?? ''}',
                       ));
-                    }, ok: 'انحذف ✅');
+                    }, ok: L.t('Deleted ✅', 'انحذف ✅'));
                     if (ok && context.mounted) Navigator.of(context).maybePop();
                   },
                 ),
@@ -512,7 +513,7 @@ class SaFields extends StatelessWidget {
   Widget build(BuildContext context) {
     final keys = data.keys.toList()..sort();
     if (keys.isEmpty) {
-      return Text('فاضي', style: TextStyle(color: Ax.muted, fontSize: 13.sp));
+      return Text(L.t('Empty', 'فاضي'), style: TextStyle(color: Ax.muted, fontSize: 13.sp));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -540,7 +541,7 @@ class SaFields extends StatelessWidget {
             GestureDetector(
               onLongPress: () {
                 Clipboard.setData(ClipboardData(text: text));
-                AppSnackbar.auto(context, 'انسخ ✅');
+                AppSnackbar.auto(context, L.t('Copied ✅', 'انسخ ✅'));
               },
               child: Text(text,
                   style: TextStyle(

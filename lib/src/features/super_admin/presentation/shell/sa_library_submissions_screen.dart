@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -24,13 +25,13 @@ class SaLibrarySubmissionsScreen extends ConsumerWidget {
       backgroundColor: Ax.ground,
       body: Column(children: [
         SaHero(
-          title: 'اقتراحات المكتبة',
+          title: L.t('Library suggestions', 'اقتراحات المكتبة'),
           subtitle: list.isEmpty
-              ? 'ما في اقتراحات بتستنّى'
-              : '${list.length} اقتراح بستنّى موافقتك',
+              ? L.t('No suggestions waiting', 'ما في اقتراحات بتستنّى')
+              : L.t('${list.length} suggestions waiting for your approval', '${list.length} اقتراح بستنّى موافقتك'),
           trailing: Row(mainAxisSize: MainAxisSize.min, children: [
             IconButton(
-              tooltip: 'الكلمات الممنوعة',
+              tooltip: L.t('Banned words', 'الكلمات الممنوعة'),
               icon: const Icon(Icons.block_rounded, color: Colors.white),
               onPressed: () => showModalBottomSheet(
                 context: context,
@@ -51,7 +52,7 @@ class SaLibrarySubmissionsScreen extends ConsumerWidget {
               ? const SkeletonListPage()
               : list.isEmpty
                   ? Center(
-                      child: Text('كل شي تمام ✅',
+                      child: Text(L.t('All clear ✅', 'كل شي تمام ✅'),
                           style: TextStyle(fontSize: 15.sp, color: Ax.muted)))
                   : ListView.builder(
                       padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 6.h),
@@ -73,7 +74,7 @@ class _Card extends StatelessWidget {
     final i = s.item;
     final detail = s.isExercise
         ? [i['TargetMuscleGroupAr'], i['EquipmentRequiredAr'], i['ExperienceLevelAr']]
-        : [i['servingSize'], '${i['calories']} سعرة', 'بروتين ${i['protein']}غ'];
+        : [i['servingSize'], L.t("${i['calories']} kcal", '${i['calories']} سعرة'), L.t("Protein ${i['protein']}g", 'بروتين ${i['protein']}غ')];
     final d = s.createdAt;
     return Padding(
       padding: EdgeInsets.only(bottom: 1.2.h),
@@ -120,7 +121,7 @@ class _Card extends StatelessWidget {
                   ),
                   SizedBox(height: 0.6.h),
                   Row(children: [
-                    SaPill(s.isExercise ? 'تمرين' : 'طعام',
+                    SaPill(s.isExercise ? L.t('Exercise', 'تمرين') : L.t('Food', 'طعام'),
                         color: s.isExercise ? Ax.blueText : Ax.orangeText),
                     SizedBox(width: 2.w),
                     Expanded(
@@ -178,10 +179,10 @@ class _BlockedWordsSheetState extends ConsumerState<_BlockedWordsSheet> {
     try {
       await ref.read(librarySubmissionsRepositoryProvider).saveBlockedWords(words);
       if (!mounted) return;
-      AppSnackbar.auto(context, 'انحفظت ${words.length} كلمة');
+      AppSnackbar.auto(context, L.t('Saved ${words.length} words', 'انحفظت ${words.length} كلمة'));
       Navigator.of(context).pop();
     } catch (e) {
-      if (mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+      if (mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -205,14 +206,14 @@ class _BlockedWordsSheetState extends ConsumerState<_BlockedWordsSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('الكلمات الممنوعة',
+          Text(L.t('Banned words', 'الكلمات الممنوعة'),
               style: TextStyle(
                   fontSize: 17.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
           SizedBox(height: 0.8.h),
           Text(
-            'أي اقتراح فيه وحدة من هالكلمات بينرفض تلقائياً قبل ما يوصلك. '
+            L.t('Any suggestion containing one of these words is rejected automatically before it reaches you. One word or phrase per line. A built-in list for swearing and inappropriate content is always on — here you add to it.', 'أي اقتراح فيه وحدة من هالكلمات بينرفض تلقائياً قبل ما يوصلك. '
             'كلمة أو جملة بكل سطر. في قائمة أساسية للشتائم والمحتوى غير اللائق '
-            'شغّالة دايماً — هون بتضيف عليها.',
+            'شغّالة دايماً — هون بتضيف عليها.'),
             style: TextStyle(fontSize: 13.sp, color: Ax.muted, height: 1.5),
           ),
           SizedBox(height: 1.5.h),
@@ -221,7 +222,7 @@ class _BlockedWordsSheetState extends ConsumerState<_BlockedWordsSheet> {
             minLines: 6,
             maxLines: 12,
             decoration: InputDecoration(
-              hintText: 'كلمة\nجملة ممنوعة\n…',
+              hintText: L.t('word\nbanned phrase\n…', 'كلمة\nجملة ممنوعة\n…'),
               filled: true,
               fillColor: Ax.fill,
               border: OutlineInputBorder(
@@ -237,7 +238,7 @@ class _BlockedWordsSheetState extends ConsumerState<_BlockedWordsSheet> {
               padding: EdgeInsets.symmetric(vertical: 1.5.h),
             ),
             onPressed: _busy || !words.hasValue ? null : _save,
-            child: Text('احفظ',
+            child: Text(L.t('Save', 'احفظ'),
                 style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900)),
           ),
         ],

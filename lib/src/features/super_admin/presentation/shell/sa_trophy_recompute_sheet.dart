@@ -1,5 +1,6 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -34,19 +35,19 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
       final ok = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('تطبيق الحساب الجديد؟'),
-          content: const Text(
-            'كؤوس كل اللاعبين رح تنكتب من جديد حسب تمارينهم المسجّلة '
-            'وبالقواعد الجديدة. ما في رجوع عنها.',
+          title: Text(L.t('Apply the new calculation?', 'تطبيق الحساب الجديد؟')),
+          content: Text(
+            L.t("Every player's trophies will be rewritten from their logged workouts under the new rules. There's no undo.", 'كؤوس كل اللاعبين رح تنكتب من جديد حسب تمارينهم المسجّلة '
+            'وبالقواعد الجديدة. ما في رجوع عنها.'),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء'),
+              child: Text(L.t('Cancel', 'إلغاء')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('طبّق'),
+              child: Text(L.t('Apply', 'طبّق')),
             ),
           ],
         ),
@@ -67,15 +68,15 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
         _busy = false;
         _result = Map<String, dynamic>.from(res.data);
       });
-      if (!dryRun) AppSnackbar.success(context, 'تم — الكؤوس انحسبت من جديد');
+      if (!dryRun) AppSnackbar.success(context, L.t('Done — trophies recalculated', 'تم — الكؤوس انحسبت من جديد'));
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
       setState(() => _busy = false);
-      AppSnackbar.error(context, e.message ?? 'صار خطأ');
+      AppSnackbar.error(context, e.message ?? L.t('Something went wrong', 'صار خطأ'));
     } catch (_) {
       if (!mounted) return;
       setState(() => _busy = false);
-      AppSnackbar.error(context, 'صار خطأ');
+      AppSnackbar.error(context, L.t('Something went wrong', 'صار خطأ'));
     }
   }
 
@@ -95,13 +96,13 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('إعادة حساب الكؤوس', style: Ax.title),
+                Text(L.t('Recalculate trophies', 'إعادة حساب الكؤوس'), style: Ax.title),
                 SizedBox(height: 0.8.h),
                 Text(
-                  'بيعيد حساب كؤوس كل لاعب من تمارينه وأيام تغذيته المسجّلة '
+                  L.t("Recalculates every player's trophies from their logged workouts and nutrition days under the new rules: one workout a day (15 minutes and 6 rounds) = 10, +5 if finished, a real personal record +5 (max 2), 3 workouts a week +10, and a nutrition day +5. The preview changes nothing.", 'بيعيد حساب كؤوس كل لاعب من تمارينه وأيام تغذيته المسجّلة '
                   'بالقواعد الجديدة: تمرين واحد باليوم (١٥ دقيقة و٦ جولات) = ١٠ '
                   '+٥ إذا خلّصه، رقم قياسي حقيقي +٥ (أقصى ٢)، ٣ تمارين '
-                  'بالأسبوع +١٠، ويوم تغذية +٥. المعاينة ما بتغيّر شي.',
+                  'بالأسبوع +١٠، ويوم تغذية +٥. المعاينة ما بتغيّر شي.'),
                   style: Ax.caption.copyWith(height: 1.6),
                 ),
                 SizedBox(height: 2.h),
@@ -116,19 +117,19 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          r['dryRun'] == true ? 'معاينة (ما انكتب شي)' : 'تم التطبيق',
+                          r['dryRun'] == true ? L.t('Preview (nothing written)', 'معاينة (ما انكتب شي)') : L.t('Applied', 'تم التطبيق'),
                           style: Ax.heading.copyWith(
                             color: r['dryRun'] == true ? Ax.orangeText : Ax.goodText,
                           ),
                         ),
                         SizedBox(height: 1.h),
-                        _kv('اللاعبين', '${r['players']}'),
-                        _kv('رح يتغيّر رصيدهم', '${r['changed']}'),
-                        _kv('مجموع الكؤوس قبل', '${r['beforeTotal']}'),
-                        _kv('مجموع الكؤوس بعد', '${r['afterTotal']}'),
+                        _kv(L.t('Players', 'اللاعبين'), '${r['players']}'),
+                        _kv(L.t('Balance will change', 'رح يتغيّر رصيدهم'), '${r['changed']}'),
+                        _kv(L.t('Total trophies before', 'مجموع الكؤوس قبل'), '${r['beforeTotal']}'),
+                        _kv(L.t('Total trophies after', 'مجموع الكؤوس بعد'), '${r['afterTotal']}'),
                         if (top.isNotEmpty) ...[
                           SizedBox(height: 1.2.h),
-                          Text('أكبر التغييرات', style: Ax.caption),
+                          Text(L.t('Biggest changes', 'أكبر التغييرات'), style: Ax.caption),
                           SizedBox(height: 0.6.h),
                           for (final c in top)
                             _kv(
@@ -146,7 +147,7 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
                 else ...[
                   OutlinedButton(
                     onPressed: () => _run(dryRun: true),
-                    child: const Text('معاينة'),
+                    child: Text(L.t('Preview', 'معاينة')),
                   ),
                   SizedBox(height: 1.h),
                   FilledButton(
@@ -155,8 +156,8 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
                     style: FilledButton.styleFrom(backgroundColor: Ax.orange),
                     child: Text(
                       r != null && r['dryRun'] == true
-                          ? 'طبّق على الكل'
-                          : 'اعمل معاينة أول',
+                          ? L.t('Apply to everyone', 'طبّق على الكل')
+                          : L.t('Run a preview first', 'اعمل معاينة أول'),
                       style: const TextStyle(color: Ax.onOrange),
                     ),
                   ),

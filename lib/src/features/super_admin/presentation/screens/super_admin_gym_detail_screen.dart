@@ -62,7 +62,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              isActive ? 'نشط' : 'موقوف',
+              isActive ? L.t('Active', 'نشط') : L.t('Suspended', 'موقوف'),
               style: TextStyle(
                 fontSize: 9.sp,
                 fontWeight: FontWeight.w700,
@@ -90,7 +90,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
             // ── Coaches section ──────────────────────────────────────
             _SectionHeader(
               icon: Icons.sports_rounded,
-              label: 'المدربون',
+              label: L.t('Coaches', 'المدربون'),
               count: coachesAsync.asData?.value.length,
             ),
             SizedBox(height: 1.h),
@@ -99,8 +99,8 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
               error: (e, _) => _ErrorTile('$e'),
               data: (coaches) {
                 if (coaches.isEmpty) {
-                  return const _EmptyState(
-                      icon: '🧑‍💼', message: 'لا يوجد مدربون في هذا النادي');
+                  return _EmptyState(
+                      icon: '🧑‍💼', message: L.t('No coaches in this club', 'لا يوجد مدربون في هذا النادي'));
                 }
                 return Column(
                   children: coaches
@@ -121,7 +121,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
                 Expanded(
                   child: _SectionHeader(
                     icon: Icons.fitness_center_rounded,
-                    label: 'اللاعبون',
+                    label: L.t('Players', 'اللاعبون'),
                     count: playersAsync.asData?.value.length,
                   ),
                 ),
@@ -144,7 +144,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
                         Icon(Icons.upload_file_rounded,
                             color: const Color(0xFF5BA8FF), size: 11.sp),
                         SizedBox(width: 1.w),
-                        Text('استيراد',
+                        Text(L.t('Import', 'استيراد'),
                             style: TextStyle(
                                 fontSize: 9.sp,
                                 fontWeight: FontWeight.w700,
@@ -166,9 +166,9 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
               error: (e, _) => SliverToBoxAdapter(child: _ErrorTile('$e')),
               data: (players) {
                 if (players.isEmpty) {
-                  return const SliverToBoxAdapter(
+                  return SliverToBoxAdapter(
                     child: _EmptyState(
-                        icon: '🏋️', message: 'لا يوجد لاعبون في هذا النادي'),
+                        icon: '🏋️', message: L.t('No players in this club', 'لا يوجد لاعبون في هذا النادي')),
                   );
                 }
                 return SliverPadding(
@@ -216,11 +216,11 @@ class _StatsStrip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          _Stat(coachCount.toString(), 'مدرب'),
+          _Stat(coachCount.toString(), L.t('coaches', 'مدرب')),
           _vDivider(),
-          _Stat(playerCount.toString(), 'لاعب'),
+          _Stat(playerCount.toString(), L.t('players', 'لاعب')),
           _vDivider(),
-          _Stat(active.toString(), 'نشط'),
+          _Stat(active.toString(), L.t('active', 'نشط')),
         ],
       ),
     );
@@ -387,7 +387,7 @@ class _CoachCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  isActive ? 'نشط' : 'موقوف',
+                  isActive ? L.t('Active', 'نشط') : L.t('Suspended', 'موقوف'),
                   style: TextStyle(
                     fontSize: 8.sp,
                     fontWeight: FontWeight.w700,
@@ -404,7 +404,7 @@ class _CoachCard extends StatelessWidget {
             SizedBox(height: 1.5.h),
             Divider(color: Colors.white.withValues(alpha: 0.06)),
             SizedBox(height: 1.h),
-            Text('اللاعبون المسندون (${assignedPlayers.length})',
+            Text(L.t('Assigned players (${assignedPlayers.length})', 'اللاعبون المسندون (${assignedPlayers.length})'),
                 style: TextStyle(
                     color: Colors.white54,
                     fontSize: 9.sp,
@@ -453,7 +453,7 @@ class _CoachCard extends StatelessWidget {
             ),
           ] else ...[
             SizedBox(height: 1.h),
-            Text('لا يوجد لاعبون مسندون',
+            Text(L.t('No assigned players', 'لا يوجد لاعبون مسندون'),
                 style:
                     TextStyle(color: Colors.white24, fontSize: 9.sp)),
           ],
@@ -541,7 +541,7 @@ class _PlayerTile extends ConsumerWidget {
                     [
                       plan,
                       if (coachName != null && coachName.isNotEmpty)
-                        'مدرب: $coachName',
+                        L.t('Coach: $coachName', 'مدرب: $coachName'),
                     ].join('  •  '),
                     style: TextStyle(color: Colors.white38, fontSize: 8.sp),
                   ),
@@ -633,7 +633,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                       color: Hp.warn, size: 20),
                   SizedBox(width: 2.w),
                   Expanded(
-                    child: Text('سجل مدفوعات $displayName',
+                    child: Text(L.t("$displayName's payment history", 'سجل مدفوعات $displayName'),
                         style: TextStyle(
                             color: Colors.white,
                             fontSize: 13.sp,
@@ -664,7 +664,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                           Icon(Icons.edit_rounded,
                               color: const Color(0xFF5BA8FF), size: 12.sp),
                           SizedBox(width: 1.w),
-                          Text('تعديل',
+                          Text(L.t('Edit', 'تعديل'),
                               style: TextStyle(
                                   color: const Color(0xFF5BA8FF),
                                   fontSize: 10.sp,
@@ -688,7 +688,7 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                 data: (payments) {
                   if (payments.isEmpty) {
                     return Center(
-                      child: Text('لا يوجد سجل مدفوعات',
+                      child: Text(L.t('No payment history', 'لا يوجد سجل مدفوعات'),
                           style: TextStyle(
                               color: Colors.white38, fontSize: 12.sp)),
                     );
@@ -724,11 +724,11 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                           ),
                           child: Row(
                             children: [
-                              Expanded(child: _chip('الإجمالي', effectiveTotal, Colors.white70)),
+                              Expanded(child: _chip(L.t('Total', 'الإجمالي'), effectiveTotal, Colors.white70)),
                               _vLine(),
-                              Expanded(child: _chip('المدفوع', totalPaid, Hp.good)),
+                              Expanded(child: _chip(L.t('Paid', 'المدفوع'), totalPaid, Hp.good)),
                               _vLine(),
-                              Expanded(child: _chip('المتبقي', remaining,
+                              Expanded(child: _chip(L.t('Remaining', 'المتبقي'), remaining,
                                   remaining > 0 ? Hp.warn : Hp.good)),
                             ],
                           ),
@@ -791,11 +791,11 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                                   builder: (ctx) => AlertDialog(
                                     backgroundColor:
                                         Hp.ink,
-                                    title: Text('حذف السجل',
+                                    title: Text(L.t('Delete record', 'حذف السجل'),
                                         style: TextStyle(
                                             color: Colors.white,
                                             fontSize: 14.sp)),
-                                    content: Text('هل تريد حذف هذا السجل؟',
+                                    content: Text(L.t('Delete this record?', 'هل تريد حذف هذا السجل؟'),
                                         style: TextStyle(
                                             color: Colors.white70,
                                             fontSize: 12.sp)),
@@ -803,14 +803,14 @@ class _SuperAdminPaymentSheet extends ConsumerWidget {
                                       TextButton(
                                           onPressed: () => Navigator.pop(
                                               ctx, false),
-                                          child: const Text('إلغاء',
-                                              style: TextStyle(
+                                          child: Text(L.t('Cancel', 'إلغاء'),
+                                              style: const TextStyle(
                                                   color: Colors.white54))),
                                       TextButton(
                                           onPressed: () => Navigator.pop(
                                               ctx, true),
-                                          child: const Text('حذف',
-                                              style: TextStyle(
+                                          child: Text(L.t('Delete', 'حذف'),
+                                              style: const TextStyle(
                                                   color:
                                                       Hp.danger))),
                                     ],
@@ -963,11 +963,11 @@ class _SuperAdminEditSubSheetState
     final paid  = double.tryParse(_paidCtrl.text)  ?? 0;
     final plan  = _planCtrl.text.trim().isNotEmpty ? _planCtrl.text.trim() : 'مخصص';
     if (total < 0 || paid < 0) {
-      setState(() => _error = 'المبلغ لا يمكن أن يكون سالباً');
+      setState(() => _error = L.t("The amount can't be negative", 'المبلغ لا يمكن أن يكون سالباً'));
       return;
     }
     if (!_endDate.isAfter(_startDate)) {
-      setState(() => _error = 'تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية');
+      setState(() => _error = L.t('The end date must be after the start date', 'تاريخ الانتهاء يجب أن يكون بعد تاريخ البداية'));
       return;
     }
     setState(() { _saving = true; _error = ''; });
@@ -986,7 +986,7 @@ class _SuperAdminEditSubSheetState
       if (!mounted) return;
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تم تعديل الاشتراك ✅')),
+        SnackBar(content: Text(L.t('Subscription updated ✅', 'تم تعديل الاشتراك ✅'))),
       );
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
@@ -1037,7 +1037,7 @@ class _SuperAdminEditSubSheetState
                 Row(children: [
                   const Icon(Icons.edit_rounded, color: Color(0xFF5BA8FF), size: 18),
                   SizedBox(width: 2.w),
-                  Text('تعديل اشتراك ${widget.displayName}',
+                  Text(L.t("Edit ${widget.displayName}'s subscription", 'تعديل اشتراك ${widget.displayName}'),
                       style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w800)),
                 ]),
                 SizedBox(height: 2.h),
@@ -1048,7 +1048,7 @@ class _SuperAdminEditSubSheetState
                   controller: _planCtrl,
                   style: TextStyle(color: Colors.white, fontSize: 13.sp),
                   decoration: InputDecoration(
-                    labelText: 'اسم الخطة',
+                    labelText: L.t('Plan name', 'اسم الخطة'),
                     labelStyle: const TextStyle(color: Colors.white54),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
@@ -1064,9 +1064,9 @@ class _SuperAdminEditSubSheetState
                 SizedBox(height: 1.5.h),
 
                 // Dates
-                _dateTile('تاريخ البداية', _startDate, true),
+                _dateTile(L.t('Start date', 'تاريخ البداية'), _startDate, true),
                 Divider(color: Colors.white.withValues(alpha: 0.06)),
-                _dateTile('تاريخ الانتهاء', _endDate, false),
+                _dateTile(L.t('End date', 'تاريخ الانتهاء'), _endDate, false),
                 Divider(color: Colors.white.withValues(alpha: 0.06)),
 
                 SizedBox(height: 1.h),
@@ -1077,7 +1077,7 @@ class _SuperAdminEditSubSheetState
                   keyboardType: TextInputType.number,
                   style: TextStyle(color: Colors.white, fontSize: 13.sp),
                   decoration: InputDecoration(
-                    labelText: 'المبلغ الإجمالي (JD)',
+                    labelText: L.t('Total amount (JD)', 'المبلغ الإجمالي (JD)'),
                     labelStyle: const TextStyle(color: Colors.white54),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
@@ -1098,7 +1098,7 @@ class _SuperAdminEditSubSheetState
                   keyboardType: TextInputType.number,
                   style: TextStyle(color: Colors.white, fontSize: 13.sp),
                   decoration: InputDecoration(
-                    labelText: 'المبلغ المدفوع (JD)',
+                    labelText: L.t('Amount paid (JD)', 'المبلغ المدفوع (JD)'),
                     labelStyle: const TextStyle(color: Colors.white54),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(2.w),
@@ -1124,7 +1124,7 @@ class _SuperAdminEditSubSheetState
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text('المتبقي', style: TextStyle(color: Colors.white54, fontSize: 12.sp)),
+                      Text(L.t('Remaining', 'المتبقي'), style: TextStyle(color: Colors.white54, fontSize: 12.sp)),
                       Text('${remaining.toStringAsFixed(0)} JD',
                           style: TextStyle(
                               color: remaining > 0 ? Colors.orange : Hp.good,
@@ -1137,7 +1137,7 @@ class _SuperAdminEditSubSheetState
 
                 // Payment method
                 Row(children: [
-                  Text('طريقة الدفع:', style: TextStyle(color: Colors.white70, fontSize: 12.sp)),
+                  Text(L.t('Payment method:', 'طريقة الدفع:'), style: TextStyle(color: Colors.white70, fontSize: 12.sp)),
                   SizedBox(width: 3.w),
                   DropdownButton<String>(
                     value: _paymentMethod,
@@ -1166,7 +1166,7 @@ class _SuperAdminEditSubSheetState
                     onPressed: _saving ? null : _save,
                     child: _saving
                         ? const CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
-                        : Text('حفظ التعديلات',
+                        : Text(L.t('Save changes', 'حفظ التعديلات'),
                             style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w700)),
                   ),
                 ),
@@ -1214,7 +1214,7 @@ class _ErrorTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.symmetric(vertical: 1.h),
-        child: Text('خطأ: $message',
+        child: Text(L.t('Error: $message', 'خطأ: $message'),
             style: TextStyle(color: Colors.red, fontSize: 10.sp)),
       );
 }

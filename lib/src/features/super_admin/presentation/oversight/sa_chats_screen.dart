@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -37,10 +38,10 @@ class _SaChatsScreenState extends State<SaChatsScreen> {
   @override
   Widget build(BuildContext context) {
     return SaPage(
-      title: widget.title == null ? 'المحادثات' : 'محادثات ${widget.title}',
-      subtitle: 'للمراقبة فقط — خصوصية الناس أمانة، افتح لما يكون في سبب',
+      title: widget.title == null ? L.t('Chats', 'المحادثات') : L.t('${widget.title} chats', 'محادثات ${widget.title}'),
+      subtitle: L.t("For oversight only — people's privacy is a trust, open a chat only when there's a reason", 'للمراقبة فقط — خصوصية الناس أمانة، افتح لما يكون في سبب'),
       heroChild: SaSearchField(
-        hint: 'ابحث باسم مشارك أو بآخر رسالة',
+        hint: L.t('Search by participant or last message', 'ابحث باسم مشارك أو بآخر رسالة'),
         onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
@@ -54,7 +55,7 @@ class _SaChatsScreenState extends State<SaChatsScreen> {
               .toLowerCase()
               .contains(q);
         },
-        empty: 'ما في محادثات',
+        empty: L.t('No chats', 'ما في محادثات'),
         tile: (context, doc) {
           final d = doc.data() ?? const {};
           final names = _names(d);
@@ -111,8 +112,8 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
   @override
   Widget build(BuildContext context) {
     return SaPage(
-      title: widget.title.isEmpty ? 'محادثة' : widget.title,
-      subtitle: 'قراءة فقط',
+      title: widget.title.isEmpty ? L.t('Chat', 'محادثة') : widget.title,
+      subtitle: L.t('Read only', 'قراءة فقط'),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _chat.snapshots(),
         builder: (context, chatSnap) {
@@ -134,7 +135,7 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
               }
               final docs = snap.data!.docs;
               if (docs.isEmpty) {
-                return const Center(child: Text('ما في رسائل'));
+                return Center(child: Text(L.t('No messages', 'ما في رسائل')));
               }
               final first = names.keys.isEmpty ? null : names.keys.first;
               return ListView.builder(
@@ -158,7 +159,7 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
                       onTap: () => saPush(
                         context,
                         SaDocScreen(
-                            title: 'رسالة', ref: docs[i].reference, allowDelete: true),
+                            title: L.t('Message', 'رسالة'), ref: docs[i].reference, allowDelete: true),
                       ),
                       child: Container(
                         constraints: BoxConstraints(maxWidth: 75.w),
@@ -181,7 +182,7 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
                               Text(text,
                                   style: TextStyle(fontSize: 14.5.sp, color: Ax.ink)),
                             if (attach)
-                              Text('📎 مرفق — اضغط للتفاصيل',
+                              Text(L.t('📎 Attachment — tap for details', '📎 مرفق — اضغط للتفاصيل'),
                                   style: TextStyle(
                                       fontSize: 13.sp, color: Ax.blueText)),
                             Text(saWhen(saDocTime(m)),
@@ -202,9 +203,9 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
 
   Future<void> _remove(BuildContext context,
       DocumentReference<Map<String, dynamic>> ref, String text) async {
-    if (!await saConfirm(context, 'حذف الرسالة؟',
-        text.isEmpty ? 'رح تنحذف نهائياً.' : '«$text»\nرح تنحذف نهائياً.',
-        yes: 'احذف', danger: true)) {
+    if (!await saConfirm(context, L.t('Delete the message?', 'حذف الرسالة؟'),
+        text.isEmpty ? L.t('It will be deleted for good.', 'رح تنحذف نهائياً.') : L.t('«$text»\nIt will be deleted for good.', '«$text»\nرح تنحذف نهائياً.'),
+        yes: L.t('Delete', 'احذف'), danger: true)) {
       return;
     }
     if (!context.mounted) return;
@@ -216,6 +217,6 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
         targetId: ref.path,
         targetLabel: '${widget.title}: $text',
       ));
-    }, ok: 'انحذفت ✅');
+    }, ok: L.t('Deleted ✅', 'انحذفت ✅'));
   }
 }

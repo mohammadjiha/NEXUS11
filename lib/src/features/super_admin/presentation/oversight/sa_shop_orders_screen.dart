@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/debounce.dart';
@@ -47,21 +48,21 @@ class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
   }
 
   String _statusText(ShopOrder o) => switch (o.status) {
-        'pending_delivery' => 'جديد',
-        'preparing' => 'عم يتحضّر',
-        'delivered' => 'وصل',
+        'pending_delivery' => L.t('New', 'جديد'),
+        'preparing' => L.t('Preparing', 'عم يتحضّر'),
+        'delivered' => L.t('Delivered', 'وصل'),
         'cancelled' => o.refunded
-            ? 'ملغي ومسترجع'
-            : (o.refundFailed ? 'ملغي — الاسترجاع فشل' : 'ملغي'),
+            ? L.t('Cancelled and refunded', 'ملغي ومسترجع')
+            : (o.refundFailed ? L.t('Cancelled — refund failed', 'ملغي — الاسترجاع فشل') : L.t('Cancelled', 'ملغي')),
         _ => o.status,
       };
 
   @override
   Widget build(BuildContext context) {
     return SaPage(
-      title: 'طلبات متجر NEXUS',
+      title: L.t('NEXUS shop orders', 'طلبات متجر NEXUS'),
       heroChild: SaSearchField(
-        hint: 'ابحث بالمشتري أو المنتج أو الرقم',
+        hint: L.t('Search by buyer, product or number', 'ابحث بالمشتري أو المنتج أو الرقم'),
         onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
@@ -72,12 +73,12 @@ class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
         header: SaChips(
           value: _status,
           onChanged: (v) => setState(() => _status = v),
-          options: const {
-            'open': 'مفتوحة',
-            'cancelReq': 'طلب إلغاء',
-            'delivered': 'وصلت',
-            'cancelled': 'ملغية',
-            'all': 'الكل',
+          options: {
+            'open': L.t('Open', 'مفتوحة'),
+            'cancelReq': L.t('Cancel request', 'طلب إلغاء'),
+            'delivered': L.t('Delivered', 'وصلت'),
+            'cancelled': L.t('Cancelled', 'ملغية'),
+            'all': L.t('All', 'الكل'),
           },
         ),
         tile: (context, doc) {
@@ -91,12 +92,12 @@ class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
                     : o.isDelivered
                         ? Ax.goodText
                         : Ax.orangeText,
-            title: '${o.productName} × ${o.quantity} · ${saMoney(o.totalAmount)} د.أ',
+            title: L.t('${o.productName} × ${o.quantity} · ${saMoney(o.totalAmount)} JD', '${o.productName} × ${o.quantity} · ${saMoney(o.totalAmount)} د.أ'),
             subtitle: [
               o.buyerName,
               _statusText(o),
-              if (o.cancelRequested && !o.isCancelled) 'بدّه يلغي',
-              if (o.stockIssue) 'مشكلة مخزون',
+              if (o.cancelRequested && !o.isCancelled) L.t('Wants to cancel', 'بدّه يلغي'),
+              if (o.stockIssue) L.t('Stock issue', 'مشكلة مخزون'),
               saWhen(o.createdAt),
             ].join(' · '),
             onTap: () => _sheet(context, doc.reference, o),
@@ -135,37 +136,37 @@ class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
           if (o.status == 'pending_delivery')
             ListTile(
               leading: const Icon(Icons.inventory_2_rounded),
-              title: const Text('عم يتحضّر'),
+              title: Text(L.t('Preparing', 'عم يتحضّر')),
               onTap: () => act('preparing', () => ShopService.markPreparing(o.id)),
             ),
           if (!o.isDelivered && !o.isCancelled)
             ListTile(
               leading: const Icon(Icons.check_circle_rounded, color: Ax.goodText),
-              title: const Text('وصل'),
+              title: Text(L.t('Delivered', 'وصل')),
               onTap: () => act('delivered', () => ShopService.markDelivered(o.id)),
             ),
           if (o.cancelRequested && !o.isCancelled) ...[
             ListTile(
               leading: const Icon(Icons.undo_rounded, color: Ax.danger),
-              title: const Text('وافق على الإلغاء (واسترجع المبلغ)'),
+              title: Text(L.t('Approve the cancellation (and refund)', 'وافق على الإلغاء (واسترجع المبلغ)')),
               onTap: () => act('cancel-approve',
                   () => ShopService.respondToCancellation(o.id, true)),
             ),
             ListTile(
               leading: const Icon(Icons.block_rounded),
-              title: const Text('ارفض الإلغاء'),
+              title: Text(L.t('Reject the cancellation', 'ارفض الإلغاء')),
               onTap: () => act('cancel-reject',
                   () => ShopService.respondToCancellation(o.id, false)),
             ),
           ] else if (!o.isCancelled && !o.isDelivered)
             ListTile(
               leading: const Icon(Icons.cancel_rounded, color: Ax.danger),
-              title: const Text('إلغاء واسترجاع'),
+              title: Text(L.t('Cancel and refund', 'إلغاء واسترجاع')),
               onTap: () => act('cancel', () => ShopService.cancelOrder(o.id)),
             ),
           ListTile(
             leading: const Icon(Icons.person_rounded),
-            title: const Text('صفحة المشتري'),
+            title: Text(L.t("Buyer's page", 'صفحة المشتري')),
             onTap: () {
               Navigator.pop(ctx);
               saPush(context, SaUserScreen(uid: o.uid));
@@ -173,10 +174,10 @@ class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
           ),
           ListTile(
             leading: const Icon(Icons.data_object_rounded),
-            title: const Text('كل تفاصيل الطلب'),
+            title: Text(L.t('All order details', 'كل تفاصيل الطلب')),
             onTap: () {
               Navigator.pop(ctx);
-              saPush(context, SaDocScreen(title: 'طلب متجر', ref: ref));
+              saPush(context, SaDocScreen(title: L.t('Shop order', 'طلب متجر'), ref: ref));
             },
           ),
         ]),

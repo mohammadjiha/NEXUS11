@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -69,7 +70,7 @@ class _SuperAdminSentMessagesScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'الرسائل المرسلة',
+                  L.t('Sent messages', 'الرسائل المرسلة'),
                   style: TextStyle(
                     fontSize: 16.sp,
                     fontWeight: FontWeight.w800,
@@ -78,7 +79,7 @@ class _SuperAdminSentMessagesScreenState
                   ),
                 ),
                 Text(
-                  'كل الرسائل التي أرسلها Super Admin للأندية',
+                  L.t('Every message the Super Admin sent to clubs', 'كل الرسائل التي أرسلها Super Admin للأندية'),
                   style: TextStyle(
                       fontSize: 13.sp, color: Ax.muted),
                 ),
@@ -100,7 +101,7 @@ class _SuperAdminSentMessagesScreenState
                       color: Ax.danger, size: 12.sp),
                   SizedBox(width: 1.w),
                   Text(
-                    'تحديث',
+                    L.t('Refresh', 'تحديث'),
                     style: TextStyle(
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
@@ -135,7 +136,7 @@ class _SuperAdminSentMessagesScreenState
           _buildDropdown(
             value: _typeFilter,
             items: _types,
-            label: (v) => v == 'all' ? 'كل الأنواع' : v,
+            label: (v) => v == 'all' ? L.t('All types', 'كل الأنواع') : v,
             onChanged: (v) => setState(() => _typeFilter = v ?? 'all'),
           ),
           SizedBox(width: 2.w),
@@ -143,7 +144,7 @@ class _SuperAdminSentMessagesScreenState
           _buildDropdown(
             value: _gymFilter,
             items: gyms.toList(),
-            label: (v) => v == 'all' ? 'كل الأندية' : v,
+            label: (v) => v == 'all' ? L.t('All clubs', 'كل الأندية') : v,
             onChanged: (v) => setState(() => _gymFilter = v ?? 'all'),
           ),
           SizedBox(width: 2.w),
@@ -162,7 +163,7 @@ class _SuperAdminSentMessagesScreenState
                     TextStyle(color: Ax.ink, fontSize: 13.sp),
                 onChanged: (v) => debounceSetState(this, () => setState(() => _search = v.trim())),
                 decoration: InputDecoration(
-                  hintText: 'ابحث بالعنوان...',
+                  hintText: L.t('Search by title...', 'ابحث بالعنوان...'),
                   hintStyle: TextStyle(
                       color: Ax.muted,
                       fontSize: 13.sp),
@@ -236,7 +237,7 @@ class _SuperAdminSentMessagesScreenState
       loading: () => const SkeletonListPage(),
       error: (e, _) => Center(
         child: Text(
-          'خطأ: $e',
+          L.t('Error: $e', 'خطأ: $e'),
           style: TextStyle(color: Ax.danger, fontSize: 13.5.sp),
         ),
       ),
@@ -252,12 +253,12 @@ class _SuperAdminSentMessagesScreenState
                   horizontal: 4.w, vertical: 1.h),
               child: Row(
                 children: [
-                  _headerCell('العنوان', flex: 3),
-                  _headerCell('النادي', flex: 2),
-                  _headerCell('النوع'),
-                  _headerCell('النص', flex: 3),
-                  _headerCell('قُرئت؟'),
-                  _headerCell('التاريخ', flex: 2),
+                  _headerCell(L.t('Title', 'العنوان'), flex: 3),
+                  _headerCell(L.t('Club', 'النادي'), flex: 2),
+                  _headerCell(L.t('Type', 'النوع')),
+                  _headerCell(L.t('Text', 'النص'), flex: 3),
+                  _headerCell(L.t('Read?', 'قُرئت؟')),
+                  _headerCell(L.t('Date', 'التاريخ'), flex: 2),
                 ],
               ),
             ),
@@ -266,7 +267,7 @@ class _SuperAdminSentMessagesScreenState
               child: rows.isEmpty
                   ? Center(
                       child: Text(
-                        'لا توجد رسائل',
+                        L.t('No messages', 'لا توجد رسائل'),
                         style: TextStyle(
                             color: Ax.muted, fontSize: 13.5.sp),
                       ),

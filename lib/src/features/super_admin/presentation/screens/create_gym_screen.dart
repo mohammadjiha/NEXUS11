@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -98,7 +99,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             const Icon(Icons.check_circle, color: Ax.good, size: 24),
             SizedBox(width: 2.w),
             Text(
-              'تم إنشاء النادي ✅',
+              L.t('Club created ✅', 'تم إنشاء النادي ✅'),
               style: TextStyle(
                 color: Ax.ink,
                 fontSize: 15.sp,
@@ -111,13 +112,13 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _credRow('اسم النادي', result.gymName),
-            _credRow('معرّف النادي (ID)', result.gymId),
-            _credRow('إيميل الأدمن', result.adminEmail),
-            _credRow('كلمة المرور', result.adminPassword),
+            _credRow(L.t('Club name', 'اسم النادي'), result.gymName),
+            _credRow(L.t('Club ID', 'معرّف النادي (ID)'), result.gymId),
+            _credRow(L.t('Admin email', 'إيميل الأدمن'), result.adminEmail),
+            _credRow(L.t('Password', 'كلمة المرور'), result.adminPassword),
             SizedBox(height: 1.5.h),
             Text(
-              '⚠️ احفظ كلمة المرور الآن — لن تظهر مجدداً',
+              L.t("⚠️ Save the password now — it won't be shown again", '⚠️ احفظ كلمة المرور الآن — لن تظهر مجدداً'),
               style: TextStyle(
                 fontSize: 13.sp,
                 color: Ax.warn,
@@ -130,17 +131,17 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           TextButton(
             onPressed: () {
               final text =
-                  'نادي: ${result.gymName}\nID: ${result.gymId}\nإيميل: ${result.adminEmail}\nكلمة المرور: ${result.adminPassword}';
+                  L.t('Club: ${result.gymName}\nID: ${result.gymId}\nEmail: ${result.adminEmail}\nPassword: ${result.adminPassword}', 'نادي: ${result.gymName}\nID: ${result.gymId}\nإيميل: ${result.adminEmail}\nكلمة المرور: ${result.adminPassword}');
               Clipboard.setData(ClipboardData(text: text));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('تم النسخ ✅'),
+                SnackBar(
+                  content: Text(L.t('Copied ✅', 'تم النسخ ✅')),
                   backgroundColor: Ax.good,
                 ),
               );
             },
             child: Text(
-              'نسخ البيانات',
+              L.t('Copy details', 'نسخ البيانات'),
               style: TextStyle(
                 color: Ax.blue,
                 fontSize: 13.5.sp,
@@ -160,7 +161,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
               Navigator.of(context).pop(); // back to dashboard
             },
             child: Text(
-              'تم',
+              L.t('Done', 'تم'),
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 13.5.sp,
@@ -224,7 +225,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           ),
         ),
         title: Text(
-          'إنشاء نادي جديد',
+          L.t('Create a new club', 'إنشاء نادي جديد'),
           style: TextStyle(
             color: Colors.white,
             fontSize: 14.5.sp,
@@ -238,20 +239,20 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
           padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
           children: [
             // ── Gym Info ──────────────────────────────────────────────────
-            _sectionLabel('🏋️ معلومات النادي'),
+            _sectionLabel(L.t('🏋️ Club info', '🏋️ معلومات النادي')),
             SizedBox(height: 1.h),
             _field(
               controller: _gymNameCtrl,
-              label: 'اسم النادي',
-              hint: 'مثال: Iron Peak Gym',
+              label: L.t('Club name', 'اسم النادي'),
+              hint: L.t('e.g. Iron Peak Gym', 'مثال: Iron Peak Gym'),
               validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'مطلوب' : null,
+                  v == null || v.trim().isEmpty ? L.t('Required', 'مطلوب') : null,
             ),
             SizedBox(height: 1.5.h),
             _field(
               controller: _gymCityCtrl,
-              label: 'المدينة',
-              hint: 'مثال: Amman, Jordan',
+              label: L.t('City', 'المدينة'),
+              hint: L.t('e.g. Amman, Jordan', 'مثال: Amman, Jordan'),
             ),
             SizedBox(height: 1.5.h),
             Row(
@@ -259,11 +260,11 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                 Expanded(
                   child: _field(
                     controller: _gymIdCtrl,
-                    label: 'معرّف النادي (ID)',
-                    hint: 'مثال: 1002',
+                    label: L.t('Club ID', 'معرّف النادي (ID)'),
+                    hint: L.t('e.g. 1002', 'مثال: 1002'),
                     keyboardType: TextInputType.number,
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'مطلوب' : null,
+                        v == null || v.trim().isEmpty ? L.t('Required', 'مطلوب') : null,
                   ),
                 ),
                 SizedBox(width: 2.w),
@@ -294,27 +295,27 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             SizedBox(height: 3.h),
 
             // ── Admin Info ────────────────────────────────────────────────
-            _sectionLabel('👤 بيانات الأدمن'),
+            _sectionLabel(L.t('👤 Admin details', '👤 بيانات الأدمن')),
             SizedBox(height: 1.h),
             Row(
               children: [
                 Expanded(
                   child: _field(
                     controller: _firstNameCtrl,
-                    label: 'الاسم الأول',
+                    label: L.t('First name', 'الاسم الأول'),
                     hint: 'Ahmad',
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'مطلوب' : null,
+                        v == null || v.trim().isEmpty ? L.t('Required', 'مطلوب') : null,
                   ),
                 ),
                 SizedBox(width: 2.w),
                 Expanded(
                   child: _field(
                     controller: _lastNameCtrl,
-                    label: 'اسم العائلة',
+                    label: L.t('Last name', 'اسم العائلة'),
                     hint: 'Hassan',
                     validator: (v) =>
-                        v == null || v.trim().isEmpty ? 'مطلوب' : null,
+                        v == null || v.trim().isEmpty ? L.t('Required', 'مطلوب') : null,
                   ),
                 ),
               ],
@@ -322,23 +323,23 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
             SizedBox(height: 1.5.h),
             _field(
               controller: _emailCtrl,
-              label: 'الإيميل',
+              label: L.t('Email', 'الإيميل'),
               hint: 'admin@gymname.com',
               keyboardType: TextInputType.emailAddress,
               validator: (v) {
-                if (v == null || v.trim().isEmpty) return 'مطلوب';
-                if (!v.contains('@') || !v.contains('.')) return 'إيميل غير صحيح';
+                if (v == null || v.trim().isEmpty) return L.t('Required', 'مطلوب');
+                if (!v.contains('@') || !v.contains('.')) return L.t('Invalid email', 'إيميل غير صحيح');
                 return null;
               },
             ),
             SizedBox(height: 1.5.h),
             _field(
               controller: _phoneCtrl,
-              label: 'رقم الهاتف (للـ OTP)',
+              label: L.t('Phone number (for OTP)', 'رقم الهاتف (للـ OTP)'),
               hint: '+970XXXXXXXXX',
               keyboardType: TextInputType.phone,
               validator: (v) =>
-                  v == null || v.trim().isEmpty ? 'مطلوب' : null,
+                  v == null || v.trim().isEmpty ? L.t('Required', 'مطلوب') : null,
             ),
 
             SizedBox(height: 1.h),
@@ -361,7 +362,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                   SizedBox(width: 2.w),
                   Expanded(
                     child: Text(
-                      'كلمة المرور ستُنشأ تلقائياً وتظهر لك بعد الإنشاء',
+                      L.t('The password is created automatically and shown to you after creating the club', 'كلمة المرور ستُنشأ تلقائياً وتظهر لك بعد الإنشاء'),
                       style: TextStyle(
                         fontSize: 13.sp,
                         color: Ax.good,
@@ -414,7 +415,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
                         ),
                       )
                     : Text(
-                        'إنشاء النادي',
+                        L.t('Create club', 'إنشاء النادي'),
                         style: TextStyle(
                           fontSize: 14.5.sp,
                           fontWeight: FontWeight.w800,
