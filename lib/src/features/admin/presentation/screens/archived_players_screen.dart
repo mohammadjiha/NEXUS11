@@ -347,7 +347,7 @@ class _ArchivedPlayersScreenState
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 arTxt(now, size: 9, color: const PdfColor(1, 1, 1, 0.7)),
-                arTxt('أرشيف اللاعبين — ${widget.gymName}',
+                arTxt(L.t('Player archive — ${widget.gymName}', 'أرشيف اللاعبين — ${widget.gymName}'),
                     size: 14, bold: true, color: PdfColors.white),
               ],
             ),
@@ -359,14 +359,14 @@ class _ArchivedPlayersScreenState
             textDirection: pw.TextDirection.rtl,
             child: pw.Row(
               children: [
-                _pdfStat('إجمالي', '${filtered.length}', arabicFont, arabicFontBold),
+                _pdfStat(L.t('Total', 'إجمالي'), '${filtered.length}', arabicFont, arabicFontBold),
                 pw.SizedBox(width: 12),
-                _pdfStat('محذوف',
+                _pdfStat(L.t('Deleted', 'محذوف'),
                     '${filtered.where((p) => p.isDeleted).length}',
                     arabicFont, arabicFontBold,
                     color: PdfColors.red),
                 pw.SizedBox(width: 12),
-                _pdfStat('منتهي',
+                _pdfStat(L.t('Ended', 'منتهي'),
                     '${filtered.where((p) => p.isExpired).length}',
                     arabicFont, arabicFontBold,
                     color: PdfColors.orange),
@@ -380,16 +380,16 @@ class _ArchivedPlayersScreenState
             textDirection: pw.TextDirection.rtl,
             child: pw.TableHelper.fromTextArray(
               headers: [
-                'الحالة', 'الاسم', 'الإيميل', 'الهاتف',
-                'الخطة', 'بداية الاشتراك', 'نهاية الاشتراك',
-                'الإجمالي', 'المدفوع', 'المتبقي'
+                L.t('Status', 'الحالة'), L.t('Name', 'الاسم'), L.t('Email', 'الإيميل'), L.t('Phone', 'الهاتف'),
+                L.t('Plan', 'الخطة'), L.t('Subscription start', 'بداية الاشتراك'), L.t('Subscription end', 'نهاية الاشتراك'),
+                L.t('Total', 'الإجمالي'), L.t('Paid', 'المدفوع'), L.t('Remaining', 'المتبقي')
               ],
               data: filtered.map((p) {
                 final m = p.model;
                 final name =
                     '${m.firstName ?? ''} ${m.lastName ?? ''}'.trim();
                 return [
-                  p.isDeleted ? 'محذوف' : 'منتهي',
+                  p.isDeleted ? L.t('Deleted', 'محذوف') : L.t('Ended', 'منتهي'),
                   name.isEmpty ? m.email : name,
                   m.email,
                   m.phone ?? '-',
