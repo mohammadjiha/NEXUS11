@@ -57,17 +57,10 @@ final profileUserProvider = FutureProvider<Map<String, dynamic>>((ref) async {
         handle = '@${fullName.replaceAll(' ', '_').toLowerCase()}';
       }
       if (userModel.gymId != null && userModel.gymId!.isNotEmpty) {
-        final firestore = ref.read(firestoreProvider);
         try {
-          final doc = await firestore
-              .collection('gyms')
-              .doc(userModel.gymId!)
-              .get();
-          if (doc.exists) {
-            gym = doc.data()?['name'] as String? ?? userModel.gymId!;
-          } else {
-            gym = userModel.gymId!;
-          }
+          final doc =
+              await ref.read(userRepositoryProvider).getGymDoc(userModel.gymId!);
+          gym = doc?['name'] as String? ?? userModel.gymId!;
         } catch (e) {
           gym = userModel.gymId!;
         }

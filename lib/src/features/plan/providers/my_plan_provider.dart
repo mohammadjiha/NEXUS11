@@ -1,10 +1,10 @@
 import 'dart:convert';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../auth/data/auth_repository.dart';
 import '../../gym/models/exercise_model.dart';
 
 class MyPlanNotifier extends Notifier<List<ExerciseModel>> {
@@ -16,7 +16,7 @@ class MyPlanNotifier extends Notifier<List<ExerciseModel>> {
   }
 
   String get _storageKey {
-    final userId = FirebaseAuth.instance.currentUser?.uid ?? 'guest';
+    final userId = ref.read(authRepositoryProvider).currentUser?.uid ?? 'guest';
     return 'my_plan_favorites_$userId';
   }
 

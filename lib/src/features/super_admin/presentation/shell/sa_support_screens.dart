@@ -7,6 +7,7 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../support/data/support_repository.dart';
 import '../../../support/support_chat.dart';
 import '../../data/super_admin_repository.dart';
 import 'sa_ui.dart';
@@ -15,19 +16,12 @@ import 'sa_user_screen.dart';
 /// Every conversation, most recent activity first.
 final _saTicketsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      return supportTickets
-          .orderBy('updatedAt', descending: true)
-          .limit(300)
-          .snapshots()
-          .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+      return ref.watch(supportRepositoryProvider).watchAllTickets();
     });
 
 final _saTicketProvider = StreamProvider.autoDispose
     .family<Map<String, dynamic>?, String>((ref, id) {
-      return supportTickets
-          .doc(id)
-          .snapshots()
-          .map((d) => d.exists ? {...?d.data(), 'id': d.id} : null);
+      return ref.watch(supportRepositoryProvider).watchTicket(id);
     });
 
 String _ago(DateTime? d) {

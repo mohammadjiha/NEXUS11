@@ -1,9 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
 
 import '../../../core/localization/app_localizations.dart';
+import '../smart_workout/data/training_repository.dart';
 
 /// Member journey — read side.
 ///
@@ -299,40 +299,26 @@ class JourneyDay {
 /// One player's journey.
 final playerJourneyProvider = StreamProvider.autoDispose
     .family<MemberJourney?, String>((ref, uid) {
-      return FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .collection('journey')
-          .doc('current')
-          .snapshots()
-          .map((d) => d.exists && d.data() != null
-              ? MemberJourney.fromDoc(d.data()!)
-              : null);
+      return ref
+          .watch(trainingRepositoryProvider)
+          .watchUserRecord(uid, 'journey', 'current')
+          .map((d) => d == null ? null : MemberJourney.fromDoc(d));
     });
 
 /// Every member of a gym, as of the last daily run.
 final gymJourneyProvider = StreamProvider.autoDispose
     .family<GymJourneySnapshot?, String>((ref, gymId) {
-      return FirebaseFirestore.instance
-          .collection('gyms')
-          .doc(gymId)
-          .collection('journey')
-          .doc('latest')
-          .snapshots()
-          .map((d) => d.exists && d.data() != null
-              ? GymJourneySnapshot.fromMap(d.data()!)
-              : null);
+      return ref
+          .watch(trainingRepositoryProvider)
+          .watchGymRecord(gymId, 'journey', 'latest')
+          .map((d) => d == null ? null : GymJourneySnapshot.fromMap(d));
     });
 
 /// The last 31 daily runs, newest first.
 final gymJourneyHistoryProvider = StreamProvider.autoDispose
     .family<List<JourneyDay>, String>((ref, gymId) {
-      return FirebaseFirestore.instance
-          .collection('gyms')
-          .doc(gymId)
-          .collection('journeyDaily')
-          .orderBy('day', descending: true)
-          .limit(31)
-          .snapshots()
-          .map((s) => s.docs.map((d) => JourneyDay.fromMap(d.data())).toList());
+      return ref
+          .watch(trainingRepositoryProvider)
+          .watchGymRecords(gymId, 'journeyDaily', orderBy: 'day', limit: 31)
+          .map((s) => [for (final d in s) JourneyDay.fromMap(d.data)]);
     });

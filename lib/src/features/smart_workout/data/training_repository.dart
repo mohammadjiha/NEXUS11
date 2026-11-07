@@ -120,6 +120,20 @@ class TrainingRepository {
     return sessionRef.id;
   }
 
+  /// Logged sessions whose timestampIso is in [[fromIso], [beforeIso]), read
+  /// once.
+  Future<List<TrainingDoc>> getWorkoutHistoryBetween(
+    String uid,
+    String fromIso,
+    String beforeIso,
+  ) async {
+    final s = await _history(uid)
+        .where('timestampIso', isGreaterThanOrEqualTo: fromIso)
+        .where('timestampIso', isLessThan: beforeIso)
+        .get();
+    return [for (final d in s.docs) d.data()];
+  }
+
   /// Merges [fields] into session [sessionId].
   Future<void> updateWorkoutSession(
           String uid, String sessionId, TrainingDoc fields) =>
@@ -186,6 +200,22 @@ class TrainingRepository {
     return q.snapshots().map(_recordsList);
   }
 
+  /// users/{uid}/{collection}, read once, at most [limit].
+  Future<List<TrainingRecord>> getUserRecords(
+    String uid,
+    String collection, {
+    int? limit,
+  }) async {
+    Query<TrainingDoc> q = _user(uid).collection(collection);
+    if (limit != null) q = q.limit(limit);
+    return _recordsList(await q.get());
+  }
+
+  /// users/{uid}/{collection}/{id}, read once: null when missing.
+  Future<TrainingDoc?> getUserRecord(
+          String uid, String collection, String id) async =>
+      (await _user(uid).collection(collection).doc(id).get()).data();
+
   /// users/{uid}/{collection}/{id}, live: null when missing.
   Stream<TrainingDoc?> watchUserRecord(String uid, String collection, String id) =>
       _user(uid).collection(collection).doc(id).snapshots().map((d) => d.data());
@@ -216,9 +246,19 @@ class TrainingRepository {
   CollectionReference<TrainingDoc> _gymCol(String gymId, String collection) =>
       _db.collection('gyms').doc(gymId).collection(collection);
 
-  /// gyms/{gymId}/{collection}, live.
-  Stream<List<TrainingRecord>> watchGymRecords(String gymId, String collection) =>
-      _gymCol(gymId, collection).snapshots().map(_recordsList);
+  /// gyms/{gymId}/{collection}, optionally ordered and limited, live.
+  Stream<List<TrainingRecord>> watchGymRecords(
+    String gymId,
+    String collection, {
+    String? orderBy,
+    bool descending = true,
+    int? limit,
+  }) {
+    Query<TrainingDoc> q = _gymCol(gymId, collection);
+    if (orderBy != null) q = q.orderBy(orderBy, descending: descending);
+    if (limit != null) q = q.limit(limit);
+    return q.snapshots().map(_recordsList);
+  }
 
   /// gyms/{gymId}/{collection}/{id}, live: null when missing.
   Stream<TrainingDoc?> watchGymRecord(String gymId, String collection, String id) =>
@@ -274,6 +314,18 @@ class TrainingRepository {
   /// users/{uid}/metrics/{doc}, live: null when missing.
   Stream<TrainingDoc?> watchMetrics(String uid, String doc) =>
       _user(uid).collection('metrics').doc(doc).snapshots().map((d) => d.data());
+
+  /// Merges [data] into users/{uid}/daily_nutrition/{date}, bumping
+  /// lastActivityLogAt in the same batch for the rules' rate limit.
+  Future<void> saveDailyNutrition(
+      String uid, String date, TrainingDoc data) async {
+    final batch = _db.batch()
+      ..set(_user(uid).collection('daily_nutrition').doc(date), data,
+          SetOptions(merge: true))
+      ..set(_user(uid), {'lastActivityLogAt': FieldValue.serverTimestamp()},
+          SetOptions(merge: true));
+    await batch.commit();
+  }
 
   /// users/{uid}/daily_nutrition/{date}, live: null when missing.
   Stream<TrainingDoc?> watchDailyNutrition(String uid, String date) => _user(uid)

@@ -1,6 +1,6 @@
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+
+import 'data/commission_repository.dart';
 
 double getCommissionRate(int months) {
   if (months >= 6) return 0.03;
@@ -49,10 +49,9 @@ class BulkCommissionResult {
 }
 
 class CommissionService {
-  static final _functions = FirebaseFunctions.instance;
+  static CommissionRepository get _repo => CommissionRepository.instance;
 
-  static String get _currentUid =>
-      FirebaseAuth.instance.currentUser?.uid ?? '';
+  static String get _currentUid => _repo.currentUid;
 
   // ── Single player payment ──────────────────────────────────────────────────
   static Future<CommissionResult> createPayment({
@@ -62,8 +61,7 @@ class CommissionService {
     required String playerName,
     required String operationType,
   }) async {
-    final callable = _functions.httpsCallable('createCommissionPayment');
-    final result = await callable.call({
+    final result = await _repo.call('createCommissionPayment', {
       'monthlyPrice': monthlyPrice,
       'months': months,
       'gymId': gymId,
@@ -72,7 +70,7 @@ class CommissionService {
       'userUid': _currentUid,
     });
 
-    final data = result.data as Map<String, dynamic>;
+    final data = result as Map<String, dynamic>;
     return CommissionResult(
       fullyPaidByCredit: data['fullyPaidByCredit'] as bool? ?? false,
       creditUsed: (data['creditUsed'] as num?)?.toDouble() ?? 0,
@@ -90,14 +88,13 @@ class CommissionService {
     required List<Map<String, dynamic>> players,
     required String gymId,
   }) async {
-    final callable = _functions.httpsCallable('createBulkCommissionPayment');
-    final result = await callable.call({
+    final result = await _repo.call('createBulkCommissionPayment', {
       'players': players,
       'gymId': gymId,
       'userUid': _currentUid,
     });
 
-    final data = result.data as Map<String, dynamic>;
+    final data = result as Map<String, dynamic>;
     return BulkCommissionResult(
       fullyPaidByCredit: data['fullyPaidByCredit'] as bool? ?? false,
       creditUsed: (data['creditUsed'] as num?)?.toDouble() ?? 0,
@@ -132,8 +129,7 @@ class CommissionService {
     double rate = 0,
     double commissionJod = 0,
   }) async {
-    final callable = _functions.httpsCallable('verifyCommissionPayment');
-    final result = await callable.call({
+    final result = await _repo.call('verifyCommissionPayment', {
       'paymentIntentId': paymentIntentId,
       'userUid': _currentUid,
       'creditUsed': creditUsed,
@@ -145,7 +141,7 @@ class CommissionService {
       'rate': rate,
       'commissionJod': commissionJod,
     });
-    final data = result.data as Map<String, dynamic>;
+    final data = result as Map<String, dynamic>;
     return data['verified'] == true;
   }
 
@@ -160,8 +156,7 @@ class CommissionService {
     double rate = 0,
     double commissionJod = 0,
   }) async {
-    final callable = _functions.httpsCallable('saveCreditInvoice');
-    await callable.call({
+    await _repo.call('saveCreditInvoice', {
       'userUid': _currentUid,
       'gymId': gymId,
       'playerName': playerName,
@@ -180,8 +175,7 @@ class CommissionService {
     required String reason,
   }) async {
     if (amount <= 0) return;
-    final callable = _functions.httpsCallable('addCommissionCredit');
-    await callable.call({
+    await _repo.call('addCommissionCredit', {
       'userUid': _currentUid,
       'creditAmount': amount,
       'reason': reason,

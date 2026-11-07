@@ -9,6 +9,7 @@ import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/pressable.dart';
 import '../auth/data/auth_repository.dart';
+import 'data/support_repository.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Live support chat — any signed-in user ↔ the super admin.
@@ -24,9 +25,7 @@ import '../auth/data/auth_repository.dart';
 // onSupportMessageCreated Cloud Function. Rules: firestore.rules → supportTickets.
 // ─────────────────────────────────────────────────────────────────────────────
 
-final _db = FirebaseFirestore.instance;
-CollectionReference<Map<String, dynamic>> get supportTickets =>
-    _db.collection('supportTickets');
+SupportRepository get _repo => SupportRepository.instance;
 
 class SupportMessage {
   const SupportMessage({
@@ -40,11 +39,10 @@ class SupportMessage {
   final String text;
   final DateTime? at;
 
-  factory SupportMessage.fromDoc(QueryDocumentSnapshot<Map<String, dynamic>> d) {
-    final m = d.data();
+  factory SupportMessage.fromMap(String id, Map<String, dynamic> m) {
     final ts = m['createdAt'];
     return SupportMessage(
-      id: d.id,
+      id: id,
       sender: m['sender'] as String? ?? 'user',
       text: m['text'] as String? ?? '',
       at: ts is Timestamp ? ts.toDate() : null,
@@ -57,8 +55,8 @@ final mySupportTicketsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
       final uid = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.uid));
       if (uid == null) return Stream.value(const []);
-      return supportTickets.where('uid', isEqualTo: uid).snapshots().map(
-            (s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList()
+      return ref.watch(supportRepositoryProvider).watchUserTickets(uid).map(
+            (list) => list
               ..sort((a, b) => _ms(b['updatedAt']).compareTo(_ms(a['updatedAt']))),
           );
     });
@@ -67,13 +65,8 @@ int _ms(Object? v) => v is Timestamp ? v.millisecondsSinceEpoch : 1 << 62;
 
 final supportMessagesProvider = StreamProvider.autoDispose
     .family<List<SupportMessage>, String>((ref, ticketId) {
-      return supportTickets
-          .doc(ticketId)
-          .collection('messages')
-          .orderBy('createdAt')
-          .limitToLast(300)
-          .snapshots()
-          .map((s) => s.docs.map(SupportMessage.fromDoc).toList());
+      return ref.watch(supportRepositoryProvider).watchMessages(ticketId).map(
+          (list) => [for (final d in list) SupportMessage.fromMap(d.id, d.data)]);
     });
 
 class SupportApi {
@@ -90,8 +83,7 @@ class SupportApi {
     required String phone,
     required String text,
   }) async {
-    final ref = supportTickets.doc();
-    await ref.set({
+    return _repo.createTicket({
       'uid': uid,
       'userName': userName,
       'userRole': role,
@@ -104,25 +96,21 @@ class SupportApi {
       'unreadForUser': false,
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
-    });
-    await ref.collection('messages').add({
+    }, {
       'sender': 'user',
       'senderUid': uid,
       'text': text,
       'createdAt': FieldValue.serverTimestamp(),
     });
-    return ref.id;
   }
 
   static Future<void> sendAsUser(String ticketId, String uid, String text) async {
-    final ref = supportTickets.doc(ticketId);
-    await ref.collection('messages').add({
+    await _repo.addMessage(ticketId, {
       'sender': 'user',
       'senderUid': uid,
       'text': text,
       'createdAt': FieldValue.serverTimestamp(),
-    });
-    await ref.update({
+    }, {
       'lastMessage': _clip(text),
       'lastSender': 'user',
       'unreadForAdmin': true,
@@ -131,14 +119,12 @@ class SupportApi {
   }
 
   static Future<void> sendAsAdmin(String ticketId, String uid, String text) async {
-    final ref = supportTickets.doc(ticketId);
-    await ref.collection('messages').add({
+    await _repo.addMessage(ticketId, {
       'sender': 'admin',
       'senderUid': uid,
       'text': text,
       'createdAt': FieldValue.serverTimestamp(),
-    });
-    await ref.update({
+    }, {
       'lastMessage': _clip(text),
       'lastSender': 'admin',
       'unreadForUser': true,
@@ -148,23 +134,20 @@ class SupportApi {
   }
 
   static Future<void> markRead(String ticketId, {required bool admin}) =>
-      supportTickets
-          .doc(ticketId)
-          .update({admin ? 'unreadForAdmin' : 'unreadForUser': false});
+      _repo.updateTicket(
+          ticketId, {admin ? 'unreadForAdmin' : 'unreadForUser': false});
 
   /// Closing leaves a note in the thread so the user sees why it ended.
   static Future<void> setClosed(String ticketId, String adminUid, bool closed) async {
-    final ref = supportTickets.doc(ticketId);
     final note = closed
         ? L.t('The issue is solved and the chat is closed. If you need anything else, start a new chat.', 'انحلّت المشكلة وانسكّرت المحادثة. إذا احتجت إشي تاني افتح محادثة جديدة.')
         : L.t('The chat has been reopened.', 'انفتحت المحادثة من جديد.');
-    await ref.collection('messages').add({
+    await _repo.addMessage(ticketId, {
       'sender': 'system',
       'senderUid': adminUid,
       'text': note,
       'createdAt': FieldValue.serverTimestamp(),
-    });
-    await ref.update({
+    }, {
       'status': closed ? 'closed' : 'open',
       if (closed) 'closedAt': FieldValue.serverTimestamp(),
       'lastMessage': note,

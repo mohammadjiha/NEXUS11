@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../auth/data/auth_repository.dart';
+import 'data/mirror_repository.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // مرآة التقدّم — weekly progress photos tied to the progress log.
@@ -71,11 +71,10 @@ class MirrorPhoto {
     return null;
   }
 
-  factory MirrorPhoto.fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
-    final m = d.data() ?? const {};
+  factory MirrorPhoto.fromMap(String id, Map<String, dynamic> m) {
     final t = m['takenAt'];
     return MirrorPhoto(
-      id: d.id,
+      id: id,
       pose: MirrorPose.from(m['pose'] as String?),
       takenAt: t is Timestamp ? t.toDate() : DateTime.now(),
       storagePath: m['storagePath'] as String? ?? '',
@@ -90,27 +89,14 @@ class MirrorPhoto {
   }
 }
 
-CollectionReference<Map<String, dynamic>> _photos(String uid) => FirebaseFirestore
-    .instance
-    .collection('users')
-    .doc(uid)
-    .collection('progressPhotos');
-
-DocumentReference<Map<String, dynamic>> _settings(String uid) => FirebaseFirestore
-    .instance
-    .collection('users')
-    .doc(uid)
-    .collection('progressMirror')
-    .doc('settings');
-
 /// Photos of [uid], oldest first. When [coachView] is true only the shared
 /// ones are asked for — the rule refuses a coach query without that filter.
 final mirrorPhotosProvider = StreamProvider.autoDispose
     .family<List<MirrorPhoto>, ({String uid, bool coachView})>((ref, k) {
-      Query<Map<String, dynamic>> q = _photos(k.uid);
-      if (k.coachView) q = q.where('sharedWithCoach', isEqualTo: true);
-      return q.snapshots().map((s) {
-        final list = s.docs.map(MirrorPhoto.fromDoc).toList()
+      return MirrorRepository.instance
+          .watchPhotos(k.uid, sharedOnly: k.coachView)
+          .map((docs) {
+        final list = [for (final d in docs) MirrorPhoto.fromMap(d.id, d.data)]
           ..sort((a, b) => a.takenAt.compareTo(b.takenAt));
         return list;
       });
@@ -119,16 +105,14 @@ final mirrorPhotosProvider = StreamProvider.autoDispose
 final mirrorShareProvider = StreamProvider.autoDispose<bool>((ref) {
   final uid = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(false);
-  return _settings(uid)
-      .snapshots()
-      .map((d) => d.data()?['shareWithCoach'] == true);
+  return MirrorRepository.instance.watchShare(uid);
 });
 
 /// Download URLs, cached for the session so scrolling doesn't refetch.
 final _urlCache = <String, Future<String>>{};
 Future<String> mirrorImageUrl(String storagePath) => _urlCache.putIfAbsent(
       storagePath,
-      () => FirebaseStorage.instance.ref(storagePath).getDownloadURL(),
+      () => MirrorRepository.instance.imageUrl(storagePath),
     );
 
 class MirrorApi {
@@ -146,15 +130,8 @@ class MirrorApi {
     double? hips,
     String note = '',
   }) async {
-    final doc = _photos(uid).doc();
-    final path = 'users/$uid/progress/${doc.id}';
-    await FirebaseStorage.instance
-        .ref(path)
-        .putFile(image, SettableMetadata(contentType: 'image/jpeg'));
-    await doc.set({
+    await MirrorRepository.instance.addPhoto(uid, image, {
       'pose': pose.id,
-      'takenAt': FieldValue.serverTimestamp(),
-      'storagePath': path,
       'weight': ?weight,
       'waist': ?waist,
       'chest': ?chest,
@@ -166,13 +143,7 @@ class MirrorApi {
   }
 
   static Future<void> delete(String uid, MirrorPhoto p) async {
-    await _photos(uid).doc(p.id).delete();
-    try {
-      await FirebaseStorage.instance.ref(p.storagePath).delete();
-    } catch (_) {
-      // The document is gone, so the image is unreachable from the app; a
-      // missing file (already deleted) is not an error worth surfacing.
-    }
+    await MirrorRepository.instance.deletePhoto(uid, p.id, p.storagePath);
     _urlCache.remove(p.storagePath)?.ignore();
   }
 
@@ -184,28 +155,12 @@ class MirrorApi {
 
   /// One switch for every photo, current and future.
   static Future<void> setShare(String uid, bool share, List<MirrorPhoto> all) async {
-    await _settings(uid).set({'shareWithCoach': share}, SetOptions(merge: true));
-    final db = FirebaseFirestore.instance;
-    for (var i = 0; i < all.length; i += 400) {
-      final batch = db.batch();
-      for (final p in all.skip(i).take(400)) {
-        batch.update(_photos(uid).doc(p.id), {'sharedWithCoach': share});
-      }
-      await batch.commit();
-    }
+    await MirrorRepository.instance
+        .setShare(uid, share, [for (final p in all) p.id]);
   }
 
   /// Sessions logged between two moments — the "what you did in between".
   static Future<int> workoutsBetween(String uid, DateTime from, DateTime to) async {
-    String iso(DateTime d) => d.toIso8601String();
-    final s = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('workoutHistory')
-        .where('timestampIso', isGreaterThanOrEqualTo: iso(from))
-        .where('timestampIso', isLessThanOrEqualTo: iso(to))
-        .count()
-        .get();
-    return s.count ?? 0;
+    return MirrorRepository.instance.workoutsBetween(uid, from, to);
   }
 }

@@ -10,6 +10,7 @@ import '../../core/widgets/app_snackbar.dart';
 import '../admin/data/admin_repository.dart';
 import '../auth/data/auth_repository.dart';
 import '../gym/models/exercise_model.dart' show cleanExerciseName;
+import '../smart_workout/data/training_repository.dart';
 import '../smart_workout/presentation/widgets/ai_text_sheet.dart';
 import '../smart_workout/services/ai_training_text.dart' show monthlyFallback;
 import '../user/models/user_model.dart';
@@ -683,6 +684,7 @@ class _ProgressReportScreenState extends ConsumerState<ProgressReportScreen> {
     setState(() => _savingNote = true);
     try {
       await saveProgressNote(
+        ref.read(trainingRepositoryProvider),
         playerId: widget.player!.uid,
         month: month,
         note: text,

@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../smart_workout/data/training_repository.dart';
+
 /// Progress Passport — one player's month, built from what is already stored:
 ///  • users/{uid}/workoutHistory           sessions, sets done, volume, lifts
 ///  • users/{uid}/exerciseHistory/personal_records   PRs and their dates
@@ -120,8 +122,7 @@ double _num(Object? v) {
 final progressReportProvider = FutureProvider.autoDispose
     .family<ProgressReport, (String, String)>((ref, arg) async {
       final (uid, month) = arg;
-      final db = FirebaseFirestore.instance;
-      final user = db.collection('users').doc(uid);
+      final training = ref.read(trainingRepositoryProvider);
 
       final start = monthStart(month);
       final next = DateTime(start.year, start.month + 1);
@@ -130,20 +131,13 @@ final progressReportProvider = FutureProvider.autoDispose
       final isCurrent = monthKey(now) == month;
       final end = isCurrent ? now : next.subtract(const Duration(days: 1));
 
-      final results = await Future.wait([
-        user
-            .collection('workoutHistory')
-            .where('timestampIso', isGreaterThanOrEqualTo: '${monthKey(prev)}-01')
-            .where('timestampIso', isLessThan: '${monthKey(next)}-01')
-            .get(),
-        user.collection('exerciseHistory').doc('personal_records').get(),
-        user.collection('metrics').limit(400).get(),
-        user.collection('progressNotes').doc(month).get(),
-      ]);
-      final history = results[0] as QuerySnapshot<Map<String, dynamic>>;
-      final prDoc = results[1] as DocumentSnapshot<Map<String, dynamic>>;
-      final metrics = results[2] as QuerySnapshot<Map<String, dynamic>>;
-      final noteDoc = results[3] as DocumentSnapshot<Map<String, dynamic>>;
+      final (history, records, metrics, nm) = await (
+        training.getWorkoutHistoryBetween(
+            uid, '${monthKey(prev)}-01', '${monthKey(next)}-01'),
+        training.getPersonalRecords(uid),
+        training.getUserRecords(uid, 'metrics', limit: 400),
+        training.getUserRecord(uid, 'progressNotes', month),
+      ).wait;
 
       // ── Training ──────────────────────────────────────────────────────────
       var sessions = 0, prevSessions = 0, setsDone = 0, setsPlanned = 0;
@@ -153,8 +147,7 @@ final progressReportProvider = FutureProvider.autoDispose
       final prevBest = <String, double>{};
       final weeksHit = <int>{};
 
-      for (final d in history.docs) {
-        final m = d.data();
+      for (final m in history) {
         final t = DateTime.tryParse(m['timestampIso'] as String? ?? '');
         if (t == null) continue;
         final inMonth = !t.isBefore(start) && t.isBefore(next);
@@ -200,26 +193,22 @@ final progressReportProvider = FutureProvider.autoDispose
 
       // ── Personal records set this month ───────────────────────────────────
       final prs = <PrLine>[];
-      final records = prDoc.data()?['records'];
-      if (records is Map) {
-        records.forEach((name, v) {
-          if (v is! Map) return;
-          final date = DateTime.tryParse(v['dateIso'] as String? ?? '');
-          final w = _num(v['weight']);
-          if (date == null || w <= 0) return;
-          if (!date.isBefore(start) && date.isBefore(next)) {
-            prs.add(PrLine(name as String, w, date));
-          }
-        });
-      }
+      records.forEach((name, v) {
+        final date = DateTime.tryParse(v['dateIso'] as String? ?? '');
+        final w = _num(v['weight']);
+        if (date == null || w <= 0) return;
+        if (!date.isBefore(start) && date.isBefore(next)) {
+          prs.add(PrLine(name, w, date));
+        }
+      });
       prs.sort((a, b) => b.weight.compareTo(a.weight));
 
       // ── Body ──────────────────────────────────────────────────────────────
       final points = <BodyPoint>[];
-      for (final d in metrics.docs) {
+      for (final d in metrics) {
         final date = DateTime.tryParse(d.id);
         if (date == null) continue; // body_composition and other named docs
-        final m = d.data();
+        final m = d.data;
         final w = _num(m['weight']);
         if (w <= 0) continue;
         points.add(BodyPoint(date, w, _num(m['bodyFat']), _num(m['muscleMass'])));
@@ -237,7 +226,6 @@ final progressReportProvider = FutureProvider.autoDispose
 
       // ── Coach note ────────────────────────────────────────────────────────
       CoachNote? note;
-      final nm = noteDoc.data();
       final text = (nm?['note'] as String? ?? '').trim();
       if (text.isNotEmpty) {
         note = CoachNote(
@@ -269,19 +257,15 @@ final progressReportProvider = FutureProvider.autoDispose
     });
 
 /// Saves (or replaces) the coach's note for a month.
-Future<void> saveProgressNote({
+Future<void> saveProgressNote(
+  TrainingRepository training, {
   required String playerId,
   required String month,
   required String note,
   required String coachId,
   required String coachName,
 }) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('progressNotes')
-      .doc(month)
-      .set({
+  return training.setUserRecord(playerId, 'progressNotes', month, {
         'note': note.trim(),
         'coachId': coachId,
         'coachName': coachName,

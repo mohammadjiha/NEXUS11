@@ -8,6 +8,7 @@ import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/skeleton.dart';
+import 'data/device_lock_repository.dart';
 import 'device_lock_service.dart';
 
 /// Players waiting for a new phone to be approved — all of them for the
@@ -16,13 +17,7 @@ import 'device_lock_service.dart';
 /// account's device history, and unbind.
 final deviceRequestsProvider = StreamProvider.autoDispose
     .family<List<Map<String, dynamic>>, String?>((ref, gymId) {
-  Query<Map<String, dynamic>> q = FirebaseFirestore.instance
-      .collection('users')
-      .where('deviceChangeRequested', isEqualTo: true);
-  if (gymId != null) q = q.where('gymId', isEqualTo: gymId);
-  return q.snapshots().map((s) => [
-        for (final d in s.docs) {'uid': d.id, ...d.data()},
-      ]);
+  return ref.watch(deviceLockRepositoryProvider).watchRequests(gymId);
 });
 
 /// How many are waiting (for a badge).
@@ -250,16 +245,10 @@ Future<void> showDeviceHistorySheet(
       expand: false,
       initialChildSize: 0.7,
       maxChildSize: 0.95,
-      builder: (ctx, scroll) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .doc(uid)
-            .collection('deviceEvents')
-            .orderBy('at', descending: true)
-            .limit(50)
-            .snapshots(),
+      builder: (ctx, scroll) => StreamBuilder<List<Map<String, dynamic>>>(
+        stream: DeviceLockRepository.instance.watchEvents(uid),
         builder: (ctx, snap) {
-          final docs = snap.data?.docs ?? const [];
+          final docs = snap.data ?? const [];
           return ListView(
             controller: scroll,
             padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
@@ -271,7 +260,7 @@ Future<void> showDeviceHistorySheet(
               else if (docs.isEmpty)
                 Text(L.t('No history yet.', 'ما في سجل لسا.'), style: Ax.caption)
               else
-                for (final d in docs) _eventTile(d.data()),
+                for (final d in docs) _eventTile(d),
             ],
           );
         },

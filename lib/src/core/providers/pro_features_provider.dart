@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/user/data/user_repository.dart';
 
 /// The paid features, and the one place that decides whether a player has
 /// them.
@@ -52,11 +52,7 @@ extension ProFeatureFields on ProFeature {
 final _gymDocProvider = StreamProvider<Map<String, dynamic>?>((ref) {
   final gymId = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
   if (gymId == null || gymId.isEmpty) return Stream.value(null);
-  return FirebaseFirestore.instance
-      .collection('gyms')
-      .doc(gymId)
-      .snapshots()
-      .map((d) => d.data());
+  return ref.watch(userRepositoryProvider).watchGymDoc(gymId);
 });
 
 /// Whether this player may use [feature] — their own flag OR their gym's.
@@ -91,21 +87,16 @@ final proFeatureProvider = Provider.family<bool, ProFeature>((ref, feature) {
 ///
 /// The document id is deterministic — uid + feature — so tapping "request"
 /// five times leaves one row that the panel shows once, not five.
-Future<void> requestProFeature({
+Future<void> requestProFeature(
+  UserRepository users, {
   required String uid,
   required ProFeature feature,
   String? gymId,
   String? displayName,
-}) async {
-  await FirebaseFirestore.instance
-      .collection('proRequests')
-      .doc('${uid}_${feature.field}')
-      .set({
-    'uid': uid,
-    'feature': feature.field,
-    'gymId': gymId,
-    'displayName': displayName,
-    'status': 'pending',
-    'requestedAt': FieldValue.serverTimestamp(),
-  }, SetOptions(merge: true));
-}
+}) =>
+    users.requestProFeature(
+      uid: uid,
+      feature: feature.field,
+      gymId: gymId,
+      displayName: displayName,
+    );

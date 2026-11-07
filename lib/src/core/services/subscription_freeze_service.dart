@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 
-import '../utils/actor_stamp.dart';
+import '../data/actor_stamp.dart';
 import '../utils/subscription_dates.dart';
 
 /// Freezing and unfreezing a player's subscription — the one implementation

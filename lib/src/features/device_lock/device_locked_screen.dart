@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,9 +9,11 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/services/device_id_service.dart';
+import '../../core/utils/report_error.dart';
 import '../../core/widgets/logout_loader.dart';
 import '../auth/presentation/controllers/auth_controller.dart';
 import '../user/presentation/widgets/account_block_layout.dart';
+import 'data/device_lock_repository.dart';
 import 'device_lock_service.dart';
 
 /// "Your account is linked to another phone" — where a player lands on a
@@ -35,7 +35,7 @@ class DeviceLockedScreen extends ConsumerStatefulWidget {
 class _DeviceLockedScreenState extends ConsumerState<DeviceLockedScreen> {
   DeviceLockStatus? _status;
   String _localId = '';
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _docSub;
+  StreamSubscription<Map<String, dynamic>>? _docSub;
   Map<String, dynamic> _doc = const {};
 
   String? _message;
@@ -46,15 +46,12 @@ class _DeviceLockedScreenState extends ConsumerState<DeviceLockedScreen> {
   void initState() {
     super.initState();
     _load();
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final repo = DeviceLockRepository.instance;
+    final uid = repo.currentUid;
     if (uid != null) {
-      _docSub = FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .snapshots()
-          .listen((s) {
-        if (mounted) setState(() => _doc = s.data() ?? const {});
-      }, onError: (Object _) {});
+      _docSub = repo.watchUser(uid).listen((doc) {
+        if (mounted) setState(() => _doc = doc);
+      }, onError: (Object e) => logIgnoredError(e, 'device_locked.watchUser'));
     }
   }
 

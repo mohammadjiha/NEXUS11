@@ -54,7 +54,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
       }
     });
 
-    _sub = FirebaseAuth.instance.authStateChanges().listen(
+    _sub = SessionRepository.instance.authStateChanges().listen(
       // Silent death here means nobody is signed in as far as the router can
       // tell, forever, with nothing in the log to say why.
       onError: (Object error) {
@@ -65,21 +65,17 @@ class _AuthChangeNotifier extends ChangeNotifier {
         // ── Stamp lastLogin once per app session (covers session restores) ──
         if (!_sessionLastLoginDone) {
           _sessionLastLoginDone = true;
-          FirebaseFirestore.instance
-              .collection('users')
-              .doc(user.uid)
-              .update({'lastLogin': FieldValue.serverTimestamp()})
+          SessionRepository.instance
+              .stampLastLogin(user.uid)
               .ignore(); // fire-and-forget — never blocks the router
         }
 
         // The one-device lock's switch (config/security). Live, so turning it
         // on or off in the panel takes effect without anyone relaunching.
-        _configSub ??= FirebaseFirestore.instance
-            .collection('config')
-            .doc('security')
-            .snapshots()
-            .listen((snap) {
-          final on = snap.data()?['deviceLockEnabled'] == true;
+        _configSub ??= SessionRepository.instance
+            .watchConfig('security')
+            .listen((config) {
+          final on = config?['deviceLockEnabled'] == true;
           if (on != _deviceLockOn) {
             _deviceLockOn = on;
             notifyListeners();
@@ -90,12 +86,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
 
         // The super admin's maintenance switch (config/app). Live, so the
         // whole platform goes in and out of maintenance without a relaunch.
-        _appConfigSub ??= FirebaseFirestore.instance
-            .collection('config')
-            .doc('app')
-            .snapshots()
-            .listen((snap) {
-          final d = snap.data();
+        _appConfigSub ??= SessionRepository.instance
+            .watchConfig('app')
+            .listen((d) {
           final on = d?['maintenance'] == true;
           MaintenanceGate.message = (d?['maintenanceMessage'] as String?) ?? '';
           if (on != MaintenanceGate.on) {
@@ -106,10 +99,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
           debugPrint('AuthNotifier: app config stream failed: $error');
         });
 
-        _roleSub = FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .snapshots()
+        _roleSub = SessionRepository.instance
+            .watchUser(user.uid)
             .listen(
               // A denied rule or a dropped connection used to end this stream
               // in silence. The role, the suspended flag, the 2FA state and
@@ -120,8 +111,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
               onError: (Object error) {
                 debugPrint('AuthNotifier: user doc stream failed: $error');
               },
-              (doc) {
-              final data = doc.data();
+              (data) {
+              final userDocExists = data != null;
               final newRole       = data?['role'] as String?;
               final newTempFlag   = data?['temporaryPasswordSet'] as bool? ?? false;
               final newGymId      = (data?['gymId'] as String?)?.trim();
@@ -143,7 +134,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
                   signedInAt != null &&
                   forceOut.toDate().isAfter(signedInAt)) {
                 debugPrint('AuthNotifier: signed out by the super admin');
-                unawaited(FirebaseAuth.instance.signOut());
+                unawaited(SessionRepository.instance.signOut());
                 return;
               }
               // Subscription expiry — only relevant for player role. Read as
@@ -166,16 +157,11 @@ class _AuthChangeNotifier extends ChangeNotifier {
                   newGymId != _currentGymId) {
                 _currentGymId = newGymId;
                 _gymSub?.cancel();
-                _gymSub = FirebaseFirestore.instance
-                    .collection('gyms')
-                    .doc(newGymId)
-                    .snapshots()
-                    .listen((gymDoc) {
-                      // Not `data` — that name already belongs to the USER
-                      // document in the enclosing closure, and shadowing it
-                      // here would make two different documents read alike.
-                      final gym = gymDoc.data();
-
+                _gymSub = SessionRepository.instance
+                    .watchGym(newGymId)
+                    .listen((gym) {
+                      // Named `gym`, not `data` — that name already belongs to
+                      // the USER document in the enclosing closure.
                       // Gym-wide ad kill switch, set by the super admin. Read
                       // off THIS stream rather than its own, because the doc
                       // is already being watched here for isActive — and
@@ -319,8 +305,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 _userDocLoaded = true;
                 changed = true;
               }
-              if (doc.exists != _userDocExists) {
-                _userDocExists = doc.exists;
+              if (userDocExists != _userDocExists) {
+                _userDocExists = userDocExists;
                 changed = true;
               }
 
@@ -404,9 +390,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
   }
 
   late final StreamSubscription<User?> _sub;
-  StreamSubscription<DocumentSnapshot>? _roleSub;
-  StreamSubscription<DocumentSnapshot>? _configSub;
-  StreamSubscription<DocumentSnapshot>? _appConfigSub;
+  StreamSubscription<Map<String, dynamic>?>? _roleSub;
+  StreamSubscription<Map<String, dynamic>?>? _configSub;
+  StreamSubscription<Map<String, dynamic>?>? _appConfigSub;
 
   // ── Trial account ────────────────────────────────────────────────────────
   TrialInfo? _trialAccount;
@@ -423,7 +409,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
   /// for a trial and is waiting (or who has not sent the form yet). Email
   /// sign-ups have an email; kitchens and members have a user document.
   bool get needsTrialStatus {
-    final u = FirebaseAuth.instance.currentUser;
+    final u = SessionRepository.instance.currentUser;
     return u != null &&
         _userDocLoaded &&
         !_userDocExists &&
@@ -509,7 +495,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
     _armLockTimer(data);
     if (changed) notifyListeners();
   }
-  StreamSubscription<DocumentSnapshot>? _gymSub;
+  StreamSubscription<Map<String, dynamic>?>? _gymSub;
   String? _role;
   String? _currentGymId;
   bool _temporaryPasswordSet = false;
@@ -542,7 +528,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool _needsPhone2FA = false;
 
   bool get isAuthenticated =>
-      FirebaseAuth.instance.currentUser != null && !_purgingAuthFlow;
+      SessionRepository.instance.currentUser != null && !_purgingAuthFlow;
   String? get role => _role;
   bool get needsPhone2FA => _needsPhone2FA;
   bool get gymInactive          => _gymInactive;
@@ -637,7 +623,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
     if (_purgingAuthFlow) return;
     _purgingAuthFlow = true;
     endAuthFlow();
-    FirebaseAuth.instance.signOut().catchError((Object e) {
+    SessionRepository.instance.signOut().catchError((Object e) {
       debugPrint('AuthNotifier: abandoning phone flow sign-out failed: $e');
     }).whenComplete(() {
       _purgingAuthFlow = false;

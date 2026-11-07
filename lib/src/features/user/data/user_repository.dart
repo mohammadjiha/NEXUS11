@@ -450,6 +450,27 @@ class UserRepository {
   CollectionReference<Map<String, dynamic>> _inbox(String uid) =>
       _firestore.collection('users').doc(uid).collection('notifications');
 
+  /// gyms/{gymId}'s fields, live: null when it does not exist.
+  Stream<Map<String, dynamic>?> watchGymDoc(String gymId) =>
+      _firestore.collection('gyms').doc(gymId).snapshots().map((d) => d.data());
+
+  /// Asks the super admin for a PRO feature. One document per uid and
+  /// feature, so asking again updates the same request.
+  Future<void> requestProFeature({
+    required String uid,
+    required String feature,
+    String? gymId,
+    String? displayName,
+  }) =>
+      _firestore.collection('proRequests').doc('${uid}_$feature').set({
+        'uid': uid,
+        'feature': feature,
+        'gymId': gymId,
+        'displayName': displayName,
+        'status': 'pending',
+        'requestedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
   /// [uid]'s latest [limit] notifications, newest first, as (id, fields).
   Stream<List<({String id, Map<String, dynamic> data})>> watchNotifications(
     String uid, {
@@ -490,6 +511,14 @@ class UserRepository {
   /// Whether [uid] has a user document.
   Future<bool> userExists(String uid) async =>
       (await _firestore.collection('users').doc(uid).get()).exists;
+
+  /// Merges [fields] into [uid]'s user document, creating it if needed.
+  Future<void> mergeUser(String uid, Map<String, dynamic> fields) =>
+      _firestore.collection('users').doc(uid).set(fields, SetOptions(merge: true));
+
+  /// gyms/{gymId}'s fields, read once: null when it does not exist.
+  Future<Map<String, dynamic>?> getGymDoc(String gymId) async =>
+      (await _firestore.collection('gyms').doc(gymId).get()).data();
 
   /// Writes [fields] onto [uid]'s user document, which must exist.
   Future<void> updateUser(String uid, Map<String, dynamic> fields) =>
