@@ -535,7 +535,7 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
 
   Future<void> _place() async {
     final me = ref.read(_meProvider).asData?.value;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     final address = _address.text.trim();
 
     if (uid == null || me == null) {

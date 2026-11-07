@@ -437,6 +437,45 @@ class UserRepository {
     }, SetOptions(merge: true));
   }
 
+  /// Whether [uid] has a user document.
+  Future<bool> userExists(String uid) async =>
+      (await _firestore.collection('users').doc(uid).get()).exists;
+
+  /// Writes [fields] onto [uid]'s user document, which must exist.
+  Future<void> updateUser(String uid, Map<String, dynamic> fields) =>
+      _firestore.collection('users').doc(uid).update(fields);
+
+  /// Records that [uid] accepted the terms of use, version [version].
+  Future<void> acceptTerms(String uid, String version) =>
+      _firestore.collection('users').doc(uid).set({
+        'termsAccepted': true,
+        'termsAcceptedAt': FieldValue.serverTimestamp(),
+        'termsVersion': version,
+      }, SetOptions(merge: true));
+
+  /// After [uid] set their own password: drops the temporary-password flag
+  /// and the stored plaintext, which would now be wrong.
+  ///
+  /// The isolated record (users/{uid}/credentials/current, delete-only for
+  /// its owner in firestore.rules) is removed best effort: the flag alone
+  /// already stops the app treating the password as temporary.
+  Future<void> clearTemporaryPassword(String uid) async {
+    await _firestore.collection('users').doc(uid).update({
+      'temporaryPasswordSet': false,
+      'temporaryPassword': FieldValue.delete(),
+    });
+    try {
+      await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('credentials')
+          .doc('current')
+          .delete();
+    } catch (e, st) {
+      reportSilentError(e, st, 'auth.changePassword.clearCredentials');
+    }
+  }
+
   Future<UserModel?> getUser(String uid) async {
     try {
       final doc = await _users.doc(uid).get();

@@ -1,5 +1,4 @@
 import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../../../core/widgets/app_snackbar.dart';
+import '../../auth/data/auth_repository.dart';
 import '../data/trial_service.dart';
 import '../domain/trial_info.dart';
 
@@ -52,7 +52,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
   }
 
   Future<void> _signOut() async {
-    await FirebaseAuth.instance.signOut();
+    await ref.read(authRepositoryProvider).endSession();
     if (mounted) context.go('/onboarding');
   }
 

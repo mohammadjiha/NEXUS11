@@ -51,9 +51,9 @@ extension _SignupScreenStateHandleNext on _SignupScreenState {
   Future<void> _leaveWizard() async {
     if (_leaving) return;
     _leaving = true;
-    if (FirebaseAuth.instance.currentUser != null) {
+    if (ref.read(authRepositoryProvider).currentUser != null) {
       try {
-        await FirebaseAuth.instance.signOut();
+        await ref.read(authRepositoryProvider).endSession();
       } catch (_) {
         // Still signed in: stay on the wizard rather than leave a half-made
         // account behind on a screen that would send it home.

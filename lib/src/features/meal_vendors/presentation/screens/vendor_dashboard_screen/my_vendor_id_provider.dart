@@ -6,7 +6,7 @@ part of '../vendor_dashboard_screen.dart';
 /// and putting it in global auth state would mean every other screen carries a
 /// field that only a kitchen ever uses.
 final _myVendorIdProvider = FutureProvider.autoDispose<String?>((ref) async {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return null;
   final snap = await FirebaseFirestore.instance
       .collection('users')

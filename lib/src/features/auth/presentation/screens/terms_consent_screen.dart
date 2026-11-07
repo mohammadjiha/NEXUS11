@@ -1,6 +1,5 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
@@ -11,6 +10,8 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/router/app_router.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../user/data/user_repository.dart';
+import '../../data/auth_repository.dart';
 import '../../data/terms_version.dart';
 
 /// One-time legal consent gate shown to EVERY authenticated user before they
@@ -20,14 +21,14 @@ import '../../data/terms_version.dart';
 /// On accept we record WHO agreed and WHEN on their Firestore user doc
 /// (`termsAccepted`, `termsAcceptedAt`, `termsVersion`) so the super admin can
 /// see the consent log.
-class TermsConsentScreen extends StatefulWidget {
+class TermsConsentScreen extends ConsumerStatefulWidget {
   const TermsConsentScreen({super.key});
 
   @override
-  State<TermsConsentScreen> createState() => _TermsConsentScreenState();
+  ConsumerState<TermsConsentScreen> createState() => _TermsConsentScreenState();
 }
 
-class _TermsConsentScreenState extends State<TermsConsentScreen> {
+class _TermsConsentScreenState extends ConsumerState<TermsConsentScreen> {
   static const String _termsVersion = kTermsVersion;
 
   bool _agreed = false;
@@ -48,15 +49,11 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
   }
 
   Future<void> _accept() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     if (uid == null) return;
     setState(() => _saving = true);
     try {
-      await FirebaseFirestore.instance.collection('users').doc(uid).set({
-        'termsAccepted': true,
-        'termsAcceptedAt': FieldValue.serverTimestamp(),
-        'termsVersion': _termsVersion,
-      }, SetOptions(merge: true));
+      await ref.read(userRepositoryProvider).acceptTerms(uid, _termsVersion);
 
       // Let the router through immediately (before the snapshot catches up).
       completeTermsConsent();
@@ -73,7 +70,7 @@ class _TermsConsentScreenState extends State<TermsConsentScreen> {
   Future<void> _declineAndSignOut() async {
     // If they won't agree, they can't use the app — sign them out.
     try {
-      await FirebaseAuth.instance.signOut();
+      await ref.read(authRepositoryProvider).endSession();
     } catch (e, s) {
       reportSilentError(e, s, 'terms_consent_screen.declineAndSignOut');
     }

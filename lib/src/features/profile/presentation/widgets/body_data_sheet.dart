@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../data/body_data.dart';
 import '../../providers/body_metrics_provider.dart';
 
@@ -103,7 +103,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
       '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   Future<void> _confirmAsIs() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     if (uid == null) return;
     setState(() => _saving = true);
     try {
@@ -144,7 +144,7 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
       setState(() => _error = why);
       return;
     }
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     if (uid == null) return;
     setState(() {
       _saving = true;

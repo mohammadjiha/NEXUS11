@@ -22,7 +22,7 @@ class _MarketRow {
 }
 
 final _meProvider = StreamProvider.autoDispose<UserModel?>((ref) {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(null);
   return FirebaseFirestore.instance
       .collection('users')
@@ -40,7 +40,7 @@ final _meProvider = StreamProvider.autoDispose<UserModel?>((ref) {
 /// nobody set is worse than one in no order at all, because it looks
 /// deliberate.
 final mealCalorieTargetProvider = StreamProvider.autoDispose<int>((ref) {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(0);
   return FirebaseFirestore.instance
       .collection('users')

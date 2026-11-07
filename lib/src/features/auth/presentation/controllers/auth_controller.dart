@@ -85,8 +85,8 @@ class AuthController extends Notifier<AsyncValue<void>> {
     // would take it for a finished sign-in and send it home.
     if (state.hasError) {
       try {
-        if (FirebaseAuth.instance.currentUser != null) {
-          await FirebaseAuth.instance.signOut();
+        if (ref.read(authRepositoryProvider).currentUser != null) {
+          await ref.read(authRepositoryProvider).endSession();
         }
       } catch (e, s) {
         reportSilentError(e, s, 'auth_controller.signIn');

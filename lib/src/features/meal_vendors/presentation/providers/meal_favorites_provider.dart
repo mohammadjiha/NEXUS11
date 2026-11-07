@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../auth/data/auth_repository.dart';
 
 /// The dishes this player hearted — users/{uid}.favoriteMeals, a list of
 /// vendorProducts ids.
@@ -17,7 +18,7 @@ import '../../../../core/design/nexus_athletic.dart';
 /// UserModel.toMap() — a staff member saving a player's profile must not be
 /// able to wipe it.
 final mealFavoritesProvider = StreamProvider.autoDispose<Set<String>>((ref) {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(const <String>{});
   return FirebaseFirestore.instance
       .collection('users')

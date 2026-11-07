@@ -4,6 +4,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
@@ -15,6 +16,7 @@ import '../../../../core/router/app_router.dart'
 import '../../../../core/services/device_id_service.dart';
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/phone_utils.dart';
+import '../../data/auth_repository.dart';
 
 enum _Step { phone, otp, newPassword }
 
@@ -25,11 +27,11 @@ enum _Step { phone, otp, newPassword }
 /// picked up the pill/rounded look of the login screen, and the three steps
 /// now show a progress bar — which only reads the existing `_step`.
 
-class ForgotPhoneScreen extends StatefulWidget {
+class ForgotPhoneScreen extends ConsumerStatefulWidget {
   const ForgotPhoneScreen({super.key});
 
   @override
-  State<ForgotPhoneScreen> createState() => _ForgotPhoneScreenState();
+  ConsumerState<ForgotPhoneScreen> createState() => _ForgotPhoneScreenState();
 }
 
 /// The phone verification in flight, held OUTSIDE any widget.
@@ -94,7 +96,7 @@ class PendingPhoneVerification {
   }
 }
 
-class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
+class _ForgotPhoneScreenState extends ConsumerState<ForgotPhoneScreen> {
   final _phoneController    = TextEditingController();
   final _otpController      = TextEditingController();
   final _passwordController = TextEditingController();
@@ -224,7 +226,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     PendingPhoneVerification.expectHop();
     setState(() { _isLoading = true; _error = null; });
 
-    await FirebaseAuth.instance.verifyPhoneNumber(
+    await ref.read(authRepositoryProvider).verifyPhoneNumber(
       phoneNumber: phone,
       forceResendingToken: isResend ? _resendToken : null,
       timeout: const Duration(seconds: 60),
@@ -293,7 +295,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
     // beginAuthFlow in app_router.
     beginPhoneAuthFlow();
     try {
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      await ref.read(authRepositoryProvider).signInWithCredential(credential);
       if (!mounted) return;
       setState(() { _isLoading = false; _step = _Step.newPassword; });
     } on FirebaseAuthException catch (e) {
@@ -311,8 +313,8 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
   /// must not stay signed in as the account behind that number.
   Future<void> _signOutOfFlow() async {
     try {
-      if (FirebaseAuth.instance.currentUser != null) {
-        await FirebaseAuth.instance.signOut();
+      if (ref.read(authRepositoryProvider).currentUser != null) {
+        await ref.read(authRepositoryProvider).endSession();
       }
     } catch (_) {
       // The router still treats the session as signed out and retries the
@@ -381,15 +383,14 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       // locked out of their own account after resetting the password.
       final device = await DeviceIdService.identity();
 
-      final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('resetPasswordViaPhone');
+      final auth = ref.read(authRepositoryProvider);
       final payload = <String, dynamic>{
         'newPassword': pass,
         'deviceId': device.id,
         'deviceName': device.name,
         'platform': device.platform,
       };
-      var data = _asMap((await callable.call(payload)).data);
+      var data = _asMap(await auth.resetPasswordViaPhone(payload));
 
       // A number shared by several accounts (a family on one line). The
       // server refuses to guess and changes NOTHING — it answers
@@ -413,7 +414,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
           return;
         }
         data = _asMap(
-          (await callable.call({...payload, 'chosenUid': chosenUid})).data,
+          await auth.resetPasswordViaPhone({...payload, 'chosenUid': chosenUid}),
         );
       }
       // Only an explicit success counts. Anything else must never reach the
@@ -423,7 +424,7 @@ class _ForgotPhoneScreenState extends State<ForgotPhoneScreen> {
       }
       final email = data['email'] as String?;
 
-      await FirebaseAuth.instance.signOut();
+      await ref.read(authRepositoryProvider).endSession();
       endPhoneAuthFlow();
       if (!mounted) return;
 

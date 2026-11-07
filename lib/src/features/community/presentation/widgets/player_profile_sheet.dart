@@ -10,6 +10,7 @@ import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../profile/data/avatar_catalog.dart';
+import '../../data/repositories/community_repository.dart';
 
 /// One gym member, as another gym member may see them.
 ///
@@ -544,9 +545,5 @@ class PlayerProfileSheet extends ConsumerWidget {
 /// player tapped would outlive every one of them.
 final _publicProfileProvider = StreamProvider.autoDispose
     .family<Map<String, dynamic>?, String>((ref, uid) {
-  return FirebaseFirestore.instance
-      .collection('publicProfiles')
-      .doc(uid)
-      .snapshots()
-      .map((d) => d.exists ? d.data() : null);
+  return ref.watch(communityRepositoryProvider).watchPublicProfile(uid);
 });

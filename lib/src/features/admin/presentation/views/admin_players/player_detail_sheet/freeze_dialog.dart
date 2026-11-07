@@ -231,7 +231,7 @@ extension _PlayerDetailSheetStateFreezeDialog on _PlayerDetailSheetState {
       );
 
       // ── إشعار للاعب ──────────────────────────────────────────────────────
-      final adminUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      final adminUid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
       await FirebaseFirestore.instance
           .collection('users')
           .doc(widget.player.uid)

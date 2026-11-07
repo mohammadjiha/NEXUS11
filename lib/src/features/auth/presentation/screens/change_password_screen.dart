@@ -16,19 +16,19 @@
 //      b. Firestore users/{uid}.temporaryPasswordSet = false is cleared.
 //      c. GoRouter refreshes and sends the player to /dashboard.
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
-import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/router/app_router.dart'
     show completeRequiredPasswordChange, isLogin2FAPending;
+import '../../../user/data/user_repository.dart';
+import '../../data/auth_repository.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -64,7 +64,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     });
 
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = ref.read(authRepositoryProvider).currentUser;
       if (user == null) {
         setState(() => _errorMessage = 'session_expired'.tr(context));
         return;
@@ -78,25 +78,9 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       // is now wrong — leaving it would make the admin panel keep showing a
       // stale password forever. Clearing it flips the admin UI back to "no
       // password on file" instead of a wrong one.
-      await FirebaseFirestore.instance.collection('users').doc(user.uid).update({
-        'temporaryPasswordSet': false,
-        'temporaryPassword': FieldValue.delete(),
-      });
-
-      // 2b. Delete the isolated plaintext-password record too (see
-      // firestore.rules: users/{uid}/credentials/current). The rule grants
-      // the owner delete-only access specifically for this — best-effort,
-      // since even if it fails the flag above already stops the app from
-      // treating this as a temp password, and staff can still see it was
-      // never cleared.
-      try {
-        await FirebaseFirestore.instance
-            .collection('users').doc(user.uid)
-            .collection('credentials').doc('current')
-            .delete();
-      } catch (e, st) {
-        reportSilentError(e, st, 'auth.changePassword.clearCredentials');
-      }
+      // The isolated plaintext record goes too (best effort, see
+      // UserRepository.clearTemporaryPassword).
+      await ref.read(userRepositoryProvider).clearTemporaryPassword(user.uid);
 
       completeRequiredPasswordChange();
 
@@ -141,7 +125,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
           IconButton(
             icon: const AppGlyph(PhosphorIconsDuotone.signOut, color: Hp.ink),
             onPressed: () async {
-              await FirebaseAuth.instance.signOut();
+              await ref.read(authRepositoryProvider).endSession();
             },
           ),
         ],

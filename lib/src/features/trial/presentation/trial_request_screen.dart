@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
@@ -15,8 +15,10 @@ import '../../../core/router/app_router.dart'
 import '../../../core/utils/otp_rate_limiter.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/widgets/otp_code_boxes.dart';
+import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/screens/forgot_phone_screen.dart'
     show PendingPhoneVerification;
+import '../../user/data/user_repository.dart';
 import '../data/trial_service.dart';
 import '../domain/trial_info.dart';
 
@@ -41,14 +43,14 @@ class _TrialDraft {
 /// The router leaves /trial_request alone (same exception as /vendor_login):
 /// the SMS sign-in makes the person "signed in" before their request exists,
 /// and this screen decides where to go once it has sent it.
-class TrialRequestScreen extends StatefulWidget {
+class TrialRequestScreen extends ConsumerStatefulWidget {
   const TrialRequestScreen({super.key});
 
   @override
-  State<TrialRequestScreen> createState() => _TrialRequestScreenState();
+  ConsumerState<TrialRequestScreen> createState() => _TrialRequestScreenState();
 }
 
-class _TrialRequestScreenState extends State<TrialRequestScreen> {
+class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
   final _name = TextEditingController(text: _TrialDraft.name);
   final _phone = TextEditingController(text: _TrialDraft.phone);
   final _city = TextEditingController(text: _TrialDraft.city);
@@ -163,7 +165,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
     }
 
     PendingPhoneVerification.expectHop();
-    await FirebaseAuth.instance.verifyPhoneNumber(
+    await ref.read(authRepositoryProvider).verifyPhoneNumber(
       phoneNumber: phone,
       forceResendingToken: resend ? _resendToken : null,
       timeout: const Duration(seconds: 60),
@@ -217,18 +219,14 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
     // beginAuthFlow in app_router.
     beginPhoneAuthFlow();
     try {
-      final res = await FirebaseAuth.instance.signInWithCredential(cred);
+      final res = await ref.read(authRepositoryProvider).signInWithCredential(cred);
       final user = res.user;
       if (user == null) throw Exception('no user');
 
       // The number turned out to be an existing account's: sign straight
       // back out — this screen is not a way into somebody's account.
       if (res.additionalUserInfo?.isNewUser != true) {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-        if (doc.exists) {
+        if (await ref.read(userRepositoryProvider).userExists(user.uid)) {
           await _signOutOfFlow();
           PendingPhoneVerification.clear();
           if (!mounted) return;
@@ -306,8 +304,8 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
     // signed in (sent here from /trial_status) keeps theirs.
     if (!isPhoneAuthFlowPending) return true;
     try {
-      if (FirebaseAuth.instance.currentUser != null) {
-        await FirebaseAuth.instance.signOut();
+      if (ref.read(authRepositoryProvider).currentUser != null) {
+        await ref.read(authRepositoryProvider).endSession();
       }
     } catch (_) {
       return false;

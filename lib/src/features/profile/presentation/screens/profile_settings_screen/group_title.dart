@@ -60,7 +60,7 @@ extension _ProfileSettingsScreenGroupTitle on ProfileSettingsScreen {
     WidgetRef ref,
     bool share,
   ) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     if (uid == null) return;
     if (share) {
       final ok = await showDialog<bool>(

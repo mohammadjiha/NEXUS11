@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -8,6 +7,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import 'vendor_storefront_screen.dart' show vendorMenuProvider;
 
@@ -777,7 +777,7 @@ class _CancelButton extends StatelessWidget {
 /// checked rather than assumed, because a missing composite index fails the
 /// query outright and this screen would show its error state forever.
 final myMealOrdersProvider = StreamProvider.autoDispose<List<MealOrder>>((ref) {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(const []);
   return FirebaseFirestore.instance
       .collection('mealOrders')

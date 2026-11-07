@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -334,18 +333,16 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
       return;
     }
     try {
-      await FirebaseFirestore.instance.collection('coachWorkoutTemplates').add({
-        'name': _copyName(t.name),
-        'coachId': auth.uid,
-        'gymId': gymId,
+      await ref.read(coachPlanRepositoryProvider).copyTemplate(
+        name: _copyName(t.name),
+        coachId: auth.uid,
+        gymId: gymId,
         // Machine numbers and places are the source club's: the copy keeps
         // the exercises and leaves another club's machine info behind.
-        'days': {
+        days: {
           for (final e in t.days.entries) e.key: e.value.forGym(gymId).toJson(),
         },
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      );
       _toast(L.t('Copied to your templates. Edit it as you like.', 'انتسخ لقوالبك. عدّل عليه براحتك.'));
     } catch (e) {
       _toast(L.t("Copy didn't work. Try again.", 'ما زبط النسخ. جرّب كمان مرة.'));

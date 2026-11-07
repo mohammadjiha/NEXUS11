@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -7,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../providers/meal_cart_provider.dart';
@@ -204,7 +204,7 @@ class MealCartBar extends ConsumerWidget {
 }
 
 final _cartMeProvider = StreamProvider.autoDispose<UserModel?>((ref) {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(null);
   return FirebaseFirestore.instance
       .collection('users')
@@ -611,7 +611,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
     String fulfillment,
     List<String> matches,
   ) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     final v = cart.vendor;
     if (uid == null || me == null || v == null) {
       setState(() => _error = L.t('Please sign in again', 'سجّل دخولك مجدداً'));

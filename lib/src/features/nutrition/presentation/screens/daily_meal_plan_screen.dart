@@ -17,6 +17,7 @@ import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../gamification/services/trophy_service.dart';
 import '../../../player/providers/dashboard_providers.dart';
+import '../../data/daily_meal_tracking_repository.dart';
 import '../../domain/models/diet_template_model.dart';
 import '../../providers/food_image_provider.dart';
 import '../../services/alarm_service.dart';

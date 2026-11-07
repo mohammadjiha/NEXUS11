@@ -303,7 +303,7 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
     // Answers changed and nothing is missing, but the player left with the
     // back arrow: it is still an update.
     if (_changed && !_stamped && _complete) {
-      final uid = FirebaseAuth.instance.currentUser?.uid;
+      final uid = ref.read(authRepositoryProvider).currentUser?.uid;
       if (uid != null) markBodyDataConfirmed(uid).catchError((Object _) {});
     }
     super.dispose();

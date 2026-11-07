@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
@@ -21,14 +22,100 @@ part 'coach_repository/coach_training_plan.dart';
 class CoachRepository {
   final FirebaseFirestore _firestore;
   final FirebaseAuth _auth;
+  final FirebaseFunctions? _functionsOverride;
 
   CoachRepository({
     FirebaseFirestore? firestore,
     FirebaseAuth? auth,
+    FirebaseFunctions? functions,
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
-        _auth = auth ?? FirebaseAuth.instance;
+        _auth = auth ?? FirebaseAuth.instance,
+        _functionsOverride = functions;
 
+  // Looked up on first use, so tests that never call a function don't need
+  // Firebase initialised.
+  FirebaseFunctions get _functions =>
+      _functionsOverride ?? FirebaseFunctions.instanceFor(region: 'us-central1');
 
+  /// Sets (or replaces) the next session a coach booked with [playerUid].
+  Future<void> scheduleSession({
+    required String playerUid,
+    required DateTime sessionAt,
+    required String note,
+    String? coachUid,
+  }) =>
+      _firestore
+          .collection('users')
+          .doc(playerUid)
+          .collection('appData')
+          .doc('coach_session')
+          .set({
+        'sessionAt': Timestamp.fromDate(sessionAt),
+        'note': note,
+        'setByCoachUid': coachUid,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+  /// The temporary password a player was given, or null when there is none.
+  ///
+  /// It lives in users/{uid}/credentials/current (see firestore.rules), not
+  /// on the user document, so it is read only when a screen shows it.
+  Future<String?> getTemporaryPassword(String playerUid) async {
+    final doc = await _firestore
+        .collection('users')
+        .doc(playerUid)
+        .collection('credentials')
+        .doc('current')
+        .get();
+    return doc.data()?['password'] as String?;
+  }
+
+  /// Sets a new password on [playerUid]'s account through the
+  /// updatePlayerPassword function. Returns the email the player signs in
+  /// with, when the function sends it back.
+  Future<String?> setPlayerPassword({
+    required String playerUid,
+    required String newPassword,
+    bool temporary = true,
+  }) async {
+    final result = await _functions.httpsCallable('updatePlayerPassword').call({
+      'targetUid': playerUid,
+      'newPassword': newPassword,
+      'temporary': temporary,
+    });
+    return (result.data as Map?)?['authEmail'] as String?;
+  }
+
+  /// Whether [phoneKey] is free to give a player: false when another
+  /// account already recovers with it.
+  ///
+  /// permission-denied means the number has a recovery record owned by
+  /// another gym (the scoped accountRecovery rule blocks reading it), so it
+  /// counts as taken.
+  Future<bool> isRecoveryPhoneFree(String phoneKey) async {
+    try {
+      final doc =
+          await _firestore.collection('accountRecovery').doc(phoneKey).get();
+      return !doc.exists;
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied') return false;
+      rethrow;
+    }
+  }
+
+  /// Sends one notification to every player of the calling coach. Returns
+  /// how many players it reached.
+  Future<int> broadcastToPlayers({
+    required String title,
+    required String body,
+    required String type,
+  }) async {
+    final res = await _functions
+        .httpsCallable('coachBroadcastToPlayers')
+        .call({'title': title, 'body': body, 'type': type});
+    final sent = (res.data as Map?)?['sent'];
+    return sent is num ? sent.toInt() : 0;
+  }
 
   Stream<List<UserModel>> getMembers(String uid, String? gymId) {
     final trimmedGym = gymId?.trim() ?? '';

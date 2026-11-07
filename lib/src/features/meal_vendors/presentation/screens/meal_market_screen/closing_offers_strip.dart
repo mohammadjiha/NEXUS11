@@ -165,7 +165,7 @@ class _MealBundleSheetState extends ConsumerState<MealBundleSheet> {
 
   Future<void> _place(List<VendorProduct> choices) async {
     final me = ref.read(_meProvider).asData?.value;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     final need = widget.bundle.bundleMeals;
     if (uid == null || me == null) {
       return setState(() => _error = L.t('Please sign in again', 'سجّل دخولك مجدداً'));

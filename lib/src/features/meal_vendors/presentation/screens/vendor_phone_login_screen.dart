@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
@@ -15,6 +16,7 @@ import '../../../../core/router/app_router.dart'
     show beginPhoneAuthFlow, endPhoneAuthFlow, isPhoneAuthFlowPending;
 import '../../../../core/utils/otp_rate_limiter.dart';
 import '../../../../core/utils/phone_utils.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../auth/presentation/screens/forgot_phone_screen.dart'
     show PendingPhoneVerification;
 
@@ -28,14 +30,14 @@ import '../../../auth/presentation/screens/forgot_phone_screen.dart'
 ///
 /// The router leaves /vendor_login alone (same exception as /forgot_phone):
 /// this screen decides where to go once it has checked the role.
-class VendorPhoneLoginScreen extends StatefulWidget {
+class VendorPhoneLoginScreen extends ConsumerStatefulWidget {
   const VendorPhoneLoginScreen({super.key});
 
   @override
-  State<VendorPhoneLoginScreen> createState() => _VendorPhoneLoginScreenState();
+  ConsumerState<VendorPhoneLoginScreen> createState() => _VendorPhoneLoginScreenState();
 }
 
-class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
+class _VendorPhoneLoginScreenState extends ConsumerState<VendorPhoneLoginScreen> {
   final _phone = TextEditingController();
   final _code = TextEditingController();
   bool _otpStep = false;
@@ -164,7 +166,7 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
     }
 
     PendingPhoneVerification.expectHop();
-    await FirebaseAuth.instance.verifyPhoneNumber(
+    await ref.read(authRepositoryProvider).verifyPhoneNumber(
       phoneNumber: phone,
       forceResendingToken: resend ? _resendToken : null,
       timeout: const Duration(seconds: 60),
@@ -219,7 +221,7 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
     // see beginAuthFlow in app_router.
     beginPhoneAuthFlow();
     try {
-      final res = await FirebaseAuth.instance.signInWithCredential(cred);
+      final res = await ref.read(authRepositoryProvider).signInWithCredential(cred);
       final user = res.user;
       if (user == null) throw Exception('no user');
 
@@ -306,8 +308,8 @@ class _VendorPhoneLoginScreenState extends State<VendorPhoneLoginScreen> {
     // signed in (sent here from /trial_status) keeps theirs.
     if (!isPhoneAuthFlowPending) return true;
     try {
-      if (FirebaseAuth.instance.currentUser != null) {
-        await FirebaseAuth.instance.signOut();
+      if (ref.read(authRepositoryProvider).currentUser != null) {
+        await ref.read(authRepositoryProvider).endSession();
       }
     } catch (_) {
       return false;

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +11,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
@@ -381,7 +381,7 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
                 IconButton(
                   tooltip: L.t('Sign out', 'تسجيل خروج'),
                   onPressed: () async {
-                    await FirebaseAuth.instance.signOut();
+                    await ref.read(authRepositoryProvider).endSession();
                     if (mounted) context.go('/onboarding');
                   },
                   icon: Icon(Icons.logout_rounded, color: Ax.onHeroMuted, size: 18.sp),
@@ -771,7 +771,7 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
                   const Spacer(),
                   IconButton(
                     onPressed: () async {
-                      await FirebaseAuth.instance.signOut();
+                      await ref.read(authRepositoryProvider).endSession();
                       if (mounted) context.go('/onboarding');
                     },
                     icon: Icon(Icons.logout_rounded, color: Ax.onHeroMuted, size: 18.sp),
