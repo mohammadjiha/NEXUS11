@@ -149,7 +149,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
         if (!_scoped) '${d['gymId'] ?? ''}',
         L.t("${d['participantsCount'] ?? 0} participants", '${d['participantsCount'] ?? 0} مشارك'),
         '${saDay(saDate(d['startDate']))} → ${saDay(saDate(d['endDate']))}',
-        active ? 'شغّال' : '${d['status']}',
+        active ? L.t('Running', 'شغّال') : '${d['status']}',
         '${d['createdByName'] ?? ''}',
       ].join(' · '),
       onTap: () => saPush(

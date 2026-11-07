@@ -172,7 +172,7 @@ Future<void> shareProgressReportPdf({
                           ),
                           child: pw.Text(
                             monthTitleAr(r.month) +
-                                (r.isCurrentMonth ? ' (لحد اليوم)' : ''),
+                                (r.isCurrentMonth ? L.t(' (so far)', ' (لحد اليوم)') : ''),
                             style: t(10, b: true),
                           ),
                         ),

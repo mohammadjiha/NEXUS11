@@ -84,7 +84,7 @@ class SaAppSettingsScreen extends StatelessWidget {
                   icon: Icons.message_rounded,
                   title: L.t('Maintenance message', 'رسالة الصيانة'),
                   subtitle: '${d['maintenanceMessage'] ?? ''}'.trim().isEmpty
-                      ? 'الرسالة الافتراضية'
+                      ? L.t('The default message', 'الرسالة الافتراضية')
                       : '${d['maintenanceMessage']}',
                   onTap: () async {
                     final v = await saAskText(context, L.t('Maintenance message', 'رسالة الصيانة'),
@@ -124,7 +124,7 @@ class SaAppSettingsScreen extends StatelessWidget {
                   icon: Icons.android_rounded,
                   title: L.t('Store link (Android)', 'رابط المتجر (أندرويد)'),
                   subtitle: '${d['updateUrlAndroid'] ?? ''}'.isEmpty
-                      ? 'لازم يكون موجود ليشتغل الإجبار'
+                      ? L.t('Needed for the forced update to work', 'لازم يكون موجود ليشتغل الإجبار')
                       : '${d['updateUrlAndroid']}',
                   onTap: () async {
                     final v = await saAskText(context, L.t('Google Play link', 'رابط Google Play'),
@@ -138,7 +138,7 @@ class SaAppSettingsScreen extends StatelessWidget {
                   icon: Icons.phone_iphone_rounded,
                   title: L.t('Store link (iPhone)', 'رابط المتجر (آيفون)'),
                   subtitle: '${d['updateUrlIos'] ?? ''}'.isEmpty
-                      ? 'لازم يكون موجود ليشتغل الإجبار'
+                      ? L.t('Needed for the forced update to work', 'لازم يكون موجود ليشتغل الإجبار')
                       : '${d['updateUrlIos']}',
                   onTap: () async {
                     final v = await saAskText(context, L.t('App Store link', 'رابط App Store'),

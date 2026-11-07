@@ -184,7 +184,7 @@ extension _HeaderAndFilters on _AdminFinanceViewState {
     String trendLabel;
     Color trendColor;
     if (prevRevenue == 0) {
-      trendLabel = filteredRevenue == 0 ? '—' : 'جديد';
+      trendLabel = filteredRevenue == 0 ? '—' : L.t('New', 'جديد');
       trendColor = Hp.blue;
     } else {
       final pct = ((filteredRevenue - prevRevenue) / prevRevenue * 100).round();

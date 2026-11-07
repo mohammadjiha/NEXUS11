@@ -184,7 +184,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                             FilledButton(
                               style: FilledButton.styleFrom(backgroundColor: Hp.orange),
                               onPressed: _busy ? null : () => _sendAnswer('${r!['id']}'),
-                              child: Text(_busy ? '...' : 'أرسل الرد',
+                              child: Text(_busy ? '...' : L.t('Send reply', 'أرسل الرد'),
                                   style: TextStyle(
                                       fontSize: 14.sp, fontWeight: FontWeight.w800)),
                             ),
