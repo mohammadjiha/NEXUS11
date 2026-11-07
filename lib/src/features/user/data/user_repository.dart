@@ -447,6 +447,42 @@ class UserRepository {
         ...data,
       });
 
+  CollectionReference<Map<String, dynamic>> _inbox(String uid) =>
+      _firestore.collection('users').doc(uid).collection('notifications');
+
+  /// [uid]'s latest [limit] notifications, newest first, as (id, fields).
+  Stream<List<({String id, Map<String, dynamic> data})>> watchNotifications(
+    String uid, {
+    int limit = 50,
+  }) =>
+      _inbox(uid)
+          .orderBy('createdAt', descending: true)
+          .limit(limit)
+          .snapshots()
+          .map((s) => [for (final d in s.docs) (id: d.id, data: d.data())]);
+
+  /// Marks notification [id] in [uid]'s inbox as read.
+  Future<void> markNotificationRead(String uid, String id) =>
+      _inbox(uid).doc(id).update({'read': true});
+
+  /// Deletes notification [id] from [uid]'s inbox.
+  Future<void> deleteNotification(String uid, String id) =>
+      _inbox(uid).doc(id).delete();
+
+  /// Deletes every notification in [uid]'s inbox, 400 per batch.
+  Future<void> clearNotifications(String uid) async {
+    while (true) {
+      final snap = await _inbox(uid).limit(400).get();
+      if (snap.docs.isEmpty) break;
+      final batch = _firestore.batch();
+      for (final doc in snap.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      if (snap.docs.length < 400) break;
+    }
+  }
+
   /// [uid]'s user document as stored, or null when there is none.
   Future<Map<String, dynamic>?> getUserDoc(String uid) async =>
       (await _firestore.collection('users').doc(uid).get()).data();

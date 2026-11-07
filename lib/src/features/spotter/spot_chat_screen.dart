@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +11,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
+import 'data/spotter_repository.dart';
 import 'spotter_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -28,10 +28,7 @@ import 'spotter_service.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 final _messagesProvider = StreamProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, id) {
-  return SpotterService.messages(id)
-      .orderBy('at')
-      .snapshots()
-      .map((q) => q.docs.map((d) => d.data()).toList());
+  return ref.watch(spotterRepositoryProvider).watchMessages(id);
 });
 
 String _hm(DateTime? t) => t == null
@@ -55,7 +52,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
   bool _busy = false;
   bool _skipRating = false;
 
-  String get _me => FirebaseAuth.instance.currentUser?.uid ?? '';
+  String get _me => ref.read(spotterRepositoryProvider).currentUid ?? '';
 
   @override
   void dispose() {
@@ -485,7 +482,7 @@ class _SpotChatsScreenState extends ConsumerState<SpotChatsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final me = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final me = ref.read(spotterRepositoryProvider).currentUid ?? '';
     final async = ref.watch(mySpotRequestsProvider(me));
     final all = async.asData?.value ?? const <SpotRequest>[];
     final loadError = async.hasError && async.asData == null;

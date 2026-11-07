@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
@@ -10,8 +9,10 @@ import 'package:sizer/sizer.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
+import '../../core/utils/report_error.dart';
 import '../../core/widgets/app_snackbar.dart';
 import '../auth/data/auth_repository.dart';
+import 'data/spotter_repository.dart';
 import 'spotter_service.dart';
 
 /// Automatic attendance: a player inside the gym's circle for 30 minutes is
@@ -65,35 +66,16 @@ class AutoAttendance {
       final c = await SpotterService.checkInsideGym(gymId, prompt: false);
       if (!c.inside) return;
 
-      final ref = FirebaseFirestore.instance
-          .collection('gyms')
-          .doc(gymId)
-          .collection('visits')
-          .doc('${uid}_$today');
-      final snap = await ref.get();
-      if (!snap.exists) {
-        await ref.set({
-          'uid': uid,
-          'dateKey': today,
-          'firstSeenAt': FieldValue.serverTimestamp(),
-          'lastSeenAt': FieldValue.serverTimestamp(),
-        });
-      } else {
-        final m = snap.data() ?? const {};
-        if (m['checkedIn'] == true) {
-          _doneForDay = today;
-          return;
-        }
-        final last = (m['lastSeenAt'] as Timestamp?)?.toDate();
-        final restart = last == null || now.difference(last) > _visitGap;
-        await ref.update({
-          'lastSeenAt': FieldValue.serverTimestamp(),
-          if (restart) 'firstSeenAt': FieldValue.serverTimestamp(),
-        });
+      final checkedIn = await SpotterRepository.instance
+          .recordVisit(gymId, uid, today, gap: _visitGap);
+      if (checkedIn) {
+        _doneForDay = today;
+        return;
       }
       _lastWrite = now;
-    } catch (_) {
+    } catch (e) {
       // Best effort — attendance must never get in the way of the app.
+      logIgnoredError(e, 'spotter.autoAttendance');
     } finally {
       _running = false;
     }
