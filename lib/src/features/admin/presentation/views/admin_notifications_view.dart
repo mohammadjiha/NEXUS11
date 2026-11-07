@@ -652,6 +652,9 @@ class _AdminNotificationsViewState
     );
   }
 
+  static String _roleLabel(String? role) =>
+      role == 'coach' ? L.t('Coach', 'كوتش') : L.t('Player', 'لاعب');
+
   Widget _buildSpecificPicker() {
     final user = ref.read(currentUserModelProvider).asData?.value;
     final gymId = user?.gymId ?? '';
@@ -662,12 +665,12 @@ class _AdminNotificationsViewState
       ...allPlayers.map((p) => {
         'uid': p.uid,
         'name': '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim(),
-        'role': 'لاعب',
+        'role': 'player',
       }),
       ...allCoaches.map((c) => {
         'uid': c.uid,
         'name': '${c.firstName ?? ''} ${c.lastName ?? ''}'.trim(),
-        'role': 'كوتش',
+        'role': 'coach',
       }),
     ];
 
@@ -704,7 +707,7 @@ class _AdminNotificationsViewState
                     Text(u['name'] ?? '',
                         style: TextStyle(color: Hp.ink, fontSize: 12.sp, fontWeight: FontWeight.w600)),
                     SizedBox(width: 1.w),
-                    Text('(${u['role']})',
+                    Text('(${_roleLabel(u['role'])})',
                         style: TextStyle(color: Hp.muted, fontSize: 11.5.sp)),
                     SizedBox(width: 1.5.w),
                     GestureDetector(
@@ -771,7 +774,7 @@ class _AdminNotificationsViewState
                         Container(
                           width: 8.w, height: 8.w,
                           decoration: BoxDecoration(
-                            color: u['role'] == 'كوتش'
+                            color: u['role'] == 'coach'
                                 ? Hp.orange.withValues(alpha: 0.15)
                                 : Hp.blue.withValues(alpha: 0.15),
                             shape: BoxShape.circle,
@@ -782,7 +785,7 @@ class _AdminNotificationsViewState
                             style: TextStyle(
                               fontSize: 12.5.sp,
                               fontWeight: FontWeight.w700,
-                              color: u['role'] == 'كوتش'
+                              color: u['role'] == 'coach'
                                   ? Hp.orangeText
                                   : Hp.blueText,
                             ),
@@ -796,14 +799,14 @@ class _AdminNotificationsViewState
                         Container(
                           padding: EdgeInsets.symmetric(horizontal: 2.w, vertical: 0.3.h),
                           decoration: BoxDecoration(
-                            color: u['role'] == 'كوتش'
+                            color: u['role'] == 'coach'
                                 ? Hp.orange.withValues(alpha: 0.15)
                                 : Hp.blue.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: Text(u['role'] ?? '',
+                          child: Text(_roleLabel(u['role']),
                               style: TextStyle(
-                                color: u['role'] == 'كوتش'
+                                color: u['role'] == 'coach'
                                     ? Hp.orangeText
                                     : Hp.blueText,
                                 fontSize: 11.sp,

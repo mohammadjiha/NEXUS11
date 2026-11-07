@@ -157,8 +157,8 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
       final updCount     = results.where((r) => r.success && !r.wasCreated && r.wasUpdated).length;
       final existCount   = results.where((r) => r.success && !r.wasCreated && !r.wasUpdated).length;
       final msg = failedCount == 0
-          ? 'تم رفع $successCount سجل — $newCount جديد · $updCount محدّث · $existCount موجود'
-          : '$successCount ناجح · $failedCount فاشل — اضغط لرؤية التفاصيل';
+          ? L.t('Uploaded $successCount records — $newCount new · $updCount updated · $existCount unchanged', 'تم رفع $successCount سجل — $newCount جديد · $updCount محدّث · $existCount موجود')
+          : L.t('$successCount succeeded · $failedCount failed — tap for details', '$successCount ناجح · $failedCount فاشل — اضغط لرؤية التفاصيل');
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(msg, style: const TextStyle(fontWeight: FontWeight.w700)),
         backgroundColor: failedCount == 0 ? Hp.good : Hp.orange,
@@ -252,24 +252,24 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(18),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('تعديل السجل',
+                Text(L.t('Edit record', 'تعديل السجل'),
                   style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                 const SizedBox(height: 14),
-                field('الاسم الأول', firstCtrl),
-                field('الاسم الأخير', lastCtrl),
-                field('الهاتف', phoneCtrl, type: TextInputType.phone),
-                field('الخطة', planCtrl),
-                field('المبلغ الكلي', totalCtrl, type: TextInputType.number),
-                field('المدفوع', paidCtrl, type: TextInputType.number),
-                field('الوزن', weightCtrl, type: TextInputType.number),
-                field('الطول', heightCtrl, type: TextInputType.number),
-                dateRow('تاريخ البداية', subStart, (d) => setSt(() => subStart = d)),
-                dateRow('تاريخ الانتهاء', subEnd,   (d) => setSt(() => subEnd   = d)),
+                field(L.t('First name', 'الاسم الأول'), firstCtrl),
+                field(L.t('Last name', 'الاسم الأخير'), lastCtrl),
+                field(L.t('Phone', 'الهاتف'), phoneCtrl, type: TextInputType.phone),
+                field(L.t('Plan', 'الخطة'), planCtrl),
+                field(L.t('Total amount', 'المبلغ الكلي'), totalCtrl, type: TextInputType.number),
+                field(L.t('Paid', 'المدفوع'), paidCtrl, type: TextInputType.number),
+                field(L.t('Weight', 'الوزن'), weightCtrl, type: TextInputType.number),
+                field(L.t('Height', 'الطول'), heightCtrl, type: TextInputType.number),
+                dateRow(L.t('Start date', 'تاريخ البداية'), subStart, (d) => setSt(() => subStart = d)),
+                dateRow(L.t('End date', 'تاريخ الانتهاء'), subEnd,   (d) => setSt(() => subEnd   = d)),
                 const SizedBox(height: 6),
                 Row(children: [
                   Expanded(child: TextButton(
                     onPressed: () => Navigator.pop(ctx),
-                    child: const Text('إلغاء', style: TextStyle(color: Hp.muted)),
+                    child: Text(L.t('Cancel', 'إلغاء'), style: const TextStyle(color: Hp.muted)),
                   )),
                   const SizedBox(width: 8),
                   Expanded(child: ElevatedButton(
@@ -295,7 +295,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                       backgroundColor: Hp.blue,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
-                    child: const Text('حفظ', style: TextStyle(color: Hp.ink, fontWeight: FontWeight.w700)),
+                    child: Text(L.t('Save', 'حفظ'), style: const TextStyle(color: Hp.ink, fontWeight: FontWeight.w700)),
                   )),
                 ]),
               ]),
@@ -361,20 +361,20 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
           padding: EdgeInsets.symmetric(horizontal: 4.w),
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('مراجعة البيانات',
+              Text(L.t('Review data', 'مراجعة البيانات'),
                 style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
               SizedBox(height: 0.4.h),
               Row(children: [
                 if (pendingCount > 0) ...[
-                  _stag('جاري الفحص... $pendingCount', Hp.orange),
+                  _stag(L.t('Checking... $pendingCount', 'جاري الفحص... $pendingCount'), Hp.orange),
                   SizedBox(width: 2.w),
                 ],
                 if (newCount > 0) ...[
-                  _stag('$newCount جديد ✨', Hp.good),
+                  _stag(L.t('$newCount new ✨', '$newCount جديد ✨'), Hp.good),
                   SizedBox(width: 2.w),
                 ],
                 if (updateCount > 0)
-                  _stag('$updateCount موجود ✏️', Hp.blue),
+                  _stag(L.t('$updateCount existing ✏️', '$updateCount موجود ✏️'), Hp.blue),
               ]),
             ])),
             // Check progress
@@ -402,14 +402,14 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
             child: SizedBox(
               width: totalW,
               child: Row(children: [
-                hCell('الاسم',    wName),
-                hCell('الهاتف',   wPhone),
-                hCell('الخطة',   wPlan),
-                hCell('بداية',   wStart),
-                hCell('نهاية',   wEnd),
-                hCell('الكلي',   wTotal),
-                hCell('دفع',     wPaid),
-                hCell('الحالة',  wStatus),
+                hCell(L.t('Name', 'الاسم'),    wName),
+                hCell(L.t('Phone', 'الهاتف'),   wPhone),
+                hCell(L.t('Plan', 'الخطة'),   wPlan),
+                hCell(L.t('Start', 'بداية'),   wStart),
+                hCell(L.t('End', 'نهاية'),   wEnd),
+                hCell(L.t('Total', 'الكلي'),   wTotal),
+                hCell(L.t('Paid', 'دفع'),     wPaid),
+                hCell(L.t('Status', 'الحالة'),  wStatus),
                 const SizedBox(width: wEdit),
               ]),
             ),
@@ -490,7 +490,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
           ),
           child: _isUploading
               ? Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text('جاري الرفع... $_uploadedCount / ${_pRows.length}',
+                  Text(L.t('Uploading... $_uploadedCount / ${_pRows.length}', 'جاري الرفع... $_uploadedCount / ${_pRows.length}'),
                     style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
                   SizedBox(height: 1.h),
                   LinearProgressIndicator(
@@ -511,8 +511,8 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                     icon: AppGlyph(PhosphorIconsDuotone.cloudArrowUp, size: 16.sp, color: Hp.ink),
                     label: Text(
                       allChecked
-                          ? 'رفع ${_pRows.length} سجل للفايربيس ($newCount جديد · $updateCount تحديث)'
-                          : 'جاري الفحص...',
+                          ? L.t('Upload ${_pRows.length} records ($newCount new · $updateCount updates)', 'رفع ${_pRows.length} سجل للفايربيس ($newCount جديد · $updateCount تحديث)')
+                          : L.t('Checking...', 'جاري الفحص...'),
                       style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: Hp.ink),
                     ),
                   ),

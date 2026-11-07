@@ -27,28 +27,28 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
     final failed   = _results.where((r) => !r.success);
     final buf = StringBuffer();
     if (created.isNotEmpty) {
-      buf.writeln('=== مضافون جدد ===');
+      buf.writeln(L.t('=== Newly added ===', '=== مضافون جدد ==='));
       for (final r in created) {
         buf.writeln('${r.name} | ${r.detail}');
       }
       buf.writeln();
     }
     if (updated.isNotEmpty) {
-      buf.writeln('=== تم تحديثهم ===');
+      buf.writeln(L.t('=== Updated ===', '=== تم تحديثهم ==='));
       for (final r in updated) {
         buf.writeln('${r.name} | ${r.detail}');
       }
       buf.writeln();
     }
     if (existing.isNotEmpty) {
-      buf.writeln('=== موجودون (بدون تغيير) ===');
+      buf.writeln(L.t('=== Existing (unchanged) ===', '=== موجودون (بدون تغيير) ==='));
       for (final r in existing) {
         buf.writeln(r.name);
       }
       buf.writeln();
     }
     if (failed.isNotEmpty) {
-      buf.writeln('=== فاشلون ===');
+      buf.writeln(L.t('=== Failed ===', '=== فاشلون ==='));
       for (final r in failed) {
         buf.writeln('${r.name} | ${r.error}');
       }
@@ -189,7 +189,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(20),
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text('تعديل بيانات اللاعب',
+                Text(L.t('Edit player details', 'تعديل بيانات اللاعب'),
                   style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                 const SizedBox(height: 4),
                 Text(r.name, style: TextStyle(fontSize: 12.sp, color: Hp.muted)),
@@ -200,26 +200,26 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                     color: Hp.orange.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text('سيتم الرفع عند الضغط على زر "رفع المعدّلين"',
+                  child: Text(L.t('It uploads when you tap "Upload edited"', 'سيتم الرفع عند الضغط على زر "رفع المعدّلين"'),
                     style: TextStyle(fontSize: 12.sp, color: Hp.orangeText)),
                 ),
                 const SizedBox(height: 14),
-                field('الاسم الأول', firstCtrl),
-                field('الاسم الأخير', lastCtrl),
-                field('رقم الهاتف', phoneCtrl, type: TextInputType.phone),
-                field('الخطة', planCtrl),
-                field('المبلغ الكلي', totalCtrl, type: TextInputType.number),
-                field('المبلغ المدفوع', paidCtrl, type: TextInputType.number),
-                field('الوزن (kg)', weightCtrl, type: TextInputType.number),
-                field('الطول (cm)', heightCtrl, type: TextInputType.number),
-                dateRow('تاريخ البداية', subStart, (d) => setSt(() => subStart = d)),
-                dateRow('تاريخ الانتهاء', subEnd,   (d) => setSt(() => subEnd   = d)),
+                field(L.t('First name', 'الاسم الأول'), firstCtrl),
+                field(L.t('Last name', 'الاسم الأخير'), lastCtrl),
+                field(L.t('Phone number', 'رقم الهاتف'), phoneCtrl, type: TextInputType.phone),
+                field(L.t('Plan', 'الخطة'), planCtrl),
+                field(L.t('Total amount', 'المبلغ الكلي'), totalCtrl, type: TextInputType.number),
+                field(L.t('Amount paid', 'المبلغ المدفوع'), paidCtrl, type: TextInputType.number),
+                field(L.t('Weight (kg)', 'الوزن (kg)'), weightCtrl, type: TextInputType.number),
+                field(L.t('Height (cm)', 'الطول (cm)'), heightCtrl, type: TextInputType.number),
+                dateRow(L.t('Start date', 'تاريخ البداية'), subStart, (d) => setSt(() => subStart = d)),
+                dateRow(L.t('End date', 'تاريخ الانتهاء'), subEnd,   (d) => setSt(() => subEnd   = d)),
                 const SizedBox(height: 8),
                 Row(children: [
                   Expanded(
                     child: TextButton(
                       onPressed: () => Navigator.pop(ctx),
-                      child: const Text('إلغاء', style: TextStyle(color: Hp.muted)),
+                      child: Text(L.t('Cancel', 'إلغاء'), style: const TextStyle(color: Hp.muted)),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -259,7 +259,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                         backgroundColor: Hp.orange,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
-                      child: const Text('حفظ محلياً', style: TextStyle(color: Hp.ink, fontWeight: FontWeight.w700)),
+                      child: Text(L.t('Save locally', 'حفظ محلياً'), style: const TextStyle(color: Hp.ink, fontWeight: FontWeight.w700)),
                     ),
                   ),
                 ]),
@@ -365,7 +365,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
       ref.invalidate(adminPlayersProvider(widget.gymId));
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
         content: Text(
-          'تم رفع ${pendingIdx.length} لاعب معدّل',
+          L.t('Uploaded ${pendingIdx.length} edited players', 'تم رفع ${pendingIdx.length} لاعب معدّل'),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         backgroundColor: Hp.good,
@@ -406,14 +406,14 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
               children: [
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('النتائج',
+                    Text(L.t('Results', 'النتائج'),
                       style: TextStyle(fontSize: 20.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                     Wrap(spacing: 6, runSpacing: 4, children: [
-                      if (created.isNotEmpty)      _tag('${created.length} جديد',        Hp.good),
-                      if (updated.isNotEmpty)      _tag('${updated.length} محدّث',       Hp.blue),
-                      if (existing.isNotEmpty)     _tag('${existing.length} موجود',      Hp.fill),
-                      if (failed.isNotEmpty)       _tag('${failed.length} خطأ',          Hp.danger),
-                      if (pendingCount > 0)        _tag('⏳ $pendingCount معدّل محلياً', Hp.orange),
+                      if (created.isNotEmpty)      _tag(L.t('${created.length} new', '${created.length} جديد'),        Hp.good),
+                      if (updated.isNotEmpty)      _tag(L.t('${updated.length} updated', '${updated.length} محدّث'),       Hp.blue),
+                      if (existing.isNotEmpty)     _tag(L.t('${existing.length} existing', '${existing.length} موجود'),      Hp.fill),
+                      if (failed.isNotEmpty)       _tag(L.t('${failed.length} errors', '${failed.length} خطأ'),          Hp.danger),
+                      if (pendingCount > 0)        _tag(L.t('⏳ $pendingCount edited locally', '⏳ $pendingCount معدّل محلياً'), Hp.orange),
                     ]),
                   ]),
                 ),
@@ -421,9 +421,9 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 _iconBtn(
                   icon: PhosphorIconsDuotone.shareNetwork,
                   color: Hp.good,
-                  label: 'مشاركة',
+                  label: L.t('Share', 'مشاركة'),
                   onTap: () => SharePlus.instance.share(
-                    ShareParams(text: _buildCopyText(), subject: 'نتائج الاستيراد'),
+                    ShareParams(text: _buildCopyText(), subject: L.t('Import results', 'نتائج الاستيراد')),
                   ),
                 ),
                 SizedBox(width: 2.w),
@@ -431,11 +431,11 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 _iconBtn(
                   icon: PhosphorIconsDuotone.copy,
                   color: Hp.blue,
-                  label: 'نسخ',
+                  label: L.t('Copy', 'نسخ'),
                   onTap: () {
                     Clipboard.setData(ClipboardData(text: _buildCopyText()));
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('تم النسخ')));
+                      SnackBar(content: Text(L.t('Copied', 'تم النسخ'))));
                   },
                 ),
               ],
@@ -456,7 +456,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                     ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Hp.ink))
                     : AppGlyph(PhosphorIconsDuotone.cloudArrowUp, size: 16.sp, color: Hp.ink),
                 label: Text(
-                  _isRetrying ? 'جاري الرفع...' : 'رفع $pendingCount لاعب معدّل',
+                  _isRetrying ? L.t('Uploading...', 'جاري الرفع...') : L.t('Upload $pendingCount edited players', 'رفع $pendingCount لاعب معدّل'),
                   style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Hp.ink),
                 ),
               ),
@@ -478,8 +478,8 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                     : AppGlyph(PhosphorIconsDuotone.cloudArrowUp, size: 16.sp, color: Hp.ink),
                 label: Text(
                   _isRetrying
-                      ? 'جاري الرفع...'
-                      : 'إعادة رفع الفاشلين (${failed.length} سجل)',
+                      ? L.t('Uploading...', 'جاري الرفع...')
+                      : L.t('Retry failed (${failed.length} records)', 'إعادة رفع الفاشلين (${failed.length} سجل)'),
                   style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w700, color: Hp.ink),
                 ),
               ),
@@ -491,8 +491,8 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
             color: Colors.white,
             padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 0.8.h),
             child: Row(children: [
-              _th('الاسم', flex: 3),
-              _th('الجوال / البريد', flex: 4),
+              _th(L.t('Name', 'الاسم'), flex: 3),
+              _th(L.t('Phone / email', 'الجوال / البريد'), flex: 4),
               _th('', flex: 2),
             ]),
           ),

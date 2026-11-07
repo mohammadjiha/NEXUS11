@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
@@ -40,11 +41,11 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
     try {
       await TrialService.answer(requestId, text);
       _answer.clear();
-      if (mounted) AppSnackbar.success(context, 'وصل ردّك لفريق NEXUS');
+      if (mounted) AppSnackbar.success(context, L.t('Your reply reached the NEXUS team', 'وصل ردّك لفريق NEXUS'));
     } on FirebaseFunctionsException catch (e) {
-      if (mounted) AppSnackbar.error(context, e.message ?? 'ما زبط، جرّب كمان مرة');
+      if (mounted) AppSnackbar.error(context, e.message ?? L.t("That didn't work, try again", 'ما زبط، جرّب كمان مرة'));
     } catch (_) {
-      if (mounted) AppSnackbar.error(context, 'ما زبط، جرّب كمان مرة');
+      if (mounted) AppSnackbar.error(context, L.t("That didn't work, try again", 'ما زبط، جرّب كمان مرة'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -65,38 +66,38 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
       null => (
           PhosphorIconsDuotone.clipboardText,
           Hp.muted,
-          'ما في طلب تجربة',
-          'تحقق رقمك، بس ما وصلنا طلب منك. اطلب تجربة NEXUS من هون.',
+          L.t('No trial request', 'ما في طلب تجربة'),
+          L.t("Your number is verified, but we haven't received a request from you. Request a NEXUS trial here.", 'تحقق رقمك، بس ما وصلنا طلب منك. اطلب تجربة NEXUS من هون.'),
         ),
       TrialStatus.pending => (
           PhosphorIconsDuotone.envelopeOpen,
           Hp.goodText,
-          'وصل طلبك بنجاح',
-          'طلبك الآن بانتظار مراجعة فريق NEXUS. سنرسل لك إشعارًا عند الموافقة أو إذا احتجنا معلومات إضافية.',
+          L.t('Your request was received', 'وصل طلبك بنجاح'),
+          L.t("Your request is now waiting for the NEXUS team to review it. We'll notify you when it's approved or if we need more information.", 'طلبك الآن بانتظار مراجعة فريق NEXUS. سنرسل لك إشعارًا عند الموافقة أو إذا احتجنا معلومات إضافية.'),
         ),
       TrialStatus.needsInfo => (
           PhosphorIconsDuotone.question,
           Hp.warn,
-          'نحتاج معلومة منك',
-          'فريق NEXUS عنده سؤال عن طلبك. ردّ عليه تحت ويرجع طلبك للمراجعة.',
+          L.t('We need something from you', 'نحتاج معلومة منك'),
+          L.t('The NEXUS team has a question about your request. Reply below and your request goes back to review.', 'فريق NEXUS عنده سؤال عن طلبك. ردّ عليه تحت ويرجع طلبك للمراجعة.'),
         ),
       TrialStatus.approved || TrialStatus.active => (
           PhosphorIconsDuotone.confetti,
           Hp.goodText,
-          'تمت الموافقة على تجربتك 🎉',
-          'ادخل الآن وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.',
+          L.t('Your trial is approved 🎉', 'تمت الموافقة على تجربتك 🎉'),
+          L.t("Sign in now and start your NEXUS trial. You'll find the trial end date in your profile.", 'ادخل الآن وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.'),
         ),
       TrialStatus.rejected => (
           PhosphorIconsDuotone.prohibit,
           Hp.danger,
-          'ما تمت الموافقة على طلبك',
-          'شكرًا لاهتمامك بـ NEXUS. إذا انضميت لنادٍ يستعمل NEXUS، النادي بيفتحلك حساب.',
+          L.t("Your request wasn't approved", 'ما تمت الموافقة على طلبك'),
+          L.t('Thanks for your interest in NEXUS. If you join a club that uses NEXUS, the club opens an account for you.', 'شكرًا لاهتمامك بـ NEXUS. إذا انضميت لنادٍ يستعمل NEXUS، النادي بيفتحلك حساب.'),
         ),
       _ => (
           PhosphorIconsDuotone.timer,
           Hp.muted,
-          'انتهت التجربة',
-          'حسابك محفوظ. تواصل مع NEXUS أو انضم لنادٍ لتكمل.',
+          L.t('Trial ended', 'انتهت التجربة'),
+          L.t('Your account is kept. Contact NEXUS or join a club to continue.', 'حسابك محفوظ. تواصل مع NEXUS أو انضم لنادٍ لتكمل.'),
         ),
     };
 
@@ -110,7 +111,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
               : ListView(
                   padding: EdgeInsets.fromLTRB(5.w, 4.h, 5.w, 4.h),
                   children: [
-                    Text('طلب تجربة NEXUS',
+                    Text(L.t('NEXUS trial request', 'طلب تجربة NEXUS'),
                         style: TextStyle(
                             fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.muted)),
                     SizedBox(height: 2.h),
@@ -138,7 +139,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                           if (status == TrialStatus.rejected &&
                               (r?['rejectReason'] as String? ?? '').isNotEmpty) ...[
                             SizedBox(height: 1.6.h),
-                            Text('السبب: ${r!['rejectReason']}',
+                            Text(L.t("Reason: ${r!['rejectReason']}", 'السبب: ${r['rejectReason']}'),
                                 style: TextStyle(fontSize: 14.sp, color: Hp.inkSoft)),
                           ],
                         ],
@@ -152,7 +153,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text('سؤال فريق NEXUS',
+                            Text(L.t('Question from the NEXUS team', 'سؤال فريق NEXUS'),
                                 style: TextStyle(
                                     fontSize: 12.5.sp,
                                     fontWeight: FontWeight.w800,
@@ -170,7 +171,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                               minLines: 2,
                               maxLength: 500,
                               decoration: InputDecoration(
-                                hintText: 'اكتب ردّك',
+                                hintText: L.t('Write your reply', 'اكتب ردّك'),
                                 filled: true,
                                 fillColor: Hp.fill,
                                 border: OutlineInputBorder(
@@ -199,7 +200,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                           padding: EdgeInsets.symmetric(vertical: 1.6.h),
                         ),
                         onPressed: () => context.go('/trial_request'),
-                        child: Text('اطلب تجربة NEXUS',
+                        child: Text(L.t('Request a NEXUS trial', 'اطلب تجربة NEXUS'),
                             style:
                                 TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
                       ),
@@ -207,7 +208,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
                     SizedBox(height: 3.h),
                     OutlinedButton(
                       onPressed: _signOut,
-                      child: Text('خروج',
+                      child: Text(L.t('Sign out', 'خروج'),
                           style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700)),
                     ),
                   ],

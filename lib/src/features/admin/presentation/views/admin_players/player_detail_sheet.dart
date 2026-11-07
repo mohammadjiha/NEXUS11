@@ -136,11 +136,11 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     children: ['travel', 'injury', 'personal', 'other'].map((
                       r,
                     ) {
-                      const labels = {
-                        'travel': 'سفر',
-                        'injury': 'إصابة',
-                        'personal': 'ظرف شخصي',
-                        'other': 'غير هيك',
+                      final labels = {
+                        'travel': L.t('Travel', 'سفر'),
+                        'injury': L.t('Injury', 'إصابة'),
+                        'personal': L.t('Personal', 'ظرف شخصي'),
+                        'other': L.t('Other', 'غير هيك'),
                       };
                       return GestureDetector(
                         onTap: () => setDlg(() => reason = r),
@@ -985,7 +985,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('تم حذف ${name.isEmpty ? p.email : name} بنجاح'),
+            content: Text(L.t('${name.isEmpty ? p.email : name} deleted', 'تم حذف ${name.isEmpty ? p.email : name} بنجاح')),
             backgroundColor: Hp.danger,
           ),
         );
@@ -994,7 +994,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('خطأ: $e')));
+        ).showSnackBar(SnackBar(content: Text(L.t('Error: $e', 'خطأ: $e'))));
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -1085,7 +1085,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         _sheetMessengerKey.currentState?.showSnackBar(
           SnackBar(
             content: Text(
-              'تعذّر فتح واتساب: $e',
+              L.t("Couldn't open WhatsApp: $e", 'تعذّر فتح واتساب: $e'),
               style: TextStyle(fontSize: 15.sp),
             ),
             behavior: SnackBarBehavior.floating,
@@ -1121,7 +1121,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         _sheetMessengerKey.currentState?.showSnackBar(
           SnackBar(
             content: Text(
-              'تم إعادة التعيين\nكلمة المرور: $newPw\nالإيميل: $authEmail',
+              L.t('Reset done\nPassword: $newPw\nEmail: $authEmail', 'تم إعادة التعيين\nكلمة المرور: $newPw\nالإيميل: $authEmail'),
               style: TextStyle(fontSize: 15.sp, height: 1.5),
             ),
             duration: const Duration(seconds: 8),
@@ -1137,7 +1137,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         _sheetMessengerKey.currentState?.showSnackBar(
           SnackBar(
             content: Text(
-              'فشل إعادة التعيين: $e',
+              L.t('Reset failed: $e', 'فشل إعادة التعيين: $e'),
               style: TextStyle(fontSize: 15.sp),
             ),
             backgroundColor: Hp.danger,
@@ -1192,10 +1192,10 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
         ? p.authEmail!
         : p.email;
     final msg =
-        'مرحباً $name 👋\n'
+        L.t('Hi $name 👋\nYour NEXUS app account details:\n📧 Email: $loginEmail\n🔑 Password: $pw', 'مرحباً $name 👋\n'
         'بيانات حسابك في تطبيق NEXUS:\n'
         '📧 الإيميل: $loginEmail\n'
-        '🔑 كلمة المرور: $pw';
+        '🔑 كلمة المرور: $pw');
 
     return Container(
       padding: EdgeInsets.all(4.w),
@@ -1218,7 +1218,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
               ),
               SizedBox(width: 2.w),
               Text(
-                'بيانات الدخول',
+                L.t('Sign-in details', 'بيانات الدخول'),
                 style: TextStyle(
                   color: Hp.orangeText,
                   fontSize: 16.sp,
@@ -1291,7 +1291,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                     _sheetMessengerKey.currentState?.showSnackBar(
                       SnackBar(
                         content: Text(
-                          'تم نسخ الرسالة',
+                          L.t('Message copied', 'تم نسخ الرسالة'),
                           style: TextStyle(
                             fontSize: 15.sp,
                             fontWeight: FontWeight.w600,
@@ -1319,7 +1319,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                         ),
                         SizedBox(width: 1.5.w),
                         Text(
-                          'نسخ',
+                          L.t('Copy', 'نسخ'),
                           style: TextStyle(
                             color: Hp.inkSoft,
                             fontSize: 15.sp,
@@ -1341,7 +1341,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                       _sheetMessengerKey.currentState?.showSnackBar(
                         SnackBar(
                           content: Text(
-                            'لا يوجد رقم هاتف لهذا اللاعب',
+                            L.t('This player has no phone number', 'لا يوجد رقم هاتف لهذا اللاعب'),
                             style: TextStyle(fontSize: 15.sp),
                           ),
                           behavior: SnackBarBehavior.floating,
@@ -1370,7 +1370,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                         ),
                         SizedBox(width: 1.5.w),
                         Text(
-                          'واتساب',
+                          L.t('WhatsApp', 'واتساب'),
                           style: TextStyle(
                             color: const Color(0xFF25D366),
                             fontSize: 15.sp,
@@ -1408,7 +1408,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                         ),
                         SizedBox(width: 1.5.w),
                         Text(
-                          'إعادة تعيين',
+                          L.t('Reset', 'إعادة تعيين'),
                           style: TextStyle(
                             color: Hp.orangeText,
                             fontSize: 14.sp,
@@ -1451,7 +1451,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   ),
                   SizedBox(width: 2.w),
                   Text(
-                    'كلمة المرور غير محفوظة',
+                    L.t('Password not saved', 'كلمة المرور غير محفوظة'),
                     style: TextStyle(
                       color: Hp.muted,
                       fontSize: 15.sp,
@@ -1472,7 +1472,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                       _sheetMessengerKey.currentState?.showSnackBar(
                         SnackBar(
                           content: Text(
-                            'تم إرسال رابط إعادة التعيين إلى ${p.email}',
+                            L.t('Reset link sent to ${p.email}', 'تم إرسال رابط إعادة التعيين إلى ${p.email}'),
                             style: TextStyle(fontSize: 15.sp),
                           ),
                           backgroundColor: Hp.good,
@@ -1485,7 +1485,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                       _sheetMessengerKey.currentState?.showSnackBar(
                         SnackBar(
                           content: Text(
-                            'خطأ: $e',
+                            L.t('Error: $e', 'خطأ: $e'),
                             style: TextStyle(fontSize: 15.sp),
                           ),
                           behavior: SnackBarBehavior.floating,
@@ -1514,7 +1514,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                       ),
                       SizedBox(width: 2.w),
                       Text(
-                        'إرسال رابط إعادة تعيين للإيميل',
+                        L.t('Email a reset link', 'إرسال رابط إعادة تعيين للإيميل'),
                         style: TextStyle(
                           color: Hp.blueText,
                           fontSize: 14.sp,
@@ -1533,7 +1533,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                   Padding(
                     padding: EdgeInsets.symmetric(horizontal: 3.w),
                     child: Text(
-                      'أو',
+                      L.t('or', 'أو'),
                       style: TextStyle(color: Hp.muted, fontSize: 14.sp),
                     ),
                   ),
@@ -1546,7 +1546,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 controller: _resetPwCtrl,
                 style: TextStyle(color: Hp.ink, fontSize: 14.sp),
                 decoration: InputDecoration(
-                  hintText: 'اكتب كلمة مرور جديدة (تصير كلمة المرور الفعلية)',
+                  hintText: L.t('Type a new password (it becomes the real password)', 'اكتب كلمة مرور جديدة (تصير كلمة المرور الفعلية)'),
                   hintStyle: TextStyle(color: Hp.muted, fontSize: 13.sp),
                   filled: true,
                   fillColor: Hp.fill,
@@ -1574,7 +1574,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                           _sheetMessengerKey.currentState?.showSnackBar(
                             SnackBar(
                               content: Text(
-                                'كلمة المرور يجب أن تكون 6 أحرف على الأقل',
+                                L.t('The password must be at least 6 characters', 'كلمة المرور يجب أن تكون 6 أحرف على الأقل'),
                                 style: TextStyle(fontSize: 15.sp),
                               ),
                               behavior: SnackBarBehavior.floating,
@@ -1610,7 +1610,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                             _sheetMessengerKey.currentState?.showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'تم تغيير كلمة المرور\nالإيميل للدخول: $displayEmail',
+                                  L.t('Password changed\nSign-in email: $displayEmail', 'تم تغيير كلمة المرور\nالإيميل للدخول: $displayEmail'),
                                   style: TextStyle(
                                     fontSize: 15.sp,
                                     height: 1.5,
@@ -1633,7 +1633,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                             _sheetMessengerKey.currentState?.showSnackBar(
                               SnackBar(
                                 content: Text(
-                                  'فشل تغيير كلمة المرور: $e',
+                                  L.t("Couldn't change the password: $e", 'فشل تغيير كلمة المرور: $e'),
                                   style: TextStyle(fontSize: 15.sp),
                                 ),
                                 backgroundColor: Hp.danger,
@@ -1675,7 +1675,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                         ),
                       SizedBox(width: 2.w),
                       Text(
-                        _savingPw ? 'جار الحفظ...' : 'حفظ وعرض في البطاقة',
+                        _savingPw ? L.t('Saving...', 'جار الحفظ...') : L.t('Save and show on the card', 'حفظ وعرض في البطاقة'),
                         style: TextStyle(
                           color: Hp.goodText,
                           fontSize: 14.sp,

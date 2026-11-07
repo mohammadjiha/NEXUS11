@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/app_glyph.dart';
@@ -61,7 +62,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
         elevation: 0,
         centerTitle: true,
         title: Text(
-          template == null ? 'تعديل القالب' : 'تعديل: ${template.name}',
+          template == null ? L.t('Edit template', 'تعديل القالب') : L.t('Edit: ${template.name}', 'تعديل: ${template.name}'),
           style: Hp.title,
         ),
         iconTheme: const IconThemeData(color: Hp.ink),
@@ -71,7 +72,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           if (template != null &&
               template.canEdit(ref.watch(authStateProvider.select((u) => u.asData?.value?.uid))))
             IconButton(
-              tooltip: 'إعادة تسمية القالب',
+              tooltip: L.t('Rename template', 'إعادة تسمية القالب'),
               icon: const AppGlyph(PhosphorIconsDuotone.pencilSimpleLine,
                   color: Hp.orange),
               onPressed: () => _rename(context, ref, template),
@@ -80,7 +81,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
       ),
       body: template == null
           ? Center(
-              child: Text('القالب غير موجود',
+              child: Text(L.t('Template not found', 'القالب غير موجود'),
                   style: TextStyle(fontSize: 13.sp, color: Colors.black54)),
             )
           // A shared template opens read-only rather than not at all: the
@@ -98,7 +99,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
 
   String _titleFor(RoutineModel? routine, int index) {
     final name = routine?.routineName.trim() ?? '';
-    if (name.isEmpty || _genericNames.contains(name)) return 'تمرين ${index + 1}';
+    if (name.isEmpty || _genericNames.contains(name)) return L.t('Workout ${index + 1}', 'تمرين ${index + 1}');
     return name;
   }
 
@@ -131,8 +132,8 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
               SizedBox(width: 2.5.w),
               Expanded(
                 child: Text(
-                  'هذا القالب من الإدارة — بتقدر تشوفه وترسله، بس ما بتقدر '
-                  'تعدّله. إذا بدك تغيّر فيه، انسخه لقوالبك من «قوالبي».',
+                  L.t("This template comes from the club admin — you can view and send it, but you can't edit it. To change it, copy it to «My templates».", 'هذا القالب من الإدارة — بتقدر تشوفه وترسله، بس ما بتقدر '
+                  'تعدّله. إذا بدك تغيّر فيه، انسخه لقوالبك من «قوالبي».'),
                   style: TextStyle(
                     fontSize: 12.sp,
                     color: Hp.ink,
@@ -146,7 +147,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
         Padding(
           padding: EdgeInsets.only(right: 1.w, bottom: 1.2.h),
           child: Text(
-            '${slots.length} ${slots.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع',
+            L.t("${slots.length} ${slots.length == 1 ? 'workout' : 'workouts'} a week", '${slots.length} ${slots.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع'),
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
@@ -241,8 +242,8 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
               SizedBox(width: 2.5.w),
               Expanded(
                 child: Text(
-                  'أي تعديل تحفظه هون — إضافة أو حذف أو تغيير — بيوصل تلقائياً '
-                  'لكل اللاعبين المرتبطين بالقالب.',
+                  L.t('Any change you save here — adding, deleting or editing — reaches every player linked to the template automatically.', 'أي تعديل تحفظه هون — إضافة أو حذف أو تغيير — بيوصل تلقائياً '
+                  'لكل اللاعبين المرتبطين بالقالب.'),
                   style: TextStyle(
                     fontSize: 12.sp,
                     color: Hp.ink,
@@ -259,7 +260,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
         Padding(
           padding: EdgeInsets.only(right: 1.w, bottom: 1.2.h),
           child: Text(
-            '${slots.length} ${slots.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع',
+            L.t("${slots.length} ${slots.length == 1 ? 'workout' : 'workouts'} a week", '${slots.length} ${slots.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع'),
             style: TextStyle(
               fontSize: 12.sp,
               fontWeight: FontWeight.w700,
@@ -301,7 +302,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
             SizedBox(width: 2.5.w),
             Expanded(
               child: Text(
-                'وصلت ٧ تمارين — أكبر عدد، لأنه اللاعب بيقدر يلعب تمرين واحد باليوم.',
+                L.t("You've reached 7 workouts — the most, since a player can do one workout a day.", 'وصلت ٧ تمارين — أكبر عدد، لأنه اللاعب بيقدر يلعب تمرين واحد باليوم.'),
                 style: TextStyle(
                     fontSize: 11.5.sp, color: Hp.muted),
               ),
@@ -318,7 +319,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           builder: (_) => CoachWorkoutBuilderScreen.forTemplate(
             dayName: free,
             initialRoutine: null,
-            titleText: 'تمرين جديد · ${t.name}',
+            titleText: L.t('New workout · ${t.name}', 'تمرين جديد · ${t.name}'),
             // The builder refuses to save an empty workout, so an abandoned
             // "add" never leaves a blank card behind — the slot is only
             // written once there is something in it.
@@ -343,7 +344,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
             AppGlyph(PhosphorIconsDuotone.plus, color: Hp.onOrange, size: NxIconSize.md),
             SizedBox(width: 2.w),
             Text(
-              'إضافة تمرين',
+              L.t('Add workout', 'إضافة تمرين'),
               style: NxType.body.copyWith(fontWeight: NxType.strong, color: Hp.onOrange),
             ),
           ],
@@ -423,7 +424,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                   ),
                   SizedBox(height: 0.3.h),
                   Text(
-                    '$count ${count == 1 ? 'تمرين' : 'تمارين'} · اكبس لتعدّل',
+                    L.t("$count ${count == 1 ? 'exercise' : 'exercises'} · tap to edit", '$count ${count == 1 ? 'تمرين' : 'تمارين'} · اكبس لتعدّل'),
                     style: TextStyle(
                       fontSize: 11.5.sp,
                       color: Hp.muted,
@@ -446,7 +447,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                     const AppGlyph(PhosphorIconsDuotone.pencilSimple,
                         color: Hp.orange, size: 19),
                     SizedBox(width: 2.5.w),
-                    Text('تعديل', style: TextStyle(fontSize: 13.sp)),
+                    Text(L.t('Edit', 'تعديل'), style: TextStyle(fontSize: 13.sp)),
                   ]),
                 ),
                 PopupMenuItem(
@@ -455,7 +456,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
                     const AppGlyph(PhosphorIconsDuotone.trash,
                         color: Hp.danger, size: 19),
                     SizedBox(width: 2.5.w),
-                    Text('حذف',
+                    Text(L.t('Delete', 'حذف'),
                         style: TextStyle(
                             fontSize: 13.sp, color: Hp.danger)),
                   ]),
@@ -488,7 +489,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
         backgroundColor: Colors.white,
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
-        title: Text('حذف "$title"؟',
+        title: Text(L.t('Delete "$title"?', 'حذف "$title"؟'),
             style:
                 TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
         content: Text(
@@ -496,21 +497,21 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
               // Say the number. "Will reach assigned players" is vague enough
               // that a coach can delete a workout from twenty live plans
               // thinking they are tidying up their own draft.
-              ? 'رح ينحذف من القالب ومن خطة $assigned '
-                  '${assigned == 1 ? 'لاعب مرتبط' : 'لاعبين مرتبطين'} فوراً.'
-              : 'رح ينحذف من القالب. ما في لاعبين مرتبطين حالياً.',
+              ? L.t("It will be removed from the template and from the plan of $assigned ${assigned == 1 ? 'linked player' : 'linked players'} right away.", 'رح ينحذف من القالب ومن خطة $assigned '
+                  '${assigned == 1 ? 'لاعب مرتبط' : 'لاعبين مرتبطين'} فوراً.')
+              : L.t('It will be removed from the template. No players are linked right now.', 'رح ينحذف من القالب. ما في لاعبين مرتبطين حالياً.'),
           style: TextStyle(fontSize: 12.5.sp, height: 1.4),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text('إلغاء',
+            child: Text(L.t('Cancel', 'إلغاء'),
                 style: TextStyle(
                     fontSize: 13.sp, color: Hp.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text('حذف',
+            child: Text(L.t('Delete', 'حذف'),
                 style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
@@ -526,17 +527,17 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
             templateId: t.id,
             dayName: slot,
           );
-      if (context.mounted) _toast(context, 'انحذف "$title".');
+      if (context.mounted) _toast(context, L.t('"$title" deleted.', 'انحذف "$title".'));
     } on StateError {
       // The repository refuses to empty a template — see removeTemplateDay.
       if (context.mounted) {
         _toast(
           context,
-          'ما بتقدر تحذف آخر تمرين. إذا بدك تلغي القالب كله، احذفه من قوالبي.',
+          L.t("You can't delete the last workout. To remove the whole template, delete it from My templates.", 'ما بتقدر تحذف آخر تمرين. إذا بدك تلغي القالب كله، احذفه من قوالبي.'),
         );
       }
     } catch (_) {
-      if (context.mounted) _toast(context, 'ما زبط الحذف. جرّب كمان مرة.');
+      if (context.mounted) _toast(context, L.t("Delete didn't work. Try again.", 'ما زبط الحذف. جرّب كمان مرة.'));
     }
   }
 
@@ -554,7 +555,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
         backgroundColor: Colors.white,
         shape:
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.w)),
-        title: Text('اسم القالب',
+        title: Text(L.t('Template name', 'اسم القالب'),
             style:
                 TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
         content: TextField(
@@ -563,7 +564,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           maxLength: 80, // matches the firestore rule on create
           style: TextStyle(fontSize: 14.sp),
           decoration: InputDecoration(
-            hintText: 'مثلاً: قاما ٦ أيام',
+            hintText: L.t('e.g. Full body, 6 days', 'مثلاً: قاما ٦ أيام'),
             filled: true,
             fillColor: Hp.fill,
             border: OutlineInputBorder(
@@ -576,13 +577,13 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: Text('إلغاء',
+            child: Text(L.t('Cancel', 'إلغاء'),
                 style: TextStyle(
                     fontSize: 13.sp, color: Hp.muted)),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text),
-            child: Text('حفظ',
+            child: Text(L.t('Save', 'حفظ'),
                 style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
@@ -599,7 +600,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           .read(coachPlanRepositoryProvider)
           .renameTemplate(templateId: t.id, newName: clean);
     } catch (_) {
-      if (context.mounted) _toast(context, 'ما زبطت إعادة التسمية.');
+      if (context.mounted) _toast(context, L.t("Rename didn't work.", 'ما زبطت إعادة التسمية.'));
     }
   }
 

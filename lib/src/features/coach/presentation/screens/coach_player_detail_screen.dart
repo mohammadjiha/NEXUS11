@@ -1000,14 +1000,14 @@ class _CoachPlayerDetailScreenState
         // _authUpdateError in functions/index.js. Not something a coach can
         // fix from the app, so the message says who can.
         'data-loss' =>
-          'حساب هذا اللاعب مفقود من نظام تسجيل الدخول، فما بقدر أعيّن له كلمة مرور. '
-              'لازم يتصلّح من الإدارة — تواصل مع الدعم.',
-        'permission-denied' => 'حساب هذا اللاعب معطّل.',
-        'already-exists' => 'البريد الإلكتروني مستخدم بحساب آخر.',
-        'invalid-argument' => 'كلمة المرور مرفوضة — لازم ٦ محارف على الأقل.',
+          L.t("This player's account is missing from sign-in, so I can't set a password for it. The admin team has to fix it — contact support.", 'حساب هذا اللاعب مفقود من نظام تسجيل الدخول، فما بقدر أعيّن له كلمة مرور. '
+              'لازم يتصلّح من الإدارة — تواصل مع الدعم.'),
+        'permission-denied' => L.t("This player's account is disabled.", 'حساب هذا اللاعب معطّل.'),
+        'already-exists' => L.t('This email is already used by another account.', 'البريد الإلكتروني مستخدم بحساب آخر.'),
+        'invalid-argument' => L.t('Password rejected — it needs at least 6 characters.', 'كلمة المرور مرفوضة — لازم ٦ محارف على الأقل.'),
         'unauthenticated' || 'not-found' =>
-          'ما عندك صلاحية على هذا اللاعب، أو حسابه غير موجود.',
-        _ => 'ما زبطت إعادة التعيين. جرّب كمان مرة، وإذا تكررت تواصل مع الدعم.',
+          L.t("You don't have access to this player, or their account doesn't exist.", 'ما عندك صلاحية على هذا اللاعب، أو حسابه غير موجود.'),
+        _ => L.t("The reset didn't go through. Try again, and if it keeps happening contact support.", 'ما زبطت إعادة التعيين. جرّب كمان مرة، وإذا تكررت تواصل مع الدعم.'),
       };
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -1206,7 +1206,7 @@ class _CoachPlayerDetailScreenState
                       ),
                       SizedBox(width: 2.w),
                       Text(
-                        'ضربات القلب والنوم',
+                        L.t('Heart rate and sleep', 'ضربات القلب والنوم'),
                         style: TextStyle(
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w800,
@@ -1217,7 +1217,7 @@ class _CoachPlayerDetailScreenState
                   ),
                   SizedBox(height: 1.5.h),
                   Text(
-                    'اللاعب لسا ما ربط ساعته أو ما فتح تطبيقه بعد لآخر مرة — رح تظهر البيانات هون أول ما يزامن.',
+                    L.t("The player hasn't linked their watch yet, or hasn't opened the app since — the data shows here as soon as it syncs.", 'اللاعب لسا ما ربط ساعته أو ما فتح تطبيقه بعد لآخر مرة — رح تظهر البيانات هون أول ما يزامن.'),
                     style: TextStyle(
                       fontSize: 13.sp,
                       color: Hp.muted,
@@ -1247,7 +1247,7 @@ class _CoachPlayerDetailScreenState
           // passed off as today's.
           String activityLabel(String what) {
             if (activityDay == null || activityDay == todayKey) {
-              return '$what اليوم';
+              return L.t('$what today', '$what اليوم');
             }
             final d = DateTime.tryParse(activityDay);
             return d == null ? what : '$what ${DateFormat('d MMM').format(d)}';
@@ -1261,9 +1261,9 @@ class _CoachPlayerDetailScreenState
 
           final qualityLabel =
               {
-                'excellent': 'ممتاز',
-                'good': 'جيد',
-                'poor': 'قليل',
+                'excellent': L.t('Excellent', 'ممتاز'),
+                'good': L.t('Good', 'جيد'),
+                'poor': L.t('Short', 'قليل'),
               }[sleepQuality] ??
               sleepQuality;
           final qualityColor =
@@ -1281,7 +1281,7 @@ class _CoachPlayerDetailScreenState
                 Padding(
                   padding: EdgeInsets.only(bottom: 1.5.h),
                   child: Text(
-                    'آخر مزامنة: $lastSynced',
+                    L.t('Last sync: $lastSynced', 'آخر مزامنة: $lastSynced'),
                     style: TextStyle(
                       fontSize: 11.5.sp,
                       color: Hp.muted,
@@ -1384,7 +1384,7 @@ class _CoachPlayerDetailScreenState
                     final bed = (bedtime as dynamic).toDate() as DateTime;
                     final wake = (wakeTime as dynamic).toDate() as DateTime;
                     return Text(
-                      'النوم ${DateFormat('h:mm a').format(bed)} — الاستيقاظ ${DateFormat('h:mm a').format(wake)}',
+                      L.t("Bed ${DateFormat('h:mm a').format(bed)} — Wake ${DateFormat('h:mm a').format(wake)}", 'النوم ${DateFormat('h:mm a').format(bed)} — الاستيقاظ ${DateFormat('h:mm a').format(wake)}'),
                       style: TextStyle(
                         fontSize: 12.sp,
                         color: Hp.muted,
@@ -1401,7 +1401,7 @@ class _CoachPlayerDetailScreenState
                       child: _healthStat(
                         icon: PhosphorIconsDuotone.personSimpleWalk,
                         color: Hp.blueText,
-                        label: activityLabel('خطوات'),
+                        label: activityLabel(L.t('Steps', 'خطوات')),
                         value: steps > 0
                             ? NumberFormat.decimalPattern().format(steps)
                             : '--',
@@ -1412,7 +1412,7 @@ class _CoachPlayerDetailScreenState
                       child: _healthStat(
                         icon: PhosphorIconsDuotone.fire,
                         color: Hp.orangeText,
-                        label: activityLabel('سعرات الحركة'),
+                        label: activityLabel(L.t('Active calories', 'سعرات الحركة')),
                         value: activeKcal > 0 ? '$activeKcal kcal' : '--',
                       ),
                     ),
@@ -1425,7 +1425,7 @@ class _CoachPlayerDetailScreenState
         loading: () => const SkeletonListPage(count: 5),
         error: (_, _) => Center(
           child: Text(
-            'تعذر تحميل بيانات الصحة',
+            L.t("Couldn't load health data", 'تعذر تحميل بيانات الصحة'),
             style: TextStyle(fontSize: 14.sp, color: Colors.grey),
           ),
         ),

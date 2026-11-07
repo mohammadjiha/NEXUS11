@@ -141,16 +141,16 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: Colors.white,
-        title: const Text('إصلاح الإيرادات', style: TextStyle(color: Hp.ink)),
-        content: const Text(
-          'سيتم إنشاء سجلات دفع للاعبين الذين لديهم مبالغ مدفوعة ولا يظهرون في تقرير الإيرادات.',
-          style: TextStyle(color: Hp.inkSoft, fontSize: 13),
+        title: Text(L.t('Fix revenue', 'إصلاح الإيرادات'), style: const TextStyle(color: Hp.ink)),
+        content: Text(
+          L.t("Payment records will be created for players who have paid amounts but don't show in the revenue report.", 'سيتم إنشاء سجلات دفع للاعبين الذين لديهم مبالغ مدفوعة ولا يظهرون في تقرير الإيرادات.'),
+          style: const TextStyle(color: Hp.inkSoft, fontSize: 13),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء', style: TextStyle(color: Hp.muted))),
+            child: Text(L.t('Cancel', 'إلغاء'), style: const TextStyle(color: Hp.muted))),
           TextButton(onPressed: () => Navigator.pop(context, true),
-            child: const Text('إصلاح', style: TextStyle(color: Hp.goodText))),
+            child: Text(L.t('Fix', 'إصلاح'), style: const TextStyle(color: Hp.goodText))),
         ],
       ),
     );
@@ -162,7 +162,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-            'تم إنشاء ${result['created']} سجل دفع · تخطّى ${result['skipped']}',
+            L.t("Created ${result['created']} payment records · skipped ${result['skipped']}", 'تم إنشاء ${result['created']} سجل دفع · تخطّى ${result['skipped']}'),
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           backgroundColor: Hp.good,
@@ -172,7 +172,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('خطأ: $e'),
+          content: Text(L.t('Error: $e', 'خطأ: $e')),
           backgroundColor: Hp.orange,
         ));
       }
@@ -192,16 +192,16 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       context: context,
       builder: (_) => AlertDialog(
         backgroundColor: Colors.white,
-        title: const Text('تحديث الإيميلات', style: TextStyle(color: Hp.ink)),
-        content: const Text(
-          'سيتم تحويل الإيميلات القديمة (gym.nexus) إلى صيغة\nfirstname.lastname.xxxx@gmail.com\n\nفقط اللاعبين الذين لديهم كلمة مرور مؤقتة سيُحدَّثون.',
-          style: TextStyle(color: Hp.inkSoft, fontSize: 13),
+        title: Text(L.t('Update emails', 'تحديث الإيميلات'), style: const TextStyle(color: Hp.ink)),
+        content: Text(
+          L.t('Old emails (gym.nexus) will be converted to the format\nfirstname.lastname.xxxx@gmail.com\n\nOnly players with a temporary password are updated.', 'سيتم تحويل الإيميلات القديمة (gym.nexus) إلى صيغة\nfirstname.lastname.xxxx@gmail.com\n\nفقط اللاعبين الذين لديهم كلمة مرور مؤقتة سيُحدَّثون.'),
+          style: const TextStyle(color: Hp.inkSoft, fontSize: 13),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false),
-            child: const Text('إلغاء', style: TextStyle(color: Hp.muted))),
+            child: Text(L.t('Cancel', 'إلغاء'), style: const TextStyle(color: Hp.muted))),
           TextButton(onPressed: () => Navigator.pop(context, true),
-            child: const Text('تحديث', style: TextStyle(color: Hp.blueText))),
+            child: Text(L.t('Update', 'تحديث'), style: const TextStyle(color: Hp.blueText))),
         ],
       ),
     );
@@ -214,7 +214,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-            'تم تحديث ${result['migrated']} إيميل · تخطّى ${result['skipped']} · فشل ${result['failed']}',
+            L.t("Updated ${result['migrated']} emails · skipped ${result['skipped']} · failed ${result['failed']}", 'تم تحديث ${result['migrated']} إيميل · تخطّى ${result['skipped']} · فشل ${result['failed']}'),
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           backgroundColor: Hp.good,
@@ -224,7 +224,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('خطأ: $e'),
+          content: Text(L.t('Error: $e', 'خطأ: $e')),
           backgroundColor: Hp.orange,
         ));
       }
@@ -250,21 +250,21 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         context: context,
         builder: (_) => AlertDialog(
           backgroundColor: Colors.white,
-          title: const Text('تنظيف الحسابات',
-              style: TextStyle(color: Hp.ink)),
+          title: Text(L.t('Clean up accounts', 'تنظيف الحسابات'),
+              style: const TextStyle(color: Hp.ink)),
           content: Text(
-            'مربوطة صح: $linked\nيتيمة (بلا قيمة): $orphans\nربط غلط (للمراجعة): $mislinked\n\nرح يُحذف فقط الحسابات اليتيمة (بلا أي بيانات لاعب). الباقي ما بنلمسه.',
+            L.t('Linked correctly: $linked\nOrphans (no data): $orphans\nMislinked (to review): $mislinked\n\nOnly the orphan accounts (with no player data at all) are deleted. Nothing else is touched.', 'مربوطة صح: $linked\nيتيمة (بلا قيمة): $orphans\nربط غلط (للمراجعة): $mislinked\n\nرح يُحذف فقط الحسابات اليتيمة (بلا أي بيانات لاعب). الباقي ما بنلمسه.'),
             style: const TextStyle(color: Hp.inkSoft, fontSize: 13),
           ),
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('إلغاء',
-                    style: TextStyle(color: Hp.muted))),
+                child: Text(L.t('Cancel', 'إلغاء'),
+                    style: const TextStyle(color: Hp.muted))),
             if (orphans is num && orphans > 0)
               TextButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: Text('احذف اليتيمة ($orphans)',
+                  child: Text(L.t('Delete orphans ($orphans)', 'احذف اليتيمة ($orphans)'),
                       style: const TextStyle(color: Hp.danger))),
           ],
         ),
@@ -278,7 +278,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
-            'حُذف ${result['deleted']} حساب يتيم · فشل ${result['deleteFailed']} · ربط غلط ${result['mislinked']}',
+            L.t("Deleted ${result['deleted']} orphan accounts · failed ${result['deleteFailed']} · mislinked ${result['mislinked']}", 'حُذف ${result['deleted']} حساب يتيم · فشل ${result['deleteFailed']} · ربط غلط ${result['mislinked']}'),
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           backgroundColor: Hp.good,
@@ -288,7 +288,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('خطأ: $e'),
+          content: Text(L.t('Error: $e', 'خطأ: $e')),
           backgroundColor: Hp.orange,
         ));
       }
@@ -312,8 +312,8 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       setState(() => _isMerging = false);
 
       if (groups.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('لا توجد أسماء مكررة'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(L.t('No duplicate names', 'لا توجد أسماء مكررة')),
           backgroundColor: Hp.good,
         ));
         return;
@@ -334,7 +334,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       setState(() => _isMerging = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('خطأ: $e'),
+          content: Text(L.t('Error: $e', 'خطأ: $e')),
           backgroundColor: Hp.orange,
         ));
       }
@@ -369,8 +369,8 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
       }
       if (mounted) {
         if (parsed.isEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('لم يتم العثور على بيانات — تحقق من أعمدة الملف'),
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(L.t("No data found — check the file's columns", 'لم يتم العثور على بيانات — تحقق من أعمدة الملف')),
             backgroundColor: Hp.orange,
           ));
         } else {
@@ -383,7 +383,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('خطأ في قراءة الملف: $e'),
+          content: Text(L.t("Couldn't read the file: $e", 'خطأ في قراءة الملف: $e')),
           backgroundColor: Hp.orange,
         ));
       }
@@ -757,7 +757,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         rows:       parsed,
         gymId:      gymId,
         addedByUid: user.uid,
-        fileName:   _fileName ?? 'ملف غير معروف',
+        fileName:   _fileName ?? L.t('Unknown file', 'ملف غير معروف'),
         onUploaded: (results) => _showResults(results, gymId: gymId, addedByUid: user.uid),
       ),
     );
@@ -793,7 +793,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         const CircularProgressIndicator(color: Hp.orangeText),
                         SizedBox(height: 2.h),
-                        Text('جاري قراءة الملف...',
+                        Text(L.t('Reading the file...', 'جاري قراءة الملف...'),
                             style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
                       ]),
                     )
@@ -834,7 +834,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('استيراد / تحديث لاعبين',
+                    Text(L.t('Import / update players', 'استيراد / تحديث لاعبين'),
                       style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
                     if (_fileName != null)
                       Text(_fileName!, style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
@@ -863,7 +863,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                         : Row(children: [
                             AppGlyph(PhosphorIconsDuotone.currencyDollar, color: Hp.goodText, size: 18.sp),
                             SizedBox(width: 1.5.w),
-                            Text('إصلاح', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.goodText)),
+                            Text(L.t('Fix', 'إصلاح'), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.goodText)),
                           ]),
                   ),
                 ),
@@ -883,7 +883,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                         : Row(children: [
                             AppGlyph(PhosphorIconsDuotone.at, color: Hp.blueText, size: 18.sp),
                             SizedBox(width: 1.5.w),
-                            Text('إيميلات', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.blueText)),
+                            Text(L.t('Emails', 'إيميلات'), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.blueText)),
                           ]),
                   ),
                 ),
@@ -903,7 +903,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                         : Row(children: [
                             AppGlyph(PhosphorIconsDuotone.gitMerge, color: Hp.orangeText, size: 18.sp),
                             SizedBox(width: 1.5.w),
-                            Text('دمج نسخ', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.orangeText)),
+                            Text(L.t('Merge copies', 'دمج نسخ'), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.orangeText)),
                           ]),
                   ),
                 ),
@@ -921,7 +921,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                       AppGlyph(PhosphorIconsDuotone.broom,
                           color: Hp.danger, size: 18.sp),
                       SizedBox(width: 1.5.w),
-                      Text('تنظيف',
+                      Text(L.t('Clean up', 'تنظيف'),
                           style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
@@ -942,7 +942,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                     child: Row(children: [
                       AppGlyph(PhosphorIconsDuotone.fileArrowUp, color: Hp.orangeText, size: 18.sp),
                       SizedBox(width: 1.5.w),
-                      Text('رفع ملف', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.orangeText)),
+                      Text(L.t('Upload file', 'رفع ملف'), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.orangeText)),
                     ]),
                   ),
                 ),
@@ -969,21 +969,21 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
             Row(children: [
               AppGlyph(PhosphorIconsDuotone.info, color: Hp.muted, size: 18.sp),
               SizedBox(width: 2.w),
-              Text('الأعمدة المتاحة (CSV / Excel)', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Hp.muted)),
+              Text(L.t('Available columns (CSV / Excel)', 'الأعمدة المتاحة (CSV / Excel)'), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Hp.muted)),
             ]),
             SizedBox(height: 1.h),
             Text(
-              'مطلوب: email أو phone\n'
+              L.t('Required: email or phone\nOptional: first/last/name · plan · start · end · total · paid · discount · payment\nBody: weight · height · muscle · fat', 'مطلوب: email أو phone\n'
               'اختياري: first/last/name · plan · start · end · total · paid · discount · payment\n'
-              'جسدي: weight · height · muscle · fat',
+              'جسدي: weight · height · muscle · fat'),
               style: TextStyle(fontSize: 14.sp, color: Hp.faint, height: 1.5),
             ),
             SizedBox(height: 0.5.h),
             Row(
               children: [
-                _badge('موجود → تحديث', Hp.blue),
+                _badge(L.t('Exists → update', 'موجود → تحديث'), Hp.blue),
                 SizedBox(width: 2.w),
-                _badge('غير موجود → إضافة', Hp.good),
+                _badge(L.t("Doesn't exist → add", 'غير موجود → إضافة'), Hp.good),
               ],
             ),
           ],
@@ -1028,7 +1028,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         children: [
           AppGlyph.emoji('📂', size: 60.sp),
           SizedBox(height: 2.5.h),
-          Text('ارفع ملف CSV أو Excel',
+          Text(L.t('Upload a CSV or Excel file', 'ارفع ملف CSV أو Excel'),
             style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w700, color: Hp.ink)),
           SizedBox(height: 1.h),
           Row(
@@ -1042,7 +1042,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
             ],
           ),
           SizedBox(height: 1.5.h),
-          Text('لاعبين موجودين → تحديث  |  جدد → إضافة تلقائي',
+          Text(L.t('Existing players → update  |  New → added automatically', 'لاعبين موجودين → تحديث  |  جدد → إضافة تلقائي'),
             style: TextStyle(fontSize: 13.sp, color: Hp.muted)),
           SizedBox(height: 4.h),
           GestureDetector(
@@ -1053,7 +1053,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                 color: Hp.orange,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: Text('اختر ملف',
+              child: Text(L.t('Choose file', 'اختر ملف'),
                 style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
             ),
           ),
@@ -1073,7 +1073,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0.5.h),
           child: Row(children: [
             Expanded(
-              child: Text('سجل الرفعات',
+              child: Text(L.t('Upload history', 'سجل الرفعات'),
                 style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
             ),
             GestureDetector(
@@ -1087,7 +1087,7 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   AppGlyph(PhosphorIconsDuotone.fileArrowUp, color: Hp.ink, size: 14.sp),
                   SizedBox(width: 1.5.w),
-                  Text('رفع ملف جديد',
+                  Text(L.t('Upload a new file', 'رفع ملف جديد'),
                     style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Hp.ink)),
                 ]),
               ),
@@ -1111,15 +1111,15 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
     final diff = now.difference(e.uploadedAt);
     String timeAgo;
     if (diff.inMinutes < 1) {
-      timeAgo = 'الآن';
+      timeAgo = L.t('Just now', 'الآن');
     } else if (diff.inMinutes < 60) {
-      timeAgo = 'منذ ${diff.inMinutes} دقيقة';
+      timeAgo = L.t('${diff.inMinutes} min ago', 'منذ ${diff.inMinutes} دقيقة');
     } else if (diff.inHours < 24) {
-      timeAgo = 'منذ ${diff.inHours} ساعة';
+      timeAgo = L.t('${diff.inHours} h ago', 'منذ ${diff.inHours} ساعة');
     } else if (diff.inDays == 1) {
-      timeAgo = 'أمس';
+      timeAgo = L.t('Yesterday', 'أمس');
     } else {
-      timeAgo = 'منذ ${diff.inDays} يوم';
+      timeAgo = L.t('${diff.inDays} days ago', 'منذ ${diff.inDays} يوم');
     }
 
     final hasFailed = e.failedCount > 0;
@@ -1154,16 +1154,16 @@ class _ImportPlayersScreenState extends ConsumerState<ImportPlayersScreen> {
         // Stats row
         Wrap(spacing: 6, runSpacing: 4, children: [
           if (e.newCount > 0)
-            _histTag('✨ ${e.newCount} جديد', Hp.good),
+            _histTag(L.t('✨ ${e.newCount} new', '✨ ${e.newCount} جديد'), Hp.good),
           if (e.updatedCount > 0)
-            _histTag('✏️ ${e.updatedCount} محدّث', Hp.blue),
+            _histTag(L.t('✏️ ${e.updatedCount} updated', '✏️ ${e.updatedCount} محدّث'), Hp.blue),
           if (e.existingCount > 0)
-            _histTag('✓ ${e.existingCount} موجود', Hp.muted),
+            _histTag(L.t('✓ ${e.existingCount} existing', '✓ ${e.existingCount} موجود'), Hp.muted),
           if (e.failedCount > 0)
-            _histTag('❌ ${e.failedCount} فاشل', Hp.danger),
+            _histTag(L.t('❌ ${e.failedCount} failed', '❌ ${e.failedCount} فاشل'), Hp.danger),
         ]),
         SizedBox(height: 1.h),
-        Text('إجمالي: ${e.totalCount} سجل',
+        Text(L.t('Total: ${e.totalCount} records', 'إجمالي: ${e.totalCount} سجل'),
           style: TextStyle(fontSize: 13.sp, color: Hp.muted)),
       ]),
     );

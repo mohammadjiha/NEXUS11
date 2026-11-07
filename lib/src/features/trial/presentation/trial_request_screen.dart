@@ -5,6 +5,7 @@ import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
@@ -92,12 +93,12 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
   }
 
   String _authError(FirebaseAuthException e) => switch (e.code) {
-        'invalid-phone-number' => 'الرقم مش صحيح',
-        'too-many-requests' || 'quota-exceeded' => 'محاولات كثير، جرّب بعد شوي',
-        'invalid-verification-code' => 'الرمز غلط',
-        'session-expired' || 'code-expired' => 'الرمز انتهى، ابعت واحد جديد',
-        'network-request-failed' => 'ما في إنترنت',
-        _ => 'صار خطأ (${e.code})، جرّب كمان مرة',
+        'invalid-phone-number' => L.t("That number isn't valid", 'الرقم مش صحيح'),
+        'too-many-requests' || 'quota-exceeded' => L.t('Too many attempts, try again in a bit', 'محاولات كثير، جرّب بعد شوي'),
+        'invalid-verification-code' => L.t('Wrong code', 'الرمز غلط'),
+        'session-expired' || 'code-expired' => L.t('The code expired, send a new one', 'الرمز انتهى، ابعت واحد جديد'),
+        'network-request-failed' => L.t('No internet', 'ما في إنترنت'),
+        _ => L.t('Something went wrong (${e.code}), try again', 'صار خطأ (${e.code})، جرّب كمان مرة'),
       };
 
   void _startCountdown() {
@@ -114,9 +115,9 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
   }
 
   String? _validateForm() {
-    if (_name.text.trim().length < 2) return 'اكتب اسمك';
-    if (normalizePhone(_phone.text).length < 10) return 'اكتب رقم هاتفك';
-    if (!kTrialGoals.containsKey(_goal)) return 'اختر هدفك من التطبيق';
+    if (_name.text.trim().length < 2) return L.t('Write your name', 'اكتب اسمك');
+    if (normalizePhone(_phone.text).length < 10) return L.t('Write your phone number', 'اكتب رقم هاتفك');
+    if (!kTrialGoals.containsKey(_goal)) return L.t('Pick your goal for the app', 'اختر هدفك من التطبيق');
     return null;
   }
 
@@ -129,7 +130,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
     final phone = normalizePhone(_phone.text);
     if (!OtpRateLimiter.canSend(phone)) {
       final mins = (OtpRateLimiter.secondsUntilReset(phone) / 60).ceil().clamp(1, 999);
-      setState(() => _error = 'جرّب بعد $mins دقيقة');
+      setState(() => _error = L.t('Try again in $mins minutes', 'جرّب بعد $mins دقيقة'));
       return;
     }
     _saveDraft();
@@ -152,9 +153,9 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
         setState(() {
           _busy = false;
           _error = switch (status) {
-            'account' => 'هالرقم عنده حساب بـ NEXUS. سجّل دخولك بدل طلب تجربة.',
-            'limit' => 'وصلت للحد الأقصى من طلبات التجربة لهذا الرقم. تواصل مع NEXUS.',
-            _ => 'الرقم مش صحيح',
+            'account' => L.t('This number already has a NEXUS account. Sign in instead of requesting a trial.', 'هالرقم عنده حساب بـ NEXUS. سجّل دخولك بدل طلب تجربة.'),
+            'limit' => L.t("You've reached the limit of trial requests for this number. Contact NEXUS.", 'وصلت للحد الأقصى من طلبات التجربة لهذا الرقم. تواصل مع NEXUS.'),
+            _ => L.t("That number isn't valid", 'الرقم مش صحيح'),
           };
         });
         return;
@@ -199,7 +200,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
     final code = _code.text.trim();
     final vid = _verificationId;
     if (vid == null || code.length < 6) {
-      setState(() => _error = 'اكتب الرمز (٦ أرقام)');
+      setState(() => _error = L.t('Enter the code (6 digits)', 'اكتب الرمز (٦ أرقام)'));
       return;
     }
     await _signInAndSubmit(
@@ -235,7 +236,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
             _busy = false;
             _otpStep = false;
             _code.clear();
-            _error = 'هالرقم عنده حساب بـ NEXUS. سجّل دخولك بدل طلب تجربة.';
+            _error = L.t('This number already has a NEXUS account. Sign in instead of requesting a trial.', 'هالرقم عنده حساب بـ NEXUS. سجّل دخولك بدل طلب تجربة.');
           });
           return;
         }
@@ -264,14 +265,14 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = e.message ?? 'صار خطأ، جرّب كمان مرة';
+        _error = e.message ?? L.t('Something went wrong, try again', 'صار خطأ، جرّب كمان مرة');
       });
     } catch (e) {
       debugPrint('[TrialRequest] failed: $e');
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _error = 'صار خطأ، جرّب كمان مرة';
+        _error = L.t('Something went wrong, try again', 'صار خطأ، جرّب كمان مرة');
       });
     }
   }
@@ -357,7 +358,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
               padding: EdgeInsets.fromLTRB(6.w, 1.h, 6.w, 2.h),
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 _primaryButton(
-                  _otpStep ? 'تحقق وأرسل الطلب' : 'تحقق من رقمي',
+                  _otpStep ? L.t('Verify and send the request', 'تحقق وأرسل الطلب') : L.t('Verify my number', 'تحقق من رقمي'),
                   _otpStep ? _verify : () => _send(),
                 ),
                 if (!_otpStep) ...[
@@ -367,7 +368,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                     SizedBox(width: 1.5.w),
                     Flexible(
                       child: Text(
-                        'بنبعتلك رمز SMS للتأكد إن الرقم إلك. ما في أسئلة صحية بهالمرحلة.',
+                        L.t("We'll text you a code to confirm the number is yours. No health questions at this stage.", 'بنبعتلك رمز SMS للتأكد إن الرقم إلك. ما في أسئلة صحية بهالمرحلة.'),
                         style: TextStyle(fontSize: 12.sp, color: Hp.muted, height: 1.5),
                       ),
                     ),
@@ -375,7 +376,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                 ] else
                   TextButton(
                     onPressed: _busy ? null : _back,
-                    child: Text('تعديل الرقم',
+                    child: Text(L.t('Change number', 'تعديل الرقم'),
                         style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w700, color: Hp.muted)),
                   ),
               ]),
@@ -409,7 +410,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
           ]),
           SizedBox(height: 1.6.h),
           Text(
-            _otpStep ? 'خطوة 2 من 2 · التحقق' : 'خطوة 1 من 2 · معلوماتك',
+            _otpStep ? L.t('Step 2 of 2 · Verify', 'خطوة 2 من 2 · التحقق') : L.t('Step 1 of 2 · Your details', 'خطوة 1 من 2 · معلوماتك'),
             style: TextStyle(
                 fontSize: 12.sp,
                 fontWeight: FontWeight.w800,
@@ -418,7 +419,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
           ),
           SizedBox(height: 1.2.h),
           Text(
-            _otpStep ? 'أدخل رمز التحقق' : 'طلب تجربة NEXUS',
+            _otpStep ? L.t('Enter the verification code', 'أدخل رمز التحقق') : L.t('NEXUS trial request', 'طلب تجربة NEXUS'),
             style: TextStyle(
                 fontSize: 26.sp,
                 fontWeight: FontWeight.w800,
@@ -432,7 +433,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
             // bidi keeps its "+" in front.
             Text.rich(
               TextSpan(
-                text: 'بعتنالك رمز من ٦ أرقام على ',
+                text: L.t('We sent a 6-digit code to ', 'بعتنالك رمز من ٦ أرقام على '),
                 children: [
                   TextSpan(
                     text: '\u2066${normalizePhone(_phone.text)}\u2069',
@@ -444,27 +445,27 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
             )
           else
             Text(
-              'عبّي معلوماتك وتحقق من رقمك. فريق NEXUS بيراجع طلبك وبيرد عليك.',
+              L.t('Fill in your details and verify your number. The NEXUS team reviews your request and gets back to you.', 'عبّي معلوماتك وتحقق من رقمك. فريق NEXUS بيراجع طلبك وبيرد عليك.'),
               style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.6),
             ),
         ],
       );
 
   List<Widget> _formFields() => [
-        _label('الاسم'),
-        _field(_name, hint: 'اسمك الكامل', icon: PhosphorIconsDuotone.user),
+        _label(L.t('Name', 'الاسم')),
+        _field(_name, hint: L.t('Your full name', 'اسمك الكامل'), icon: PhosphorIconsDuotone.user),
         SizedBox(height: 2.2.h),
-        _label('رقم الهاتف'),
+        _label(L.t('Phone number', 'رقم الهاتف')),
         _field(_phone,
             hint: '07X XXX XXXX',
             icon: PhosphorIconsDuotone.phone,
             keyboard: TextInputType.phone,
             ltr: true),
         SizedBox(height: 2.2.h),
-        _label('المدينة', optional: true),
-        _field(_city, hint: 'مثلاً عمّان', icon: PhosphorIconsDuotone.mapPin),
+        _label(L.t('City', 'المدينة'), optional: true),
+        _field(_city, hint: L.t('e.g. Amman', 'مثلاً عمّان'), icon: PhosphorIconsDuotone.mapPin),
         SizedBox(height: 3.h),
-        _label('شو هدفك من التطبيق؟'),
+        _label(L.t("What's your goal for the app?", 'شو هدفك من التطبيق؟')),
         LayoutBuilder(builder: (context, c) {
           final w = (c.maxWidth - 2.5.w) / 2;
           return Wrap(
@@ -489,7 +490,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
         }),
         if (_goal == 'other') ...[
           SizedBox(height: 1.4.h),
-          _field(_goalNote, hint: 'احكيلنا باختصار', icon: PhosphorIconsDuotone.notePencil),
+          _field(_goalNote, hint: L.t('Tell us briefly', 'احكيلنا باختصار'), icon: PhosphorIconsDuotone.notePencil),
         ],
         if (_error != null) ...[SizedBox(height: 2.h), _errorBanner()],
       ];
@@ -519,7 +520,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                   child: Row(mainAxisSize: MainAxisSize.min, children: [
                     AppGlyph(PhosphorIconsDuotone.clock, size: 15.sp, color: Hp.muted),
                     SizedBox(width: 1.5.w),
-                    Text('إعادة الإرسال بعد $_resendIn ثانية',
+                    Text(L.t('Resend in $_resendIn seconds', 'إعادة الإرسال بعد $_resendIn ثانية'),
                         style: TextStyle(
                             fontSize: 14.sp, fontWeight: FontWeight.w600, color: Hp.muted)),
                   ]),
@@ -527,7 +528,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
               : TextButton.icon(
                   onPressed: _busy ? null : () => _send(resend: true),
                   icon: AppGlyph(PhosphorIconsDuotone.arrowClockwise, size: 17.sp, color: Hp.orangeText),
-                  label: Text('ابعت الرمز مرة ثانية',
+                  label: Text(L.t('Send the code again', 'ابعت الرمز مرة ثانية'),
                       style: TextStyle(
                           fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.orangeText)),
                 ),
@@ -597,7 +598,7 @@ class _TrialRequestScreenState extends State<TrialRequestScreen> {
                   letterSpacing: 0.3)),
           if (optional) ...[
             SizedBox(width: 1.5.w),
-            Text('اختياري',
+            Text(L.t('Optional', 'اختياري'),
                 style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w600, color: Hp.muted)),
           ],
         ]),
