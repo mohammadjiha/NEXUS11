@@ -8,6 +8,7 @@ import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../../smart_workout/data/training_repository.dart';
 import '../data/body_data.dart';
 
 class BodyMetrics {
@@ -280,15 +281,10 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
 
     // 2. Real-time stream — auto-updates whenever admin/coach/superAdmin
     //    edits the player's body metrics in Firestore.
-    final sub = FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .collection('metrics')
-        .doc('body_composition')
-        .snapshots()
+    final sub = ref.watch(trainingRepositoryProvider).watchUserRecord(user.uid, 'metrics', 'body_composition')
         .listen((doc) async {
-          if (doc.exists && doc.data() != null) {
-            final fbMetrics  = BodyMetrics.fromJson(doc.data()!);
+          if (doc != null) {
+            final fbMetrics  = BodyMetrics.fromJson(doc);
             final normalized = fbMetrics.withCalculatedDefaults();
             state = AsyncValue.data(normalized);
             // Update local cache so next cold-start is instant
@@ -303,16 +299,11 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
             }
             // Backfill computed fields if Firestore doc is missing them
             if (normalized.toJson().toString() != fbMetrics.toJson().toString()) {
-              FirebaseFirestore.instance
-                  .collection('users')
-                  .doc(user.uid)
-                  .collection('metrics')
-                  .doc('body_composition')
-                  .set({
+              ref.read(trainingRepositoryProvider).setUserRecord(user.uid, 'metrics', 'body_composition', merge: true, {
                     ...normalized.toJson(),
                     'userId': user.uid,
                     'updatedAt': FieldValue.serverTimestamp(),
-                  }, SetOptions(merge: true))
+                  })
                   .ignore();
             }
           } else {
@@ -341,17 +332,12 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
 
   Future<void> _ensureBodyCompositionDocument(String uid) async {
     final json = const BodyMetrics().toJson();
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('metrics')
-        .doc('body_composition')
-        .set({
+    await ref.read(trainingRepositoryProvider).setUserRecord(uid, 'metrics', 'body_composition', merge: true, {
           ...json,
           'userId': uid,
           'createdAt': FieldValue.serverTimestamp(),
           'updatedAt': FieldValue.serverTimestamp(),
-        }, SetOptions(merge: true));
+        });
   }
 
   Future<void> updateMetrics({
@@ -453,16 +439,11 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
 
     // 2. Save to metrics subcollection — triggers the real-time stream above
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('metrics')
-          .doc('body_composition')
-          .set({
+      await ref.read(trainingRepositoryProvider).setUserRecord(user.uid, 'metrics', 'body_composition', merge: true, {
             ...json,
             'userId': user.uid,
             'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+          });
     } catch (e) {
       rethrow;
     }
@@ -490,12 +471,7 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
       final dateId =
           '${now.year}-${now.month.toString().padLeft(2, '0')}-'
           '${now.day.toString().padLeft(2, '0')}';
-      FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('metrics')
-          .doc(dateId)
-          .set({
+      ref.read(trainingRepositoryProvider).setUserRecord(user.uid, 'metrics', dateId, merge: true, {
             'date': dateId,
             'weight': metrics.weight,
             'bmi': metrics.bmi,
@@ -503,7 +479,7 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
             'muscleMass': metrics.muscleMass,
             'userId': user.uid,
             'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true))
+          })
           .ignore();
     }
 
@@ -526,12 +502,10 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
         'updatedAt':   FieldValue.serverTimestamp(),
       };
       if (dateOfBirthTs != null) userUpdate['dateOfBirth'] = dateOfBirthTs;
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .update(userUpdate);
-    } catch (_) {
+      await ref.read(trainingRepositoryProvider).updateUserDoc(user.uid, userUpdate);
+    } catch (e) {
       // Non-fatal — metrics subcollection is the source of truth
+      logIgnoredError(e, 'profile.bodyMetrics.mirrorToUser');
     }
   }
 }

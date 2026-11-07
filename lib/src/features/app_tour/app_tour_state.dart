@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/utils/report_error.dart';
 import '../auth/data/auth_repository.dart';
+import '../smart_workout/data/training_repository.dart';
 
 /// «جولة NEXUS» — the in-app tour a player sees once, when their account is
 /// new. Whether they saw it lives on the account (users/{uid}/appData/
@@ -51,40 +53,36 @@ bool tourCardShows({
     role == 'player' &&
     now.difference(accountCreated).inDays >= kTourNewAccountDays;
 
-DocumentReference<Map<String, dynamic>> _doc(String uid) =>
-    FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('appData')
-        .doc('app_tour');
-
 final appTourProvider = StreamProvider<TourState>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const TourState());
-  return _doc(uid).snapshots().map((d) {
-    final m = d.data() ?? const <String, dynamic>{};
+  return ref.watch(trainingRepositoryProvider).watchAppData(uid, 'app_tour').map((d) {
+    final m = d ?? const <String, dynamic>{};
     DateTime? at(Object? v) => v is Timestamp ? v.toDate() : null;
     return TourState(
       loaded: true,
       seenAt: at(m['seenAt']),
       cardDismissedAt: at(m['cardDismissedAt']),
     );
-  }).handleError((Object _) {});
+  }).handleError((Object e) => logIgnoredError(e, 'appTour.watch'));
 });
 
 class AppTourRepository {
-  const AppTourRepository();
+  AppTourRepository(this._training);
+
+  final TrainingRepository _training;
 
   /// Finished or skipped: it doesn't open by itself again.
-  Future<void> markSeen(String uid) => _doc(uid).set({
+  Future<void> markSeen(String uid) => _training.mergeAppData(uid, 'app_tour', {
         'seenAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      });
 
   /// The home card closed without taking the tour.
-  Future<void> dismissCard(String uid) => _doc(uid).set({
+  Future<void> dismissCard(String uid) =>
+      _training.mergeAppData(uid, 'app_tour', {
         'cardDismissedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      });
 }
 
-final appTourRepositoryProvider =
-    Provider<AppTourRepository>((_) => const AppTourRepository());
+final appTourRepositoryProvider = Provider<AppTourRepository>(
+    (ref) => AppTourRepository(ref.watch(trainingRepositoryProvider)));

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../../smart_workout/data/training_repository.dart';
 
 /// Whether the player lets NEXUS keep the AI's answers to them (workout and
 /// meal plans, AI tracking, coach chat) to train NEXUS's own model.
@@ -13,22 +14,20 @@ import '../../auth/data/auth_repository.dart';
 final aiTrainingShareProvider = StreamProvider<bool>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.value?.uid));
   if (uid == null) return Stream.value(false);
-  return aiSettingsDoc(
-    uid,
-  ).snapshots().map((s) => (s.data()?['shareForTraining'] as bool?) ?? false);
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchAppData(uid, 'ai_settings')
+      .map((d) => (d?['shareForTraining'] as bool?) ?? false);
 });
-
-DocumentReference<Map<String, dynamic>> aiSettingsDoc(String uid) =>
-    FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('appData')
-        .doc('ai_settings');
 
 /// Saves the player's choice. Throws when the write fails, so the screen can
 /// say so instead of showing a switch that did nothing.
-Future<void> setAiTrainingShare(String uid, bool share) =>
-    aiSettingsDoc(uid).set({
+Future<void> setAiTrainingShare(
+  TrainingRepository training,
+  String uid,
+  bool share,
+) =>
+    training.mergeAppData(uid, 'ai_settings', {
       'shareForTraining': share,
       'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    });

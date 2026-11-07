@@ -22,6 +22,7 @@ import '../../../../core/widgets/logout_loader.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../smart_workout/data/training_repository.dart';
 import '../../../smart_workout/presentation/widgets/excluded_exercises_sheet.dart';
 import '../../../smart_workout/providers/exercise_prefs_provider.dart';
 import '../../../user/data/user_repository.dart';
