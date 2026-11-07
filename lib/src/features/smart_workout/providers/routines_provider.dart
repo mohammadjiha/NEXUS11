@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:math';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../data/training_repository.dart';
 import '../models/routine_model.dart';
 import 'split_setup_provider.dart';
 
@@ -47,13 +47,10 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
       final user = ref.read(authStateProvider).asData?.value;
       if (user == null) return baseRoutines;
 
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('appData')
-          .doc('modified_routines')
-          .get();
-      final decoded = doc.data()?['routines'];
+      final doc = await ref
+          .read(trainingRepositoryProvider)
+          .getAppData(user.uid, 'modified_routines');
+      final decoded = doc?['routines'];
       if (decoded is Map<String, dynamic>) {
         final newRoutines = [...baseRoutines];
         for (var i = 0; i < newRoutines.length; i++) {
@@ -114,15 +111,9 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
         'exercises': routine.exercises.map((e) => e.toJson()).toList(),
       };
 
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('appData')
-          .doc('modified_routines')
-          .set({
-            'routines': {routine.id: routineData},
-            'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+      await ref
+          .read(trainingRepositoryProvider)
+          .saveModifiedRoutine(user.uid, routineData);
     } catch (e) {
       debugPrint('Error saving modified routine: $e');
     }
@@ -135,21 +126,9 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
     try {
       final user = ref.read(authStateProvider).asData?.value;
       if (user == null) return;
-      final docRef = FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('appData')
-          .doc('modified_routines');
-      final doc = await docRef.get();
-      final decoded = doc.data()?['routines'];
-      if (decoded is! Map<String, dynamic>) return;
-      final updates = <String, dynamic>{};
-      for (final id in decoded.keys) {
-        if (id.startsWith('gen_') || id.startsWith('ql_')) {
-          updates['routines.$id'] = FieldValue.delete();
-        }
-      }
-      if (updates.isNotEmpty) await docRef.update(updates);
+      await ref
+          .read(trainingRepositoryProvider)
+          .clearGeneratedModifications(user.uid);
     } catch (e) {
       debugPrint('Error clearing generated modifications: $e');
     }
@@ -466,22 +445,22 @@ final routineModificationsProvider =
   if (user == null) {
     return Stream.value(const <String, RoutineModel>{});
   }
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(user.uid)
-      .collection('appData')
-      .doc('modified_routines')
-      .snapshots()
-      .map((doc) {
-    final decoded = doc.data()?['routines'];
-    final out = <String, RoutineModel>{};
-    if (decoded is Map<String, dynamic>) {
-      decoded.forEach((id, value) {
-        if (value is Map<String, dynamic>) {
-          out[id] = RoutineModel.fromJson(value);
-        }
-      });
-    }
-    return out;
-  });
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchAppData(user.uid, 'modified_routines')
+      .map(routineModificationsFrom);
 });
+
+/// The routines in an appData/modified_routines document, by id.
+Map<String, RoutineModel> routineModificationsFrom(Map<String, dynamic>? doc) {
+  final decoded = doc?['routines'];
+  final out = <String, RoutineModel>{};
+  if (decoded is Map<String, dynamic>) {
+    decoded.forEach((id, value) {
+      if (value is Map<String, dynamic>) {
+        out[id] = RoutineModel.fromJson(value);
+      }
+    });
+  }
+  return out;
+}

@@ -29,8 +29,8 @@ void main() {
 
     test('recordSubscriptionPayment writes the payment and renews the user',
         () async {
-      final start = DateTime(2026, 1, 1);
-      final end = DateTime(2026, 2, 1);
+      final start = DateTime(2026, 1, 5);
+      final end = DateTime(2026, 2, 5);
       await repo.recordSubscriptionPayment(
         playerUid: 'p1',
         planName: 'Monthly',

@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/utils/report_error.dart';
 import '../../auth/data/auth_repository.dart';
+import '../data/training_repository.dart';
 
 class CompletedSession {
   final String date;
@@ -150,7 +152,7 @@ extension CompletedSessionDay on CompletedSession {
 const int kWorkoutHistoryWindow = 200;
 
 class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
-  StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _sub;
+  StreamSubscription<List<Map<String, dynamic>>>? _sub;
 
   @override
   List<CompletedSession> build() {
@@ -179,23 +181,11 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
   /// one malformed/legacy record used to throw inside .map() and blank the
   /// player's ENTIRE history; now the bad doc is skipped.
   void _listen(String uid) {
-    _sub = FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('workoutHistory')
-        .orderBy('timestampIso', descending: true)
-        .limit(kWorkoutHistoryWindow)
-        .snapshots()
-        .listen((snapshot) {
-      final sessions = <CompletedSession>[];
-      for (final doc in snapshot.docs) {
-        try {
-          sessions.add(CompletedSession.fromJson(doc.data()));
-        } catch (_) {
-          // skip corrupt/legacy doc
-        }
-      }
-      state = sessions;
+    _sub = ref
+        .read(trainingRepositoryProvider)
+        .watchWorkoutHistory(uid, limit: kWorkoutHistoryWindow)
+        .listen((docs) {
+      state = parseSessions(docs);
     }, onError: (e) {
       debugPrint('workoutHistory stream error: $e');
     });
@@ -212,21 +202,11 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
     // Batched with a lastWorkoutLogAt bump on the user doc so
     // firestore.rules' workoutLogCooldownPassed() can actually rate-limit
     // repeated creates (see firestore.rules workoutHistory create rule).
-    final userRef = FirebaseFirestore.instance.collection('users').doc(user.uid);
-    final sessionRef = userRef.collection('workoutHistory').doc();
-    final batch = FirebaseFirestore.instance.batch();
-    batch.set(sessionRef, {
-      ...session.toJson(),
-      'userId': user.uid,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-    batch.set(userRef, {
-      'lastWorkoutLogAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
-
+    final String sessionId;
     try {
-      await batch.commit();
+      sessionId = await ref
+          .read(trainingRepositoryProvider)
+          .addWorkoutSession(user.uid, session.toJson());
     } catch (e) {
       // The write was rejected (e.g. Security Rules) — don't crash, and roll
       // back the optimistic entry so the UI matches what actually persisted
@@ -240,7 +220,7 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
     // so it has to be told. Without this the profile still reads the old
     // total until the next launch.
     ref.invalidate(lifetimeWorkoutsProvider);
-    return sessionRef.id;
+    return sessionId;
   }
 
   /// The player's answer to "how was it?", attached to the saved session.
@@ -258,12 +238,8 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null) return;
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('workoutHistory')
-          .doc(sessionId)
-          .update({
+      await ref.read(trainingRepositoryProvider).updateWorkoutSession(
+          user.uid, sessionId, {
             'feedback': {
               'rating': rating,
               'painExercises': painExercises,
@@ -305,13 +281,7 @@ final lifetimeWorkoutsProvider = FutureProvider<int?>((ref) async {
   if (user == null) return null;
 
   try {
-    final snap = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .collection('workoutHistory')
-        .count()
-        .get();
-    return snap.count;
+    return await ref.read(trainingRepositoryProvider).countWorkouts(user.uid);
   } catch (e) {
     // null, not 0: the callers fall back to the windowed length, which is
     // correct for everyone below the window and merely conservative above it.
@@ -320,6 +290,20 @@ final lifetimeWorkoutsProvider = FutureProvider<int?>((ref) async {
     return null;
   }
 });
+
+/// Parses logged sessions defensively: one malformed or legacy document is
+/// skipped (and logged) instead of throwing and blanking the whole history.
+List<CompletedSession> parseSessions(List<Map<String, dynamic>> docs) {
+  final sessions = <CompletedSession>[];
+  for (final d in docs) {
+    try {
+      sessions.add(CompletedSession.fromJson(d));
+    } catch (e) {
+      logIgnoredError(e, 'workoutHistory.parse');
+    }
+  }
+  return sessions;
+}
 
 final workoutHistoryProvider =
     NotifierProvider<WorkoutHistoryNotifier, List<CompletedSession>>(
