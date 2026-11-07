@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import 'vendor_menu_screen.dart' show vendorMenuProvider;
 
@@ -19,23 +20,18 @@ import 'vendor_menu_screen.dart' show vendorMenuProvider;
 // ─────────────────────────────────────────────────────────────────────────────
 
 final vendorOffersProvider = StreamProvider.autoDispose.family<List<VendorOffer>, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendorOffers')
-      .where('vendorId', isEqualTo: vid)
-      .snapshots()
-      .map((q) {
-        final l = q.docs.map((d) => VendorOffer.fromMap(d.id, d.data())).toList()
+  return ref
+      .watch(mealVendorRepositoryProvider)
+      .watchVendorOffers(vid)
+      .map((offers) {
+        final l = offers
           ..sort((a, b) => (b.endsAt ?? DateTime(0)).compareTo(a.endsAt ?? DateTime(0)));
         return l;
       });
 });
 
 final _offerVendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendors')
-      .doc(vid)
-      .snapshots()
-      .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+  return ref.watch(mealVendorRepositoryProvider).watchVendor(vid);
 });
 
 String _hm(DateTime t) =>
@@ -107,13 +103,13 @@ class VendorOffersScreen extends ConsumerWidget {
                   child: Text(L.t('No offer running now', 'ما في عرض شغّال هلأ'),
                       style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
                 ),
-              for (final o in live) _card(context, o, live: true),
+              for (final o in live) _card(context, ref, o, live: true),
               if (past.isNotEmpty) ...[
                 SizedBox(height: 2.h),
                 Text(L.t('Ended', 'انتهت'),
                     style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900, color: Ax.inkSoft)),
                 SizedBox(height: 1.h),
-                for (final o in past) _card(context, o, live: false),
+                for (final o in past) _card(context, ref, o, live: false),
               ],
             ],
           ),
@@ -122,7 +118,8 @@ class VendorOffersScreen extends ConsumerWidget {
     );
   }
 
-  Widget _card(BuildContext context, VendorOffer o, {required bool live}) {
+  Widget _card(BuildContext context, WidgetRef ref, VendorOffer o,
+      {required bool live}) {
     final sold = o.quantity - o.remaining;
     return Container(
       margin: EdgeInsets.only(bottom: 1.2.h),
@@ -146,10 +143,7 @@ class VendorOffersScreen extends ConsumerWidget {
           TextButton(
             onPressed: () async {
               try {
-                await FirebaseFirestore.instance.collection('vendorOffers').doc(o.id).update({
-                  'active': false,
-                  'updatedAt': FieldValue.serverTimestamp(),
-                });
+                await ref.read(mealVendorRepositoryProvider).endOffer(o.id);
               } catch (_) {
                 if (context.mounted) AppSnackbar.error(context, L.t('Could not stop', 'ما وقف'));
               }
@@ -219,7 +213,7 @@ class _NewOfferSheetState extends ConsumerState<_NewOfferSheet> {
       _error = null;
     });
     try {
-      await FirebaseFirestore.instance.collection('vendorOffers').add({
+      await ref.read(mealVendorRepositoryProvider).addOffer({
         'vendorId': widget.vendor.id,
         'productId': d.id,
         'productName': d.name,
@@ -232,7 +226,6 @@ class _NewOfferSheetState extends ConsumerState<_NewOfferSheet> {
         'active': true,
         'deliveryEnabled': _delivery,
         'pickupEnabled': _pickup,
-        'createdAt': FieldValue.serverTimestamp(),
       });
       if (!mounted) return;
       Navigator.pop(context);

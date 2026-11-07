@@ -110,6 +110,7 @@ extension _SessionActions on _ActiveSessionScreenState {
     }
     final where = regionId.isEmpty ? '' : ' بـ${painRegionLabelAr(regionId)}';
     await tellCoach(
+      ref.read(userRepositoryProvider),
       me,
       title: '🩹 وجع قبل التمرين',
       body: coachSession
@@ -317,11 +318,7 @@ extension _SessionActions on _ActiveSessionScreenState {
     final playerName = '${me.firstName ?? ''} ${me.lastName ?? ''}'.trim();
     final who = playerName.isEmpty ? 'أحد لاعبيك' : playerName;
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(coachUid)
-          .collection('notifications')
-          .add({
+      await ref.read(userRepositoryProvider).sendInAppNotification(coachUid, {
             'title': '🔁 بدّل تمريناً',
             // The reason is the point: "it hurts" is something a coach acts
             // on, "not here" is something the gym does.

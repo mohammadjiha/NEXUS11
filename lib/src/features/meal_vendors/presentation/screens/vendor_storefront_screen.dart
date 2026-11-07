@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -10,6 +9,7 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/bidi_text.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/meal_cart.dart';
 import '../widgets/vendor_avatar.dart';
@@ -508,14 +508,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
 /// kitchen's menu to do it.
 final vendorMenuProvider = StreamProvider.autoDispose
     .family<List<VendorProduct>, String>((ref, vid) {
-      return FirebaseFirestore.instance
-          .collection('vendorProducts')
-          .where('vendorId', isEqualTo: vid)
-          .where('isActive', isEqualTo: true)
-          .snapshots()
-          .map(
-            (s) => s.docs
-                .map((d) => VendorProduct.fromMap(d.id, d.data()))
-                .toList(),
-          );
+      return ref
+          .watch(mealVendorRepositoryProvider)
+          .watchVendorProducts(vid, activeOnly: true);
     });

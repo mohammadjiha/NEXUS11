@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -7,7 +6,9 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../user/data/user_repository.dart';
 import '../../../user/models/user_model.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../providers/meal_cart_provider.dart';
 
@@ -206,11 +207,7 @@ class MealCartBar extends ConsumerWidget {
 final _cartMeProvider = StreamProvider.autoDispose<UserModel?>((ref) {
   final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(null);
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .snapshots()
-      .map((d) => d.exists ? UserModel.fromMap({...d.data()!, 'uid': d.id}) : null);
+  return ref.watch(userRepositoryProvider).watchUser(uid);
 });
 
 /// The checkout for the whole cart. The same questions and the same checks as
@@ -657,7 +654,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
       status: MealOrderStatus.placed,
     );
     try {
-      await FirebaseFirestore.instance.collection('mealOrders').add(order.toMap());
+      await ref.read(mealVendorRepositoryProvider).placeOrder(order);
       if (!mounted) {
         ref.read(mealCartProvider.notifier).clear();
         return;

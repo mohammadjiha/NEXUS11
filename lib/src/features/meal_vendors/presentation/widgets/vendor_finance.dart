@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -56,12 +57,11 @@ class VendorSettlement {
 
 final vendorSettlementsProvider = StreamProvider.autoDispose
     .family<List<VendorSettlement>, String>((ref, vid) {
-      return FirebaseFirestore.instance
-          .collection('vendorSettlements')
-          .where('vendorId', isEqualTo: vid)
-          .snapshots()
-          .map((q) {
-            final l = q.docs.map((d) => VendorSettlement.fromMap(d.id, d.data())).toList()
+      return ref
+          .watch(mealVendorRepositoryProvider)
+          .watchSettlements(vid)
+          .map((docs) {
+            final l = docs.map((d) => VendorSettlement.fromMap(d.id, d.data)).toList()
               ..sort((a, b) => (b.createdAt ?? DateTime(0)).compareTo(a.createdAt ?? DateTime(0)));
             return l;
           });
@@ -72,14 +72,10 @@ final vendorSettlementsProvider = StreamProvider.autoDispose
 /// new index; the status filter is applied here.
 final vendorDeliveredOrdersProvider = StreamProvider.autoDispose
     .family<List<MealOrder>, String>((ref, vid) {
-      return FirebaseFirestore.instance
-          .collection('mealOrders')
-          .where('vendorId', isEqualTo: vid)
-          .orderBy('createdAt', descending: true)
-          .limit(1000)
-          .snapshots()
-          .map((q) => q.docs
-              .map((d) => MealOrder.fromMap(d.id, d.data()))
+      return ref
+          .watch(mealVendorRepositoryProvider)
+          .watchVendorOrders(vid, limit: 1000)
+          .map((orders) => orders
               .where((o) => o.status == MealOrderStatus.delivered)
               .toList());
     });

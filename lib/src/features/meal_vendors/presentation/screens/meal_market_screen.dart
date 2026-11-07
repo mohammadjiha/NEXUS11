@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,7 +11,10 @@ import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../nutrition/data/coach_nutrition_repository.dart';
+import '../../../user/data/user_repository.dart';
 import '../../../user/models/user_model.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../providers/meal_favorites_provider.dart';
 import '../widgets/meal_cart.dart';

@@ -35,14 +35,13 @@ class _ClosingOffersStrip extends ConsumerWidget {
                 final (o, v) = list[i];
                 return GestureDetector(
                   onTap: () async {
-                    final d = await FirebaseFirestore.instance
-                        .collection('vendorProducts')
-                        .doc(o.productId)
-                        .get();
-                    if (!d.exists || !context.mounted) return;
+                    final product = await ref
+                        .read(mealVendorRepositoryProvider)
+                        .getProduct(o.productId);
+                    if (product == null || !context.mounted) return;
                     await MealOrderSheet.showFor(
                       context,
-                      product: VendorProduct.fromMap(d.id, d.data()!),
+                      product: product,
                       vendor: v,
                       offer: o,
                     );
@@ -224,7 +223,7 @@ class _MealBundleSheetState extends ConsumerState<MealBundleSheet> {
       schedule: schedule,
     );
     try {
-      await FirebaseFirestore.instance.collection('mealOrders').add(order.toMap());
+      await ref.read(mealVendorRepositoryProvider).placeOrder(order);
       if (!mounted) return;
       Navigator.pop(context);
       AppSnackbar.success(context, L.t('Bundle sent to the kitchen', 'وصلت الباقة للمطبخ'));

@@ -13,21 +13,18 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../user/models/user_model.dart';
+import '../../data/admin_repository.dart';
 
 // ── Provider ──────────────────────────────────────────────────────────────────
 final archivedPlayersProvider =
     StreamProvider.family<List<_ArchivedPlayer>, String>((ref, gymId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .where('gymId', isEqualTo: gymId)
-      .where('role', isEqualTo: 'player')
-      .snapshots()
-      .map((snap) {
+  return ref
+      .watch(adminRepositoryProvider)
+      .watchAllPlayerDocs(gymId)
+      .map((docs) {
     final now = DateTime.now();
     final list = <_ArchivedPlayer>[];
-    for (final doc in snap.docs) {
-      final data = doc.data();
-      data['uid'] = doc.id;
+    for (final data in docs) {
       final isDeleted = data['deleted'] == true;
       DateTime? subEnd;
       final raw = data['subscriptionEnd'];

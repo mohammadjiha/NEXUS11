@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import 'vendor_menu_screen.dart' show vendorMenuProvider;
 
@@ -47,20 +47,14 @@ DishProfit dishProfit(double price, DishCost cost, double commissionPercent) {
 }
 
 final _costsProvider = StreamProvider.autoDispose.family<Map<String, DishCost>, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendors')
-      .doc(vid)
-      .collection('costs')
-      .snapshots()
-      .map((q) => {for (final d in q.docs) d.id: DishCost.fromMap(d.data())});
+  return ref
+      .watch(mealVendorRepositoryProvider)
+      .watchCosts(vid)
+      .map((docs) => {for (final d in docs) d.id: DishCost.fromMap(d.data)});
 });
 
 final _profitVendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendors')
-      .doc(vid)
-      .snapshots()
-      .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+  return ref.watch(mealVendorRepositoryProvider).watchVendor(vid);
 });
 
 String _jd(double v) => v.toStringAsFixed(2);
@@ -191,7 +185,7 @@ class VendorProfitScreen extends ConsumerWidget {
       );
 }
 
-class _CostSheet extends StatefulWidget {
+class _CostSheet extends ConsumerStatefulWidget {
   const _CostSheet({
     required this.vendorId,
     required this.product,
@@ -205,10 +199,10 @@ class _CostSheet extends StatefulWidget {
   final double commissionPercent;
 
   @override
-  State<_CostSheet> createState() => _CostSheetState();
+  ConsumerState<_CostSheet> createState() => _CostSheetState();
 }
 
-class _CostSheetState extends State<_CostSheet> {
+class _CostSheetState extends ConsumerState<_CostSheet> {
   late final _ing = TextEditingController(text: widget.cost.ingredients == 0 ? '' : _jd(widget.cost.ingredients));
   late final _pack = TextEditingController(text: widget.cost.packaging == 0 ? '' : _jd(widget.cost.packaging));
   late final _other = TextEditingController(text: widget.cost.other == 0 ? '' : _jd(widget.cost.other));
@@ -231,23 +225,20 @@ class _CostSheetState extends State<_CostSheet> {
   Future<void> _save({required bool publishPrice}) async {
     setState(() => _saving = true);
     try {
-      await FirebaseFirestore.instance
-          .collection('vendors')
-          .doc(widget.vendorId)
-          .collection('costs')
-          .doc(widget.product.id)
-          .set({
-        'ingredients': _cost.ingredients,
-        'packaging': _cost.packaging,
-        'other': _cost.other,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
+      await ref.read(mealVendorRepositoryProvider).setCost(
+        widget.vendorId,
+        widget.product.id,
+        {
+          'ingredients': _cost.ingredients,
+          'packaging': _cost.packaging,
+          'other': _cost.other,
+        },
+      );
       final newPrice = _n(_price);
       if (publishPrice && newPrice > 0 && newPrice != widget.product.price) {
-        await FirebaseFirestore.instance
-            .collection('vendorProducts')
-            .doc(widget.product.id)
-            .update({'price': newPrice});
+        await ref
+            .read(mealVendorRepositoryProvider)
+            .updateProduct(widget.product.id, {'price': newPrice});
       }
       if (!mounted) return;
       unawaited(HapticFeedback.lightImpact());

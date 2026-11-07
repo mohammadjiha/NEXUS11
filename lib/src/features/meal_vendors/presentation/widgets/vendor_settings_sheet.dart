@@ -12,6 +12,7 @@ import '../../../../core/design/nexus_design.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/logout_loader.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import 'vendor_profile_sheet.dart';
 
@@ -215,9 +216,9 @@ class _VendorSettingsSheet extends ConsumerWidget {
       builder: (_) => const Center(child: CircularProgressIndicator()),
     ));
     try {
-      await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('deleteMealVendor')
-          .call({'vendorId': vendor.id, 'confirmName': typed});
+      await ProviderScope.containerOf(context, listen: false)
+          .read(mealVendorRepositoryProvider)
+          .deleteVendor(vendor.id, typed);
     } on FirebaseFunctionsException catch (e) {
       nav.pop();
       if (context.mounted) {

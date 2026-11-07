@@ -1,5 +1,4 @@
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_image_guide.dart';

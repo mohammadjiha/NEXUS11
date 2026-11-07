@@ -178,11 +178,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
     final playerName = '${me.firstName ?? ''} ${me.lastName ?? ''}'.trim();
     final who = playerName.isEmpty ? 'أحد لاعبيك' : playerName;
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(coachUid)
-          .collection('notifications')
-          .add({
+      await ref.read(userRepositoryProvider).sendInAppNotification(coachUid, {
             'title': '⏭️ تخطّى تمريناً',
             'body': '$who تخطّى تمرين "$exerciseName" أثناء الجلسة.',
             'type': 'workout_skip',

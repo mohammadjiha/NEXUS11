@@ -12,6 +12,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../data/vendor_image_service.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_avatar.dart';
@@ -116,9 +117,6 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
     super.dispose();
   }
 
-  DocumentReference<Map<String, dynamic>> get _doc =>
-      FirebaseFirestore.instance.collection('vendors').doc(widget.vendor.id);
-
   bool get _isReview => widget.vendor.status == 'pending_review';
   bool get _isRejected => widget.vendor.status == 'rejected';
 
@@ -209,7 +207,7 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
       _error = null;
     });
     try {
-      await _doc.update({
+      await ref.read(mealVendorRepositoryProvider).updateVendor(widget.vendor.id, {
         ...data,
         'setupStep': _step + 1,
         'updatedAt': FieldValue.serverTimestamp(),
@@ -246,7 +244,7 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
       _error = null;
     });
     try {
-      await _doc.update({
+      await ref.read(mealVendorRepositoryProvider).updateVendor(widget.vendor.id, {
         'status': 'pending_review',
         'setupStep': 5,
         'updatedAt': FieldValue.serverTimestamp(),
@@ -284,7 +282,7 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
     );
     if (url != null) {
       try {
-        await _doc.update({slot == 'logo' ? 'logoUrl' : 'coverUrl': url});
+        await ref.read(mealVendorRepositoryProvider).updateVendor(widget.vendor.id, {slot == 'logo' ? 'logoUrl' : 'coverUrl': url});
       } catch (e, st) {
         reportSilentError(e, st, 'vendor.setup.saveImageUrl');
       }

@@ -620,9 +620,7 @@ class MealOrderSheetState extends ConsumerState<MealOrderSheet> {
     );
 
     try {
-      await FirebaseFirestore.instance
-          .collection('mealOrders')
-          .add(order.toMap());
+      await ref.read(mealVendorRepositoryProvider).placeOrder(order);
       if (mounted) {
         Navigator.pop(context);
         AppSnackbar.success(

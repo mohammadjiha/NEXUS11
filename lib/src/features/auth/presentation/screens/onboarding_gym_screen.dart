@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +9,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../meal_vendors/data/meal_vendor_repository.dart';
 import '../../../user/data/user_repository.dart';
 
 /// Step 1 of joining: enter the gym's code.
@@ -133,12 +133,7 @@ class _OnboardingGymScreenState extends ConsumerState<OnboardingGymScreen> {
   Future<bool> _isKitchenJoinCode(String code) async {
     if (code.isEmpty) return false;
     try {
-      final doc = await FirebaseFirestore.instance
-          .collection('vendorCodes')
-          .doc(code)
-          .get()
-          .timeout(const Duration(seconds: 8));
-      return doc.exists;
+      return await ref.read(mealVendorRepositoryProvider).vendorCodeExists(code);
     } catch (e) {
       debugPrint('vendorCodes lookup failed: $e');
       return false;

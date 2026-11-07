@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../user/data/user_repository.dart';
 import '../../providers/coach_plan_provider.dart';
 
 /// Lets the player choose / switch which plan they follow: their coach's plan
@@ -37,11 +38,7 @@ class PlanSourceBanner extends ConsumerWidget {
               ref.read(coachPlanProvider).asData?.value.coachId;
       if (coachId != null && coachId.isNotEmpty) {
         try {
-          await FirebaseFirestore.instance
-              .collection('users')
-              .doc(coachId)
-              .collection('notifications')
-              .add({
+          await ref.read(userRepositoryProvider).sendInAppNotification(coachId, {
                 'title': 'Coach Plan',
                 'body': 'A player is now following your training plan.',
                 'type': 'coach_plan_followed',

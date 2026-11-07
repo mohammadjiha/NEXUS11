@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -19,6 +17,8 @@ import '../../../../core/utils/phone_utils.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../auth/presentation/screens/forgot_phone_screen.dart'
     show PendingPhoneVerification;
+import '../../../user/data/user_repository.dart';
+import '../../data/meal_vendor_repository.dart';
 
 /// Kitchen sign-in: phone number → SMS code. No password.
 ///
@@ -137,10 +137,9 @@ class _VendorPhoneLoginScreenState extends ConsumerState<VendorPhoneLoginScreen>
     if (!resend) {
       String status = 'vendor';
       try {
-        final r = await FirebaseFunctions.instanceFor(region: 'us-central1')
-            .httpsCallable('checkVendorLoginPhone')
-            .call({'phone': phone});
-        status = '${(r.data as Map?)?['status'] ?? 'vendor'}';
+        status = await ref
+            .read(mealVendorRepositoryProvider)
+            .checkVendorLoginPhone(phone);
       } catch (_) {
         // Server unreachable / not deployed yet: fall back to the check
         // after sign-in below rather than blocking every kitchen.
@@ -227,12 +226,9 @@ class _VendorPhoneLoginScreenState extends ConsumerState<VendorPhoneLoginScreen>
 
       var isVendor = false;
       if (res.additionalUserInfo?.isNewUser != true) {
-        final doc = await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .get();
-        final role = '${doc.data()?['role'] ?? ''}'.toLowerCase();
-        isVendor = doc.exists && (role == 'vendor' || role == 'meal_vendor');
+        final doc = await ref.read(userRepositoryProvider).getUserDoc(user.uid);
+        final role = '${doc?['role'] ?? ''}'.toLowerCase();
+        isVendor = doc != null && (role == 'vendor' || role == 'meal_vendor');
       }
 
       if (!isVendor) {

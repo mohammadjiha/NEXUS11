@@ -8,22 +8,15 @@ part of '../vendor_dashboard_screen.dart';
 final _myVendorIdProvider = FutureProvider.autoDispose<String?>((ref) async {
   final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return null;
-  final snap = await FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .get();
-  return snap.data()?['vendorId'] as String?;
+  final doc = await ref.read(userRepositoryProvider).getUserDoc(uid);
+  return doc?['vendorId'] as String?;
 });
 
 final _vendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((
   ref,
   vid,
 ) {
-  return FirebaseFirestore.instance
-      .collection('vendors')
-      .doc(vid)
-      .snapshots()
-      .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+  return ref.watch(mealVendorRepositoryProvider).watchVendor(vid);
 });
 
 /// Every order for THIS kitchen.
@@ -34,16 +27,7 @@ final _vendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((
 /// rather than quietly trimmed.
 final _vendorOrdersProvider = StreamProvider.autoDispose
     .family<List<MealOrder>, String>((ref, vid) {
-      return FirebaseFirestore.instance
-          .collection('mealOrders')
-          .where('vendorId', isEqualTo: vid)
-          .orderBy('createdAt', descending: true)
-          .limit(200)
-          .snapshots()
-          .map(
-            (q) =>
-                q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList(),
-          );
+      return ref.watch(mealVendorRepositoryProvider).watchVendorOrders(vid);
     });
 
 /// What the pass and the list both read from one sort of the orders.
@@ -62,11 +46,6 @@ enum _Filter { fresh, cooking, done }
 /// "can anyone order from you at all?".
 final _activeDishCountProvider = StreamProvider.autoDispose.family<int, String>(
   (ref, vid) {
-    return FirebaseFirestore.instance
-        .collection('vendorProducts')
-        .where('vendorId', isEqualTo: vid)
-        .where('isActive', isEqualTo: true)
-        .snapshots()
-        .map((q) => q.size);
+    return ref.watch(mealVendorRepositoryProvider).watchActiveProductCount(vid);
   },
 );

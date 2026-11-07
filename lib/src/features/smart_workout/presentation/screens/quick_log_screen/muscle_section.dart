@@ -346,18 +346,13 @@ extension _QuickLogScreenStateMuscleSection on _QuickLogScreenState {
         : nameCtrl.text.trim();
 
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .collection('templates')
-          .add({
+      await ref.read(smartWorkoutRepositoryProvider).saveQuickLogTemplate(uid, {
             'name': name,
             'routineId': routineId,
             'routineName': name,
             'category': _selectedMuscles.join(' + '),
             'muscles': _selectedMuscles,
             'exercises': combined.map((e) => e.toJson()).toList(),
-            'createdAt': FieldValue.serverTimestamp(),
           });
       if (mounted && context.mounted) {
         ScaffoldMessenger.of(

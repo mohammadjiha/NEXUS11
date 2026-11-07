@@ -1,4 +1,3 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -7,6 +6,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../data/admin_repository.dart';
 
 /// Club 360 — where the club gains or loses: money, members, renewals, how
 /// the plans are used, what each coach does, and what members buy.
@@ -42,13 +42,10 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
   Future<Map<String, dynamic>> _load(String gymId, String period,
       {bool force = false}) {
     if (!force && _cache.containsKey(period)) return _cache[period]!;
-    final f = FirebaseFunctions.instanceFor(region: 'us-central1')
-        .httpsCallable(
-          'club360Stats',
-          options: HttpsCallableOptions(timeout: const Duration(seconds: 120)),
-        )
-        .call(<String, dynamic>{'gymId': gymId, 'period': period})
-        .then((r) => _deepMap(r.data));
+    final f = ref
+        .read(adminRepositoryProvider)
+        .club360Stats(gymId, period)
+        .then(_deepMap);
     _cache[period] = f;
     return f;
   }

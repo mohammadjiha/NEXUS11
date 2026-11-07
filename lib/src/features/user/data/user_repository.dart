@@ -437,6 +437,20 @@ class UserRepository {
     }, SetOptions(merge: true));
   }
 
+  /// Adds an in-app notification to [uid]'s inbox. [data] holds the title,
+  /// body, type and route; read and createdAt are filled in here when
+  /// [data] does not set them.
+  Future<void> sendInAppNotification(String uid, Map<String, dynamic> data) =>
+      _firestore.collection('users').doc(uid).collection('notifications').add({
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+        ...data,
+      });
+
+  /// [uid]'s user document as stored, or null when there is none.
+  Future<Map<String, dynamic>?> getUserDoc(String uid) async =>
+      (await _firestore.collection('users').doc(uid).get()).data();
+
   /// Whether [uid] has a user document.
   Future<bool> userExists(String uid) async =>
       (await _firestore.collection('users').doc(uid).get()).exists;

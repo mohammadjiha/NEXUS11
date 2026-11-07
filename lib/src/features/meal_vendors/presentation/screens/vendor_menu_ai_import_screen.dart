@@ -1,16 +1,17 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -42,16 +43,16 @@ class _Draft {
   }
 }
 
-class VendorMenuAiImportScreen extends StatefulWidget {
+class VendorMenuAiImportScreen extends ConsumerStatefulWidget {
   const VendorMenuAiImportScreen({super.key, required this.vendorId});
 
   final String vendorId;
 
   @override
-  State<VendorMenuAiImportScreen> createState() => _VendorMenuAiImportScreenState();
+  ConsumerState<VendorMenuAiImportScreen> createState() => _VendorMenuAiImportScreenState();
 }
 
-class _VendorMenuAiImportScreenState extends State<VendorMenuAiImportScreen> {
+class _VendorMenuAiImportScreenState extends ConsumerState<VendorMenuAiImportScreen> {
   final _paste = TextEditingController();
   final List<_Draft> _drafts = [];
   bool _reading = false;
@@ -103,15 +104,11 @@ class _VendorMenuAiImportScreenState extends State<VendorMenuAiImportScreen> {
       _error = null;
     });
     try {
-      final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('extractMenuDraft',
-              options: HttpsCallableOptions(timeout: const Duration(seconds: 120)))
-          .call({
-        'text': ?text,
-        if (bytes != null) 'fileBase64': base64Encode(bytes),
-        'mimeType': ?mime,
-      });
-      final items = ((res.data as Map?)?['items'] as List?) ?? const [];
+      final items = await ref.read(mealVendorRepositoryProvider).extractMenuDraft(
+            text: text,
+            fileBase64: bytes == null ? null : base64Encode(bytes),
+            mimeType: mime,
+          );
       if (!mounted) return;
       setState(() {
         for (final it in items.whereType<Map>()) {
@@ -154,12 +151,9 @@ class _VendorMenuAiImportScreenState extends State<VendorMenuAiImportScreen> {
     if (keep.isEmpty) return;
     setState(() => _saving = true);
     try {
-      final db = FirebaseFirestore.instance;
-      final col = db.collection('vendorProducts');
-      for (var i = 0; i < keep.length; i += 400) {
-        final batch = db.batch();
-        for (final d in keep.skip(i).take(400)) {
-          final p = VendorProduct(
+      await ref.read(mealVendorRepositoryProvider).addProducts([
+        for (final d in keep)
+          VendorProduct(
             id: '',
             vendorId: widget.vendorId,
             name: d.name.text.trim(),
@@ -171,11 +165,8 @@ class _VendorMenuAiImportScreenState extends State<VendorMenuAiImportScreen> {
             // allergens in the dish editor and saves it.
             isActive: false,
             isDraft: true,
-          );
-          batch.set(col.doc(), p.toMap());
-        }
-        await batch.commit();
-      }
+          ),
+      ]);
       if (!mounted) return;
       Navigator.pop(context);
       AppSnackbar.success(

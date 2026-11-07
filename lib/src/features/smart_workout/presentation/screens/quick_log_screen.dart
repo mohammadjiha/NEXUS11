@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -11,6 +10,7 @@ import '../../../../core/units/weight_unit.dart';
 import '../../../../features/auth/data/auth_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../../gym/presentation/screens/exercises_screen.dart';
+import '../../data/smart_workout_repository.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';

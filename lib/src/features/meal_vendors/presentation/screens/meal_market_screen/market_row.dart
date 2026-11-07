@@ -24,13 +24,7 @@ class _MarketRow {
 final _meProvider = StreamProvider.autoDispose<UserModel?>((ref) {
   final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(null);
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .snapshots()
-      .map(
-        (d) => d.exists ? UserModel.fromMap({...d.data()!, 'uid': d.id}) : null,
-      );
+  return ref.watch(userRepositoryProvider).watchUser(uid);
 });
 
 /// The player's daily calorie target, from the coach's plan.
@@ -42,18 +36,14 @@ final _meProvider = StreamProvider.autoDispose<UserModel?>((ref) {
 final mealCalorieTargetProvider = StreamProvider.autoDispose<int>((ref) {
   final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(0);
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      // users/{uid}/coachNutritionPlan/current — verified against
-      // coach_nutrition_repository, not assumed. The first draft guessed
-      // appData/coach_nutrition_plan, which exists nowhere: it would have
-      // returned 0 forever and silently disabled the ranking, with the screen
-      // looking entirely healthy.
-      .collection('coachNutritionPlan')
-      .doc('current')
-      .snapshots()
-      .map((d) => (d.data()?['totalCalories'] as num?)?.toInt() ?? 0);
+  // users/{uid}/coachNutritionPlan/current — verified against
+  // coach_nutrition_repository, not assumed. The first draft guessed
+  // appData/coach_nutrition_plan, which exists nowhere: it would have
+  // returned 0 forever and silently disabled the ranking, with the screen
+  // looking entirely healthy.
+  return ref
+      .watch(coachNutritionRepositoryProvider)
+      .watchPlanCalories(uid);
 });
 
 /// Every active listing from every active kitchen.
@@ -87,25 +77,21 @@ class _KitchenRow {
 /// the order alphabetically forever, and not by newest, which would reward
 /// signing up rather than cooking.
 final _kitchensProvider = StreamProvider.autoDispose<List<_KitchenRow>>((ref) {
-  final db = FirebaseFirestore.instance;
-  return db.collection('vendors').snapshots().asyncMap((vs) async {
+  final repo = ref.watch(mealVendorRepositoryProvider);
+  return repo.watchAllVendors().asyncMap((all) async {
     // isLive, not just isActive: a kitchen still in its activation journey
     // (pending_setup / pending_review) stays out of the market.
     final vendors = {
-      for (final v in vs.docs.map((d) => MealVendor.fromMap(d.id, d.data())))
+      for (final v in all)
         if (v.isLive) v.id: v,
     };
     if (vendors.isEmpty) return <_KitchenRow>[];
 
-    final ps = await db
-        .collection('vendorProducts')
-        .where('isActive', isEqualTo: true)
-        .get();
+    final products = await repo.getActiveProducts();
 
     final counts = <String, int>{};
     final cheapest = <String, double>{};
-    for (final d in ps.docs) {
-      final p = VendorProduct.fromMap(d.id, d.data());
+    for (final p in products) {
       // A listing whose kitchen is paused must not count towards a kitchen
       // that is open — nor resurrect the paused one into the list.
       if (!vendors.containsKey(p.vendorId)) continue;
@@ -130,23 +116,19 @@ final _kitchensProvider = StreamProvider.autoDispose<List<_KitchenRow>>((ref) {
 });
 
 final _marketProvider = StreamProvider.autoDispose<List<_MarketRow>>((ref) {
-  final db = FirebaseFirestore.instance;
-  return db.collection('vendors').snapshots().asyncMap((vs) async {
+  final repo = ref.watch(mealVendorRepositoryProvider);
+  return repo.watchAllVendors().asyncMap((all) async {
     // isLive, not just isActive: a kitchen still in its activation journey
     // (pending_setup / pending_review) stays out of the market.
     final vendors = {
-      for (final v in vs.docs.map((d) => MealVendor.fromMap(d.id, d.data())))
+      for (final v in all)
         if (v.isLive) v.id: v,
     };
     if (vendors.isEmpty) return <_MarketRow>[];
 
-    final ps = await db
-        .collection('vendorProducts')
-        .where('isActive', isEqualTo: true)
-        .get();
+    final products = await repo.getActiveProducts();
 
-    return ps.docs
-        .map((d) => VendorProduct.fromMap(d.id, d.data()))
+    return products
         // A listing whose kitchen was switched off must vanish with it,
         // otherwise pausing a vendor leaves its menu orderable.
         .where((p) => vendors.containsKey(p.vendorId))
@@ -162,26 +144,20 @@ final _marketProvider = StreamProvider.autoDispose<List<_MarketRow>>((ref) {
 /// ends, and whether delivery or pickup applies. Filtered on the device by
 /// time; the server refuses anything that slipped past it.
 final _liveOffersProvider = StreamProvider.autoDispose<List<(VendorOffer, MealVendor)>>((ref) {
-  final db = FirebaseFirestore.instance;
-  return db
-      .collection('vendorOffers')
-      .where('active', isEqualTo: true)
-      .snapshots()
-      .asyncMap((q) async {
+  final repo = ref.watch(mealVendorRepositoryProvider);
+  return repo
+      .watchActiveOffers()
+      .asyncMap((all) async {
         final now = DateTime.now();
-        final offers = q.docs
-            .map((d) => VendorOffer.fromMap(d.id, d.data()))
-            .where((o) => o.liveAt(now))
-            .toList();
+        final offers = all.where((o) => o.liveAt(now)).toList();
         if (offers.isEmpty) return <(VendorOffer, MealVendor)>[];
         final ids = offers.map((o) => o.vendorId).toSet();
         // One read per vendor, but all in flight at once — awaiting them in
         // a loop made the banner wait for N round trips back to back.
-        final snaps = await Future.wait(
-            [for (final id in ids) db.collection('vendors').doc(id).get()]);
+        final found =
+            await Future.wait([for (final id in ids) repo.getVendor(id)]);
         final vendors = <String, MealVendor>{
-          for (final v in snaps)
-            if (v.exists) v.id: MealVendor.fromMap(v.id, v.data()!),
+          for (final v in found.nonNulls) v.id: v,
         };
         return [
           for (final o in offers)

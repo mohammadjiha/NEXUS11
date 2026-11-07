@@ -367,7 +367,8 @@ extension _VendorDashboardScreenStateOrderCard on _VendorDashboardScreenState {
       // status, updatedAt, and on the last step deliveredAt. The rules hold
       // the kitchen to exactly these three keys — deliberately NOT `receipt`,
       // which is the player's word and not the kitchen's.
-      await FirebaseFirestore.instance.collection('mealOrders').doc(o.id).update(
+      await ref.read(mealVendorRepositoryProvider).updateOrder(
+        o.id,
         {
           'status': next.id,
           // Written once, by the kitchen, and never touched again. This is what

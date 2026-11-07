@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +7,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/theme/nexus_palette.dart';
+import '../../data/meal_vendor_repository.dart';
 
 /// The one way into the prepared-meals market, placed in four screens.
 ///
@@ -285,9 +285,9 @@ class _BannerFallback extends StatelessWidget {
 /// and a kept alive provider means one Firestore listener for all of them
 /// instead of a new one each time a tab is opened.
 final mealMarketAvailableProvider = StreamProvider<bool>((ref) {
-  final db = FirebaseFirestore.instance;
-  return db.collection('vendors').snapshots().asyncMap((vs) async {
-    final anyVendor = vs.docs.any((d) => d.data()['isActive'] != false);
+  final repo = ref.watch(mealVendorRepositoryProvider);
+  return repo.watchVendorDocs().asyncMap((vs) async {
+    final anyVendor = vs.docs.any((d) => d['isActive'] != false);
 
     // Counts, not conclusions. "The card did not show" can mean the vendors
     // read was refused, the collection was empty, every kitchen was paused,
@@ -305,26 +305,22 @@ final mealMarketAvailableProvider = StreamProvider<bool>((ref) {
     assert(() {
       debugPrint(
         'MealMarketEntry gate: vendors=${vs.docs.length} '
-        'active=${vs.docs.where((d) => d.data()['isActive'] != false).length} '
-        'fromCache=${vs.metadata.isFromCache} '
-        'pendingWrites=${vs.metadata.hasPendingWrites}',
+        'active=${vs.docs.where((d) => d['isActive'] != false).length} '
+        'fromCache=${vs.fromCache} '
+        'pendingWrites=${vs.pendingWrites}',
       );
       return true;
     }());
 
     if (!anyVendor) return false;
 
-    final p = await db
-        .collection('vendorProducts')
-        .where('isActive', isEqualTo: true)
-        .limit(1)
-        .get();
+    final hasProduct = await repo.hasActiveProduct();
 
     assert(() {
-      debugPrint('MealMarketEntry gate: activeProducts=${p.docs.length}');
+      debugPrint('MealMarketEntry gate: activeProduct=$hasProduct');
       return true;
     }());
 
-    return p.docs.isNotEmpty;
+    return hasProduct;
   });
 });

@@ -2,8 +2,6 @@ import 'dart:math';
 import 'dart:ui' as ui show TextDirection;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,6 +29,7 @@ import '../../../coach/presentation/screens/members_management_screen.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../profile/data/body_data.dart';
 import '../../../profile/presentation/widgets/body_data_status.dart';
+import '../../../user/data/user_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
 import '../screens/archived_players_screen.dart';

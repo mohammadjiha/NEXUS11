@@ -1,6 +1,6 @@
 part of '../vendor_menu_screen.dart';
 
-class VendorProductEditor extends StatefulWidget {
+class VendorProductEditor extends ConsumerStatefulWidget {
   const VendorProductEditor({super.key, required this.vendorId, this.existing});
 
   final String vendorId;
@@ -22,10 +22,10 @@ class VendorProductEditor extends StatefulWidget {
   }
 
   @override
-  State<VendorProductEditor> createState() => _VendorProductEditorState();
+  ConsumerState<VendorProductEditor> createState() => _VendorProductEditorState();
 }
 
-class _VendorProductEditorState extends State<VendorProductEditor> {
+class _VendorProductEditorState extends ConsumerState<VendorProductEditor> {
   late final TextEditingController _name;
   late final TextEditingController _desc;
   late final TextEditingController _price;
@@ -451,7 +451,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     );
 
     try {
-      final col = FirebaseFirestore.instance.collection('vendorProducts');
+      final repo = ref.read(mealVendorRepositoryProvider);
 
       // Write first, upload second, then patch the URL in.
       //
@@ -464,10 +464,10 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
       // and reconciling it later — or uploading to a random name and leaking a
       // file every time a kitchen changes a photo.
       final id = widget.existing == null
-          ? (await col.add(product.toMap())).id
+          ? await repo.addProduct(product.toMap())
           : widget.existing!.id;
       if (widget.existing != null) {
-        await col.doc(id).update(product.toMap());
+        await repo.updateProduct(id, product.toMap());
         await _logRecipeChange(id, widget.existing!, product);
       }
 
@@ -489,7 +489,7 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
         // wrong trade. The kitchen sees the item saved without its photo and
         // can try again.
         if (url != null) {
-          await col.doc(id).update({
+          await repo.updateProduct(id, {
             'images': [url],
           });
         } else if (mounted) {
@@ -552,17 +552,12 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     ];
     if (changed.isEmpty) return;
     try {
-      await FirebaseFirestore.instance
-          .collection('vendorProducts')
-          .doc(id)
-          .collection('history')
-          .add({
+      await ref.read(mealVendorRepositoryProvider).logProductChange(id, {
         'vendorId': widget.vendorId,
         'changed': changed,
         'before': b,
         'after': a,
         'confirmed': !_needsConfirm || _recipeConfirmed,
-        'at': FieldValue.serverTimestamp(),
       });
     } catch (_) {
       // The dish itself is saved; a missing log line is not worth failing
@@ -608,10 +603,9 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
     );
     if (ok != true || !mounted) return;
     try {
-      await FirebaseFirestore.instance
-          .collection('vendorProducts')
-          .doc(widget.existing!.id)
-          .delete();
+      await ref
+          .read(mealVendorRepositoryProvider)
+          .deleteProduct(widget.existing!.id);
       if (mounted) Navigator.pop(context);
     } catch (_) {
       if (mounted) {
@@ -910,17 +904,10 @@ class _VendorProductEditorState extends State<VendorProductEditor> {
 /// could drift out of step with this one.
 final vendorMenuProvider = StreamProvider.autoDispose
     .family<List<VendorProduct>, String>((ref, vid) {
-      return FirebaseFirestore.instance
-          .collection('vendorProducts')
-          .where('vendorId', isEqualTo: vid)
-          .snapshots()
-          .map(
-            (q) =>
-                q.docs
-                    .map((d) => VendorProduct.fromMap(d.id, d.data()))
-                    .toList()
-                  ..sort((a, b) => a.name.compareTo(b.name)),
-          );
+      return ref
+          .watch(mealVendorRepositoryProvider)
+          .watchVendorProducts(vid)
+          .map((l) => l..sort((a, b) => a.name.compareTo(b.name)));
     });
 
 extension on Widget {
