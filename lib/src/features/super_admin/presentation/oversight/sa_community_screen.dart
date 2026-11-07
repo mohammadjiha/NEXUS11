@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -45,10 +46,10 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
     final chips = SaChips(
       value: _tab,
       onChanged: (v) => setState(() => _tab = v),
-      options: const {
-        'posts': 'المنشورات',
-        'challenges': 'التحديات',
-        'spot': 'طلبات Spot',
+      options: {
+        'posts': L.t('Posts', 'المنشورات'),
+        'challenges': L.t('Challenges', 'التحديات'),
+        'spot': L.t('Spot requests', 'طلبات Spot'),
       },
     );
     bool match(Map<String, dynamic> d) {
@@ -60,16 +61,16 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
     }
 
     return SaPage(
-      title: _scoped ? 'مجتمع ${widget.gymName ?? ''}' : 'المجتمع',
-      subtitle: _scoped ? null : 'كل الأندية',
+      title: _scoped ? L.t("${widget.gymName ?? ''} community", 'مجتمع ${widget.gymName ?? ''}') : L.t('Community', 'المجتمع'),
+      subtitle: _scoped ? null : L.t('All clubs', 'كل الأندية'),
       heroChild: SaSearchField(
-        hint: 'ابحث بالاسم أو النص',
+        hint: L.t('Search by name or text', 'ابحث بالاسم أو النص'),
         onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       actions: [
         if (_tab == 'challenges')
           IconButton(
-            tooltip: 'تحدي جديد',
+            tooltip: L.t('New challenge', 'تحدي جديد'),
             icon: const Icon(Icons.add_rounded, color: Colors.white),
             onPressed: () => _newChallenge(context),
           ),
@@ -95,12 +96,12 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
                     '${d['requesterName'] ?? ''} · ${d['exercise'] ?? ''} ${d['weight'] ?? ''}',
                 subtitle: [
                   '${d['status'] ?? ''}',
-                  if (d['acceptedByName'] != null) 'قبله ${d['acceptedByName']}',
+                  if (d['acceptedByName'] != null) L.t("Accepted by ${d['acceptedByName']}", 'قبله ${d['acceptedByName']}'),
                   if (d['rating'] != null) '⭐ ${d['rating']}',
                   saWhen(saDocTime(d)),
                 ].join(' · '),
                 onTap: () => saPush(context,
-                    SaDocScreen(title: 'طلب Spot', ref: doc.reference, allowDelete: true)),
+                    SaDocScreen(title: L.t('Spot request', 'طلب Spot'), ref: doc.reference, allowDelete: true)),
               );
             },
           ),
@@ -128,7 +129,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
       subtitle: [
         text,
         '❤ ${d['likesCount'] ?? 0} · 💬 ${d['commentsCount'] ?? 0}',
-        if (d['isPrivate'] == true) 'مخفي',
+        if (d['isPrivate'] == true) L.t('Hidden', 'مخفي'),
         if ((d['imageUrl'] ?? '').toString().isNotEmpty) '🖼',
         saAgo(saDocTime(d)),
       ].join(' · '),
@@ -146,7 +147,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
       title: '${d['title'] ?? ''}',
       subtitle: [
         if (!_scoped) '${d['gymId'] ?? ''}',
-        '${d['participantsCount'] ?? 0} مشارك',
+        L.t("${d['participantsCount'] ?? 0} participants", '${d['participantsCount'] ?? 0} مشارك'),
         '${saDay(saDate(d['startDate']))} → ${saDay(saDate(d['endDate']))}',
         active ? 'شغّال' : '${d['status']}',
         '${d['createdByName'] ?? ''}',
@@ -159,7 +160,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
           allowDelete: true,
           actions: [
             if (active)
-              ('إنهاء التحدي', Icons.flag_rounded, (ctx) async {
+              (L.t('End the challenge', 'إنهاء التحدي'), Icons.flag_rounded, (ctx) async {
                 await saRun(ctx, () async {
                   await doc.reference.update({'status': 'ended'});
                   unawaited(SaAudit.log(
@@ -172,7 +173,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
                 });
               })
             else
-              ('إعادة تشغيله', Icons.play_arrow_rounded, (ctx) async {
+              (L.t('Restart it', 'إعادة تشغيله'), Icons.play_arrow_rounded, (ctx) async {
                 await saRun(ctx, () => doc.reference.update({'status': 'active'}));
               }),
           ],
@@ -184,15 +185,15 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
   Future<void> _newChallenge(BuildContext context) async {
     var gymId = widget.gymId ?? '';
     if (gymId.isEmpty) {
-      final v = await saAskText(context, 'معرّف النادي (gymId)');
+      final v = await saAskText(context, L.t('Club ID (gymId)', 'معرّف النادي (gymId)'));
       if (v == null || v.isEmpty || !context.mounted) return;
       gymId = v;
     }
-    final title = await saAskText(context, 'عنوان التحدي');
+    final title = await saAskText(context, L.t('Challenge title', 'عنوان التحدي'));
     if (title == null || title.isEmpty || !context.mounted) return;
-    final desc = await saAskText(context, 'الوصف', maxLines: 3);
+    final desc = await saAskText(context, L.t('Description', 'الوصف'), maxLines: 3);
     if (desc == null || !context.mounted) return;
-    final days = await saAskText(context, 'مدته بالأيام', initial: '7',
+    final days = await saAskText(context, L.t('Length in days', 'مدته بالأيام'), initial: '7',
         keyboard: TextInputType.number);
     if (days == null || !context.mounted) return;
     final n = int.tryParse(days) ?? 7;
@@ -218,7 +219,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
           targetLabel: title,
           gymId: gymId,
           details: {'created': true}));
-    }, ok: 'انعمل التحدي ✅');
+    }, ok: L.t('Challenge created ✅', 'انعمل التحدي ✅'));
   }
 }
 
@@ -233,12 +234,12 @@ class _SaPostScreen extends StatelessWidget {
       builder: (context, snap) {
         final d = snap.data?.data();
         if (snap.hasData && d == null) {
-          return const SaPage(title: 'منشور', body: Center(child: Text('انحذف')));
+          return SaPage(title: L.t('Post', 'منشور'), body: Center(child: Text(L.t('Deleted', 'انحذف'))));
         }
         if (d == null) {
-          return const SaPage(
-              title: 'منشور',
-              body: Center(child: CircularProgressIndicator(color: Ax.orange)));
+          return SaPage(
+              title: L.t('Post', 'منشور'),
+              body: const Center(child: CircularProgressIndicator(color: Ax.orange)));
         }
         final author = '${d['userId'] ?? ''}';
         final label = '${d['userName'] ?? ''}: ${'${d['content'] ?? ''}'.characters.take(60)}';
@@ -262,7 +263,7 @@ class _SaPostScreen extends StatelessWidget {
                       ClipRRect(
                         borderRadius: BorderRadius.circular(3.w),
                         child: Image(image: netImage('${d['imageUrl']}'),
-                            errorBuilder: (_, _, _) => const Text('الصورة ما فتحت')),
+                            errorBuilder: (_, _, _) => Text(L.t("The image didn't open", 'الصورة ما فتحت'))),
                       ),
                     ],
                     SizedBox(height: 1.h),
@@ -271,11 +272,11 @@ class _SaPostScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              const SaSectionTitle('تحكم'),
+              SaSectionTitle(L.t('Controls', 'تحكم')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.person_rounded,
-                  title: 'صاحب المنشور',
+                  title: L.t('Post author', 'صاحب المنشور'),
                   subtitle: '${d['userName'] ?? ''}',
                   onTap: author.isEmpty
                       ? null
@@ -283,14 +284,14 @@ class _SaPostScreen extends StatelessWidget {
                 ),
                 SaTile(
                   icon: Icons.push_pin_rounded,
-                  title: d['isPinned'] == true ? 'فك التثبيت' : 'تثبيت فوق',
+                  title: d['isPinned'] == true ? L.t('Unpin', 'فك التثبيت') : L.t('Pin to top', 'تثبيت فوق'),
                   onTap: () => saRun(context,
                       () => ref.update({'isPinned': d['isPinned'] != true})),
                 ),
                 SaTile(
                   icon: Icons.visibility_off_rounded,
-                  title: d['isPrivate'] == true ? 'إظهاره للنادي' : 'إخفاؤه عن النادي',
-                  subtitle: 'بيضل ظاهر لصاحبه بس',
+                  title: d['isPrivate'] == true ? L.t('Show it to the club', 'إظهاره للنادي') : L.t('Hide it from the club', 'إخفاؤه عن النادي'),
+                  subtitle: L.t('Stays visible to its author only', 'بيضل ظاهر لصاحبه بس'),
                   onTap: () => saRun(context,
                       () => ref.update({'isPrivate': d['isPrivate'] != true})),
                 ),
@@ -298,12 +299,12 @@ class _SaPostScreen extends StatelessWidget {
                   SaTile(
                     icon: Icons.block_rounded,
                     color: Ax.danger,
-                    title: 'امنع صاحبه من النشر',
-                    subtitle: 'ما بيقدر ينشر ولا يعلّق بعدها (بتفكّه من صفحته)',
+                    title: L.t('Ban the author from posting', 'امنع صاحبه من النشر'),
+                    subtitle: L.t("They can't post or comment after this (lift it from their page)", 'ما بيقدر ينشر ولا يعلّق بعدها (بتفكّه من صفحته)'),
                     onTap: () async {
-                      if (!await saConfirm(context, 'منع من المجتمع؟',
-                          '${d['userName'] ?? ''} ما رح يقدر ينشر أو يعلّق.',
-                          yes: 'امنعه', danger: true)) {
+                      if (!await saConfirm(context, L.t('Ban from the community?', 'منع من المجتمع؟'),
+                          L.t("${d['userName'] ?? ''} won't be able to post or comment.", '${d['userName'] ?? ''} ما رح يقدر ينشر أو يعلّق.'),
+                          yes: L.t('Ban', 'امنعه'), danger: true)) {
                         return;
                       }
                       if (!context.mounted) return;
@@ -314,10 +315,10 @@ class _SaPostScreen extends StatelessWidget {
                 SaTile(
                   icon: Icons.delete_forever_rounded,
                   color: Ax.danger,
-                  title: 'احذف المنشور',
+                  title: L.t('Delete the post', 'احذف المنشور'),
                   onTap: () async {
-                    if (!await saConfirm(context, 'حذف المنشور؟', 'نهائياً.',
-                        yes: 'احذف', danger: true)) {
+                    if (!await saConfirm(context, L.t('Delete the post?', 'حذف المنشور؟'), L.t('For good.', 'نهائياً.'),
+                        yes: L.t('Delete', 'احذف'), danger: true)) {
                       return;
                     }
                     if (!context.mounted) return;
@@ -329,18 +330,18 @@ class _SaPostScreen extends StatelessWidget {
                           targetId: ref.id,
                           targetLabel: label,
                           gymId: '${d['gymId'] ?? ''}'));
-                    }, ok: 'انحذف ✅');
+                    }, ok: L.t('Deleted ✅', 'انحذف ✅'));
                     if (ok && context.mounted) Navigator.of(context).maybePop();
                   },
                 ),
               ]),
-              const SaSectionTitle('التعليقات'),
+              SaSectionTitle(L.t('Comments', 'التعليقات')),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
                 stream: ref.collection('comments').limit(300).snapshots(),
                 builder: (context, cs) {
                   final docs = cs.data?.docs ?? const [];
                   if (docs.isEmpty) {
-                    return Text('ما في تعليقات',
+                    return Text(L.t('No comments', 'ما في تعليقات'),
                         style: TextStyle(fontSize: 14.sp, color: Ax.muted));
                   }
                   final sorted = [...docs]..sort((a, b) =>
@@ -357,9 +358,9 @@ class _SaPostScreen extends StatelessWidget {
                           icon: const Icon(Icons.delete_outline_rounded,
                               color: Ax.danger),
                           onPressed: () async {
-                            if (!await saConfirm(context, 'حذف التعليق؟',
+                            if (!await saConfirm(context, L.t('Delete the comment?', 'حذف التعليق؟'),
                                 '${c.data()['content'] ?? ''}',
-                                yes: 'احذف', danger: true)) {
+                                yes: L.t('Delete', 'احذف'), danger: true)) {
                               return;
                             }
                             if (!context.mounted) return;
