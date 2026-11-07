@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -11,33 +10,26 @@ import '../../../admin/presentation/screens/club360_screen.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../spotter/gym_location_picker_screen.dart';
+import '../../data/sa_actions.dart';
+import '../../data/super_admin_repository.dart';
 import '../../data/super_admin_service.dart';
 import '../oversight/sa_gym_oversight.dart';
-import 'sa_actions.dart';
 import 'sa_attendance.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
 final _saGymDocProvider = StreamProvider.autoDispose
     .family<Map<String, dynamic>?, String>((ref, gymId) {
-      return FirebaseFirestore.instance
-          .collection('gyms')
-          .doc(gymId)
-          .snapshots()
-          .map((d) => d.exists ? saNormalizeGym(d.id, d.data() ?? {}) : null);
+      return ref
+          .watch(superAdminRepositoryProvider)
+          .watchGym(gymId)
+          .map((d) => d == null ? null : saNormalizeGym(gymId, d));
     });
 
 /// Everyone whose account points at this gym (players, coaches, admins).
 final _saGymPeopleProvider = StreamProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>((ref, gymId) {
-      return FirebaseFirestore.instance
-          .collection('users')
-          .where('gymId', isEqualTo: gymId)
-          .snapshots()
-          .map((s) => s.docs
-              .where((d) => d.data()['deleted'] != true && d.data()['isDeleted'] != true)
-              .map((d) => {...d.data(), 'uid': d.id})
-              .toList());
+      return ref.watch(superAdminRepositoryProvider).watchGymPeople(gymId);
     });
 
 class SaGymScreen extends ConsumerStatefulWidget {

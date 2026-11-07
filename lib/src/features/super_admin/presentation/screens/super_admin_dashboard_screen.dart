@@ -1,4 +1,3 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -10,6 +9,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../feedback/data/feedback_repository.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
+import '../../data/super_admin_repository.dart';
 import '../../data/super_admin_service.dart';
 import 'create_gym_screen.dart';
 import 'shop_products_screen.dart';
@@ -634,20 +634,19 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
     }
     setState(() => _loading = true);
     try {
-      final fn = FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('broadcastToAllUsers');
-      final result = await fn.call({
+      final data = await ProviderScope.containerOf(context, listen: false)
+          .read(superAdminRepositoryProvider)
+          .callFunction('broadcastToAllUsers', {
         'title': title,
         'body':  body,
         'type':  'broadcast',
         'route': '/dashboard',
       });
-      final data = result.data as Map?;
-      final sentCount = (data?['sentCount'] as num?)?.toInt() ?? 0;
+      final sentCount = (data['sentCount'] as num?)?.toInt() ?? 0;
       // Everyone gets the in-app copy; only accounts with a device token get
       // a notification outside the app. Said separately, because "sent to
       // 269" read as 269 phones ringing when most of them could not.
-      final reachable = (data?['reachable'] as num?)?.toInt();
+      final reachable = (data['reachable'] as num?)?.toInt();
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(

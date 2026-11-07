@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
+import '../../data/super_admin_repository.dart';
 import '../../data/super_admin_service.dart';
 
 part 'super_admin_gym_detail_screen/stats_strip.dart';

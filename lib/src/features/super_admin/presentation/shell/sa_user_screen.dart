@@ -15,9 +15,10 @@ import '../../../coach/presentation/screens/coach_player_detail_screen.dart'
 import '../../../device_lock/device_requests_screen.dart' show showDeviceHistorySheet;
 import '../../../profile/data/body_data.dart';
 import '../../../user/models/user_model.dart';
+import '../../data/sa_actions.dart';
+import '../../data/super_admin_repository.dart';
 import '../../data/super_admin_service.dart';
 import '../oversight/sa_account_oversight.dart';
-import 'sa_actions.dart';
 import 'sa_attendance.dart';
 import 'sa_transfer_sheet.dart';
 import 'sa_ui.dart';
@@ -25,23 +26,12 @@ import 'sa_ui.dart';
 /// One person, with everything the Super Admin can do to them.
 final saUserDocProvider = StreamProvider.autoDispose
     .family<Map<String, dynamic>?, String>((ref, uid) {
-      return FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .snapshots()
-          .map((d) => d.exists ? {...?d.data(), 'uid': d.id} : null);
+      return ref.watch(superAdminRepositoryProvider).watchUser(uid);
     });
 
 final _saPaymentsProvider = StreamProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>((ref, uid) {
-      return FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .collection('payments')
-          .orderBy('createdAt', descending: true)
-          .limit(10)
-          .snapshots()
-          .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+      return ref.watch(superAdminRepositoryProvider).watchUserPayments(uid);
     });
 
 class SaUserScreen extends ConsumerWidget {

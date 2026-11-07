@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
 
@@ -26,14 +27,12 @@ class SaChatsScreen extends StatefulWidget {
 class _SaChatsScreenState extends State<SaChatsScreen> {
   String _q = '';
 
-  late final Query<Map<String, dynamic>> _query = () {
-    Query<Map<String, dynamic>> q =
-        FirebaseFirestore.instance.collection('chats');
-    if ((widget.participantUid ?? '').isNotEmpty) {
-      q = q.where('participants', arrayContains: widget.participantUid);
-    }
-    return q.orderBy('lastMessageTime', descending: true);
-  }();
+  late final SaQuery _query = saRead(context, superAdminRepositoryProvider).browse(
+        'chats',
+        field: (widget.participantUid ?? '').isNotEmpty ? 'participants' : null,
+        arrayContains: widget.participantUid,
+        orderBy: 'lastMessageTime',
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -94,8 +93,8 @@ class SaChatThreadScreen extends StatefulWidget {
 }
 
 class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
-  late final DocumentReference<Map<String, dynamic>> _chat =
-      FirebaseFirestore.instance.collection('chats').doc(widget.chatId);
+  late final SuperAdminRepository _repo =
+      saRead(context, superAdminRepositoryProvider);
 
   @override
   void initState() {
@@ -115,7 +114,7 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
       title: widget.title.isEmpty ? L.t('Chat', 'محادثة') : widget.title,
       subtitle: L.t('Read only', 'قراءة فقط'),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: _chat.snapshots(),
+        stream: _repo.watchChat(widget.chatId),
         builder: (context, chatSnap) {
           final names = <String, String>{};
           final pn = chatSnap.data?.data()?['participantNames'];
@@ -123,11 +122,7 @@ class _SaChatThreadScreenState extends State<SaChatThreadScreen> {
             pn.forEach((k, v) => names['$k'] = '$v');
           }
           return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-            stream: _chat
-                .collection('messages')
-                .orderBy('timestamp', descending: true)
-                .limit(500)
-                .snapshots(),
+            stream: _repo.watchChatMessages(widget.chatId),
             builder: (context, snap) {
               if (snap.hasError) return Center(child: Text('${snap.error}'));
               if (!snap.hasData) {

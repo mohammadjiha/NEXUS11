@@ -11,6 +11,7 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../meal_vendors/data/meal_vendor_repository.dart';
 import '../../../meal_vendors/domain/models/meal_vendor_models.dart';
 import '../../../meal_vendors/presentation/screens/vendor_menu_screen.dart'
     show vendorMenuProvider;
@@ -34,8 +35,8 @@ class _SaKitchenScreenState extends ConsumerState<SaKitchenScreen> {
   int _tab = 0; // 0 overview, 1 dishes, 2 orders
 
   String get _vid => widget.vendorId;
-  DocumentReference<Map<String, dynamic>> get _doc =>
-      FirebaseFirestore.instance.collection('vendors').doc(_vid);
+  Future<void> _update(Map<String, dynamic> fields) =>
+      ref.read(mealVendorRepositoryProvider).updateVendor(_vid, fields);
 
   Future<void> _run(Future<void> Function() f, {String? ok}) async {
     try {
@@ -188,7 +189,7 @@ Expanded(child: CustomScrollView(
                     onPressed: v.contractAcceptedAt == null
                         ? null
                         : () => _run(
-                              () => _doc.update({
+                              () => _update({
                                 'status': 'active',
                                 'isActive': true,
                                 'activatedAt': FieldValue.serverTimestamp(),
@@ -204,7 +205,7 @@ Expanded(child: CustomScrollView(
                     padding: EdgeInsets.symmetric(vertical: 1.4.h, horizontal: 4.w),
                   ),
                   onPressed: () => _run(
-                    () => _doc.update({'status': 'rejected'}),
+                    () => _update({'status': 'rejected'}),
                     ok: L.t('Sent back to the kitchen for changes', 'رجع للمطبخ للتعديل'),
                   ),
                   child: Text(L.t('Send back for changes', 'رجّعه للتعديل'),
@@ -228,7 +229,7 @@ Expanded(child: CustomScrollView(
               ),
               SaSwitch(
                 value: v.isActive,
-                onChanged: (x) => _run(() => _doc.update({
+                onChanged: (x) => _run(() => _update({
                       'isActive': x,
                       if (x && v.status != 'active' && v.status.isNotEmpty)
                         'status': 'active',
@@ -386,10 +387,9 @@ Expanded(child: CustomScrollView(
                       ),
                       SaSwitch(
                         value: p.isActive,
-                        onChanged: (x) => _run(() => FirebaseFirestore.instance
-                            .collection('vendorProducts')
-                            .doc(p.id)
-                            .update({'isActive': x})),
+                        onChanged: (x) => _run(() => ref
+                            .read(mealVendorRepositoryProvider)
+                            .updateProduct(p.id, {'isActive': x})),
                       ),
                     ]),
                   ),
@@ -434,7 +434,7 @@ Expanded(child: CustomScrollView(
     );
     final n = double.tryParse(c.text.trim());
     if (ok != true || n == null || n < 0 || (max != null && n > max)) return;
-    await _run(() => _doc.update({field: n}));
+    await _run(() => _update({field: n}));
   }
 
   Future<void> _setLoginPhone(MealVendor v) async {
@@ -462,9 +462,9 @@ Expanded(child: CustomScrollView(
     );
     if (ok != true || c.text.trim().isEmpty) return;
     try {
-      await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('setVendorLoginPhone')
-          .call({'vendorId': v.id, 'phone': c.text.trim()});
+      await ref
+          .read(mealVendorRepositoryProvider)
+          .setVendorLoginPhone(v.id, c.text.trim());
       if (mounted) AppSnackbar.auto(context, L.t('Number linked ✅', 'انربط الرقم ✅'));
     } on FirebaseFunctionsException catch (e) {
       if (mounted) AppSnackbar.auto(context, e.message ?? e.code);
@@ -496,7 +496,7 @@ Expanded(child: CustomScrollView(
       ),
     );
     if (picked == null || picked == current) return;
-    await _run(() => _doc.update({field: picked}));
+    await _run(() => _update({field: picked}));
   }
 
   Future<void> _editText(String label, String field, String current) async {
@@ -513,7 +513,7 @@ Expanded(child: CustomScrollView(
       ),
     );
     if (ok != true) return;
-    await _run(() => _doc.update({field: c.text.trim()}));
+    await _run(() => _update({field: c.text.trim()}));
   }
 
   Future<void> _editInfo(MealVendor v) async {
@@ -549,7 +549,7 @@ Expanded(child: CustomScrollView(
       ),
     );
     if (ok != true || n.text.trim().isEmpty) return;
-    await _run(() => _doc.update({
+    await _run(() => _update({
           'name': n.text.trim(),
           'description': d.text.trim(),
           'phone': p.text.trim(),
@@ -584,9 +584,9 @@ Expanded(child: CustomScrollView(
     );
     if (ok != true) return;
     try {
-      await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('deleteMealVendor')
-          .call({'vendorId': _vid, 'confirmName': c.text.trim()});
+      await ref
+          .read(mealVendorRepositoryProvider)
+          .deleteVendor(_vid, c.text.trim());
       if (!mounted) return;
       AppSnackbar.auto(context, L.t('Kitchen deleted', 'انحذف المطبخ'));
       Navigator.of(context).maybePop();

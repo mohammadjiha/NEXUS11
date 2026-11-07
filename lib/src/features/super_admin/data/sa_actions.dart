@@ -3,8 +3,8 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 
-import '../../../../core/services/subscription_freeze_service.dart';
-import '../../../../core/utils/actor_stamp.dart';
+import '../../../core/services/subscription_freeze_service.dart';
+import '../../../core/utils/actor_stamp.dart';
 
 /// Every write the in-app Super Admin makes on a person or a gym.
 ///

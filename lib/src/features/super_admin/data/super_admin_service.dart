@@ -10,6 +10,8 @@ import 'package:nexus/src/core/utils/report_error.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../device_lock/device_lock_service.dart';
 
+import '../../user/data/user_repository.dart' show firestoreProvider;
+import 'super_admin_repository.dart';
 class GymCreationResult {
   final String gymId;
   final String gymName;
@@ -405,7 +407,7 @@ class SuperAdminService {
 }
 
 final superAdminServiceProvider = Provider<SuperAdminService>(
-  (ref) => SuperAdminService(FirebaseFirestore.instance),
+  (ref) => SuperAdminService(ref.watch(firestoreProvider)),
 );
 
 final allGymsStreamProvider =
@@ -424,11 +426,7 @@ final superAdminSentMessagesProvider =
 /// (requestDeviceApproval) when the player asks from the device screen.
 final deviceChangeRequestsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .where('deviceChangeRequested', isEqualTo: true)
-      .snapshots()
-      .map((snap) => snap.docs.map((d) => {'uid': d.id, ...d.data()}).toList());
+  return ref.watch(superAdminRepositoryProvider).watchDeviceChangeRequests();
 });
 
 /// Approves a device change on the server (decideDeviceRequest): the
@@ -449,26 +447,15 @@ Future<void> resetDeviceBinding(String uid) =>
 /// Coaches for a specific gym (role == 'coach' AND gymId == gymId)
 final gymCoachesStreamProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .where('gymId', isEqualTo: gymId)
-      .where('role', isEqualTo: 'coach')
-      .snapshots()
-      .map((snap) => snap.docs
-          .map((d) => {'uid': d.id, ...d.data()})
-          .toList());
+  return ref
+      .watch(superAdminRepositoryProvider)
+      .watchGymPeople(gymId, role: 'coach');
 });
 
 /// Players for a specific gym
 final gymPlayersStreamProvider =
     StreamProvider.family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .where('gymId', isEqualTo: gymId)
-      .where('role', isEqualTo: 'player')
-      .snapshots()
-      .map((snap) => snap.docs
-          .where((d) => d.data()['deleted'] != true) // filter soft-deleted
-          .map((d) => {'uid': d.id, ...d.data()})
-          .toList());
+  return ref
+      .watch(superAdminRepositoryProvider)
+      .watchGymPeople(gymId, role: 'player');
 });

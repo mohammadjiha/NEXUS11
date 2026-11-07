@@ -5,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/debounce.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
 
@@ -35,14 +36,14 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
   String _q = '';
 
   Query<Map<String, dynamic>> get _query {
-    Query<Map<String, dynamic>> q =
-        FirebaseFirestore.instance.collection('adminAuditLog');
-    if ((widget.targetId ?? '').isNotEmpty) {
-      q = q.where('targetId', isEqualTo: widget.targetId);
-    } else if ((widget.gymId ?? '').isNotEmpty) {
-      q = q.where('gymId', isEqualTo: widget.gymId);
-    }
-    return q.orderBy('at', descending: true);
+    final byTarget = (widget.targetId ?? '').isNotEmpty;
+    final byGym = !byTarget && (widget.gymId ?? '').isNotEmpty;
+    return saRead(context, superAdminRepositoryProvider).browse(
+      'adminAuditLog',
+      field: byTarget ? 'targetId' : (byGym ? 'gymId' : null),
+      isEqualTo: byTarget ? widget.targetId : widget.gymId,
+      orderBy: 'at',
+    );
   }
 
   late final Query<Map<String, dynamic>> _q0 = _query;

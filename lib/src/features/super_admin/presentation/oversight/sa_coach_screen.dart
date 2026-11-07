@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
-import '../shell/sa_actions.dart';
+import '../../data/sa_actions.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_chats_screen.dart';
@@ -15,23 +15,16 @@ import 'sa_data_views.dart';
 
 final _coachPlayersProvider = StreamProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>((ref, coachUid) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .where('assignedCoachUid', isEqualTo: coachUid)
-      .snapshots()
-      .map((s) => s.docs
-          .where((d) => d.data()['deleted'] != true && d.data()['isDeleted'] != true)
-          .map((d) => {...d.data(), 'uid': d.id})
-          .toList());
+  return ref.watch(superAdminRepositoryProvider).watchCoachPlayers(coachUid);
 });
 
 final _coachChatsProvider = StreamProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>((ref, coachUid) {
-  return FirebaseFirestore.instance
-      .collection('chats')
-      .where('participants', arrayContains: coachUid)
+  return ref
+      .watch(superAdminRepositoryProvider)
+      .browse('chats', field: 'participants', arrayContains: coachUid)
       .snapshots()
-      .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+      .map((s) => [for (final d in s.docs) {...d.data(), 'id': d.id}]);
 });
 
 /// One coach as the super admin sees them: their players, who they have not
@@ -121,16 +114,12 @@ class SaCoachScreen extends ConsumerWidget {
             SaTile(
               icon: Icons.view_list_rounded,
               title: L.t('Templates', 'قوالبه'),
-              trailing: SaCount(FirebaseFirestore.instance
-                  .collection('coachWorkoutTemplates')
-                  .where('coachId', isEqualTo: _uid)),
+              trailing: SaCount(ref.read(superAdminRepositoryProvider).browse('coachWorkoutTemplates', field: 'coachId', isEqualTo: _uid)),
               onTap: () => saPush(
                 context,
                 SaListScreen(
                   title: L.t("${saUserName(coach)}'s templates", 'قوالب ${saUserName(coach)}'),
-                  query: FirebaseFirestore.instance
-                      .collection('coachWorkoutTemplates')
-                      .where('coachId', isEqualTo: _uid),
+                  query: ref.read(superAdminRepositoryProvider).browse('coachWorkoutTemplates', field: 'coachId', isEqualTo: _uid),
                   icon: Icons.view_list_rounded,
                   itemTitle: (d) => '${d['title'] ?? d['name'] ?? ''}',
                   allowDelete: true,
@@ -140,16 +129,12 @@ class SaCoachScreen extends ConsumerWidget {
             SaTile(
               icon: Icons.campaign_rounded,
               title: L.t('Notifications sent to players', 'الإشعارات اللي بعتها للاعبين'),
-              trailing: SaCount(FirebaseFirestore.instance
-                  .collection('coachNotifications')
-                  .where('senderId', isEqualTo: _uid)),
+              trailing: SaCount(ref.read(superAdminRepositoryProvider).browse('coachNotifications', field: 'senderId', isEqualTo: _uid)),
               onTap: () => saPush(
                 context,
                 SaListScreen(
                   title: L.t("${saUserName(coach)}'s notifications", 'إشعارات ${saUserName(coach)}'),
-                  query: FirebaseFirestore.instance
-                      .collection('coachNotifications')
-                      .where('senderId', isEqualTo: _uid),
+                  query: ref.read(superAdminRepositoryProvider).browse('coachNotifications', field: 'senderId', isEqualTo: _uid),
                   icon: Icons.campaign_rounded,
                   itemTitle: (d) => '${d['title'] ?? ''}',
                   itemSubtitle: (d) => '${d['body'] ?? ''} · ${saWhen(saDocTime(d))}',
@@ -225,14 +210,10 @@ class SaCoachScreen extends ConsumerWidget {
   Future<void> _reassign(BuildContext context, WidgetRef ref,
       List<Map<String, dynamic>> players) async {
     final gymId = '${coach['gymId'] ?? ''}';
-    final snap = await FirebaseFirestore.instance
-        .collection('users')
-        .where('gymId', isEqualTo: gymId)
-        .where('role', isEqualTo: 'coach')
-        .get();
-    final others = snap.docs
-        .where((d) => d.id != _uid && d.data()['isActive'] != false)
-        .map((d) => {...d.data(), 'uid': d.id})
+    final coaches =
+        await ref.read(superAdminRepositoryProvider).getGymCoaches(gymId);
+    final others = coaches
+        .where((c) => c['uid'] != _uid && c['isActive'] != false)
         .toList();
     if (!context.mounted) return;
     final pick = await showModalBottomSheet<Map<String, dynamic>>(

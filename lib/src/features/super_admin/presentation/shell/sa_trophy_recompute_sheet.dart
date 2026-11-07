@@ -5,6 +5,8 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/super_admin_repository.dart';
+import 'sa_ui.dart';
 
 /// Rebuilds every player's trophies from their own history with the current
 /// rules (superAdminRecomputeTrophies). Preview first — it writes nothing —
@@ -52,21 +54,20 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
           ],
         ),
       );
-      if (ok != true) return;
+      if (ok != true || !mounted) return;
     }
 
     setState(() => _busy = true);
     try {
-      final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable(
+      final res = await saRead(context, superAdminRepositoryProvider).callFunction(
             'superAdminRecomputeTrophies',
-            options: HttpsCallableOptions(timeout: const Duration(minutes: 9)),
-          )
-          .call<Map<String, dynamic>>({'dryRun': dryRun});
+            {'dryRun': dryRun},
+            const Duration(minutes: 9),
+          );
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _result = Map<String, dynamic>.from(res.data);
+        _result = res;
       });
       if (!dryRun) AppSnackbar.success(context, L.t('Done — trophies recalculated', 'تم — الكؤوس انحسبت من جديد'));
     } on FirebaseFunctionsException catch (e) {

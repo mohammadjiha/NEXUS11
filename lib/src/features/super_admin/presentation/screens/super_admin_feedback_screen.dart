@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -8,6 +7,7 @@ import 'package:timeago/timeago.dart' as timeago;
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../feedback/data/feedback_repository.dart';
+import '../../data/super_admin_repository.dart';
 
 /// Super Admin inbox for every feedback / support request submitted from any
 /// gym (players, coaches, admins). Filter by category & status; mark entries
@@ -282,17 +282,15 @@ class _SuperAdminFeedbackScreenState
             children: [
               if (open)
                 _actionBtn(L.t('Reviewed', 'تمت المراجعة'), Ax.good, () {
-                  FirebaseFirestore.instance
-                      .collection('contentReports')
-                      .doc(r.id)
-                      .set({'status': 'reviewed'}, SetOptions(merge: true));
+                  ProviderScope.containerOf(context, listen: false)
+                      .read(superAdminRepositoryProvider)
+                      .markReportReviewed(r.id);
                 }),
               const Spacer(),
               GestureDetector(
-                onTap: () => FirebaseFirestore.instance
-                    .collection('contentReports')
-                    .doc(r.id)
-                    .delete(),
+                onTap: () => ProviderScope.containerOf(context, listen: false)
+                    .read(superAdminRepositoryProvider)
+                    .deleteReport(r.id),
                 child: Icon(Icons.delete_outline_rounded,
                     color: Ax.danger, size: 18.sp),
               ),

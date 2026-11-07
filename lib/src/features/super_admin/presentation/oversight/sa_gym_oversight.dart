@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
-import '../shell/sa_actions.dart';
+import '../../data/sa_actions.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import 'sa_audit_log_screen.dart';
 import 'sa_community_screen.dart';
@@ -20,12 +21,10 @@ class SaGymOversight extends StatelessWidget {
   String get _id => '${gym['id']}';
   String get _name => '${gym['name'] ?? _id}';
 
-  CollectionReference<Map<String, dynamic>> _sub(String c) =>
-      FirebaseFirestore.instance.collection('gyms').doc(_id).collection(c);
-
   @override
   Widget build(BuildContext context) {
-    final db = FirebaseFirestore.instance;
+    final repo = saRead(context, superAdminRepositoryProvider);
+    SaQuery sub(String c) => repo.gymRecords(_id, c);
     final archived = gym['archived'] == true;
     final maxPlayers = (gym['maxPlayers'] as num?)?.toInt() ?? 0;
     final maxCoaches = (gym['maxCoaches'] as num?)?.toInt() ?? 0;
@@ -69,7 +68,7 @@ class SaGymOversight extends StatelessWidget {
             onTap: () => saPush(context,
                 SaAuditLogScreen(gymId: _id, title: L.t('$_name activity', 'حركات $_name'))),
           ),
-          list(L.t('Subscription plans', 'خطط الاشتراك'), Icons.sell_rounded, _sub('plans'),
+          list(L.t('Subscription plans', 'خطط الاشتراك'), Icons.sell_rounded, sub('plans'),
               t: (d) => '${d['name'] ?? d['title'] ?? ''}',
               s: (d) => [
                     if (d['price'] != null) L.t("${saMoney(d['price'])} JD", '${saMoney(d['price'])} د.أ'),
@@ -78,55 +77,52 @@ class SaGymOversight extends StatelessWidget {
                   ].join(' · '),
               delete: true),
           list(L.t('Subscription plans (old)', 'خطط الاشتراك (القديمة)'), Icons.sell_outlined,
-              _sub('subscriptionPlans'),
+              sub('subscriptionPlans'),
               t: (d) => '${d['name'] ?? d['title'] ?? ''}', delete: true),
           list(
             L.t('All payments', 'كل المدفوعات'),
             Icons.payments_rounded,
-            db
-                .collectionGroup('payments')
-                .where('gymId', isEqualTo: _id)
-                .orderBy('createdAt', descending: true),
+            repo.gymPayments(_id),
             t: (d) => L.t("${saMoney(d['amount'])} JD · ${d['playerName'] ?? ''}", '${saMoney(d['amount'])} د.أ · ${d['playerName'] ?? ''}'),
             s: (d) =>
                 '${d['planName'] ?? ''} · ${d['paymentMethod'] ?? ''} · ${saWhen(saDocTime(d))}',
             ordered: true,
           ),
-          list(L.t('Expenses', 'المصاريف'), Icons.receipt_rounded, _sub('expenses'),
+          list(L.t('Expenses', 'المصاريف'), Icons.receipt_rounded, sub('expenses'),
               t: (d) => L.t("${saMoney(d['amount'])} JD · ${d['title'] ?? d['category'] ?? ''}", '${saMoney(d['amount'])} د.أ · ${d['title'] ?? d['category'] ?? ''}'),
               delete: true),
           list(L.t('Commission invoices', 'فواتير العمولة'), Icons.receipt_long_rounded,
-              _sub('commissionInvoices')),
-          list(L.t('Machines and QR codes', 'الأجهزة وأكواد QR'), Icons.qr_code_2_rounded, _sub('machines'),
+              sub('commissionInvoices')),
+          list(L.t('Machines and QR codes', 'الأجهزة وأكواد QR'), Icons.qr_code_2_rounded, sub('machines'),
               t: (d) => '${d['name'] ?? d['code'] ?? ''}',
               s: (d) => '${d['code'] ?? ''} · ${d['status'] ?? ''}',
               delete: true),
           list(L.t('Machine reports', 'بلاغات الأجهزة'), Icons.build_circle_rounded,
-              _sub('machine_reports'),
+              sub('machine_reports'),
               t: (d) => '${d['machineName'] ?? d['machineId'] ?? ''}',
               s: (d) => '${d['status'] ?? ''} · ${d['note'] ?? d['reason'] ?? ''}',
               delete: true),
           list(L.t('Attendance log (manual check-in)', 'سجل الحضور (تسجيل يدوي)'), Icons.how_to_reg_rounded,
-              _sub('checkins'),
+              sub('checkins'),
               t: (d) => '${d['playerName'] ?? d['name'] ?? d['uid'] ?? ''}'),
           list(L.t('Automatic visits', 'الزيارات التلقائية'), Icons.directions_walk_rounded,
-              _sub('visits'),
+              sub('visits'),
               t: (d) => '${d['uid'] ?? ''} · ${d['dateKey'] ?? ''}',
               s: (d) => d['checkedIn'] == true ? L.t('Counted as attendance', 'انحسب حضور') : L.t('Visit', 'زيارة')),
           list(L.t('Invitations (emails allowed to sign up)', 'الدعوات (إيميلات مسموحلها تسجّل)'), Icons.mail_lock_rounded,
-              _sub('memberEmails'),
+              sub('memberEmails'),
               s: (d) => '${d['role'] ?? ''} · ${d['firstName'] ?? ''} ${d['lastName'] ?? ''}',
               delete: true),
           list(L.t('Coach templates', 'قوالب المدربين'), Icons.view_list_rounded,
-              db.collection('coachWorkoutTemplates').where('gymId', isEqualTo: _id),
+              repo.browse('coachWorkoutTemplates', field: 'gymId', isEqualTo: _id),
               t: (d) => '${d['title'] ?? d['name'] ?? ''}', delete: true),
           list(L.t('Admin notifications to players', 'إشعارات الإدارة للاعبين'), Icons.campaign_rounded,
-              _sub('admin_notifications'),
+              sub('admin_notifications'),
               t: (d) => '${d['title'] ?? ''}', s: (d) => '${d['body'] ?? ''}'),
-          list(L.t('Your messages to the club', 'رسائلك للنادي'), Icons.mail_rounded, _sub('super_admin_messages'),
+          list(L.t('Your messages to the club', 'رسائلك للنادي'), Icons.mail_rounded, sub('super_admin_messages'),
               t: (d) => '${d['title'] ?? ''}',
               s: (d) => '${d['read'] == true ? 'مقروءة' : 'مش مقروءة'} · ${saWhen(saDocTime(d))}'),
-          list(L.t('Import history', 'سجل الاستيراد'), Icons.upload_file_rounded, _sub('importHistory')),
+          list(L.t('Import history', 'سجل الاستيراد'), Icons.upload_file_rounded, sub('importHistory')),
           SaTile(
             icon: Icons.dynamic_feed_rounded,
             title: L.t('Club community and challenges', 'مجتمع النادي والتحديات'),
@@ -215,21 +211,12 @@ class SaGymOversight extends StatelessWidget {
     }
     if (!context.mounted) return;
     await saRun(context, () async {
-      final db = FirebaseFirestore.instance;
-      final taken = await db.collection('gyms').where('gymCode', isEqualTo: code).get();
-      final byId = await db.collection('gyms').doc(code).get();
-      if (taken.docs.any((d) => d.id != _id) || (byId.exists && byId.id != _id)) {
+      final repo = saRead(context, superAdminRepositoryProvider);
+      if (await repo.gymCodeTaken(code, gymId: _id)) {
         throw StateError(L.t('The code is used by another club', 'الكود مستعمل لنادي ثاني'));
       }
       await SaActions.updateGym(_id, {'gymCode': code});
-      final members = await db.collection('users').where('gymId', isEqualTo: _id).get();
-      for (var i = 0; i < members.docs.length; i += 400) {
-        final b = db.batch();
-        for (final d in members.docs.skip(i).take(400)) {
-          b.update(d.reference, {'gymCode': code});
-        }
-        await b.commit();
-      }
+      await repo.setMembersGymCode(_id, code);
     }, ok: L.t('Code changed ✅', 'تغيّر الكود ✅'));
   }
 
@@ -270,8 +257,7 @@ class SaGymOversight extends StatelessWidget {
     }
     if (!context.mounted) return;
     await saRun(context, () async {
-      final db = FirebaseFirestore.instance;
-      final gymRef = db.collection('gyms').doc(_id);
+      final repo = saRead(context, superAdminRepositoryProvider);
       final newUid = '${pick['uid']}';
       final newEmail = '${pick['email'] ?? ''}'.trim().toLowerCase();
       await SaActions.setRole(newUid, _id, 'owner');
@@ -279,21 +265,12 @@ class SaGymOversight extends StatelessWidget {
         await SaActions.setRole('${oldOwner['uid']}', _id, 'admin');
         final oldEmail = '${oldOwner['email'] ?? ''}'.trim().toLowerCase();
         if (oldEmail.isNotEmpty) {
-          final inv = gymRef.collection('memberEmails').doc(oldEmail);
-          if ((await inv.get()).exists) {
-            await inv.set({'role': 'admin'}, SetOptions(merge: true));
-          }
+          await repo.setInviteRole(_id, oldEmail, 'admin');
         }
       }
       if (newEmail.isNotEmpty) {
-        final inv = gymRef.collection('memberEmails').doc(newEmail);
-        if ((await inv.get()).exists) {
-          await inv.set({'role': 'owner'}, SetOptions(merge: true));
-        }
-        await gymRef
-            .collection('private')
-            .doc('owner')
-            .set({'ownerEmail': newEmail}, SetOptions(merge: true));
+        await repo.setInviteRole(_id, newEmail, 'owner');
+        await repo.setGymOwnerEmail(_id, newEmail);
       }
       await SaActions.updateGym(_id, {'ownerId': newUid});
     }, ok: L.t('Owner changed ✅', 'تغيّر المالك ✅'));

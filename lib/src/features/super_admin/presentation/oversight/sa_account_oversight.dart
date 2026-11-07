@@ -1,18 +1,15 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/role_utils.dart';
-import '../shell/sa_actions.dart';
+import '../../data/sa_actions.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import 'sa_audit_log_screen.dart';
 import 'sa_coach_screen.dart';
 import 'sa_data_views.dart';
 import 'sa_player_data_screen.dart';
-
-HttpsCallable _fn(String name) =>
-    FirebaseFunctions.instanceFor(region: 'us-central1').httpsCallable(name);
 
 /// The "see everything / control everything" part of a person's page:
 /// their full data, their history in the audit log, sign-in and security,
@@ -26,6 +23,9 @@ class SaAccountOversight extends StatefulWidget {
 }
 
 class _SaAccountOversightState extends State<SaAccountOversight> {
+  Future<Map<String, dynamic>> _fn(String name, Map<String, dynamic> data) =>
+      saRead(context, superAdminRepositoryProvider).callFunction(name, data);
+
   Map<String, dynamic>? _lock;
   bool _lockLoading = false;
 
@@ -37,9 +37,8 @@ class _SaAccountOversightState extends State<SaAccountOversight> {
     if (email.isEmpty) return;
     setState(() => _lockLoading = true);
     try {
-      final r = await _fn('superAdminLoginLock')
-          .call<Map<String, dynamic>>({'email': email, 'clear': clear});
-      if (mounted) setState(() => _lock = Map<String, dynamic>.from(r.data));
+      final r = await _fn('superAdminLoginLock', {'email': email, 'clear': clear});
+      if (mounted) setState(() => _lock = r);
     } catch (e) {
       if (mounted) setState(() => _lock = {'error': '$e'});
     } finally {
@@ -138,7 +137,7 @@ class _SaAccountOversightState extends State<SaAccountOversight> {
                 }
                 if (!context.mounted) return;
                 await saRun(context,
-                    () => _fn('superAdminForceSignOut').call({'uid': uid}),
+                    () => _fn('superAdminForceSignOut', {'uid': uid}),
                     ok: L.t('Signed out of all devices ✅', 'طلع من كل الأجهزة ✅'));
               },
             ),
@@ -152,8 +151,7 @@ class _SaAccountOversightState extends State<SaAccountOversight> {
                 if (v == null || v.isEmpty || v == email || !context.mounted) return;
                 await saRun(
                     context,
-                    () => _fn('superAdminChangeEmail')
-                        .call({'uid': uid, 'email': v}),
+                    () => _fn('superAdminChangeEmail', {'uid': uid, 'email': v}),
                     ok: L.t('Email changed ✅ — they sign in with it from now on', 'تغيّر الإيميل ✅ — بيدخل فيه من هلأ'));
               },
             ),

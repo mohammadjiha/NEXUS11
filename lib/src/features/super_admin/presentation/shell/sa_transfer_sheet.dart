@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,20 +7,15 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/super_admin_repository.dart';
 import 'sa_ui.dart';
 
 /// Coaches (and the owner/admins, who can coach too) of one gym.
 final _saGymCoachesProvider = StreamProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>((ref, gymId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .where('gymId', isEqualTo: gymId)
-      .where('role', isEqualTo: 'coach')
-      .snapshots()
-      .map((s) => s.docs
-          .where((d) => d.data()['deleted'] != true)
-          .map((d) => {...d.data(), 'uid': d.id})
-          .toList());
+  return ref
+      .watch(superAdminRepositoryProvider)
+      .watchGymPeople(gymId, role: 'coach');
 });
 
 /// Super admin: move a player to another gym, with their subscription.
@@ -105,9 +99,8 @@ class _SaTransferSheetState extends ConsumerState<SaTransferSheet> {
     if (ok != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('superAdminTransferPlayer')
-          .call(<String, dynamic>{
+      await ref.read(superAdminRepositoryProvider).callFunction(
+          'superAdminTransferPlayer', <String, dynamic>{
         'uid': widget.player['uid'],
         'toGymId': gym['id'],
         'coachUid': _coachUid,

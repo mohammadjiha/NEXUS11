@@ -9,6 +9,7 @@ import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_search.dart';
+import '../../data/super_admin_repository.dart';
 import 'sa_ui.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -44,11 +45,7 @@ const _slotOrder = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
 
 final _saTemplatesProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      return FirebaseFirestore.instance
-          .collection('coachWorkoutTemplates')
-          .limit(500)
-          .snapshots()
-          .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+      return ref.watch(superAdminRepositoryProvider).watchWorkoutTemplates();
     });
 
 class SaTemplatesScreen extends ConsumerStatefulWidget {
@@ -61,8 +58,7 @@ class SaTemplatesScreen extends ConsumerStatefulWidget {
 class _SaTemplatesScreenState extends ConsumerState<SaTemplatesScreen> {
   bool _staff = true;
 
-  CollectionReference<Map<String, dynamic>> get _col =>
-      FirebaseFirestore.instance.collection('coachWorkoutTemplates');
+  SuperAdminRepository get _repo => ref.read(superAdminRepositoryProvider);
 
   Future<void> _run(Future<void> Function() f, {String? ok}) async {
     try {
@@ -208,7 +204,7 @@ Expanded(child: CustomScrollView(slivers: [
                   onPressed: () async {
                     final v = await _pickScope(gyms);
                     if (v == null) return;
-                    await _run(() => _col.doc(t['id'] as String).update({
+                    await _run(() => _repo.updateWorkoutTemplate(t['id'] as String, {
                           'visibleToGyms': v,
                           'gymId': v.first == '*' ? '' : v.first,
                           'updatedAt': FieldValue.serverTimestamp(),
@@ -224,7 +220,7 @@ Expanded(child: CustomScrollView(slivers: [
                     if (v == null) return;
                     // A copy, so the coach keeps full ownership of the original.
                     await _run(
-                      () => _col.add({
+                      () => _repo.addWorkoutTemplate({
                         'name': t['name'] ?? '',
                         'days': days,
                         'visibleToGyms': v,
@@ -262,7 +258,7 @@ Expanded(child: CustomScrollView(slivers: [
                     ),
                   );
                   if (ok ?? false) {
-                    await _run(() => _col.doc(t['id'] as String).delete(),
+                    await _run(() => _repo.deleteWorkoutTemplate(t['id'] as String),
                         ok: L.t('Deleted', 'انحذف'));
                   }
                 },
@@ -302,10 +298,7 @@ Expanded(child: CustomScrollView(slivers: [
 
 final _saExercisesProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      return FirebaseFirestore.instance
-          .collection('exercises')
-          .snapshots()
-          .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+      return ref.watch(superAdminRepositoryProvider).watchExercises();
     });
 
 class SaLibraryScreen extends ConsumerStatefulWidget {
@@ -456,10 +449,7 @@ Expanded(child: CustomScrollView(slivers: [
     );
     if (ok != true) return;
     try {
-      await FirebaseFirestore.instance
-          .collection('exercises')
-          .doc(e['id'] as String)
-          .update({
+      await ref.read(superAdminRepositoryProvider).updateExercise(e['id'] as String, {
             kAr: ar.text.trim(),
             kVid: vid.text.trim().isEmpty ? 'None' : vid.text.trim(),
             kAl: al.text

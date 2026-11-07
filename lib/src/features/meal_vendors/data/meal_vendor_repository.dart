@@ -219,6 +219,32 @@ class MealVendorRepository {
         'updatedAt': FieldValue.serverTimestamp(),
       });
 
+  /// Records a settlement paid to a kitchen (super admin).
+  Future<void> addSettlement(Map<String, dynamic> data) =>
+      _db.collection('vendorSettlements').add({
+        ...data,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+  /// Creates a kitchen and its sign-in on the server (super admin).
+  /// Returns what createMealVendor answers.
+  Future<Map<String, dynamic>> createVendor(Map<String, dynamic> data) async {
+    final res = await _functions.httpsCallable('createMealVendor').call(data);
+    final d = res.data;
+    return d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
+  }
+
+  /// Links the phone number kitchen [vendorId] signs in with (super admin).
+  Future<void> setVendorLoginPhone(String vendorId, String phone) => _functions
+      .httpsCallable('setVendorLoginPhone')
+      .call({'vendorId': vendorId, 'phone': phone});
+
+  /// Kitchens whose status is one of [statuses], live.
+  Stream<List<MealVendor>> watchVendorsByStatus(List<String> statuses) =>
+      _vendors.where('status', whereIn: statuses).snapshots().map(
+            (q) => q.docs.map((d) => MealVendor.fromMap(d.id, d.data())).toList(),
+          );
+
   /// Kitchen [vendorId]'s settlements with NEXUS, live.
   Stream<List<VendorDoc>> watchSettlements(String vendorId) => _db
       .collection('vendorSettlements')
@@ -250,6 +276,13 @@ class MealVendorRepository {
     }
     await batch.commit();
   }
+
+  /// Every disputed order across kitchens (up to 100), live.
+  Stream<List<MealOrder>> watchDisputedOrders() => _orders
+      .where('receipt', isEqualTo: 'disputed')
+      .limit(100)
+      .snapshots()
+      .map(_ordersOf);
 
   /// Player [uid]'s latest 50 orders, newest first, live.
   Stream<List<MealOrder>> watchPlayerOrders(String uid) => _orders

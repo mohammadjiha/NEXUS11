@@ -2,33 +2,21 @@ part of '../sa_kitchen_screen.dart';
 
 final _saVendorProvider = StreamProvider.autoDispose
     .family<MealVendor?, String>((ref, vid) {
-      return FirebaseFirestore.instance
-          .collection('vendors')
-          .doc(vid)
-          .snapshots()
-          .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+      return ref.watch(mealVendorRepositoryProvider).watchVendor(vid);
     });
 
 /// Same query as the kitchen's own board (its composite index already exists).
 final _saVendorOrdersProvider = StreamProvider.autoDispose
     .family<List<MealOrder>, String>((ref, vid) {
-      return FirebaseFirestore.instance
-          .collection('mealOrders')
-          .where('vendorId', isEqualTo: vid)
-          .orderBy('createdAt', descending: true)
-          .limit(200)
-          .snapshots()
-          .map((q) => q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList());
+      return ref.watch(mealVendorRepositoryProvider).watchVendorOrders(vid);
     });
 
 /// Every open dispute, all kitchens. A single equality — no index needed.
 final saDisputesProvider = StreamProvider.autoDispose<List<MealOrder>>((ref) {
-  return FirebaseFirestore.instance
-      .collection('mealOrders')
-      .where('receipt', isEqualTo: 'disputed')
-      .limit(100)
-      .snapshots()
-      .map((q) => q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList()
+  return ref
+      .watch(mealVendorRepositoryProvider)
+      .watchDisputedOrders()
+      .map((list) => list
         ..sort((a, b) => (b.receiptAt ?? DateTime(0)).compareTo(a.receiptAt ?? DateTime(0))));
 });
 
@@ -176,10 +164,10 @@ class SaOrderCard extends StatelessWidget {
         ],
       ),
     );
-    if (ok != true) return;
-    final ref = FirebaseFirestore.instance.collection('mealOrders').doc(order.id);
+    if (ok != true || !context.mounted) return;
+    final orders = saRead(context, mealVendorRepositoryProvider);
     try {
-      await ref.update(delivered
+      await orders.updateOrder(order.id, delivered
           ? {
               'receipt': 'confirmed',
               'receiptAt': FieldValue.serverTimestamp(),
@@ -282,9 +270,7 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
       _error = null;
     });
     try {
-      final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('createMealVendor')
-          .call({
+      final res = await saRead(context, mealVendorRepositoryProvider).createVendor({
             'name': _name.text.trim(),
             'loginPhone': _loginPhone.text.trim(),
             'email': _email.text.trim(),
@@ -301,7 +287,7 @@ class _SaNewKitchenSheetState extends State<SaNewKitchenSheet> {
             'commissionPercent': double.tryParse(_comm.text.trim()) ?? 0,
             'minOrderAmount': double.tryParse(_min.text.trim()) ?? 0,
           });
-      setState(() => _result = Map<String, dynamic>.from(res.data as Map));
+      setState(() => _result = res);
     } on FirebaseFunctionsException catch (e) {
       setState(() => _error = e.message ?? e.code);
     } catch (e) {
@@ -568,16 +554,15 @@ class _SaKitchenFinance extends ConsumerWidget {
       ),
     );
     final n = double.tryParse(amount.text.trim());
-    if (ok != true || n == null || n <= 0) return;
+    if (ok != true || n == null || n <= 0 || !context.mounted) return;
     try {
-      await FirebaseFirestore.instance.collection('vendorSettlements').add({
+      await saRead(context, mealVendorRepositoryProvider).addSettlement({
         'vendorId': vendorId,
         'amount': n,
         'method': method,
         'note': note.text.trim(),
         'periodFrom': key(DateTime(now.year, now.month)),
         'periodTo': key(now),
-        'createdAt': FieldValue.serverTimestamp(),
       });
       if (context.mounted) AppSnackbar.auto(context, L.t('Recorded ✅', 'انسجّلت ✅'));
     } catch (e) {
