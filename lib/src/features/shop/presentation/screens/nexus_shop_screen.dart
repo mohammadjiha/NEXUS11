@@ -247,7 +247,7 @@ class _ProductCard extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        '${product.effectivePrice.toStringAsFixed(2)} د.أ',
+                        L.t('${product.effectivePrice.toStringAsFixed(2)} JD', '${product.effectivePrice.toStringAsFixed(2)} د.أ'),
                         style: TextStyle(
                           fontSize: 12.5.sp,
                           fontWeight: FontWeight.w800,
@@ -370,7 +370,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
               Row(
                 children: [
                   Text(
-                    '${p.effectivePrice.toStringAsFixed(2)} د.أ',
+                    L.t('${p.effectivePrice.toStringAsFixed(2)} JD', '${p.effectivePrice.toStringAsFixed(2)} د.أ'),
                     style: TextStyle(
                       fontSize: 16.sp,
                       fontWeight: FontWeight.w800,
@@ -563,7 +563,7 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                                 color: Colors.white, strokeWidth: 2),
                           )
                         : Text(
-                            '${'shop_buy_now_prefix'.tr(context)}${(p.effectivePrice * _quantity).toStringAsFixed(2)} د.أ',
+                            L.t("${'shop_buy_now_prefix'.tr(context)}${(p.effectivePrice * _quantity).toStringAsFixed(2)} JD", '${'shop_buy_now_prefix'.tr(context)}${(p.effectivePrice * _quantity).toStringAsFixed(2)} د.أ'),
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w800,

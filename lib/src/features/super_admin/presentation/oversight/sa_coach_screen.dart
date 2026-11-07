@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -81,12 +82,12 @@ class SaCoachScreen extends ConsumerWidget {
 
     return SaPage(
       title: saUserName(coach),
-      subtitle: 'مدرب · ${coach['gymId'] ?? ''}',
+      subtitle: L.t("Coach · ${coach['gymId'] ?? ''}", 'مدرب · ${coach['gymId'] ?? ''}'),
       heroChild: Column(children: [
         Row(children: [
-          SaHeroStat('${players.length}', 'لاعب'),
+          SaHeroStat('${players.length}', L.t('players', 'لاعب')),
           SizedBox(width: 2.w),
-          SaHeroStat('${waiting.length}', 'بستنّوا رد'),
+          SaHeroStat('${waiting.length}', L.t('waiting for a reply', 'بستنّوا رد')),
           SizedBox(width: 2.w),
           SaHeroStat('$waitingLong', 'أكثر من يوم'),
         ]),
@@ -96,37 +97,37 @@ class SaCoachScreen extends ConsumerWidget {
           SizedBox(width: 2.w),
           SaHeroStat('$expired', 'اشتراك منتهي'),
           SizedBox(width: 2.w),
-          SaHeroStat('${chats.length}', 'محادثة'),
+          SaHeroStat('${chats.length}', L.t('chats', 'محادثة')),
         ]),
       ]),
       body: ListView(
         padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 6.h),
         children: [
-          const SaSectionTitle('أدوات'),
+          SaSectionTitle(L.t('Tools', 'أدوات')),
           SaCard(children: [
             SaTile(
               icon: Icons.person_rounded,
-              title: 'حسابه',
-              subtitle: 'الحالة، الدور، كلمة السر، الحذف',
+              title: L.t('Account', 'حسابه'),
+              subtitle: L.t('Status, role, password, deletion', 'الحالة، الدور، كلمة السر، الحذف'),
               onTap: () => saPush(context, SaUserScreen(uid: _uid)),
             ),
             SaTile(
               icon: Icons.forum_rounded,
               color: Ax.blueText,
-              title: 'محادثاته',
+              title: L.t('Chats', 'محادثاته'),
               onTap: () => saPush(context,
                   SaChatsScreen(participantUid: _uid, title: saUserName(coach))),
             ),
             SaTile(
               icon: Icons.view_list_rounded,
-              title: 'قوالبه',
+              title: L.t('Templates', 'قوالبه'),
               trailing: SaCount(FirebaseFirestore.instance
                   .collection('coachWorkoutTemplates')
                   .where('coachId', isEqualTo: _uid)),
               onTap: () => saPush(
                 context,
                 SaListScreen(
-                  title: 'قوالب ${saUserName(coach)}',
+                  title: L.t("${saUserName(coach)}'s templates", 'قوالب ${saUserName(coach)}'),
                   query: FirebaseFirestore.instance
                       .collection('coachWorkoutTemplates')
                       .where('coachId', isEqualTo: _uid),
@@ -138,14 +139,14 @@ class SaCoachScreen extends ConsumerWidget {
             ),
             SaTile(
               icon: Icons.campaign_rounded,
-              title: 'الإشعارات اللي بعتها للاعبين',
+              title: L.t('Notifications sent to players', 'الإشعارات اللي بعتها للاعبين'),
               trailing: SaCount(FirebaseFirestore.instance
                   .collection('coachNotifications')
                   .where('senderId', isEqualTo: _uid)),
               onTap: () => saPush(
                 context,
                 SaListScreen(
-                  title: 'إشعارات ${saUserName(coach)}',
+                  title: L.t("${saUserName(coach)}'s notifications", 'إشعارات ${saUserName(coach)}'),
                   query: FirebaseFirestore.instance
                       .collection('coachNotifications')
                       .where('senderId', isEqualTo: _uid),
@@ -158,15 +159,15 @@ class SaCoachScreen extends ConsumerWidget {
             SaTile(
               icon: Icons.swap_horiz_rounded,
               color: Ax.orangeText,
-              title: 'انقل كل لاعبينه لمدرب ثاني',
-              subtitle: '${players.length} لاعب',
+              title: L.t('Move all their players to another coach', 'انقل كل لاعبينه لمدرب ثاني'),
+              subtitle: L.t('${players.length} players', '${players.length} لاعب'),
               onTap: players.isEmpty
                   ? null
                   : () => _reassign(context, ref, players),
             ),
           ]),
           if (waiting.isNotEmpty) ...[
-            const SaSectionTitle('بستنّوا رده'),
+            SaSectionTitle(L.t('Waiting for their reply', 'بستنّوا رده')),
             SaCard(children: [
               for (final c in waiting.take(30))
                 SaTile(
@@ -181,9 +182,9 @@ class SaCoachScreen extends ConsumerWidget {
                 ),
             ]),
           ],
-          SaSectionTitle('لاعبينه (${players.length})'),
+          SaSectionTitle(L.t('Their players (${players.length})', 'لاعبينه (${players.length})')),
           if (sorted.isEmpty)
-            Text('ما عنده لاعبين', style: TextStyle(color: Ax.muted, fontSize: 14.sp))
+            Text(L.t('No players', 'ما عنده لاعبين'), style: TextStyle(color: Ax.muted, fontSize: 14.sp))
           else
             SaCard(children: [
               for (final p in sorted)
@@ -195,11 +196,11 @@ class SaCoachScreen extends ConsumerWidget {
                     title: saUserName(p),
                     subtitle: [
                       c == null
-                          ? 'ما في محادثة'
-                          : 'آخر تواصل ${saAgo(saDate(c['lastMessageTime']))}',
+                          ? L.t('No chat', 'ما في محادثة')
+                          : L.t("Last contact ${saAgo(saDate(c['lastMessageTime']))}", 'آخر تواصل ${saAgo(saDate(c['lastMessageTime']))}'),
                       if (end != null)
-                        end.isBefore(now) ? 'منتهي' : 'لحد ${saDay(end)}',
-                      if (p['isActive'] == false) 'موقوف',
+                        end.isBefore(now) ? L.t('Ended', 'منتهي') : L.t('Until ${saDay(end)}', 'لحد ${saDay(end)}'),
+                      if (p['isActive'] == false) L.t('Suspended', 'موقوف'),
                     ].join(' · '),
                     badge: unread(c),
                     onTap: () => saPush(context, SaUserScreen(uid: '${p['uid']}')),
@@ -241,7 +242,7 @@ class SaCoachScreen extends ConsumerWidget {
         child: ListView(shrinkWrap: true, children: [
           ListTile(
             leading: const Icon(Icons.person_off_rounded),
-            title: const Text('بدون مدرب'),
+            title: Text(L.t('No coach', 'بدون مدرب')),
             onTap: () => Navigator.pop(ctx, const <String, dynamic>{'uid': ''}),
           ),
           for (final c in others)
@@ -258,10 +259,10 @@ class SaCoachScreen extends ConsumerWidget {
     final toName = toUid.isEmpty ? '' : saUserName(pick);
     if (!await saConfirm(
         context,
-        'نقل ${players.length} لاعب؟',
+        L.t('Move ${players.length} players?', 'نقل ${players.length} لاعب؟'),
         toUid.isEmpty
-            ? 'رح يصيروا بدون مدرب.'
-            : 'رح ينتقلوا كلهم لـ $toName.')) {
+            ? L.t("They'll have no coach.", 'رح يصيروا بدون مدرب.')
+            : L.t("They'll all move to $toName.", 'رح ينتقلوا كلهم لـ $toName.'))) {
       return;
     }
     if (!context.mounted) return;
@@ -278,6 +279,6 @@ class SaCoachScreen extends ConsumerWidget {
         gymId: gymId,
         details: {'players': players.length, 'to': toName.isEmpty ? '—' : toName},
       ));
-    }, ok: 'انتقلوا ✅');
+    }, ok: L.t('Moved ✅', 'انتقلوا ✅'));
   }
 }

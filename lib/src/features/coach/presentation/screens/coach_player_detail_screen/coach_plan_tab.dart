@@ -273,7 +273,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'قوالب جماعية',
+                      L.t('Group templates', 'قوالب جماعية'),
                       style: TextStyle(
                         fontSize: 14.sp,
                         fontWeight: FontWeight.w800,
@@ -282,7 +282,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                     ),
                     SizedBox(height: 0.2.h),
                     Text(
-                      'احفظ جدول اللاعب كقالب، ثم أرسله لمجموعة لاعبين.',
+                      L.t("Save the player's plan as a template, then send it to a group of players.", 'احفظ جدول اللاعب كقالب، ثم أرسله لمجموعة لاعبين.'),
                       style: TextStyle(
                         fontSize: 12.sp,
                         color: Hp.muted,
@@ -299,7 +299,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               Expanded(
                 child: _groupActionButton(
                   icon: PhosphorIconsDuotone.bookmarkSimple,
-                  label: _savingTemplate ? 'جار الحفظ...' : 'حفظ كقالب',
+                  label: _savingTemplate ? L.t('Saving...', 'جار الحفظ...') : L.t('Save as template', 'حفظ كقالب'),
                   enabled: canSave && !_savingTemplate,
                   onTap: () => _showSaveTemplateSheet(coachPlan!),
                 ),
@@ -308,7 +308,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
               Expanded(
                 child: _groupActionButton(
                   icon: PhosphorIconsDuotone.paperPlaneRight,
-                  label: 'إرسال لمجموعة',
+                  label: L.t('Send to a group', 'إرسال لمجموعة'),
                   enabled: true,
                   onTap: _showPushTemplateSheet,
                 ),
@@ -321,8 +321,8 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                 ? PhosphorIconsDuotone.lockOpen
                 : PhosphorIconsDuotone.lock,
             label: planPrefs.lockedByCoach
-                ? 'السماح للاعب بالتعديل'
-                : 'قفل اللاعب على خطة المدرب',
+                ? L.t('Let the player edit', 'السماح للاعب بالتعديل')
+                : L.t("Lock the player to the coach's plan", 'قفل اللاعب على خطة المدرب'),
             enabled: canSave,
             onTap: () => _setPlayerCoachLock(!planPrefs.lockedByCoach),
           ),
@@ -630,14 +630,14 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
     final coachId = coach?.uid ?? authUser?.uid;
     if (gymId == null || gymId.isEmpty || coachId == null || coachId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('تعذر تحديد النادي أو حساب المدرب')),
+        SnackBar(content: Text(L.t("Couldn't identify the club or the coach account", 'تعذر تحديد النادي أو حساب المدرب'))),
       );
       return;
     }
 
-    final defaultName = 'جدول ${widget.player.firstName ?? ''}'.trim();
+    final defaultName = L.t("${widget.player.firstName ?? ''} plan", 'جدول ${widget.player.firstName ?? ''}').trim();
     final nameCtrl = TextEditingController(
-      text: defaultName.isEmpty ? 'جدول جماعي' : defaultName,
+      text: defaultName.isEmpty ? L.t('Group plan', 'جدول جماعي') : defaultName,
     );
     final name = await showModalBottomSheet<String>(useSafeArea: true, 
       context: context,
@@ -671,7 +671,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
             ),
             SizedBox(height: 2.h),
             Text(
-              'حفظ جدول كقالب',
+              L.t('Save plan as a template', 'حفظ جدول كقالب'),
               style: TextStyle(
                 fontSize: 18.sp,
                 fontWeight: FontWeight.w900,
@@ -705,7 +705,7 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
                   ),
                 ),
                 child: Text(
-                  'حفظ القالب',
+                  L.t('Save template', 'حفظ القالب'),
                   style: TextStyle(
                     fontSize: 15.sp,
                     fontWeight: FontWeight.w800,
@@ -740,13 +740,13 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('تم حفظ القالب')));
+        ).showSnackBar(SnackBar(content: Text(L.t('Template saved', 'تم حفظ القالب'))));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('تعذر حفظ القالب: $e')));
+        ).showSnackBar(SnackBar(content: Text(L.t("Couldn't save the template: $e", 'تعذر حفظ القالب: $e'))));
       }
     } finally {
       if (mounted) setState(() => _savingTemplate = false);
@@ -778,15 +778,15 @@ class _CoachPlanTabState extends ConsumerState<_CoachPlanTab> {
         SnackBar(
           content: Text(
             locked
-                ? 'تم قفل اللاعب على خطة المدرب'
-                : 'تم السماح للاعب بالتعديل والاختيار',
+                ? L.t("The player is locked to the coach's plan", 'تم قفل اللاعب على خطة المدرب')
+                : L.t('The player can now edit and choose', 'تم السماح للاعب بالتعديل والاختيار'),
           ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('تعذر تحديث صلاحية اللاعب: $e')),
+        SnackBar(content: Text(L.t("Couldn't update the player's permission: $e", 'تعذر تحديث صلاحية اللاعب: $e'))),
       );
     }
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 import 'step_core.dart';
 
@@ -61,7 +62,7 @@ class StepNotifier {
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
             _channelId,
-            'تنبيهات المشي',
+            L.t('Step alerts', 'تنبيهات المشي'),
             importance: Importance.high,
             priority: Priority.high,
             icon: '@drawable/ic_stat_nexus',

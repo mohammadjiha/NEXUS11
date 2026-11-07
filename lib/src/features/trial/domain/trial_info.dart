@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 /// «طلب تجربة NEXUS» — the words and rules the app shares with the server.
 ///
@@ -17,24 +18,24 @@ abstract final class TrialStatus {
   static const all = [pending, needsInfo, approved, active, rejected, expired, member];
 
   static String label(String? s) => switch (s) {
-        pending => 'بانتظار الموافقة',
-        needsInfo => 'بحاجة لمعلومات',
-        approved => 'موافَق عليه',
-        active => 'تجربة فعّالة',
-        rejected => 'مرفوض',
-        expired => 'منتهية',
-        member => 'أصبح عضوًا',
+        pending => L.t('Awaiting approval', 'بانتظار الموافقة'),
+        needsInfo => L.t('Needs info', 'بحاجة لمعلومات'),
+        approved => L.t('Approved', 'موافَق عليه'),
+        active => L.t('Trial active', 'تجربة فعّالة'),
+        rejected => L.t('Rejected', 'مرفوض'),
+        expired => L.t('Ended', 'منتهية'),
+        member => L.t('Became a member', 'أصبح عضوًا'),
         _ => s ?? '—',
       };
 }
 
 /// What the person wants from the app. No health questions at this stage.
-const kTrialGoals = <String, String>{
-  'fitness': 'لياقة',
-  'strength': 'قوة',
-  'muscle_gain': 'بناء العضلات',
-  'fat_loss': 'خسارة وزن',
-  'other': 'غير ذلك',
+Map<String, String> get kTrialGoals => {
+  'fitness': L.t('Fitness', 'لياقة'),
+  'strength': L.t('Strength', 'قوة'),
+  'muscle_gain': L.t('Build muscle', 'بناء العضلات'),
+  'fat_loss': L.t('Lose weight', 'خسارة وزن'),
+  'other': L.t('Something else', 'غير ذلك'),
 };
 
 /// What a trial can open, as the super admin picks it.
@@ -46,13 +47,13 @@ abstract final class TrialFeature {
   static const proFormCheck = 'proFormCheck';
   static const proAiCoachPlan = 'proAiCoachPlan';
 
-  static const labels = <String, String>{
-    trainingPlan: 'الخطة والملف التدريبي',
-    exerciseLibrary: 'مكتبة التمارين',
-    nutrition: 'التغذية',
-    proFoodScan: 'تصوير الأكل وحساب السعرات',
-    proFormCheck: 'تحليل الأداء بالكاميرا',
-    proAiCoachPlan: 'خطة المدرب الذكي',
+  static Map<String, String> get labels => {
+    trainingPlan: L.t('Training plan and profile', 'الخطة والملف التدريبي'),
+    exerciseLibrary: L.t('Exercise library', 'مكتبة التمارين'),
+    nutrition: L.t('Nutrition', 'التغذية'),
+    proFoodScan: L.t('Food photos and calorie counting', 'تصوير الأكل وحساب السعرات'),
+    proFormCheck: L.t('Camera form analysis', 'تحليل الأداء بالكاميرا'),
+    proAiCoachPlan: L.t('Smart coach plan', 'خطة المدرب الذكي'),
   };
 
   static const defaults = [trainingPlan, exerciseLibrary, nutrition];

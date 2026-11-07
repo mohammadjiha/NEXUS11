@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -43,8 +44,8 @@ class SaAppSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SaPage(
-      title: 'إعدادات التطبيق',
-      subtitle: 'مفاتيح المنصة كلها — بتنطبق فوراً',
+      title: L.t('App settings', 'إعدادات التطبيق'),
+      subtitle: L.t('All the platform switches — they apply immediately', 'مفاتيح المنصة كلها — بتنطبق فوراً'),
       body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
         stream: _ref.snapshots(),
         builder: (context, snap) {
@@ -56,22 +57,22 @@ class SaAppSettingsScreen extends StatelessWidget {
           return ListView(
             padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 6.h),
             children: [
-              const SaSectionTitle('الصيانة'),
+              SaSectionTitle(L.t('Maintenance', 'الصيانة')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.construction_rounded,
                   color: maintenance ? Ax.danger : Ax.muted,
-                  title: 'وضع الصيانة',
+                  title: L.t('Maintenance mode', 'وضع الصيانة'),
                   subtitle: maintenance
-                      ? 'شغّال — الكل شايف شاشة الصيانة إلا إنت'
-                      : 'مطفّى',
+                      ? L.t('On — everyone sees the maintenance screen except you', 'شغّال — الكل شايف شاشة الصيانة إلا إنت')
+                      : L.t('Off', 'مطفّى'),
                   trailing: SaSwitch(
                     value: maintenance,
                     onChanged: (v) async {
                       if (v &&
-                          !await saConfirm(context, 'تشغيل الصيانة؟',
-                              'كل المستخدمين رح يطلعلهم شاشة الصيانة فوراً لحد ما تطفّيه.',
-                              yes: 'شغّله', danger: true)) {
+                          !await saConfirm(context, L.t('Turn on maintenance?', 'تشغيل الصيانة؟'),
+                              L.t('Every user will see the maintenance screen right away until you turn it off.', 'كل المستخدمين رح يطلعلهم شاشة الصيانة فوراً لحد ما تطفّيه.'),
+                              yes: L.t('Turn on', 'شغّله'), danger: true)) {
                         return;
                       }
                       if (!context.mounted) return;
@@ -81,35 +82,35 @@ class SaAppSettingsScreen extends StatelessWidget {
                 ),
                 SaTile(
                   icon: Icons.message_rounded,
-                  title: 'رسالة الصيانة',
+                  title: L.t('Maintenance message', 'رسالة الصيانة'),
                   subtitle: '${d['maintenanceMessage'] ?? ''}'.trim().isEmpty
-                      ? 'الرسالة الافتراضية'
+                      ? L.t('The default message', 'الرسالة الافتراضية')
                       : '${d['maintenanceMessage']}',
                   onTap: () async {
-                    final v = await saAskText(context, 'رسالة الصيانة',
+                    final v = await saAskText(context, L.t('Maintenance message', 'رسالة الصيانة'),
                         initial: '${d['maintenanceMessage'] ?? ''}', maxLines: 3);
                     if (v == null || !context.mounted) return;
                     await _set(context, {'maintenanceMessage': v}, 'رسالة الصيانة');
                   },
                 ),
               ]),
-              const SaSectionTitle('التحديث الإجباري'),
+              SaSectionTitle(L.t('Forced update', 'التحديث الإجباري')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.system_update_rounded,
                   color: minV.isEmpty ? Ax.muted : Ax.orangeText,
-                  title: 'أقل نسخة مسموحة',
+                  title: L.t('Minimum allowed version', 'أقل نسخة مسموحة'),
                   subtitle: minV.isEmpty
-                      ? 'مش محدّدة هون (بيستعمل Remote Config إذا محدّد هناك)'
-                      : '$minV — الأقدم منها لازم تتحدّث (بتنطبق عند فتح التطبيق)',
+                      ? L.t("Not set here (uses Remote Config if it's set there)", 'مش محدّدة هون (بيستعمل Remote Config إذا محدّد هناك)')
+                      : L.t('$minV — older versions must update (applies when the app opens)', '$minV — الأقدم منها لازم تتحدّث (بتنطبق عند فتح التطبيق)'),
                   onTap: () async {
-                    final v = await saAskText(context, 'أقل نسخة (مثلاً 1.4.0) — فاضي = بلا',
+                    final v = await saAskText(context, L.t('Minimum version (e.g. 1.4.0) — empty = none', 'أقل نسخة (مثلاً 1.4.0) — فاضي = بلا'),
                         initial: minV);
                     if (v == null || !context.mounted) return;
                     if (v.isNotEmpty &&
                         !RegExp(r'^\d{1,4}(\.\d{1,4}){0,3}$').hasMatch(v)) {
                       await saRun(context,
-                          () async => throw StateError('النسخة لازم تكون أرقام ونقاط، مثل 1.4.0'));
+                          () async => throw StateError(L.t('The version must be numbers and dots, like 1.4.0', 'النسخة لازم تكون أرقام ونقاط، مثل 1.4.0')));
                       return;
                     }
                     if (!context.mounted) return;
@@ -121,12 +122,12 @@ class SaAppSettingsScreen extends StatelessWidget {
                 ),
                 SaTile(
                   icon: Icons.android_rounded,
-                  title: 'رابط المتجر (أندرويد)',
+                  title: L.t('Store link (Android)', 'رابط المتجر (أندرويد)'),
                   subtitle: '${d['updateUrlAndroid'] ?? ''}'.isEmpty
-                      ? 'لازم يكون موجود ليشتغل الإجبار'
+                      ? L.t('Needed for the forced update to work', 'لازم يكون موجود ليشتغل الإجبار')
                       : '${d['updateUrlAndroid']}',
                   onTap: () async {
-                    final v = await saAskText(context, 'رابط Google Play',
+                    final v = await saAskText(context, L.t('Google Play link', 'رابط Google Play'),
                         initial: '${d['updateUrlAndroid'] ?? ''}',
                         keyboard: TextInputType.url);
                     if (v == null || !context.mounted) return;
@@ -135,12 +136,12 @@ class SaAppSettingsScreen extends StatelessWidget {
                 ),
                 SaTile(
                   icon: Icons.phone_iphone_rounded,
-                  title: 'رابط المتجر (آيفون)',
+                  title: L.t('Store link (iPhone)', 'رابط المتجر (آيفون)'),
                   subtitle: '${d['updateUrlIos'] ?? ''}'.isEmpty
-                      ? 'لازم يكون موجود ليشتغل الإجبار'
+                      ? L.t('Needed for the forced update to work', 'لازم يكون موجود ليشتغل الإجبار')
                       : '${d['updateUrlIos']}',
                   onTap: () async {
-                    final v = await saAskText(context, 'رابط App Store',
+                    final v = await saAskText(context, L.t('App Store link', 'رابط App Store'),
                         initial: '${d['updateUrlIos'] ?? ''}',
                         keyboard: TextInputType.url);
                     if (v == null || !context.mounted) return;
@@ -148,13 +149,13 @@ class SaAppSettingsScreen extends StatelessWidget {
                   },
                 ),
               ]),
-              const SaSectionTitle('مفاتيح المنصة'),
+              SaSectionTitle(L.t('Platform switches', 'مفاتيح المنصة')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.smart_toy_rounded,
                   color: ai ? Ax.goodText : Ax.danger,
-                  title: 'ميزات الذكاء الاصطناعي',
-                  subtitle: ai ? 'شغّالة للكل' : 'موقوفة للكل',
+                  title: L.t('AI features', 'ميزات الذكاء الاصطناعي'),
+                  subtitle: ai ? L.t('On for everyone', 'شغّالة للكل') : L.t('Off for everyone', 'موقوفة للكل'),
                   trailing: SaSwitch(
                     value: ai,
                     onChanged: (v) => _set(context, {'aiEnabled': v}, 'الذكاء الاصطناعي'),
@@ -163,10 +164,10 @@ class SaAppSettingsScreen extends StatelessWidget {
                 SaTile(
                   icon: Icons.dynamic_feed_rounded,
                   color: community ? Ax.goodText : Ax.danger,
-                  title: 'النشر بالمجتمع',
+                  title: L.t('Community posting', 'النشر بالمجتمع'),
                   subtitle: community
-                      ? 'الكل بيقدر ينشر ويعلّق'
-                      : 'موقوف — المنشورات القديمة بتضل ظاهرة',
+                      ? L.t('Everyone can post and comment', 'الكل بيقدر ينشر ويعلّق')
+                      : L.t('Off — old posts stay visible', 'موقوف — المنشورات القديمة بتضل ظاهرة'),
                   trailing: SaSwitch(
                     value: community,
                     onChanged: (v) =>
@@ -176,7 +177,7 @@ class SaAppSettingsScreen extends StatelessWidget {
               ]),
               SizedBox(height: 1.5.h),
               Text(
-                'آخر تعديل: ${saWhen(saDate(d['updatedAt']))}',
+                L.t("Last change: ${saWhen(saDate(d['updatedAt']))}", 'آخر تعديل: ${saWhen(saDate(d['updatedAt']))}'),
                 style: TextStyle(fontSize: 13.sp, color: Ax.muted),
               ),
             ],

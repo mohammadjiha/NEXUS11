@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -19,7 +20,7 @@ class ShopProductsScreen extends StatelessWidget {
         backgroundColor: Ax.hero,
         elevation: 0,
         title: Text(
-          'منتجات متجر Nexus',
+          L.t('Nexus shop products', 'منتجات متجر Nexus'),
           style: TextStyle(
             fontSize: 16.sp,
             fontWeight: FontWeight.w900,
@@ -33,7 +34,7 @@ class ShopProductsScreen extends StatelessWidget {
         onPressed: () => _showProductEditor(context),
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: Text(
-          'منتج جديد',
+          L.t('New product', 'منتج جديد'),
           style: TextStyle(
             color: Colors.white,
             fontSize: 13.5.sp,
@@ -51,7 +52,7 @@ class ShopProductsScreen extends StatelessWidget {
           if (products.isEmpty) {
             return Center(
               child: Text(
-                'لا توجد منتجات — اضغط "منتج جديد" للبدء',
+                L.t('No products — tap "New product" to start', 'لا توجد منتجات — اضغط "منتج جديد" للبدء'),
                 style: TextStyle(color: Ax.muted, fontSize: 13.5.sp),
               ),
             );
@@ -120,7 +121,7 @@ class _ProductRow extends StatelessWidget {
                   Row(
                     children: [
                       Text(
-                        '${product.effectivePrice.toStringAsFixed(2)} د.أ',
+                        L.t('${product.effectivePrice.toStringAsFixed(2)} JD', '${product.effectivePrice.toStringAsFixed(2)} د.أ'),
                         style: TextStyle(
                           fontSize: 13.5.sp,
                           fontWeight: FontWeight.w700,
@@ -136,7 +137,7 @@ class _ProductRow extends StatelessWidget {
                       ],
                       SizedBox(width: 2.w),
                       Text(
-                        '·  مخزون: ${product.stock}',
+                        L.t('· Stock: ${product.stock}', '·  مخزون: ${product.stock}'),
                         style: TextStyle(fontSize: 13.sp, color: Ax.muted),
                       ),
                     ],
@@ -169,20 +170,20 @@ class _ProductRow extends StatelessWidget {
       builder: (ctx) => AlertDialog(
         backgroundColor: Ax.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('حذف المنتج؟', style: TextStyle(color: Ax.ink)),
-        content: Text('سيتم حذف "${product.name}" نهائياً.',
+        title: Text(L.t('Delete the product?', 'حذف المنتج؟'), style: const TextStyle(color: Ax.ink)),
+        content: Text(L.t('"${product.name}" will be deleted for good.', 'سيتم حذف "${product.name}" نهائياً.'),
             style: const TextStyle(color: Ax.muted)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء', style: TextStyle(color: Ax.muted)),
+            child: Text(L.t('Cancel', 'إلغاء'), style: const TextStyle(color: Ax.muted)),
           ),
           TextButton(
             onPressed: () {
               ShopService.deleteProduct(product.id);
               Navigator.pop(ctx);
             },
-            child: const Text('حذف', style: TextStyle(color: Ax.danger)),
+            child: Text(L.t('Delete', 'حذف'), style: const TextStyle(color: Ax.danger)),
           ),
         ],
       ),
@@ -280,7 +281,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
               ),
               SizedBox(height: 2.h),
               Text(
-                widget.existing == null ? 'منتج جديد' : 'تعديل المنتج',
+                widget.existing == null ? L.t('New product', 'منتج جديد') : L.t('Edit product', 'تعديل المنتج'),
                 style: TextStyle(
                   fontSize: 17.sp,
                   fontWeight: FontWeight.w800,
@@ -290,25 +291,25 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
               SizedBox(height: 2.5.h),
               _imagesPicker(),
               SizedBox(height: 2.5.h),
-              _field('اسم المنتج', _nameCtrl),
+              _field(L.t('Product name', 'اسم المنتج'), _nameCtrl),
               SizedBox(height: 1.5.h),
-              _field('الوصف', _descCtrl, maxLines: 4),
+              _field(L.t('Description', 'الوصف'), _descCtrl, maxLines: 4),
               SizedBox(height: 1.5.h),
-              _field('الفئة (اختياري — مثلاً: بروتين، مكملات)', _categoryCtrl),
+              _field(L.t('Category (optional — e.g. protein, supplements)', 'الفئة (اختياري — مثلاً: بروتين، مكملات)'), _categoryCtrl),
               SizedBox(height: 1.5.h),
               Row(
                 children: [
                   Expanded(
-                      child: _field('السعر (د.أ)', _priceCtrl,
+                      child: _field(L.t('Price (JD)', 'السعر (د.أ)'), _priceCtrl,
                           keyboardType: const TextInputType.numberWithOptions(decimal: true))),
                   SizedBox(width: 3.w),
                   Expanded(
-                      child: _field('الخصم % (اختياري)', _discountCtrl,
+                      child: _field(L.t('Discount % (optional)', 'الخصم % (اختياري)'), _discountCtrl,
                           keyboardType: TextInputType.number)),
                 ],
               ),
               SizedBox(height: 1.5.h),
-              _field('الكمية المتوفرة (المخزون)', _stockCtrl,
+              _field(L.t('Quantity available (stock)', 'الكمية المتوفرة (المخزون)'), _stockCtrl,
                   keyboardType: TextInputType.number),
               if (_error != null) ...[
                 SizedBox(height: 1.5.h),
@@ -328,7 +329,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
                       ? const SizedBox(
                           width: 18, height: 18,
                           child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : Text('حفظ',
+                      : Text(L.t('Save', 'حفظ'),
                           style: TextStyle(
                               fontSize: 15.sp, fontWeight: FontWeight.w800, color: Colors.white)),
                 ),
@@ -415,7 +416,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
     setState(() => _uploadingImage = false);
 
     if (url == null) {
-      setState(() => _error = 'فشل رفع الصورة، حاول مرة أخرى');
+      setState(() => _error = L.t('Image upload failed, try again', 'فشل رفع الصورة، حاول مرة أخرى'));
       return;
     }
     setState(() {
@@ -454,11 +455,11 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
     final name = _nameCtrl.text.trim();
     final price = double.tryParse(_priceCtrl.text.trim());
     if (name.isEmpty) {
-      setState(() => _error = 'اسم المنتج مطلوب');
+      setState(() => _error = L.t('The product name is required', 'اسم المنتج مطلوب'));
       return;
     }
     if (price == null || price <= 0) {
-      setState(() => _error = 'السعر غير صحيح');
+      setState(() => _error = L.t("The price isn't valid", 'السعر غير صحيح'));
       return;
     }
     final discount = double.tryParse(_discountCtrl.text.trim()) ?? 0;
@@ -491,7 +492,7 @@ class _ProductEditorSheetState extends State<_ProductEditorSheet> {
     } catch (e) {
       setState(() {
         _saving = false;
-        _error = 'فشل الحفظ: ${e.toString().replaceAll('Exception: ', '')}';
+        _error = L.t("Save failed: ${e.toString().replaceAll('Exception: ', '')}", 'فشل الحفظ: ${e.toString().replaceAll('Exception: ', '')}');
       });
     }
   }

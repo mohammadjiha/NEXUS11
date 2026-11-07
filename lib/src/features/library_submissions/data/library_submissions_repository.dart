@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../../gym/models/exercise_model.dart';
@@ -169,10 +170,10 @@ class LibrarySubmissionException implements Exception {
       return LibrarySubmissionException(m);
     }
     return LibrarySubmissionException(switch (e.code) {
-      'unauthenticated' => 'سجّل الدخول أولاً',
-      'permission-denied' => 'ما عندك صلاحية لهالإجراء',
-      'unavailable' || 'deadline-exceeded' => 'في مشكلة بالاتصال، جرّب كمان مرة',
-      _ => 'ما زبط الإرسال، جرّب كمان مرة',
+      'unauthenticated' => L.t('Sign in first', 'سجّل الدخول أولاً'),
+      'permission-denied' => L.t("You don't have permission for this", 'ما عندك صلاحية لهالإجراء'),
+      'unavailable' || 'deadline-exceeded' => L.t('Connection problem — try again', 'في مشكلة بالاتصال، جرّب كمان مرة'),
+      _ => L.t("Couldn't send it — try again", 'ما زبط الإرسال، جرّب كمان مرة'),
     });
   }
 

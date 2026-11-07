@@ -182,7 +182,7 @@ class _OrderCardState extends State<_OrderCard> {
                     ),
                     SizedBox(height: 0.5.h),
                     Text(
-                      '${order.quantity} × ${order.unitPrice.toStringAsFixed(2)} د.أ  —  ${order.totalAmount.toStringAsFixed(2)} د.أ',
+                      L.t('${order.quantity} × ${order.unitPrice.toStringAsFixed(2)} JD  —  ${order.totalAmount.toStringAsFixed(2)} JD', '${order.quantity} × ${order.unitPrice.toStringAsFixed(2)} د.أ  —  ${order.totalAmount.toStringAsFixed(2)} د.أ'),
                       style: TextStyle(
                         fontSize: 12.5.sp,
                         color: Ax.muted,

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
@@ -53,24 +54,24 @@ Future<bool> showCommissionPaymentDialog({
     builder: (ctx) => AlertDialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Row(
+      title: Row(
         children: [
-          AppGlyph(PhosphorIconsDuotone.creditCard, color: Ax.orangeText),
-          SizedBox(width: 8),
-          Text('تأكيد الدفع',
-              style: TextStyle(color: Ax.ink, fontWeight: FontWeight.bold)),
+          const AppGlyph(PhosphorIconsDuotone.creditCard, color: Ax.orangeText),
+          const SizedBox(width: 8),
+          Text(L.t('Confirm payment', 'تأكيد الدفع'),
+              style: const TextStyle(color: Ax.ink, fontWeight: FontWeight.bold)),
         ],
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          _infoRow('اشتراك اللاعب',
-              '${roundedMonthly.toStringAsFixed(2)} د.أ × $months شهر'),
-          _infoRow('إجمالي الاشتراك', '${total.toStringAsFixed(2)} د.أ'),
+          _infoRow(L.t('Player subscription', 'اشتراك اللاعب'),
+              L.t('${roundedMonthly.toStringAsFixed(2)} JD × $months months', '${roundedMonthly.toStringAsFixed(2)} د.أ × $months شهر')),
+          _infoRow(L.t('Subscription total', 'إجمالي الاشتراك'), L.t('${total.toStringAsFixed(2)} JD', '${total.toStringAsFixed(2)} د.أ')),
           const Divider(color: Ax.line),
-          _infoRow('عمولة المنصة ($ratePercent%)',
-              '${commission.toStringAsFixed(3)} د.أ',
+          _infoRow(L.t('Platform commission ($ratePercent%)', 'عمولة المنصة ($ratePercent%)'),
+              L.t('${commission.toStringAsFixed(3)} JD', '${commission.toStringAsFixed(3)} د.أ'),
               highlight: true),
           const SizedBox(height: 8),
           Container(
@@ -79,9 +80,9 @@ Future<bool> showCommissionPaymentDialog({
               color: Ax.fill,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Text(
-              'أي رصيد متاح سيُخصم تلقائياً',
-              style: TextStyle(color: Ax.muted, fontSize: 12),
+            child: Text(
+              L.t('Any available credit is deducted automatically', 'أي رصيد متاح سيُخصم تلقائياً'),
+              style: const TextStyle(color: Ax.muted, fontSize: 12),
               textAlign: TextAlign.right,
             ),
           ),
@@ -90,7 +91,7 @@ Future<bool> showCommissionPaymentDialog({
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('إلغاء', style: TextStyle(color: Colors.red)),
+          child: Text(L.t('Cancel', 'إلغاء'), style: const TextStyle(color: Colors.red)),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(ctx, true),
@@ -99,8 +100,8 @@ Future<bool> showCommissionPaymentDialog({
             foregroundColor: Colors.black,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
-          child: const Text('ادفع الآن',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          child: Text(L.t('Pay now', 'ادفع الآن'),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     ),
@@ -161,22 +162,22 @@ Future<bool> showBulkCommissionPaymentDialog({
     builder: (ctx) => AlertDialog(
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      title: const Row(
+      title: Row(
         children: [
-          AppGlyph(PhosphorIconsDuotone.userPlus, color: Ax.orangeText),
-          SizedBox(width: 8),
-          Text('عمولة الاستيراد',
-              style: TextStyle(color: Ax.ink, fontWeight: FontWeight.bold)),
+          const AppGlyph(PhosphorIconsDuotone.userPlus, color: Ax.orangeText),
+          const SizedBox(width: 8),
+          Text(L.t('Import commission', 'عمولة الاستيراد'),
+              style: const TextStyle(color: Ax.ink, fontWeight: FontWeight.bold)),
         ],
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
-          _infoRow('عدد اللاعبين', '${players.length} لاعب'),
+          _infoRow(L.t('Players', 'عدد اللاعبين'), L.t('${players.length} players', '${players.length} لاعب')),
           const Divider(color: Ax.line),
-          _infoRow('إجمالي العمولة',
-              '${totalCommission.toStringAsFixed(3)} د.أ',
+          _infoRow(L.t('Total commission', 'إجمالي العمولة'),
+              L.t('${totalCommission.toStringAsFixed(3)} JD', '${totalCommission.toStringAsFixed(3)} د.أ'),
               highlight: true),
           const SizedBox(height: 8),
           Container(
@@ -185,9 +186,9 @@ Future<bool> showBulkCommissionPaymentDialog({
               color: Ax.fill,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Text(
-              'أي رصيد متاح سيُخصم تلقائياً قبل الدفع',
-              style: TextStyle(color: Ax.muted, fontSize: 12),
+            child: Text(
+              L.t('Any available credit is deducted automatically before paying', 'أي رصيد متاح سيُخصم تلقائياً قبل الدفع'),
+              style: const TextStyle(color: Ax.muted, fontSize: 12),
               textAlign: TextAlign.right,
             ),
           ),
@@ -196,7 +197,7 @@ Future<bool> showBulkCommissionPaymentDialog({
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('إلغاء', style: TextStyle(color: Colors.red)),
+          child: Text(L.t('Cancel', 'إلغاء'), style: const TextStyle(color: Colors.red)),
         ),
         ElevatedButton(
           onPressed: () => Navigator.pop(ctx, true),
@@ -205,8 +206,8 @@ Future<bool> showBulkCommissionPaymentDialog({
             foregroundColor: Colors.black,
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           ),
-          child: const Text('ادفع وأضف الكل',
-              style: TextStyle(fontWeight: FontWeight.bold)),
+          child: Text(L.t('Pay and add all', 'ادفع وأضف الكل'),
+              style: const TextStyle(fontWeight: FontWeight.bold)),
         ),
       ],
     ),
@@ -281,7 +282,7 @@ Future<bool> _processPayment({
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-                'تم الدفع من رصيدك (${creditUsed.toStringAsFixed(3)} د.أ)'),
+                L.t('Paid from your credit (${creditUsed.toStringAsFixed(3)} JD)', 'تم الدفع من رصيدك (${creditUsed.toStringAsFixed(3)} د.أ)')),
             backgroundColor: Ax.good,
           ),
         );
@@ -292,7 +293,7 @@ Future<bool> _processPayment({
     final clientSecret = getClientSecret(result);
     final paymentIntentId = getPaymentIntentId(result);
     if (clientSecret == null || paymentIntentId == null) {
-      throw Exception('لم يتم إنشاء طلب الدفع');
+      throw Exception(L.t("The payment request wasn't created", 'لم يتم إنشاء طلب الدفع'));
     }
 
     if (!context.mounted) return false;
@@ -340,12 +341,12 @@ Future<void> _showError(BuildContext context, String message) {
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: Colors.white,
-      title: const Text('خطأ', style: TextStyle(color: Colors.red)),
+      title: Text(L.t('Error', 'خطأ'), style: const TextStyle(color: Colors.red)),
       content: Text(message, style: const TextStyle(color: Ax.inkSoft)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('حسناً'),
+          child: Text(L.t('OK', 'حسناً')),
         ),
       ],
     ),

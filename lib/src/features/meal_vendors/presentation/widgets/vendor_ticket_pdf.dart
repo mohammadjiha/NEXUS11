@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -44,9 +45,9 @@ Future<void> printKitchenTickets(
             pw.Text(o.playerName, style: t(15, b: true)),
             pw.Text(
               [
-                o.isPickup ? 'استلام من المطبخ' : 'توصيل',
+                o.isPickup ? L.t('Pickup from the kitchen', 'استلام من المطبخ') : L.t('Delivery', 'توصيل'),
                 if (dueLabel != null) dueLabel(o),
-                if (o.isBundle) 'باقة أسبوعية · $dayKey',
+                if (o.isBundle) L.t('Weekly bundle · $dayKey', 'باقة أسبوعية · $dayKey'),
               ].where((e) => e.isNotEmpty).join(' · '),
               style: t(10),
             ),
@@ -59,7 +60,7 @@ Future<void> printKitchenTickets(
                   border: pw.Border.all(width: 2),
                   color: PdfColors.grey300,
                 ),
-                child: pw.Text('!! حساسية: $allergy', style: t(13, b: true)),
+                child: pw.Text(L.t('!! Allergy: $allergy', '!! حساسية: $allergy'), style: t(13, b: true)),
               ),
             pw.SizedBox(height: 6),
             if (day != null)
@@ -68,20 +69,20 @@ Future<void> printKitchenTickets(
               for (final l in o.lines) ...[
                 pw.Text('${l.quantity} × ${l.productName}', style: t(13, b: true)),
                 for (final opt in l.options) pw.Text('   + ${opt.name}', style: t(10)),
-                if (l.note.trim().isNotEmpty) pw.Text('   ملاحظة: ${l.note}', style: t(10)),
+                if (l.note.trim().isNotEmpty) pw.Text(L.t('   Note: ${l.note}', '   ملاحظة: ${l.note}'), style: t(10)),
               ],
             if (o.note.trim().isNotEmpty) ...[
               pw.SizedBox(height: 4),
-              pw.Text('ملاحظة الطلب: ${o.note}', style: t(10)),
+              pw.Text(L.t('Order note: ${o.note}', 'ملاحظة الطلب: ${o.note}'), style: t(10)),
             ],
             pw.Divider(thickness: 0.8),
             pw.Text(
               o.isBundle
-                  ? 'مدفوع ضمن الباقة (نقداً أسبوعياً)'
-                  : 'نقداً: ${o.totalAmount.toStringAsFixed(2)} د.أ',
+                  ? L.t('Paid in the bundle (cash weekly)', 'مدفوع ضمن الباقة (نقداً أسبوعياً)')
+                  : L.t('Cash: ${o.totalAmount.toStringAsFixed(2)} JD', 'نقداً: ${o.totalAmount.toStringAsFixed(2)} د.أ'),
               style: t(11, b: true),
             ),
-            pw.Text('هاتف: ${o.phone}', style: t(9)),
+            pw.Text(L.t('Phone: ${o.phone}', 'هاتف: ${o.phone}'), style: t(9)),
           ],
         ),
       ),

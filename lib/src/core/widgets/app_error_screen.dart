@@ -211,7 +211,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
                 GestureDetector(
                   onTap: () => setState(() => _showDetails = !_showDetails),
                   child: Text(
-                    _showDetails ? 'إخفاء التفاصيل' : 'عرض التفاصيل التقنية',
+                    _showDetails ? L.t('Hide details', 'إخفاء التفاصيل') : L.t('Show technical details', 'عرض التفاصيل التقنية'),
                     style: TextStyle(
                       fontSize: 12.sp,
                       fontWeight: FontWeight.w600,

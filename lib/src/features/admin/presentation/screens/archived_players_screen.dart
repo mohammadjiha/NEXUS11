@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -104,14 +105,14 @@ class _ArchivedPlayersScreenState
       appBar: AppBar(
         backgroundColor: _bg,
         foregroundColor: Hp.ink,
-        title: Text('الأرشيف',
+        title: Text(L.t('Archive', 'الأرشيف'),
             style: TextStyle(
                 fontSize: 16.sp, fontWeight: FontWeight.bold)),
         actions: [
           async.whenData((list) => list).value != null
               ? IconButton(
                   icon: const AppGlyph(PhosphorIconsDuotone.filePdf, color: _accent),
-                  tooltip: 'طباعة PDF',
+                  tooltip: L.t('Print PDF', 'طباعة PDF'),
                   onPressed: () => _printPdf(async.value!),
                 )
               : const SizedBox.shrink(),
@@ -125,13 +126,13 @@ class _ArchivedPlayersScreenState
             child: async.when(
               loading: () => const SkeletonListPage(),
               error: (e, _) =>
-                  Center(child: Text('خطأ: $e', style: const TextStyle(color: Colors.red))),
+                  Center(child: Text(L.t('Error: $e', 'خطأ: $e'), style: const TextStyle(color: Colors.red))),
               data: (list) {
                 final filtered = _applyFilter(list);
                 if (filtered.isEmpty) {
-                  return const Center(
-                    child: Text('لا يوجد لاعبون في الأرشيف',
-                        style: TextStyle(color: Hp.muted)),
+                  return Center(
+                    child: Text(L.t('No players in the archive', 'لا يوجد لاعبون في الأرشيف'),
+                        style: const TextStyle(color: Hp.muted)),
                   );
                 }
                 return ListView.builder(
@@ -152,11 +153,11 @@ class _ArchivedPlayersScreenState
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Row(
         children: [
-          _chip('الكل', 'all'),
+          _chip(L.t('All', 'الكل'), 'all'),
           const SizedBox(width: 8),
-          _chip('محذوف', 'deleted'),
+          _chip(L.t('Deleted', 'محذوف'), 'deleted'),
           const SizedBox(width: 8),
-          _chip('منتهي الاشتراك', 'expired'),
+          _chip(L.t('Subscription ended', 'منتهي الاشتراك'), 'expired'),
         ],
       ),
     );
@@ -189,7 +190,7 @@ class _ArchivedPlayersScreenState
       child: TextField(
         style: const TextStyle(color: Hp.ink),
         decoration: InputDecoration(
-          hintText: 'بحث باسم أو إيميل...',
+          hintText: L.t('Search by name or email...', 'بحث باسم أو إيميل...'),
           hintStyle: const TextStyle(color: Hp.muted),
           prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted),
           filled: true,
@@ -256,7 +257,7 @@ class _ArchivedPlayersScreenState
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  p.isDeleted ? 'محذوف' : 'منتهي الاشتراك',
+                  p.isDeleted ? L.t('Deleted', 'محذوف') : L.t('Subscription ended', 'منتهي الاشتراك'),
                   style: TextStyle(
                     color: p.isDeleted ? Colors.red : Hp.orange,
                     fontSize: 14.sp,
@@ -272,19 +273,19 @@ class _ArchivedPlayersScreenState
             ],
           ),
           const SizedBox(height: 8),
-          _row('الإيميل', m.email),
-          if (m.phone != null) _row('الهاتف', m.phone!),
+          _row(L.t('Email', 'الإيميل'), m.email),
+          if (m.phone != null) _row(L.t('Phone', 'الهاتف'), m.phone!),
           if (m.subscriptionPlan != null)
-            _row('الخطة', m.subscriptionPlan!),
+            _row(L.t('Plan', 'الخطة'), m.subscriptionPlan!),
           if (m.subscriptionStart != null)
-            _row('بداية الاشتراك', fmt.format(m.subscriptionStart!)),
+            _row(L.t('Subscription start', 'بداية الاشتراك'), fmt.format(m.subscriptionStart!)),
           if (m.subscriptionEnd != null)
-            _row('نهاية الاشتراك', fmt.format(m.subscriptionEnd!)),
-          _row('الإجمالي', '${m.totalAmount?.toStringAsFixed(2) ?? 0} د.أ'),
-          _row('المدفوع', '${m.amountPaid?.toStringAsFixed(2) ?? 0} د.أ'),
+            _row(L.t('Subscription end', 'نهاية الاشتراك'), fmt.format(m.subscriptionEnd!)),
+          _row(L.t('Total', 'الإجمالي'), L.t('${m.totalAmount?.toStringAsFixed(2) ?? 0} JD', '${m.totalAmount?.toStringAsFixed(2) ?? 0} د.أ')),
+          _row(L.t('Paid', 'المدفوع'), L.t('${m.amountPaid?.toStringAsFixed(2) ?? 0} JD', '${m.amountPaid?.toStringAsFixed(2) ?? 0} د.أ')),
           if ((m.amountRemaining ?? 0) > 0)
-            _row('المتبقي',
-                '${m.amountRemaining?.toStringAsFixed(2)} د.أ',
+            _row(L.t('Remaining', 'المتبقي'),
+                L.t('${m.amountRemaining?.toStringAsFixed(2)} JD', '${m.amountRemaining?.toStringAsFixed(2)} د.أ'),
                 valueColor: Colors.red),
         ],
       ),
@@ -346,7 +347,7 @@ class _ArchivedPlayersScreenState
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 arTxt(now, size: 9, color: const PdfColor(1, 1, 1, 0.7)),
-                arTxt('أرشيف اللاعبين — ${widget.gymName}',
+                arTxt(L.t('Player archive — ${widget.gymName}', 'أرشيف اللاعبين — ${widget.gymName}'),
                     size: 14, bold: true, color: PdfColors.white),
               ],
             ),
@@ -358,14 +359,14 @@ class _ArchivedPlayersScreenState
             textDirection: pw.TextDirection.rtl,
             child: pw.Row(
               children: [
-                _pdfStat('إجمالي', '${filtered.length}', arabicFont, arabicFontBold),
+                _pdfStat(L.t('Total', 'إجمالي'), '${filtered.length}', arabicFont, arabicFontBold),
                 pw.SizedBox(width: 12),
-                _pdfStat('محذوف',
+                _pdfStat(L.t('Deleted', 'محذوف'),
                     '${filtered.where((p) => p.isDeleted).length}',
                     arabicFont, arabicFontBold,
                     color: PdfColors.red),
                 pw.SizedBox(width: 12),
-                _pdfStat('منتهي',
+                _pdfStat(L.t('Ended', 'منتهي'),
                     '${filtered.where((p) => p.isExpired).length}',
                     arabicFont, arabicFontBold,
                     color: PdfColors.orange),
@@ -379,16 +380,16 @@ class _ArchivedPlayersScreenState
             textDirection: pw.TextDirection.rtl,
             child: pw.TableHelper.fromTextArray(
               headers: [
-                'الحالة', 'الاسم', 'الإيميل', 'الهاتف',
-                'الخطة', 'بداية الاشتراك', 'نهاية الاشتراك',
-                'الإجمالي', 'المدفوع', 'المتبقي'
+                L.t('Status', 'الحالة'), L.t('Name', 'الاسم'), L.t('Email', 'الإيميل'), L.t('Phone', 'الهاتف'),
+                L.t('Plan', 'الخطة'), L.t('Subscription start', 'بداية الاشتراك'), L.t('Subscription end', 'نهاية الاشتراك'),
+                L.t('Total', 'الإجمالي'), L.t('Paid', 'المدفوع'), L.t('Remaining', 'المتبقي')
               ],
               data: filtered.map((p) {
                 final m = p.model;
                 final name =
                     '${m.firstName ?? ''} ${m.lastName ?? ''}'.trim();
                 return [
-                  p.isDeleted ? 'محذوف' : 'منتهي',
+                  p.isDeleted ? L.t('Deleted', 'محذوف') : L.t('Ended', 'منتهي'),
                   name.isEmpty ? m.email : name,
                   m.email,
                   m.phone ?? '-',

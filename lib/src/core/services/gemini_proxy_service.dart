@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 import 'perf.dart';
 
@@ -172,13 +173,13 @@ class GeminiProxy {
     if (e is FirebaseFunctionsException) {
       // The super admin's switches (functions/index.js _assertAiAllowed).
       if (e.message == 'AI_DISABLED_USER') {
-        return const AiServiceException(
-          'ميزات الذكاء الاصطناعي موقوفة على حسابك. تواصل مع الدعم.',
+        return AiServiceException(
+          L.t('AI features are turned off on your account. Contact support.', 'ميزات الذكاء الاصطناعي موقوفة على حسابك. تواصل مع الدعم.'),
         );
       }
       if (e.message == 'AI_DISABLED_GLOBAL') {
-        return const AiServiceException(
-          'ميزات الذكاء الاصطناعي موقوفة مؤقتاً. جرّب بعدين.',
+        return AiServiceException(
+          L.t('AI features are paused for now. Try again later.', 'ميزات الذكاء الاصطناعي موقوفة مؤقتاً. جرّب بعدين.'),
         );
       }
       switch (e.code) {
@@ -192,41 +193,41 @@ class GeminiProxy {
             final secs = msg.split(':').length > 1 ? msg.split(':')[1] : '';
             return AiServiceException(
               secs.isEmpty
-                  ? 'طلبات كثيرة خلال وقت قصير. انتظر قليلاً وحاول مجدداً.'
-                  : 'طلبات كثيرة خلال وقت قصير. انتظر $secs ثانية وحاول مجدداً.',
+                  ? L.t('Too many requests in a short time. Wait a moment and try again.', 'طلبات كثيرة خلال وقت قصير. انتظر قليلاً وحاول مجدداً.')
+                  : L.t('Too many requests in a short time. Wait $secs seconds and try again.', 'طلبات كثيرة خلال وقت قصير. انتظر $secs ثانية وحاول مجدداً.'),
               retryable: true,
             );
           }
-          return const AiServiceException(
-            'خدمة الذكاء الاصطناعي غير متاحة حالياً بسبب انتهاء الرصيد. '
-            'يرجى المحاولة لاحقاً.',
+          return AiServiceException(
+            L.t('The AI service is unavailable right now because its credit has run out. Please try again later.', 'خدمة الذكاء الاصطناعي غير متاحة حالياً بسبب انتهاء الرصيد. '
+            'يرجى المحاولة لاحقاً.'),
           );
         case 'permission-denied':
-          return const AiServiceException(
-            'خدمة الذكاء الاصطناعي غير مُفعّلة حالياً. تواصل مع الدعم.',
+          return AiServiceException(
+            L.t("The AI service isn't enabled right now. Contact support.", 'خدمة الذكاء الاصطناعي غير مُفعّلة حالياً. تواصل مع الدعم.'),
           );
         case 'failed-precondition':
-          return const AiServiceException(
-            'خدمة الذكاء الاصطناعي غير مهيأة بشكل صحيح. تواصل مع الدعم.',
+          return AiServiceException(
+            L.t("The AI service isn't set up correctly. Contact support.", 'خدمة الذكاء الاصطناعي غير مهيأة بشكل صحيح. تواصل مع الدعم.'),
           );
         case 'unavailable':
-          return const AiServiceException(
-            'تعذّر الوصول لخدمة الذكاء الاصطناعي. تحقق من اتصالك وحاول مجدداً.',
+          return AiServiceException(
+            L.t("Couldn't reach the AI service. Check your connection and try again.", 'تعذّر الوصول لخدمة الذكاء الاصطناعي. تحقق من اتصالك وحاول مجدداً.'),
             retryable: true,
           );
         case 'deadline-exceeded':
-          return const AiServiceException(
-            'استغرقت العملية وقتاً طويلاً. حاول مرة أخرى.',
+          return AiServiceException(
+            L.t('This took too long. Please try again.', 'استغرقت العملية وقتاً طويلاً. حاول مرة أخرى.'),
             retryable: true,
           );
         case 'unauthenticated':
-          return const AiServiceException(
-            'انتهت جلستك. سجّل الدخول مرة أخرى.',
+          return AiServiceException(
+            L.t('Your session has ended. Please sign in again.', 'انتهت جلستك. سجّل الدخول مرة أخرى.'),
           );
       }
     }
-    return const AiServiceException(
-      'تعذّر إتمام العملية. حاول مرة أخرى.',
+    return AiServiceException(
+      L.t('Something went wrong. Please try again.', 'تعذّر إتمام العملية. حاول مرة أخرى.'),
       retryable: true,
     );
   }

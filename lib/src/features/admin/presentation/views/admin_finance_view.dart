@@ -285,11 +285,11 @@ class _AdminFinanceViewState extends ConsumerState<AdminFinanceView>
   /// Human-readable label for export (CSV / display).
   static String _paymentTypeLabel(String type) {
     switch (type) {
-      case 'renewal':       return 'تجديد';
-      case 'subscription':  return 'اشتراك';
-      case 'payment_update':return 'تعديل دفع';
-      case 'adjustment':    return 'تصحيح';
-      case 'player_added':  return 'لاعب جديد';
+      case 'renewal':       return L.t('Renewal', 'تجديد');
+      case 'subscription':  return L.t('Subscription', 'اشتراك');
+      case 'payment_update':return L.t('Payment update', 'تعديل دفع');
+      case 'adjustment':    return L.t('Adjustment', 'تصحيح');
+      case 'player_added':  return L.t('New player', 'لاعب جديد');
       default:              return type;
     }
   }

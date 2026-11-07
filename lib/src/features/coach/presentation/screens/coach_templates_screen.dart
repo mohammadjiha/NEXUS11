@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/app_glyph.dart';
@@ -37,7 +38,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        title: Text('قوالبي', style: Hp.title),
+        title: Text(L.t('My templates', 'قوالبي'), style: Hp.title),
         iconTheme: const IconThemeData(color: Hp.ink),
       ),
       floatingActionButton: FloatingActionButton.extended(
@@ -46,7 +47,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
         foregroundColor: Hp.onOrange,
         elevation: 2,
         icon: const AppGlyph(PhosphorIconsDuotone.plus),
-        label: Text('قالب جديد',
+        label: Text(L.t('New template', 'قالب جديد'),
             style: NxType.body.copyWith(fontWeight: NxType.strong, color: Hp.onOrange)),
       ),
       body: templatesAsync.when(
@@ -54,7 +55,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
         error: (e, _) => Center(
           child: Padding(
             padding: EdgeInsets.all(NxSpace.xl),
-            child: Text('تعذّر تحميل القوالب: $e', style: Hp.caption.copyWith(color: Hp.danger)),
+            child: Text(L.t("Couldn't load templates: $e", 'تعذّر تحميل القوالب: $e'), style: Hp.caption.copyWith(color: Hp.danger)),
           ),
         ),
         data: (templates) {
@@ -65,7 +66,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
             padding: EdgeInsets.fromLTRB(NxSpace.gutter, NxSpace.md, NxSpace.gutter, 12.h),
             children: [
               Text(
-                'تمارين جاهزة: ابعتها لمجموعة لاعبين بكبسة، أو افتحها وعدّل عليها.',
+                L.t('Ready-made workouts: send one to a group of players with a tap, or open it and edit it.', 'تمارين جاهزة: ابعتها لمجموعة لاعبين بكبسة، أو افتحها وعدّل عليها.'),
                 style: Hp.caption,
               ),
               SizedBox(height: NxSpace.sm),
@@ -91,13 +92,13 @@ class CoachTemplatesScreen extends ConsumerWidget {
               child: AppGlyph(PhosphorIconsDuotone.bookmarkSimple, size: NxIconSize.lg, color: Hp.orangeText),
             ),
             SizedBox(height: NxSpace.md),
-            Text('ما عندك قوالب محفوظة بعد', style: Hp.heading, textAlign: TextAlign.center),
+            Text(L.t("You don't have any saved templates yet", 'ما عندك قوالب محفوظة بعد'), style: Hp.heading, textAlign: TextAlign.center),
             SizedBox(height: NxSpace.sm),
             // How to make one — step by step, not one long sentence.
-            for (final (i, step) in const [
-              'افتح أي لاعب من «لاعبيني»',
-              'روح لتبويب «التمرين» وجهّز جدوله',
-              'اكبس «حفظ كقالب» — وبيطلع هون',
+            for (final (i, step) in [
+              L.t('Open any player from «My players»', 'افتح أي لاعب من «لاعبيني»'),
+              L.t('Go to the «Workout» tab and set up their plan', 'روح لتبويب «التمرين» وجهّز جدوله'),
+              L.t('Tap «Save as template» — and it shows up here', 'اكبس «حفظ كقالب» — وبيطلع هون'),
             ].indexed)
               Padding(
                 padding: EdgeInsets.only(bottom: NxSpace.xs),
@@ -118,7 +119,7 @@ class CoachTemplatesScreen extends ConsumerWidget {
                 ),
               ),
             SizedBox(height: NxSpace.sm),
-            Text('أو اكبس «قالب جديد» وابنيه من الصفر.',
+            Text(L.t('Or tap «New template» and build it from scratch.', 'أو اكبس «قالب جديد» وابنيه من الصفر.'),
                 style: Hp.caption, textAlign: TextAlign.center),
           ],
         ),
@@ -138,7 +139,7 @@ Future<void> _createTemplate(BuildContext context, WidgetRef ref) async {
   final auth = ref.read(authStateProvider).asData?.value;
   final gymId = ref.read(currentUserModelProvider).asData?.value?.gymId;
   if (auth == null || gymId == null || gymId.isEmpty) {
-    AppSnackbar.auto(context, 'ما قدرنا نعرف ناديك. جرّب كمان مرة.');
+    AppSnackbar.auto(context, L.t("Couldn't identify your club. Try again.", 'ما قدرنا نعرف ناديك. جرّب كمان مرة.'));
     return;
   }
 
@@ -154,7 +155,7 @@ Future<void> _createTemplate(BuildContext context, WidgetRef ref) async {
       builder: (_) => CoachWorkoutBuilderScreen.forTemplate(
         dayName: firstSlot,
         initialRoutine: null,
-        titleText: 'أول تمرين · $name',
+        titleText: L.t('First workout · $name', 'أول تمرين · $name'),
         onSaveRoutine: (r) async {
           // A second save from the same builder (after a failed pop, say)
           // must update the template it made, not make another one.
@@ -189,22 +190,22 @@ Future<String?> _askTemplateName(BuildContext context) async {
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: Colors.white,
-      title: const Text('قالب جديد'),
+      title: Text(L.t('New template', 'قالب جديد')),
       content: TextField(
         controller: ctrl,
         autofocus: true,
         maxLength: 80, // matches the firestore rule on create
-        decoration: const InputDecoration(hintText: 'اسم القالب، مثلاً: قاما ٦ أيام'),
+        decoration: InputDecoration(hintText: L.t('Template name, e.g. Full body, 6 days', 'اسم القالب، مثلاً: قاما ٦ أيام')),
         onSubmitted: (v) => Navigator.pop(ctx, v),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('إلغاء'),
+          child: Text(L.t('Cancel', 'إلغاء')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, ctrl.text),
-          child: const Text('التالي'),
+          child: Text(L.t('Next', 'التالي')),
         ),
       ],
     ),
@@ -236,20 +237,20 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        title: const Text('إعادة تسمية القالب'),
+        title: Text(L.t('Rename template', 'إعادة تسمية القالب')),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'اسم القالب'),
+          decoration: InputDecoration(hintText: L.t('Template name', 'اسم القالب')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('إلغاء'),
+            child: Text(L.t('Cancel', 'إلغاء')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: const Text('حفظ'),
+            child: Text(L.t('Save', 'حفظ')),
           ),
         ],
       ),
@@ -262,9 +263,9 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
       await ref
           .read(coachPlanRepositoryProvider)
           .renameTemplate(templateId: t.id, newName: newName);
-      if (mounted) _toast('تم تغيير الاسم');
+      if (mounted) _toast(L.t('Name changed', 'تم تغيير الاسم'));
     } catch (e) {
-      if (mounted) _toast('تعذّر تغيير الاسم: $e');
+      if (mounted) _toast(L.t("Couldn't rename: $e", 'تعذّر تغيير الاسم: $e'));
     }
   }
 
@@ -273,16 +274,16 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
-        title: const Text('حذف القالب'),
-        content: Text('بدك تحذف "${t.name}"؟ اللاعبين اللي استلموه ما رح يتأثروا.'),
+        title: Text(L.t('Delete template', 'حذف القالب')),
+        content: Text(L.t('Delete "${t.name}"? Players who already got it won\'t be affected.', 'بدك تحذف "${t.name}"؟ اللاعبين اللي استلموه ما رح يتأثروا.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: Text(L.t('Cancel', 'إلغاء')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('حذف', style: TextStyle(color: Hp.danger)),
+            child: Text(L.t('Delete', 'حذف'), style: const TextStyle(color: Hp.danger)),
           ),
         ],
       ),
@@ -290,9 +291,9 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     if (confirmed != true) return;
     try {
       await ref.read(coachPlanRepositoryProvider).deleteTemplate(t.id);
-      if (mounted) _toast('تم حذف القالب');
+      if (mounted) _toast(L.t('Template deleted', 'تم حذف القالب'));
     } catch (e) {
-      if (mounted) _toast('تعذّر الحذف: $e');
+      if (mounted) _toast(L.t("Couldn't delete: $e", 'تعذّر الحذف: $e'));
     }
   }
 
@@ -329,7 +330,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     final auth = ref.read(authStateProvider).asData?.value;
     final gymId = ref.read(currentUserModelProvider).asData?.value?.gymId;
     if (auth == null || gymId == null || gymId.isEmpty) {
-      _toast('ما قدرنا نعرف ناديك. جرّب كمان مرة.');
+      _toast(L.t("Couldn't identify your club. Try again.", 'ما قدرنا نعرف ناديك. جرّب كمان مرة.'));
       return;
     }
     try {
@@ -345,9 +346,9 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      _toast('انتسخ لقوالبك. عدّل عليه براحتك.');
+      _toast(L.t('Copied to your templates. Edit it as you like.', 'انتسخ لقوالبك. عدّل عليه براحتك.'));
     } catch (e) {
-      _toast('ما زبط النسخ. جرّب كمان مرة.');
+      _toast(L.t("Copy didn't work. Try again.", 'ما زبط النسخ. جرّب كمان مرة.'));
     }
   }
 
@@ -358,8 +359,8 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
   /// otherwise fail the write, and only on the templates with the longest
   /// names.
   static String _copyName(String original) {
-    const suffix = ' (نسخة)';
-    const room = 80 - suffix.length;
+    final suffix = L.t(' (copy)', ' (نسخة)');
+    final room = 80 - suffix.length;
     final base =
         original.length > room ? original.substring(0, room).trim() : original;
     return '$base$suffix';
@@ -400,14 +401,14 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                         spacing: NxSpace.xs,
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
-                          Text('${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع', style: Hp.caption),
+                          Text(L.t("${days.length} ${days.length == 1 ? 'workout' : 'workouts'} a week", '${days.length} ${days.length == 1 ? 'تمرين' : 'تمارين'} بالأسبوع'), style: Hp.caption),
                           // Says whose template this is, so the shorter set of
                           // buttons reads as a rule rather than a missing feature.
                           if (t.isFromStaff)
                             Container(
                               padding: EdgeInsets.symmetric(horizontal: NxSpace.xs, vertical: 1),
                               decoration: BoxDecoration(color: Hp.blueBg, borderRadius: NxRadius.pillAll),
-                              child: Text('من الإدارة',
+                              child: Text(L.t('From the club admin', 'من الإدارة'),
                                   style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Hp.blueText)),
                             ),
                         ],
@@ -425,9 +426,9 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                       if (v == 'copy') _copyToMine();
                     },
                     itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'copy', child: EmojiLabel('📋 نسخ لقوالبي')),
-                      const PopupMenuItem(value: 'rename', child: EmojiLabel('✏️ إعادة تسمية')),
-                      const PopupMenuItem(value: 'delete', child: EmojiLabel('🗑️ حذف')),
+                      PopupMenuItem(value: 'copy', child: EmojiLabel(L.t('📋 Copy to my templates', '📋 نسخ لقوالبي'))),
+                      PopupMenuItem(value: 'rename', child: EmojiLabel(L.t('✏️ Rename', '✏️ إعادة تسمية'))),
+                      PopupMenuItem(value: 'delete', child: EmojiLabel(L.t('🗑️ Delete', '🗑️ حذف'))),
                     ],
                   ),
               ],
@@ -443,7 +444,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 Expanded(
                   child: _action(
                     icon: PhosphorIconsDuotone.paperPlaneRight,
-                    label: 'إرسال لمجموعة',
+                    label: L.t('Send to a group', 'إرسال لمجموعة'),
                     onTap: _send,
                     primary: true,
                   ),
@@ -451,8 +452,8 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                 SizedBox(width: NxSpace.xs),
                 Expanded(
                   child: mine
-                      ? _action(icon: PhosphorIconsDuotone.pencilSimple, label: 'تعديل التمارين', onTap: _editExercises)
-                      : _action(icon: PhosphorIconsDuotone.copy, label: 'نسخ لقوالبي', onTap: _copyToMine),
+                      ? _action(icon: PhosphorIconsDuotone.pencilSimple, label: L.t('Edit exercises', 'تعديل التمارين'), onTap: _editExercises)
+                      : _action(icon: PhosphorIconsDuotone.copy, label: L.t('Copy to my templates', 'نسخ لقوالبي'), onTap: _copyToMine),
                 ),
               ],
             ),
@@ -465,7 +466,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
               padding: EdgeInsets.symmetric(horizontal: NxSpace.md, vertical: NxSpace.sm),
               child: Row(
                 children: [
-                  Text(_expanded ? 'إخفاء التمارين' : 'عرض التمارين',
+                  Text(_expanded ? L.t('Hide exercises', 'إخفاء التمارين') : L.t('Show exercises', 'عرض التمارين'),
                       style: NxType.caption.copyWith(fontWeight: NxType.emphasis, color: Hp.blueText)),
                   AppGlyph(
                     _expanded ? PhosphorIconsDuotone.caretUp : PhosphorIconsDuotone.caretDown,
@@ -536,7 +537,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
     final name = routine?.routineName.trim() ?? '';
     const generic = {'خطة المدرّب', "Coach's Workout"};
     final title =
-        (name.isEmpty || generic.contains(name)) ? 'تمرين ${index + 1}' : name;
+        (name.isEmpty || generic.contains(name)) ? L.t('Workout ${index + 1}', 'تمرين ${index + 1}') : name;
     final exercises = routine?.exercises ?? const <RoutineExercise>[];
     return Padding(
       padding: EdgeInsets.only(bottom: 1.4.h),
@@ -577,7 +578,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
           ),
           SizedBox(height: 0.6.h),
           if (exercises.isEmpty)
-            Text('لا يوجد تمارين',
+            Text(L.t('No exercises', 'لا يوجد تمارين'),
                 style: TextStyle(fontSize: 13.sp, color: Hp.faint))
           else
             for (final e in exercises)
@@ -619,11 +620,11 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
   Future<void> _send() async {
     final coachId = ref.read(authStateProvider).asData?.value?.uid;
     if (coachId == null || coachId.isEmpty) {
-      _toast('تعذّر تحديد حساب المدرب');
+      _toast(L.t("Couldn't identify the coach account", 'تعذّر تحديد حساب المدرب'));
       return;
     }
     if (_selected.isEmpty) {
-      _toast('اختار لاعب واحد على الأقل');
+      _toast(L.t('Pick at least one player', 'اختار لاعب واحد على الأقل'));
       return;
     }
     setState(() => _sending = true);
@@ -637,12 +638,12 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
           );
       navigator.pop();
       messenger.showSnackBar(SnackBar(
-        content: Text('تم إرسال ${widget.template.name} إلى ${_selected.length} لاعب'),
+        content: Text(L.t('Sent ${widget.template.name} to ${_selected.length} players', 'تم إرسال ${widget.template.name} إلى ${_selected.length} لاعب')),
       ));
     } catch (e) {
       if (mounted) {
         setState(() => _sending = false);
-        _toast('تعذّر الإرسال: $e');
+        _toast(L.t("Couldn't send: $e", 'تعذّر الإرسال: $e'));
       }
     }
   }
@@ -686,17 +687,17 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                 ),
               ),
               Text(
-                'إرسال «${widget.template.name}»',
+                L.t('Send «${widget.template.name}»', 'إرسال «${widget.template.name}»'),
                 style: Hp.title,
               ),
               SizedBox(height: NxSpace.xxs),
-              Text('اختار اللاعبين يلي بدك تبعتلهم الخطة', style: Hp.caption),
+              Text(L.t('Pick the players you want to send the plan to', 'اختار اللاعبين يلي بدك تبعتلهم الخطة'), style: Hp.caption),
               SizedBox(height: 1.5.h),
               TextField(
                 onChanged: (v) => debounceSetState(this, () => setState(() => _query = v)),
                 style: Hp.body,
                 decoration: InputDecoration(
-                  hintText: 'ابحث عن لاعب…',
+                  hintText: L.t('Search for a player…', 'ابحث عن لاعب…'),
                   hintStyle: Hp.body.copyWith(color: Hp.muted),
                   prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted),
                   filled: true,
@@ -711,7 +712,7 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
               Expanded(
                 child: players.isEmpty
                     ? Center(
-                        child: Text('لا يوجد لاعبون',
+                        child: Text(L.t('No players', 'لا يوجد لاعبون'),
                             style: Hp.caption),
                       )
                     : ListView.builder(
@@ -769,8 +770,8 @@ class _SendTemplateSheetState extends ConsumerState<_SendTemplateSheet> {
                         )
                       : Text(
                           _selected.isEmpty
-                              ? 'اختر لاعبين'
-                              : 'إرسال إلى ${_selected.length} لاعب',
+                              ? L.t('Pick players', 'اختر لاعبين')
+                              : L.t('Send to ${_selected.length} players', 'إرسال إلى ${_selected.length} لاعب'),
                           style: TextStyle(
                             fontSize: 15.sp,
                             fontWeight: FontWeight.w800,

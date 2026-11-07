@@ -125,9 +125,9 @@ extension _DaysStep on _SplitSetupWizardScreenState {
     final lo = values.reduce((a, b) => a < b ? a : b);
     final hi = values.reduce((a, b) => a > b ? a : b);
     String ar(int n) => switch (n) {
-          1 => 'مرة',
-          2 => 'مرتين',
-          _ => '$n مرات',
+          1 => L.t('once', 'مرة'),
+          2 => L.t('twice', 'مرتين'),
+          _ => L.t('$n times', '$n مرات'),
         };
     String en(int n) => n == 1 ? 'once' : (n == 2 ? 'twice' : '$n times');
     if (lo == hi) {

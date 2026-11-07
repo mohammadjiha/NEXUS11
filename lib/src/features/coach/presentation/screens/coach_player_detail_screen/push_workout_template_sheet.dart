@@ -32,15 +32,15 @@ class _PushWorkoutTemplateSheetState
     }
     final coachId = ref.read(authStateProvider).asData?.value?.uid;
     if (template == null) {
-      _toast('اختار قالب أولًا');
+      _toast(L.t('Pick a template first', 'اختار قالب أولًا'));
       return;
     }
     if (_selectedPlayerIds.isEmpty) {
-      _toast('اختار لاعب واحد على الأقل');
+      _toast(L.t('Pick at least one player', 'اختار لاعب واحد على الأقل'));
       return;
     }
     if (coachId == null || coachId.isEmpty) {
-      _toast('تعذر تحديد حساب المدرب');
+      _toast(L.t("Couldn't identify the coach account", 'تعذر تحديد حساب المدرب'));
       return;
     }
 
@@ -95,7 +95,7 @@ class _PushWorkoutTemplateSheetState
             padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h),
             child: templatesAsync.when(
               loading: () => const SkeletonListPage(count: 5),
-              error: (e, _) => Center(child: Text('تعذر تحميل القوالب: $e')),
+              error: (e, _) => Center(child: Text(L.t("Couldn't load templates: $e", 'تعذر تحميل القوالب: $e'))),
               data: (templates) {
                 if (_templateId == null && templates.isNotEmpty) {
                   _templateId = templates.first.id;
@@ -115,7 +115,7 @@ class _PushWorkoutTemplateSheetState
                     ),
                     SizedBox(height: 2.h),
                     Text(
-                      'إرسال جدول لمجموعة',
+                      L.t('Send a plan to a group', 'إرسال جدول لمجموعة'),
                       style: TextStyle(
                         fontSize: 19.sp,
                         fontWeight: FontWeight.w900,
@@ -124,7 +124,7 @@ class _PushWorkoutTemplateSheetState
                     ),
                     SizedBox(height: 0.5.h),
                     Text(
-                      'اللاعبين المختارين راح يتقفل عليهم جدول المدرب.',
+                      L.t("The selected players will be locked to the coach's plan.", 'اللاعبين المختارين راح يتقفل عليهم جدول المدرب.'),
                       style: TextStyle(
                         fontSize: 13.sp,
                         color: Hp.muted,
@@ -135,7 +135,7 @@ class _PushWorkoutTemplateSheetState
                       Expanded(
                         child: Center(
                           child: Text(
-                            'ما في قوالب بعد. افتح جدول لاعب محفوظ واضغط حفظ كقالب.',
+                            L.t('No templates yet. Open a saved player plan and tap Save as template.', 'ما في قوالب بعد. افتح جدول لاعب محفوظ واضغط حفظ كقالب.'),
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 14.sp,
@@ -146,7 +146,7 @@ class _PushWorkoutTemplateSheetState
                       )
                     else ...[
                       Text(
-                        'القالب',
+                        L.t('Template', 'القالب'),
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w800,
@@ -181,7 +181,7 @@ class _PushWorkoutTemplateSheetState
                                   ),
                                 ),
                                 child: Text(
-                                  '${template.name} · ${template.days.length} أيام',
+                                  L.t('${template.name} · ${template.days.length} days', '${template.name} · ${template.days.length} أيام'),
                                   style: TextStyle(
                                     fontSize: 13.sp,
                                     fontWeight: FontWeight.w800,
@@ -199,7 +199,7 @@ class _PushWorkoutTemplateSheetState
                       TextField(
                         onChanged: (value) => debounceSetState(this, () => setState(() => _query = value)),
                         decoration: InputDecoration(
-                          hintText: 'ابحث عن لاعب...',
+                          hintText: L.t('Search for a player...', 'ابحث عن لاعب...'),
                           prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(3.w),
@@ -210,7 +210,7 @@ class _PushWorkoutTemplateSheetState
                       Row(
                         children: [
                           Text(
-                            'مختار: ${_selectedPlayerIds.length}',
+                            L.t('Selected: ${_selectedPlayerIds.length}', 'مختار: ${_selectedPlayerIds.length}'),
                             style: TextStyle(
                               fontSize: 12.sp,
                               fontWeight: FontWeight.w800,
@@ -231,8 +231,8 @@ class _PushWorkoutTemplateSheetState
                             }),
                             child: Text(
                               _selectedPlayerIds.length == widget.players.length
-                                  ? 'إلغاء الكل'
-                                  : 'تحديد الكل',
+                                  ? L.t('Clear all', 'إلغاء الكل')
+                                  : L.t('Select all', 'تحديد الكل'),
                             ),
                           ),
                         ],
@@ -284,7 +284,7 @@ class _PushWorkoutTemplateSheetState
                                 )
                               : const AppGlyph(PhosphorIconsDuotone.lock),
                           label: Text(
-                            _saving ? 'جار الإرسال...' : 'إرسال وقفل الخطة',
+                            _saving ? L.t('Sending...', 'جار الإرسال...') : L.t('Send and lock the plan', 'إرسال وقفل الخطة'),
                             style: TextStyle(
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w900,

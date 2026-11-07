@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -11,14 +12,14 @@ import 'lib_form.dart';
 /// Who sent a suggestion and when — the review screen's subtitle.
 String reviewSubtitle(LibrarySubmission s) {
   final role = switch (s.submitterRole) {
-    'coach' => 'مدرب',
-    'independent' => 'لاعب مستقل',
-    _ => 'لاعب',
+    'coach' => L.t('a coach', 'مدرب'),
+    'independent' => L.t('an independent player', 'لاعب مستقل'),
+    _ => L.t('a player', 'لاعب'),
   };
   final d = s.createdAt;
   final when = d == null ? '' : ' · ${d.day}/${d.month}/${d.year}';
   final who = s.submitterName.isEmpty ? role : '${s.submitterName} ($role)';
-  return 'من $who$when\nعدّل اللي بدك ياه قبل النشر — اللي بتنشره بيظهر لكل اللاعبين.';
+  return L.t('From $who$when\nEdit what you want before publishing — what you publish shows for every player.', 'من $who$when\nعدّل اللي بدك ياه قبل النشر — اللي بتنشره بيظهر لكل اللاعبين.');
 }
 
 /// Approve / reject, for the super admin. Approving sends the form as it now
@@ -62,19 +63,19 @@ class _ReviewActionsState extends ConsumerState<ReviewActions> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('نشر للكل؟'),
-        content: const Text(
-          'رح ينضاف للمكتبة ويظهر لكل اللاعبين بكل الأندية، وبيوصل للّي اقترحه إشعار.',
+        title: Text(L.t('Publish for everyone?', 'نشر للكل؟')),
+        content: Text(
+          L.t('It gets added to the library for every player in every club, and the person who suggested it gets a notification.', 'رح ينضاف للمكتبة ويظهر لكل اللاعبين بكل الأندية، وبيوصل للّي اقترحه إشعار.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('إلغاء'),
+            child: Text(L.t('Cancel', 'إلغاء')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: Ax.good),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('انشر'),
+            child: Text(L.t('Publish', 'انشر')),
           ),
         ],
       ),
@@ -86,7 +87,7 @@ class _ReviewActionsState extends ConsumerState<ReviewActions> {
             approve: true,
             item: widget.item(),
           ),
-      'انضاف للمكتبة ✅',
+      L.t('Added to the library ✅', 'انضاف للمكتبة ✅'),
     );
   }
 
@@ -102,7 +103,7 @@ class _ReviewActionsState extends ConsumerState<ReviewActions> {
             approve: false,
             reason: reason,
           ),
-      'انرفض، ووصله السبب',
+      L.t('Rejected, and they got the reason', 'انرفض، ووصله السبب'),
     );
   }
 
@@ -122,7 +123,7 @@ class _ReviewActionsState extends ConsumerState<ReviewActions> {
             ),
             onPressed: _busy ? null : _reject,
             child: Text(
-              'ارفض',
+              L.t('Reject', 'ارفض'),
               style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900),
             ),
           ),
@@ -131,7 +132,7 @@ class _ReviewActionsState extends ConsumerState<ReviewActions> {
         Expanded(
           flex: 2,
           child: LibPrimaryButton(
-            label: 'وافق وانشر',
+            label: L.t('Approve and publish', 'وافق وانشر'),
             busy: _busy,
             color: Ax.good,
             onPressed: _approve,
@@ -152,11 +153,11 @@ class _RejectDialog extends StatefulWidget {
 class _RejectDialogState extends State<_RejectDialog> {
   final _c = TextEditingController();
 
-  static const _quick = [
-    'موجود بالمكتبة',
-    'المعلومات غير دقيقة',
-    'الفيديو ما بوضّح التمرين',
-    'محتوى غير مناسب',
+  static List<String> get _quick => [
+    L.t('Already in the library', 'موجود بالمكتبة'),
+    L.t("The information isn't accurate", 'المعلومات غير دقيقة'),
+    L.t("The video doesn't show the exercise clearly", 'الفيديو ما بوضّح التمرين'),
+    L.t('Inappropriate content', 'محتوى غير مناسب'),
   ];
 
   @override
@@ -168,7 +169,7 @@ class _RejectDialogState extends State<_RejectDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('سبب الرفض'),
+      title: Text(L.t('Reason for rejecting', 'سبب الرفض')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -189,8 +190,8 @@ class _RejectDialogState extends State<_RejectDialog> {
             controller: _c,
             maxLines: 3,
             maxLength: LibLimits.reason,
-            decoration: const InputDecoration(
-              hintText: 'اللاعب رح يشوف هالسبب',
+            decoration: InputDecoration(
+              hintText: L.t('The player will see this reason', 'اللاعب رح يشوف هالسبب'),
             ),
           ),
         ],
@@ -198,12 +199,12 @@ class _RejectDialogState extends State<_RejectDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('إلغاء'),
+          child: Text(L.t('Cancel', 'إلغاء')),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: Ax.danger),
           onPressed: () => Navigator.pop(context, _c.text.trim()),
-          child: const Text('ارفض'),
+          child: Text(L.t('Reject', 'ارفض')),
         ),
       ],
     );

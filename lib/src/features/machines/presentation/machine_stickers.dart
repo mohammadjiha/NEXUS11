@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart' show rootBundle;
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -89,7 +90,7 @@ Future<void> printMachineStickers(
             ],
             pw.SizedBox(height: 6),
             pw.Text(
-              'امسح الرمز من تطبيق NEXUS',
+              L.t('Scan the code in the NEXUS app', 'امسح الرمز من تطبيق NEXUS'),
               textDirection: pw.TextDirection.rtl,
               style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600),
             ),

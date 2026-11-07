@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -18,12 +19,12 @@ class SaAuditLogScreen extends StatefulWidget {
     super.key,
     this.targetId,
     this.gymId,
-    this.title = 'سجل الحركات',
+    this.title,
   });
 
   final String? targetId;
   final String? gymId;
-  final String title;
+  final String? title;
 
   @override
   State<SaAuditLogScreen> createState() => _SaAuditLogScreenState();
@@ -70,10 +71,10 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
   @override
   Widget build(BuildContext context) {
     return SaPage(
-      title: widget.title,
-      subtitle: 'مين عمل شو ومتى — ما بينحذف ولا بيتعدّل',
+      title: widget.title ?? L.t('Activity log', 'سجل الحركات'),
+      subtitle: L.t('Who did what and when — never deleted or edited', 'مين عمل شو ومتى — ما بينحذف ولا بيتعدّل'),
       heroChild: SaSearchField(
-        hint: 'ابحث بالاسم أو نوع الحركة',
+        hint: L.t('Search by name or action type', 'ابحث بالاسم أو نوع الحركة'),
         onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
       ),
       body: SaLiveList(
@@ -81,18 +82,18 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
         orderedByQuery: true,
         limit: 500,
         filter: _keep,
-        empty: 'ما في حركات مسجّلة لسا',
+        empty: L.t('No activity logged yet', 'ما في حركات مسجّلة لسا'),
         header: SaChips(
           value: _kind,
           onChanged: (v) => setState(() => _kind = v),
-          options: const {
-            'all': 'الكل',
-            'user': 'أشخاص',
-            'payment': 'مدفوعات',
-            'gym': 'أندية',
-            'staff': 'من الأندية',
-            'sa': 'من السوبر أدمن',
-            'system': 'تلقائي',
+          options: {
+            'all': L.t('All', 'الكل'),
+            'user': L.t('People', 'أشخاص'),
+            'payment': L.t('Payments', 'مدفوعات'),
+            'gym': L.t('Clubs', 'أندية'),
+            'staff': L.t('By clubs', 'من الأندية'),
+            'sa': L.t('By super admin', 'من السوبر أدمن'),
+            'system': L.t('Automatic', 'تلقائي'),
           },
         ),
         tile: (context, doc) => _tile(context, doc.data() ?? const {}),
@@ -103,9 +104,9 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
   Widget _tile(BuildContext context, Map<String, dynamic> d) {
     final action = '${d['action'] ?? ''}';
     final actor = (d['actorUid'] == null)
-        ? 'تلقائي/النظام'
+        ? L.t('Automatic/system', 'تلقائي/النظام')
         : ('${d['actorName'] ?? ''}'.trim().isEmpty
-            ? 'غير معروف'
+            ? L.t('Unknown', 'غير معروف')
             : '${d['actorName']} (${saRoleLabel(d['actorRole'] as String?)})');
     final changes = (d['changes'] as List?) ?? const [];
     return SaTile(
@@ -115,7 +116,7 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
       subtitle: [
         actor,
         saWhen(saDate(d['at'])),
-        if (changes.isNotEmpty) '${changes.length} تغيير',
+        if (changes.isNotEmpty) L.t('${changes.length} changes', '${changes.length} تغيير'),
       ].join(' · '),
       onTap: () => _details(context, d),
     );
@@ -152,7 +153,7 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
             Text(
               [
                 d['actorUid'] == null
-                    ? 'تلقائي/النظام'
+                    ? L.t('Automatic/system', 'تلقائي/النظام')
                     : '${d['actorName'] ?? ''} · ${saRoleLabel(d['actorRole'] as String?)}',
                 saWhen(saDate(d['at'])),
               ].join(' · '),
@@ -176,9 +177,9 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
                             fontWeight: FontWeight.w800,
                             color: Ax.ink)),
                     SizedBox(height: 0.4.h),
-                    Text('قبل: ${saValueText(c['before'])}',
+                    Text(L.t("Before: ${saValueText(c['before'])}", 'قبل: ${saValueText(c['before'])}'),
                         style: TextStyle(fontSize: 13.5.sp, color: Ax.danger)),
-                    Text('بعد: ${saValueText(c['after'])}',
+                    Text(L.t("After: ${saValueText(c['after'])}", 'بعد: ${saValueText(c['after'])}'),
                         style:
                             TextStyle(fontSize: 13.5.sp, color: Ax.goodText)),
                   ],
@@ -195,40 +196,40 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
 }
 
 String saAuditActionLabel(String a) => switch (a) {
-      'user.create' => 'حساب جديد',
-      'user.delete' => 'حذف حساب',
-      'user.role' => 'تغيير دور',
-      'user.transfer' => 'نقل لنادي',
-      'user.suspend' => 'إيقاف حساب',
-      'user.activate' => 'تفعيل حساب',
-      'user.freeze' => 'تجميد اشتراك',
-      'user.unfreeze' => 'فك تجميد',
-      'user.subscription' => 'تعديل اشتراك',
-      'user.coach' => 'تغيير المدرب',
-      'user.signout' => 'تسجيل خروج إجباري',
-      'user.features' => 'تغيير ميزات',
-      'user.update' => 'تعديل بيانات',
-      'payment.create' => 'تسجيل دفعة',
-      'payment.update' => 'تعديل دفعة',
-      'payment.delete' => 'حذف دفعة',
-      'gym.create' => 'نادي جديد',
-      'gym.delete' => 'حذف نادي',
-      'gym.archive' => 'أرشفة نادي',
-      'gym.unarchive' => 'إرجاع نادي من الأرشيف',
-      'gym.suspend' => 'إيقاف نادي',
-      'gym.activate' => 'تفعيل نادي',
-      'gym.owner' => 'تغيير مالك النادي',
-      'gym.code' => 'تغيير كود النادي',
-      'gym.update' => 'تعديل نادي',
-      'doc.delete' => 'حذف سجل',
-      'post.delete' => 'حذف منشور',
-      'comment.delete' => 'حذف تعليق',
-      'challenge.update' => 'تعديل تحدي',
-      'challenge.delete' => 'حذف تحدي',
-      'config.update' => 'إعدادات التطبيق',
-      'coach.reassign' => 'نقل لاعبين مدرب',
-      'shop.order' => 'طلب متجر',
-      'chat.view' => 'فتح محادثة',
+      'user.create' => L.t('New account', 'حساب جديد'),
+      'user.delete' => L.t('Account deleted', 'حذف حساب'),
+      'user.role' => L.t('Role changed', 'تغيير دور'),
+      'user.transfer' => L.t('Moved to a club', 'نقل لنادي'),
+      'user.suspend' => L.t('Account suspended', 'إيقاف حساب'),
+      'user.activate' => L.t('Account activated', 'تفعيل حساب'),
+      'user.freeze' => L.t('Subscription frozen', 'تجميد اشتراك'),
+      'user.unfreeze' => L.t('Unfrozen', 'فك تجميد'),
+      'user.subscription' => L.t('Subscription changed', 'تعديل اشتراك'),
+      'user.coach' => L.t('Coach changed', 'تغيير المدرب'),
+      'user.signout' => L.t('Forced sign-out', 'تسجيل خروج إجباري'),
+      'user.features' => L.t('Features changed', 'تغيير ميزات'),
+      'user.update' => L.t('Details changed', 'تعديل بيانات'),
+      'payment.create' => L.t('Payment recorded', 'تسجيل دفعة'),
+      'payment.update' => L.t('Payment changed', 'تعديل دفعة'),
+      'payment.delete' => L.t('Payment deleted', 'حذف دفعة'),
+      'gym.create' => L.t('New club', 'نادي جديد'),
+      'gym.delete' => L.t('Club deleted', 'حذف نادي'),
+      'gym.archive' => L.t('Club archived', 'أرشفة نادي'),
+      'gym.unarchive' => L.t('Club restored from the archive', 'إرجاع نادي من الأرشيف'),
+      'gym.suspend' => L.t('Club suspended', 'إيقاف نادي'),
+      'gym.activate' => L.t('Club activated', 'تفعيل نادي'),
+      'gym.owner' => L.t('Club owner changed', 'تغيير مالك النادي'),
+      'gym.code' => L.t('Club code changed', 'تغيير كود النادي'),
+      'gym.update' => L.t('Club changed', 'تعديل نادي'),
+      'doc.delete' => L.t('Record deleted', 'حذف سجل'),
+      'post.delete' => L.t('Post deleted', 'حذف منشور'),
+      'comment.delete' => L.t('Comment deleted', 'حذف تعليق'),
+      'challenge.update' => L.t('Challenge changed', 'تعديل تحدي'),
+      'challenge.delete' => L.t('Challenge deleted', 'حذف تحدي'),
+      'config.update' => L.t('App settings', 'إعدادات التطبيق'),
+      'coach.reassign' => L.t("Coach's players moved", 'نقل لاعبين مدرب'),
+      'shop.order' => L.t('Shop order', 'طلب متجر'),
+      'chat.view' => L.t('Chat opened', 'فتح محادثة'),
       _ => a,
     };
 
@@ -254,47 +255,47 @@ Color saAuditColor(String a) {
 
 /// Arabic names for the fields the audit log tracks.
 String saFieldLabel(String f) => switch (f) {
-      'role' => 'الدور',
-      'isActive' => 'الحساب فعّال',
-      'gymId' => 'النادي',
-      'assignedCoachUid' => 'المدرب (معرّف)',
-      'assignedCoachName' => 'المدرب',
-      'isFrozen' => 'مجمّد',
-      'freezeDays' => 'أيام التجميد',
-      'freezeReason' => 'سبب التجميد',
-      'subscriptionPlan' => 'الخطة',
-      'subscriptionStart' => 'بداية الاشتراك',
-      'subscriptionEnd' => 'نهاية الاشتراك',
-      'totalAmount' => 'المجموع',
-      'amountPaid' => 'المدفوع',
-      'amountRemaining' => 'المتبقّي',
-      'paymentMethod' => 'طريقة الدفع',
-      'proFoodScan' => 'ماسح الطعام',
-      'proFormCheck' => 'فاحص الأداء',
-      'proAiCoachPlan' => 'خطة المدرب الذكي',
-      'adsDisabled' => 'إيقاف الإعلانات',
-      'exerciseReviewer' => 'مراجع تمارين',
-      'communityBanned' => 'ممنوع من المجتمع',
-      'aiDisabled' => 'الذكاء الاصطناعي موقوف',
-      'forceSignOutAt' => 'تسجيل خروج إجباري',
-      'email' => 'الإيميل',
-      'phone' => 'الرقم',
-      'firstName' => 'الاسم الأول',
-      'lastName' => 'اسم العائلة',
-      'deleted' || 'isDeleted' => 'محذوف',
-      'boundDeviceId' => 'الجهاز المربوط',
-      'name' || 'gymName' => 'اسم النادي',
-      'city' || 'gymCity' => 'المدينة',
-      'address' => 'العنوان',
-      'gymCode' => 'كود النادي',
-      'ownerId' => 'المالك',
-      'archived' => 'مؤرشف',
-      'commissionPercent' => 'العمولة',
-      'maxPlayers' => 'حد اللاعبين',
-      'maxCoaches' => 'حد المدربين',
-      'amount' => 'المبلغ',
-      'planName' => 'الخطة',
-      'startDate' => 'من',
-      'endDate' => 'لحد',
+      'role' => L.t('Role', 'الدور'),
+      'isActive' => L.t('Account active', 'الحساب فعّال'),
+      'gymId' => L.t('Club', 'النادي'),
+      'assignedCoachUid' => L.t('Coach (ID)', 'المدرب (معرّف)'),
+      'assignedCoachName' => L.t('Coach', 'المدرب'),
+      'isFrozen' => L.t('Frozen', 'مجمّد'),
+      'freezeDays' => L.t('Freeze days', 'أيام التجميد'),
+      'freezeReason' => L.t('Freeze reason', 'سبب التجميد'),
+      'subscriptionPlan' => L.t('Plan', 'الخطة'),
+      'subscriptionStart' => L.t('Subscription start', 'بداية الاشتراك'),
+      'subscriptionEnd' => L.t('Subscription end', 'نهاية الاشتراك'),
+      'totalAmount' => L.t('Total', 'المجموع'),
+      'amountPaid' => L.t('Paid', 'المدفوع'),
+      'amountRemaining' => L.t('Remaining', 'المتبقّي'),
+      'paymentMethod' => L.t('Payment method', 'طريقة الدفع'),
+      'proFoodScan' => L.t('Food scanner', 'ماسح الطعام'),
+      'proFormCheck' => L.t('Form checker', 'فاحص الأداء'),
+      'proAiCoachPlan' => L.t('Smart coach plan', 'خطة المدرب الذكي'),
+      'adsDisabled' => L.t('Ads off', 'إيقاف الإعلانات'),
+      'exerciseReviewer' => L.t('Exercise reviewer', 'مراجع تمارين'),
+      'communityBanned' => L.t('Banned from the community', 'ممنوع من المجتمع'),
+      'aiDisabled' => L.t('AI turned off', 'الذكاء الاصطناعي موقوف'),
+      'forceSignOutAt' => L.t('Forced sign-out', 'تسجيل خروج إجباري'),
+      'email' => L.t('Email', 'الإيميل'),
+      'phone' => L.t('Phone', 'الرقم'),
+      'firstName' => L.t('First name', 'الاسم الأول'),
+      'lastName' => L.t('Last name', 'اسم العائلة'),
+      'deleted' || 'isDeleted' => L.t('Deleted', 'محذوف'),
+      'boundDeviceId' => L.t('Bound device', 'الجهاز المربوط'),
+      'name' || 'gymName' => L.t('Club name', 'اسم النادي'),
+      'city' || 'gymCity' => L.t('City', 'المدينة'),
+      'address' => L.t('Address', 'العنوان'),
+      'gymCode' => L.t('Club code', 'كود النادي'),
+      'ownerId' => L.t('Owner', 'المالك'),
+      'archived' => L.t('Archived', 'مؤرشف'),
+      'commissionPercent' => L.t('Commission', 'العمولة'),
+      'maxPlayers' => L.t('Player limit', 'حد اللاعبين'),
+      'maxCoaches' => L.t('Coach limit', 'حد المدربين'),
+      'amount' => L.t('Amount', 'المبلغ'),
+      'planName' => L.t('Plan', 'الخطة'),
+      'startDate' => L.t('From', 'من'),
+      'endDate' => L.t('To', 'لحد'),
       _ => f,
     };

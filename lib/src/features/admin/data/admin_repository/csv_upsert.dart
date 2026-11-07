@@ -259,7 +259,7 @@ mixin _CsvUpsert on _AdminRepositoryBase {
     final first = (firstName ?? '').trim();
     final last = (lastName ?? '').trim();
     if (first.isEmpty) {
-      throw Exception('لاعب غير موجود ولا يوجد اسم لإضافته (email: $email)');
+      throw Exception(L.t('Player not found and there is no name to add them (email: $email)', 'لاعب غير موجود ولا يوجد اسم لإضافته (email: $email)'));
     }
 
     final res = await importPlayer(

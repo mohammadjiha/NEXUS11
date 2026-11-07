@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../core/design/app_glyph.dart';
@@ -155,8 +156,8 @@ class SupportApi {
   static Future<void> setClosed(String ticketId, String adminUid, bool closed) async {
     final ref = supportTickets.doc(ticketId);
     final note = closed
-        ? 'انحلّت المشكلة وانسكّرت المحادثة. إذا احتجت إشي تاني افتح محادثة جديدة.'
-        : 'انفتحت المحادثة من جديد.';
+        ? L.t('The issue is solved and the chat is closed. If you need anything else, start a new chat.', 'انحلّت المشكلة وانسكّرت المحادثة. إذا احتجت إشي تاني افتح محادثة جديدة.')
+        : L.t('The chat has been reopened.', 'انفتحت المحادثة من جديد.');
     await ref.collection('messages').add({
       'sender': 'system',
       'senderUid': adminUid,
@@ -318,7 +319,7 @@ class _SupportComposerState extends State<SupportComposer> {
       await widget.onSend(t.length > 2000 ? t.substring(0, 2000) : t);
       _c.clear();
     } catch (e) {
-      if (mounted) AppSnackbar.auto(context, 'ما انبعتت: $e');
+      if (mounted) AppSnackbar.auto(context, L.t('Not sent: $e', 'ما انبعتت: $e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -362,7 +363,7 @@ class _SupportComposerState extends State<SupportComposer> {
                         fontWeight: FontWeight.w600,
                         color: Hp.ink),
                     decoration: InputDecoration(
-                      hintText: widget.hint ?? 'اكتب رسالتك…',
+                      hintText: widget.hint ?? L.t('Write your message…', 'اكتب رسالتك…'),
                       hintStyle: TextStyle(
                           fontSize: 15.sp,
                           fontWeight: FontWeight.w600,
@@ -487,7 +488,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                       AppGlyph(PhosphorIconsDuotone.chats,
                           color: Hp.onOrange, size: 17.sp),
                       SizedBox(width: 2.w),
-                      Text('ابدأ محادثة جديدة',
+                      Text(L.t('Start a new chat', 'ابدأ محادثة جديدة'),
                           style: TextStyle(
                               color: Hp.onOrange,
                               fontSize: 15.sp,
@@ -500,7 +501,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
           )
         else if (me != null)
           SupportComposer(
-            hint: open == null ? 'احكيلنا شو المشكلة…' : null,
+            hint: open == null ? L.t('Tell us what the problem is…', 'احكيلنا شو المشكلة…') : null,
             onSend: (t) async {
               if (open != null) {
                 await SupportApi.sendAsUser(open['id'] as String, me.uid, t);
@@ -581,7 +582,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('الدعم المباشر',
+              Text(L.t('Live support', 'الدعم المباشر'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -590,7 +591,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                       fontWeight: FontWeight.w900,
                       letterSpacing: -0.3)),
               SizedBox(height: 0.2.h),
-              Text('فريق NEXUS بيرد عليك هون',
+              Text(L.t('The NEXUS team replies to you here', 'فريق NEXUS بيرد عليك هون'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
@@ -616,12 +617,12 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
           child: AppGlyph(PhosphorIconsDuotone.chats, color: Hp.orangeText, size: 30.sp),
         ),
         SizedBox(height: 2.h),
-        Text('كيف فينا نساعدك؟',
+        Text(L.t('How can we help?', 'كيف فينا نساعدك؟'),
             style: TextStyle(
                 fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
         SizedBox(height: 1.h),
         Text(
-          'اكتب مشكلتك تحت وبيوصلك الرد هون وكإشعار. المحادثة بتضل مفتوحة لحد ما تنحل.',
+          L.t("Write your issue below and the reply reaches you here and as a notification. The chat stays open until it's solved.", 'اكتب مشكلتك تحت وبيوصلك الرد هون وكإشعار. المحادثة بتضل مفتوحة لحد ما تنحل.'),
           textAlign: TextAlign.center,
           style: TextStyle(fontSize: 14.sp, color: Hp.muted, height: 1.5),
         ),

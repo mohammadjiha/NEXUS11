@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -452,12 +453,12 @@ String saUserName(Map<String, dynamic> u) {
 }
 
 String saRoleLabel(String? role) => switch ((role ?? '').toLowerCase()) {
-  'player' || '' => 'لاعب',
-  'coach' => 'مدرب',
-  'owner' => 'صاحب نادي',
-  'admin' || 'gym_admin' => 'أدمن نادي',
-  'vendor' => 'مطبخ',
-  'super_admin' || 'superadmin' => 'سوبر أدمن',
+  'player' || '' => L.t('Player', 'لاعب'),
+  'coach' => L.t('Coach', 'مدرب'),
+  'owner' => L.t('Club owner', 'صاحب نادي'),
+  'admin' || 'gym_admin' => L.t('Club admin', 'أدمن نادي'),
+  'vendor' => L.t('Kitchen', 'مطبخ'),
+  'super_admin' || 'superadmin' => L.t('Super admin', 'سوبر أدمن'),
   _ => role!,
 };
 
@@ -475,17 +476,17 @@ Color saRoleColor(String? role) => switch ((role ?? '').toLowerCase()) {
 /// who sent it (see sendFcmToUser in functions/index.js). The in-app copy is
 /// always delivered; this is about the notification OUTSIDE the app.
 String pushOutcomeText(String? status) => switch (status) {
-      'sent' => 'وصل كإشعار على جواله ✅',
+      'sent' => L.t('Reached their phone as a notification ✅', 'وصل كإشعار على جواله ✅'),
       'no_token' =>
-        'وصل داخل التطبيق بس، مش على جواله: ما عنده إشعارات مفعّلة — يا ما فتح التطبيق بعد آخر تحديث، يا رافض الإشعارات من إعدادات الجوال. بيظهرله تنبيه يفعّلها أول ما يفتح التطبيق.',
+        L.t("Reached them in the app only, not on their phone: notifications aren't on — either they haven't opened the app since the last update, or they blocked notifications in phone settings. They'll be asked to turn them on the next time they open the app.", 'وصل داخل التطبيق بس، مش على جواله: ما عنده إشعارات مفعّلة — يا ما فتح التطبيق بعد آخر تحديث، يا رافض الإشعارات من إعدادات الجوال. بيظهرله تنبيه يفعّلها أول ما يفتح التطبيق.'),
       'token_dead' =>
-        'ما وصل لجواله: التطبيق انحذف أو انعاد تنزيله. أول ما يفتحه من جديد بترجع الإشعارات تشتغل.',
+        L.t("Didn't reach their phone: the app was deleted or reinstalled. Notifications work again as soon as they open it.", 'ما وصل لجواله: التطبيق انحذف أو انعاد تنزيله. أول ما يفتحه من جديد بترجع الإشعارات تشتغل.'),
       'apns_key' =>
-        'ما وصل لجواله (آيفون): مفتاح APNs ناقص أو غلط بإعدادات Firebase ← Cloud Messaging. هاي بتوقف الإشعارات عن كل الآيفونات.',
-      'failed' => 'وصل داخل التطبيق، بس الإرسال لجواله فشل. جرّب كمان مرة.',
-      'no_user' => 'الحساب مش موجود.',
+        L.t("Didn't reach their phone (iPhone): the APNs key is missing or wrong in Firebase settings → Cloud Messaging. This stops notifications on every iPhone.", 'ما وصل لجواله (آيفون): مفتاح APNs ناقص أو غلط بإعدادات Firebase ← Cloud Messaging. هاي بتوقف الإشعارات عن كل الآيفونات.'),
+      'failed' => L.t('Reached them in the app, but sending to their phone failed. Try again.', 'وصل داخل التطبيق، بس الإرسال لجواله فشل. جرّب كمان مرة.'),
+      'no_user' => L.t("The account doesn't exist.", 'الحساب مش موجود.'),
       _ =>
-        'وصل داخل التطبيق. ما إجا رد من السيرفر عن الجوال — تأكد إن الـ Cloud Functions منشورة (onNotificationCreated).',
+        L.t('Reached them in the app. No reply from the server about the phone — check that the Cloud Functions are deployed (onNotificationCreated).', 'وصل داخل التطبيق. ما إجا رد من السيرفر عن الجوال — تأكد إن الـ Cloud Functions منشورة (onNotificationCreated).'),
     };
 
 /// Whether [user]'s phone can be reached by a notification at all: the
@@ -493,12 +494,12 @@ String pushOutcomeText(String? status) => switch (status) {
 String pushReachText(Map<String, dynamic> user) {
   final token = user['fcmToken'];
   if (token is! String || token.length < 20) {
-    return '📵 الإشعارات على جواله مش مفعّلة — بيوصله داخل التطبيق بس';
+    return L.t('📵 Notifications are off on their phone — it only reaches them in the app', '📵 الإشعارات على جواله مش مفعّلة — بيوصله داخل التطبيق بس');
   }
   final at = saDate(user['fcmTokenUpdatedAt']);
-  if (at == null) return '📱 الإشعارات على جواله مفعّلة';
+  if (at == null) return L.t('📱 Notifications are on on their phone', '📱 الإشعارات على جواله مفعّلة');
   final days = DateTime.now().difference(at).inDays;
   return days > 60
-      ? '📱 مفعّلة، بس آخر مرة فتح التطبيق من $days يوم — ممكن ما توصل'
-      : '📱 الإشعارات على جواله مفعّلة';
+      ? L.t('📱 On, but they last opened the app $days days ago — it may not arrive', '📱 مفعّلة، بس آخر مرة فتح التطبيق من $days يوم — ممكن ما توصل')
+      : L.t('📱 Notifications are on on their phone', '📱 الإشعارات على جواله مفعّلة');
 }

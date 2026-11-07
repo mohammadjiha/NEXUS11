@@ -636,7 +636,7 @@ class _RenewSubscriptionSheetState
                         final planName = _useCustomPlan || _selectedPlan == null
                             ? (_planName.isNotEmpty
                                   ? _planName
-                                  : '${_endDate.difference(_startDate).inDays} يوم')
+                                  : L.t('${_endDate.difference(_startDate).inDays} days', '${_endDate.difference(_startDate).inDays} يوم'))
                             : (_selectedPlan!['name'] as String? ?? '');
 
                         final navigator = Navigator.of(context);

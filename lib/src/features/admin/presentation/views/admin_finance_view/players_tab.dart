@@ -223,7 +223,7 @@ extension _PlayersTab on _AdminFinanceViewState {
                     ),
                     SizedBox(height: 0.2.h),
                     Text(
-                      'دفع ${_money(paid)} JD · إجمالي ${_money(total)} JD',
+                      L.t('Paid ${_money(paid)} JD · Total ${_money(total)} JD', 'دفع ${_money(paid)} JD · إجمالي ${_money(total)} JD'),
                       style: TextStyle(
                           fontSize: 12.sp,
                           color: Hp.muted),

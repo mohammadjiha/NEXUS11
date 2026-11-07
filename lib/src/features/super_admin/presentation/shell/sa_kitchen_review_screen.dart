@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -51,8 +52,8 @@ final _allDishesProvider = StreamProvider.autoDispose.family<List<VendorProduct>
       .map((q) => q.docs.map((d) => VendorProduct.fromMap(d.id, d.data())).toList());
 });
 
-String _dayAr(int d) => const {
-      1: 'الاثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت', 7: 'الأحد',
+String _dayAr(int d) => {
+      1: L.t('Monday', 'الاثنين'), 2: L.t('Tuesday', 'الثلاثاء'), 3: L.t('Wednesday', 'الأربعاء'), 4: L.t('Thursday', 'الخميس'), 5: L.t('Friday', 'الجمعة'), 6: L.t('Saturday', 'السبت'), 7: L.t('Sunday', 'الأحد'),
     }[d] ??
     '$d';
 
@@ -70,8 +71,8 @@ class SaKitchenReviewListScreen extends ConsumerWidget {
       backgroundColor: Ax.ground,
       body: Column(children: [
         SaHero(
-          title: 'طلبات تفعيل المطابخ',
-          subtitle: '${waiting.length} بانتظارك · ${filling.length} لسا بيعبّوا',
+          title: L.t('Kitchen activation requests', 'طلبات تفعيل المطابخ'),
+          subtitle: L.t('${waiting.length} waiting for you · ${filling.length} still filling in', '${waiting.length} بانتظارك · ${filling.length} لسا بيعبّوا'),
           trailing: IconButton(
             icon: const Icon(Icons.close_rounded, color: Colors.white),
             onPressed: () => Navigator.of(context).maybePop(),
@@ -81,12 +82,12 @@ class SaKitchenReviewListScreen extends ConsumerWidget {
           child: ListView(
             padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 4.h),
             children: [
-              const SaSectionTitle('بانتظار مراجعتك'),
+              SaSectionTitle(L.t('Waiting for your review', 'بانتظار مراجعتك')),
               if (waiting.isEmpty)
                 Container(
                   padding: EdgeInsets.all(4.w),
                   decoration: Ax.card,
-                  child: Text('ما في طلبات هلأ ✅', style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
+                  child: Text(L.t('No requests right now ✅', 'ما في طلبات هلأ ✅'), style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
                 )
               else
                 SaCard(children: [
@@ -95,21 +96,21 @@ class SaKitchenReviewListScreen extends ConsumerWidget {
                       icon: Icons.fact_check_rounded,
                       color: Ax.orangeText,
                       title: v.name.isEmpty ? v.id : v.name,
-                      subtitle: v.contractAcceptedAt != null ? 'وافق على الشروط · اضغط للمراجعة' : 'ما وافق على الشروط',
+                      subtitle: v.contractAcceptedAt != null ? L.t('Accepted the terms · tap to review', 'وافق على الشروط · اضغط للمراجعة') : L.t("Hasn't accepted the terms", 'ما وافق على الشروط'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(builder: (_) => SaKitchenReviewScreen(vendorId: v.id)),
                       ),
                     ),
                 ]),
               if (filling.isNotEmpty) ...[
-                const SaSectionTitle('لسا بيعبّوا بياناتهم'),
+                SaSectionTitle(L.t('Still filling in their details', 'لسا بيعبّوا بياناتهم')),
                 SaCard(children: [
                   for (final v in filling)
                     SaTile(
                       icon: v.status == 'rejected' ? Icons.undo_rounded : Icons.hourglass_top_rounded,
                       color: Ax.muted,
                       title: v.name.isEmpty ? v.id : v.name,
-                      subtitle: v.status == 'rejected' ? 'رجع للتعديل' : 'بيعبّي المعالج',
+                      subtitle: v.status == 'rejected' ? L.t('Sent back for changes', 'رجع للتعديل') : L.t('Filling in the wizard', 'بيعبّي المعالج'),
                       onTap: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(builder: (_) => SaKitchenReviewScreen(vendorId: v.id)),
                       ),
@@ -144,11 +145,11 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تفعيل المطبخ؟'),
-        content: const Text('رح يصير ظاهر للاعبين ويستقبل طلبات، وبيوصله إشعار.'),
+        title: Text(L.t('Activate the kitchen?', 'تفعيل المطبخ؟')),
+        content: Text(L.t('It becomes visible to players and takes orders, and they get a notification.', 'رح يصير ظاهر للاعبين ويستقبل طلبات، وبيوصله إشعار.')),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('فعّل')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(L.t('Cancel', 'إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(L.t('Activate', 'فعّل'))),
         ],
       ),
     );
@@ -162,10 +163,10 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
         'reviewNote': FieldValue.delete(),
       });
       if (!mounted) return;
-      AppSnackbar.auto(context, 'انفعّل المطبخ ✅ — صار ظاهر بالسوق');
+      AppSnackbar.auto(context, L.t('Kitchen activated ✅ — it now shows in the market', 'انفعّل المطبخ ✅ — صار ظاهر بالسوق'));
       Navigator.of(context).maybePop();
     } catch (e) {
-      if (mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+      if (mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -175,16 +176,16 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('رجّعه للتعديل'),
+        title: Text(L.t('Send back for changes', 'رجّعه للتعديل')),
         content: TextField(
           controller: c,
           maxLines: 4,
           maxLength: 500,
-          decoration: const InputDecoration(hintText: 'شو لازم يعدّل؟ (بتظهرله بالتطبيق)'),
+          decoration: InputDecoration(hintText: L.t('What do they need to change? (shown to them in the app)', 'شو لازم يعدّل؟ (بتظهرله بالتطبيق)')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ابعت')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(L.t('Cancel', 'إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(L.t('Send', 'ابعت'))),
         ],
       ),
     );
@@ -197,10 +198,10 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
         'reviewedAt': FieldValue.serverTimestamp(),
       });
       if (!mounted) return;
-      AppSnackbar.auto(context, 'رجع للمطبخ للتعديل');
+      AppSnackbar.auto(context, L.t('Sent back to the kitchen for changes', 'رجع للمطبخ للتعديل'));
       Navigator.of(context).maybePop();
     } catch (e) {
-      if (mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+      if (mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     }
     if (mounted) setState(() => _busy = false);
   }
@@ -225,21 +226,21 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
         SaHero(
           title: v.name.isEmpty ? v.id : v.name,
           subtitle: switch (v.status) {
-            'pending_review' => 'بانتظار مراجعتك',
-            'rejected' => 'رجع للتعديل',
-            'pending_setup' => 'بيعبّي المعالج',
-            _ => v.isLive ? 'مفعّل' : 'موقوف',
+            'pending_review' => L.t('Waiting for your review', 'بانتظار مراجعتك'),
+            'rejected' => L.t('Sent back for changes', 'رجع للتعديل'),
+            'pending_setup' => L.t('Filling in the wizard', 'بيعبّي المعالج'),
+            _ => v.isLive ? L.t('Active', 'مفعّل') : L.t('Suspended', 'موقوف'),
           },
           trailing: IconButton(
             icon: const Icon(Icons.close_rounded, color: Colors.white),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           child: Row(children: [
-            SaHeroStat('${dishes.length}', 'صنف'),
+            SaHeroStat('${dishes.length}', L.t('dishes', 'صنف')),
             SizedBox(width: 2.w),
             SaHeroStat('$visible', 'ظاهر'),
             SizedBox(width: 2.w),
-            SaHeroStat('${v.commissionPercent.toStringAsFixed(0)}%', 'عمولة'),
+            SaHeroStat('${v.commissionPercent.toStringAsFixed(0)}%', L.t('commission', 'عمولة')),
           ]),
         ),
         Expanded(
@@ -267,35 +268,35 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
                 ),
               if (v.status == 'rejected' && v.reviewNote.isNotEmpty) ...[
                 SizedBox(height: 1.h),
-                _note('ملاحظتك الأخيرة: «${v.reviewNote}»'),
+                _note(L.t('Your last note: «${v.reviewNote}»', 'ملاحظتك الأخيرة: «${v.reviewNote}»')),
               ],
-              const SaSectionTitle('المطبخ'),
+              SaSectionTitle(L.t('Kitchen', 'المطبخ')),
               SaCard(children: [
-                _row('النبذة', v.description.isEmpty ? '—' : v.description),
-                _row('رقم اللاعبين', v.phone.isEmpty ? '—' : '\u2066${v.phone}\u2069'),
-                _row('رقم الدخول', v.ownerPhone.isEmpty ? 'مش مربوط' : '\u2066${v.ownerPhone}\u2069'),
-                _row('التوصيل', v.deliveryEnabled ? 'نعم · ${v.areas.isEmpty ? '—' : v.areas.join('، ')}' : 'لا'),
-                _row('الاستلام', v.pickupEnabled ? 'نعم · ${v.pickupAddress}' : 'لا'),
-                _row('أقل طلب', '${v.minOrderAmount.toStringAsFixed(0)} د.أ'),
+                _row(L.t('About', 'النبذة'), v.description.isEmpty ? '—' : v.description),
+                _row(L.t('Number for players', 'رقم اللاعبين'), v.phone.isEmpty ? '—' : '\u2066${v.phone}\u2069'),
+                _row(L.t('Sign-in number', 'رقم الدخول'), v.ownerPhone.isEmpty ? L.t('Not linked', 'مش مربوط') : '\u2066${v.ownerPhone}\u2069'),
+                _row(L.t('Delivery', 'التوصيل'), v.deliveryEnabled ? L.t("Yes · ${v.areas.isEmpty ? '—' : v.areas.join(', ')}", 'نعم · ${v.areas.isEmpty ? '—' : v.areas.join('، ')}') : L.t('No', 'لا')),
+                _row(L.t('Pickup', 'الاستلام'), v.pickupEnabled ? L.t('Yes · ${v.pickupAddress}', 'نعم · ${v.pickupAddress}') : L.t('No', 'لا')),
+                _row(L.t('Minimum order', 'أقل طلب'), L.t('${v.minOrderAmount.toStringAsFixed(0)} JD', '${v.minOrderAmount.toStringAsFixed(0)} د.أ')),
               ]),
-              const SaSectionTitle('الدوام والطاقة'),
+              SaSectionTitle(L.t('Hours and capacity', 'الدوام والطاقة')),
               SaCard(children: [
-                _row('الأيام', v.openDays.isEmpty ? 'كل الأيام' : v.openDays.map(_dayAr).join('، ')),
-                _row('الساعات', '${v.openTime.isEmpty ? '—' : v.openTime} – ${v.closeTime.isEmpty ? '—' : v.closeTime}'),
-                _row('آخر طلب', v.cutoffTime.isEmpty ? 'لحد السكّر' : v.cutoffTime),
-                _row('التحضير', '${v.prepMinutes} دقيقة'),
-                _row('أقصى طلبات باليوم', v.maxOrdersPerDay == 0 ? 'بلا حد' : '${v.maxOrdersPerDay}'),
+                _row(L.t('Days', 'الأيام'), v.openDays.isEmpty ? L.t('Every day', 'كل الأيام') : v.openDays.map(_dayAr).join(L.t(', ', '، '))),
+                _row(L.t('Hours', 'الساعات'), '${v.openTime.isEmpty ? '—' : v.openTime} – ${v.closeTime.isEmpty ? '—' : v.closeTime}'),
+                _row(L.t('Last order', 'آخر طلب'), v.cutoffTime.isEmpty ? L.t('Until closing', 'لحد السكّر') : v.cutoffTime),
+                _row(L.t('Prep', 'التحضير'), L.t('${v.prepMinutes} min', '${v.prepMinutes} دقيقة')),
+                _row(L.t('Max orders a day', 'أقصى طلبات باليوم'), v.maxOrdersPerDay == 0 ? L.t('No limit', 'بلا حد') : '${v.maxOrdersPerDay}'),
               ]),
-              const SaSectionTitle('العقد'),
+              SaSectionTitle(L.t('Contract', 'العقد')),
               SaCard(children: [
-                _row('العمولة', '${v.commissionPercent.toStringAsFixed(0)}%'),
-                _row('التسوية', '${cycleLabel(v.settlementCycle)} · ${methodLabel(v.settlementMethod)}'),
-                _row('الإلغاء', v.cancellationPolicy.isEmpty ? 'الافتراضية' : v.cancellationPolicy),
-                _row('الموافقة', accepted == null ? '❌ ما وافق' : '✅ ${accepted.day}/${accepted.month}/${accepted.year}'),
+                _row(L.t('Commission', 'العمولة'), '${v.commissionPercent.toStringAsFixed(0)}%'),
+                _row(L.t('Settlement', 'التسوية'), '${cycleLabel(v.settlementCycle)} · ${methodLabel(v.settlementMethod)}'),
+                _row(L.t('Cancellation', 'الإلغاء'), v.cancellationPolicy.isEmpty ? L.t('Default', 'الافتراضية') : v.cancellationPolicy),
+                _row(L.t('Acceptance', 'الموافقة'), accepted == null ? L.t('❌ Not accepted', '❌ ما وافق') : '✅ ${accepted.day}/${accepted.month}/${accepted.year}'),
               ]),
-              SaSectionTitle('القائمة (${dishes.length})'),
+              SaSectionTitle(L.t('Menu (${dishes.length})', 'القائمة (${dishes.length})')),
               if (dishes.isEmpty)
-                _note('ما في أصناف')
+                _note(L.t('No dishes', 'ما في أصناف'))
               else
                 SaCard(children: [for (final d in dishes) _dish(d)]),
               SizedBox(height: 1.6.h),
@@ -307,7 +308,7 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 icon: const Icon(Icons.visibility_rounded),
-                label: Text('شوف صفحته متل اللاعب', style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w800)),
+                label: Text(L.t('View their page as a player', 'شوف صفحته متل اللاعب'), style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w800)),
                 onPressed: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => VendorStorefrontScreen(vendor: v)),
                 ),
@@ -316,8 +317,8 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
                 SizedBox(height: 2.h),
                 if (!canActivate)
                   _note(accepted == null
-                      ? 'ما بتقدر تفعّله قبل ما يوافق على الشروط.'
-                      : 'ما بتقدر تفعّله قبل ما يكون عنده صنف واحد ظاهر على الأقل.'),
+                      ? L.t("You can't activate it before they accept the terms.", 'ما بتقدر تفعّله قبل ما يوافق على الشروط.')
+                      : L.t("You can't activate it until they have at least one visible dish.", 'ما بتقدر تفعّله قبل ما يكون عنده صنف واحد ظاهر على الأقل.')),
                 Row(children: [
                   Expanded(
                     child: FilledButton.icon(
@@ -327,7 +328,7 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: const Icon(Icons.check_rounded),
-                      label: Text('تفعيل', style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900)),
+                      label: Text(L.t('Activate', 'تفعيل'), style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900)),
                       onPressed: _busy || !canActivate ? null : _activate,
                     ),
                   ),
@@ -341,7 +342,7 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                       ),
                       icon: const Icon(Icons.undo_rounded),
-                      label: Text('رجّعه للتعديل', style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w800)),
+                      label: Text(L.t('Send back for changes', 'رجّعه للتعديل'), style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w800)),
                       onPressed: _busy ? null : _sendBack,
                     ),
                   ),
@@ -379,19 +380,19 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
             ),
             SaPill(
               d.isDraft
-                  ? 'مسودة'
+                  ? L.t('Draft', 'مسودة')
                   : d.needsReview
-                      ? 'بانتظار تأكيد'
-                      : (d.isActive ? 'ظاهر' : 'مخفي'),
+                      ? L.t('Waiting for confirmation', 'بانتظار تأكيد')
+                      : (d.isActive ? L.t('Visible', 'ظاهر') : L.t('Hidden', 'مخفي')),
               color: d.isActive ? Ax.goodText : Ax.muted,
             ),
           ]),
           Text(
-            '${d.price.toStringAsFixed(2)} د.أ · ${d.calories} سعرة · ب ${d.protein.toStringAsFixed(0)} / ك ${d.carbs.toStringAsFixed(0)} / د ${d.fat.toStringAsFixed(0)}',
+            L.t('${d.price.toStringAsFixed(2)} JD · ${d.calories} kcal · P ${d.protein.toStringAsFixed(0)} / C ${d.carbs.toStringAsFixed(0)} / F ${d.fat.toStringAsFixed(0)}', '${d.price.toStringAsFixed(2)} د.أ · ${d.calories} سعرة · ب ${d.protein.toStringAsFixed(0)} / ك ${d.carbs.toStringAsFixed(0)} / د ${d.fat.toStringAsFixed(0)}'),
             style: TextStyle(fontSize: 13.sp, color: Ax.muted),
           ),
           if (d.allergens.isNotEmpty)
-            Text('حساسية: ${d.allergens.join('، ')}',
+            Text(L.t("Allergens: ${d.allergens.join(', ')}", 'حساسية: ${d.allergens.join('، ')}'),
                 style: TextStyle(fontSize: 13.sp, color: Ax.warn, fontWeight: FontWeight.w800)),
         ]),
       );

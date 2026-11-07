@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -32,10 +33,10 @@ final _saTicketProvider = StreamProvider.autoDispose
 String _ago(DateTime? d) {
   if (d == null) return '';
   final m = DateTime.now().difference(d).inMinutes;
-  if (m < 1) return 'هلأ';
-  if (m < 60) return '$m د';
-  if (m < 60 * 24) return '${m ~/ 60} س';
-  return '${m ~/ (60 * 24)} يوم';
+  if (m < 1) return L.t('now', 'هلأ');
+  if (m < 60) return L.t('${m}m', '$m د');
+  if (m < 60 * 24) return L.t('${m ~/ 60}h', '${m ~/ 60} س');
+  return L.t('${m ~/ (60 * 24)}d', '${m ~/ (60 * 24)} يوم');
 }
 
 // ── Inbox ────────────────────────────────────────────────────────────────────
@@ -84,18 +85,18 @@ class _SaSupportInboxState extends ConsumerState<SaSupportInboxScreen> {
       backgroundColor: Ax.ground,
       body: Column(children: [
         SaHero(
-          title: 'الدعم المباشر',
+          title: L.t('Live support', 'الدعم المباشر'),
           subtitle: unread > 0
-              ? '$unread محادثة فيها رسائل جديدة'
-              : '${open.length} مفتوحة',
+              ? L.t('$unread chats with new messages', '$unread محادثة فيها رسائل جديدة')
+              : L.t('${open.length} open', '${open.length} مفتوحة'),
           trailing: IconButton(
             icon: const Icon(Icons.close_rounded, color: Colors.white),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           child: Row(children: [
-            seg('مفتوحة (${open.length})', _open, () => setState(() => _open = true)),
+            seg(L.t('Open (${open.length})', 'مفتوحة (${open.length})'), _open, () => setState(() => _open = true)),
             SizedBox(width: 2.w),
-            seg('مسكّرة (${closed.length})', !_open, () => setState(() => _open = false)),
+            seg(L.t('Closed (${closed.length})', 'مسكّرة (${closed.length})'), !_open, () => setState(() => _open = false)),
           ]),
         ),
         Expanded(
@@ -103,7 +104,7 @@ class _SaSupportInboxState extends ConsumerState<SaSupportInboxScreen> {
               ? const SkeletonListPage()
               : list.isEmpty
                   ? Center(
-                      child: Text(_open ? 'ما في محادثات مفتوحة ✅' : 'ما في شي',
+                      child: Text(_open ? L.t('No open chats ✅', 'ما في محادثات مفتوحة ✅') : L.t('Nothing here', 'ما في شي'),
                           style: TextStyle(fontSize: 15.sp, color: Ax.muted)))
                   : ListView.builder(
                       padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 6.h),
@@ -213,11 +214,11 @@ class SaSupportChatScreen extends ConsumerStatefulWidget {
 
 class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
   Object? _markedAt;
-  static const _quick = [
-    'أهلاً! كيف فينا نساعدك؟',
-    'تمام، عم نشتغل عليها وبنرجعلك.',
-    'ممكن تبعتلنا صورة للشاشة؟',
-    'انحلّت، جرّب هلأ وقلّي إذا تمام.',
+  static List<String> get _quick => [
+    L.t('Hi! How can we help?', 'أهلاً! كيف فينا نساعدك؟'),
+    L.t("OK, we're working on it and will get back to you.", 'تمام، عم نشتغل عليها وبنرجعلك.'),
+    L.t('Could you send us a screenshot?', 'ممكن تبعتلنا صورة للشاشة؟'),
+    L.t("It's fixed, try now and tell me if it's OK.", 'انحلّت، جرّب هلأ وقلّي إذا تمام.'),
   ];
 
   @override
@@ -239,7 +240,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
           subtitle: [
             saRoleLabel(t?['userRole'] as String?),
             if ((t?['phone'] as String? ?? '').isNotEmpty) '\u2066${t!['phone']}\u2069',
-            open ? 'مفتوحة' : 'مسكّرة',
+            open ? L.t('Open', 'مفتوحة') : L.t('Closed', 'مسكّرة'),
           ].join(' · '),
           trailing: IconButton(
             icon: const Icon(Icons.close_rounded, color: Colors.white),
@@ -253,7 +254,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
                   side: const BorderSide(color: Ax.onHeroMuted),
                 ),
                 icon: const Icon(Icons.person_rounded, size: 18),
-                label: Text('صفحته', style: TextStyle(fontSize: 14.sp)),
+                label: Text(L.t('Profile', 'صفحته'), style: TextStyle(fontSize: 14.sp)),
                 onPressed: uid == null
                     ? null
                     : () => Navigator.of(context).push(MaterialPageRoute(
@@ -267,7 +268,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
                   backgroundColor: open ? Ax.good : Ax.orange,
                 ),
                 icon: Icon(open ? Icons.check_rounded : Icons.refresh_rounded, size: 18),
-                label: Text(open ? 'انحلّت — سكّر' : 'افتحها من جديد',
+                label: Text(open ? L.t('Solved — close', 'انحلّت — سكّر') : L.t('Reopen', 'افتحها من جديد'),
                     style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
                 onPressed: t == null
                     ? null
@@ -276,7 +277,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
                           await SupportApi.setClosed(
                               widget.ticketId, me?.uid ?? '', open);
                         } catch (e) {
-                          if (context.mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+                          if (context.mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
                         }
                       },
               ),
@@ -302,7 +303,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
             ),
           ),
           SupportComposer(
-            hint: 'ردّك…',
+            hint: L.t('Your reply…', 'ردّك…'),
             onSend: (text) => SupportApi.sendAsAdmin(widget.ticketId, me?.uid ?? '', text),
           ),
         ] else
@@ -310,7 +311,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
             top: false,
             child: Padding(
               padding: EdgeInsets.all(3.h),
-              child: Text('المحادثة مسكّرة. افتحها من فوق إذا بدك ترد.',
+              child: Text(L.t('The chat is closed. Reopen it from the top if you want to reply.', 'المحادثة مسكّرة. افتحها من فوق إذا بدك ترد.'),
                   style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
             ),
           ),

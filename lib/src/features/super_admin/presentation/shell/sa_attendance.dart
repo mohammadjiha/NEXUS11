@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -47,7 +48,7 @@ final _playerHistoryProvider = StreamProvider.autoDispose
     });
 
 Widget _autoPill(bool auto) => SaPill(
-  auto ? 'تلقائي 📍' : 'يدوي',
+  auto ? L.t('Automatic 📍', 'تلقائي 📍') : L.t('Manual', 'يدوي'),
   color: auto ? Ax.goodText : Ax.muted,
 );
 
@@ -62,14 +63,14 @@ class SaGymAttendanceToday extends ConsumerWidget {
     final auto = list.where((c) => c['auto'] == true).length;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       SaSectionTitle(
-        'حضور اليوم (${list.length})',
+        L.t("Today's attendance (${list.length})", 'حضور اليوم (${list.length})'),
         trailing: auto > 0 ? _autoPill(true) : null,
       ),
       if (list.isEmpty)
         Container(
           padding: EdgeInsets.all(4.w),
           decoration: Ax.card,
-          child: Text('ما حدا سجّل حضور اليوم لسا',
+          child: Text(L.t('Nobody has checked in today yet', 'ما حدا سجّل حضور اليوم لسا'),
               style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
         )
       else
@@ -106,12 +107,12 @@ class SaPlayerAttendance extends ConsumerWidget {
     final thisMonth = list.where((c) => '${c['dateKey']}'.startsWith(month)).length;
     final today = list.isNotEmpty && list.first['dateKey'] == _todayKey();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      SaSectionTitle('الحضور · هالشهر $thisMonth يوم'),
+      SaSectionTitle(L.t('Attendance · $thisMonth days this month', 'الحضور · هالشهر $thisMonth يوم')),
       SaCard(children: [
         SaTile(
           icon: today ? Icons.check_circle_rounded : Icons.schedule_rounded,
           color: today ? Ax.goodText : Ax.muted,
-          title: today ? 'حضر اليوم' : 'ما حضر اليوم لسا',
+          title: today ? L.t('Came in today', 'حضر اليوم') : L.t("Hasn't come in today yet", 'ما حضر اليوم لسا'),
           subtitle: today ? _time(list.first) : null,
           trailing: today ? _autoPill(list.first['auto'] == true) : null,
         ),

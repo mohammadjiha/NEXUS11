@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -133,11 +134,11 @@ class _NavBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final items = [
-      (Icons.space_dashboard_rounded, 'الرئيسية'),
-      (Icons.apartment_rounded, 'الأندية'),
-      (Icons.people_alt_rounded, 'الأشخاص'),
-      (Icons.restaurant_rounded, 'المطابخ'),
-      (Icons.grid_view_rounded, 'المزيد'),
+      (Icons.space_dashboard_rounded, L.t('Home', 'الرئيسية')),
+      (Icons.apartment_rounded, L.t('Clubs', 'الأندية')),
+      (Icons.people_alt_rounded, L.t('People', 'الأشخاص')),
+      (Icons.restaurant_rounded, L.t('Kitchens', 'المطابخ')),
+      (Icons.grid_view_rounded, L.t('More', 'المزيد')),
     ];
     return Container(
       decoration: const BoxDecoration(
@@ -230,35 +231,35 @@ class _HomeTab extends ConsumerWidget {
 
     int c(String k) => ref.watch(saCountProvider(k)).asData?.value ?? 0;
     final attention = [
-      ('feedback', Icons.support_agent_rounded, 'ملاحظات جديدة', Ax.blueText,
+      ('feedback', Icons.support_agent_rounded, L.t('New feedback', 'ملاحظات جديدة'), Ax.blueText,
           () => _push(context, const SuperAdminFeedbackScreen())),
-      ('reports', Icons.flag_rounded, 'بلاغات مفتوحة', Ax.danger,
+      ('reports', Icons.flag_rounded, L.t('Open reports', 'بلاغات مفتوحة'), Ax.danger,
           () => _push(context, const SuperAdminFeedbackScreen())),
-      ('devices', Icons.phonelink_lock_rounded, 'طلبات تغيير جهاز', Ax.warn,
+      ('devices', Icons.phonelink_lock_rounded, L.t('Device change requests', 'طلبات تغيير جهاز'), Ax.warn,
           () => _push(context, const SuperAdminDeviceRequestsScreen())),
-      ('support', Icons.forum_rounded, 'رسائل دعم مباشر', Ax.blueText,
+      ('support', Icons.forum_rounded, L.t('Live support messages', 'رسائل دعم مباشر'), Ax.blueText,
           () => _push(context, const SaSupportInboxScreen())),
-      ('pro', Icons.workspace_premium_rounded, 'طلبات PRO', Ax.orangeText,
+      ('pro', Icons.workspace_premium_rounded, L.t('PRO requests', 'طلبات PRO'), Ax.orangeText,
           () => _push(context, const SaProRequestsScreen())),
-      ('trials', Icons.science_rounded, 'طلبات التجربة', Ax.orangeText,
+      ('trials', Icons.science_rounded, L.t('Trial requests', 'طلبات التجربة'), Ax.orangeText,
           () => _push(context, const SaTrialRequestsScreen())),
-      ('kitchenReview', Icons.fact_check_rounded, 'مطابخ بانتظار التفعيل',
+      ('kitchenReview', Icons.fact_check_rounded, L.t('Kitchens waiting for activation', 'مطابخ بانتظار التفعيل'),
           Ax.orangeText, () => _push(context, const SaKitchenReviewListScreen())),
-      ('library', Icons.playlist_add_check_rounded, 'اقتراحات تمارين وأطعمة',
+      ('library', Icons.playlist_add_check_rounded, L.t('Exercise and food suggestions', 'اقتراحات تمارين وأطعمة'),
           Ax.goodText, () => _push(context, const SaLibrarySubmissionsScreen())),
-      ('disputes', Icons.report_problem_rounded, 'بلاغات طلبات المطابخ',
+      ('disputes', Icons.report_problem_rounded, L.t('Kitchen order reports', 'بلاغات طلبات المطابخ'),
           Ax.danger, () => onGo(3)),
     ];
     final waiting = attention.where((a) => c(a.$1) > 0).toList();
 
     return Column(children: [
 SaHero(
-          title: 'أهلاً ${(me?.firstName ?? '').trim().isEmpty ? '' : me!.firstName}',
-          subtitle: 'كل المنصة من مكان واحد',
+          title: L.t("Hi ${(me?.firstName ?? '').trim().isEmpty ? '' : me!.firstName}", 'أهلاً ${(me?.firstName ?? '').trim().isEmpty ? '' : me!.firstName}'),
+          subtitle: L.t('The whole platform in one place', 'كل المنصة من مكان واحد'),
           child: Column(
             children: [
               Row(children: [
-                SaHeroStat('${gyms.length}', 'نادي'),
+                SaHeroStat('${gyms.length}', L.t('clubs', 'نادي')),
                 SizedBox(width: 2.w),
                 SaHeroStat('$players', 'لاعب'),
                 SizedBox(width: 2.w),
@@ -268,7 +269,7 @@ SaHero(
               Row(children: [
                 SaHeroStat('$activeSubs', 'اشتراك فعّال'),
                 SizedBox(width: 2.w),
-                SaHeroStat('${vendors.length}', 'مطبخ'),
+                SaHeroStat('${vendors.length}', L.t('kitchens', 'مطبخ')),
                 SizedBox(width: 2.w),
                 SaHeroStat('$pro', 'PRO'),
               ]),
@@ -285,14 +286,14 @@ Expanded(child: ListView(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SaSectionTitle(waiting.isEmpty
-                  ? 'كل شي تمام ✅'
-                  : 'بدها انتباهك (${waiting.length})'),
+                  ? L.t('All clear ✅', 'كل شي تمام ✅')
+                  : L.t('Needs your attention (${waiting.length})', 'بدها انتباهك (${waiting.length})')),
               if (waiting.isEmpty)
                 Container(
                   padding: EdgeInsets.all(4.w),
                   decoration: Ax.card,
                   child: Text(
-                    'ما في ملاحظات أو بلاغات أو طلبات بتستنى.',
+                    L.t('No feedback, reports or requests waiting.', 'ما في ملاحظات أو بلاغات أو طلبات بتستنى.'),
                     style: TextStyle(fontSize: 14.5.sp, color: Ax.muted),
                   ),
                 )
@@ -307,26 +308,26 @@ Expanded(child: ListView(
                       onTap: a.$5,
                     ),
                 ]),
-              const SaSectionTitle('المنصة'),
+              SaSectionTitle(L.t('Platform', 'المنصة')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.admin_panel_settings_rounded,
-                  title: 'أصحاب وأدمنية الأندية',
-                  subtitle: '$owners حساب',
+                  title: L.t('Club owners and admins', 'أصحاب وأدمنية الأندية'),
+                  subtitle: L.t('$owners accounts', '$owners حساب'),
                   color: Ax.orangeText,
                   onTap: () => onGo(2),
                 ),
                 SaTile(
                   icon: Icons.ac_unit_rounded,
-                  title: 'اشتراكات مجمّدة',
-                  subtitle: '$frozen لاعب',
+                  title: L.t('Frozen subscriptions', 'اشتراكات مجمّدة'),
+                  subtitle: L.t('$frozen players', '$frozen لاعب'),
                   color: Ax.blueText,
                   onTap: () => onGo(2),
                 ),
                 SaTile(
                   icon: Icons.campaign_rounded,
-                  title: 'إشعار عام',
-                  subtitle: 'رسالة لكل المستخدمين أو لنادي',
+                  title: L.t('Broadcast', 'إشعار عام'),
+                  subtitle: L.t('A message to every user or to one club', 'رسالة لكل المستخدمين أو لنادي'),
                   color: Ax.orangeText,
                   onTap: () => showModalBottomSheet(
                     context: context,
@@ -390,25 +391,25 @@ class _GymsTabState extends ConsumerState<_GymsTab> {
         foregroundColor: Ax.onOrange,
         onPressed: () => _push(context, const CreateGymScreen()),
         icon: const Icon(Icons.add_rounded),
-        label: Text('نادي جديد',
+        label: Text(L.t('New club', 'نادي جديد'),
             style: TextStyle(fontSize: 14.5.sp, fontWeight: FontWeight.w900)),
       ),
       body: Column(children: [
 SaHero(
-              title: 'الأندية',
-              subtitle: '${gymsAsync.asData?.value.length ?? 0} نادي',
+              title: L.t('Clubs', 'الأندية'),
+              subtitle: L.t('${gymsAsync.asData?.value.length ?? 0} clubs', '${gymsAsync.asData?.value.length ?? 0} نادي'),
               trailing: TextButton.icon(
                 onPressed: () => setState(() => _archived = !_archived),
                 icon: Icon(
                     _archived ? Icons.apartment_rounded : Icons.archive_rounded,
                     color: Colors.white),
-                label: Text(_archived ? 'الفعّالة' : 'الأرشيف',
+                label: Text(_archived ? L.t('Active', 'الفعّالة') : L.t('Archive', 'الأرشيف'),
                     style: const TextStyle(color: Colors.white)),
               ),
               child: SaSearchField(
                 hint: _archived
-                    ? 'الأندية المؤرشفة — ابحث'
-                    : 'ابحث باسم النادي أو المدينة أو الكود',
+                    ? L.t('Archived clubs — search', 'الأندية المؤرشفة — ابحث')
+                    : L.t('Search by club name, city or code', 'ابحث باسم النادي أو المدينة أو الكود'),
                 onChanged: (v) => debounceSetState(this, () => setState(() => _q = v.trim())),
               ),
             ),
@@ -439,9 +440,9 @@ Expanded(child: CustomScrollView(
                         title: g['name'] as String? ?? id,
                         subtitle: [
                           if ((g['city'] as String? ?? '').isNotEmpty) g['city'],
-                          'كود ${g['gymCode'] ?? id}',
-                          '${perGym[id] ?? 0} لاعب',
-                          if (!active) 'موقوف',
+                          L.t("Code ${g['gymCode'] ?? id}", 'كود ${g['gymCode'] ?? id}'),
+                          L.t('${perGym[id] ?? 0} players', '${perGym[id] ?? 0} لاعب'),
+                          if (!active) L.t('Suspended', 'موقوف'),
                         ].join(' · '),
                         onTap: () =>
                             _push(context, SaGymScreen(gymId: id)),
@@ -471,15 +472,15 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
   String _q = '';
   String _role = 'all';
 
-  static const _roles = {
-    'all': 'الكل',
-    'player': 'لاعبين',
-    'coach': 'مدربين',
-    'owner': 'أصحاب/أدمن',
-    'vendor': 'مطابخ',
-    'frozen': 'مجمّدين',
+  static Map<String, String> get _roles => {
+    'all': L.t('All', 'الكل'),
+    'player': L.t('Players', 'لاعبين'),
+    'coach': L.t('Coaches', 'مدربين'),
+    'owner': L.t('Owners/admins', 'أصحاب/أدمن'),
+    'vendor': L.t('Kitchens', 'مطابخ'),
+    'frozen': L.t('Frozen', 'مجمّدين'),
     'pro': 'PRO',
-    'trial': 'تجربة',
+    'trial': L.t('Trial', 'تجربة'),
   };
 
   bool _match(Map<String, dynamic> u) {
@@ -524,10 +525,10 @@ class _PeopleTabState extends ConsumerState<_PeopleTab> {
 
     return Column(children: [
 SaHero(
-            title: 'الأشخاص',
-            subtitle: '${async.asData?.value.length ?? 0} حساب',
+            title: L.t('People', 'الأشخاص'),
+            subtitle: L.t('${async.asData?.value.length ?? 0} accounts', '${async.asData?.value.length ?? 0} حساب'),
             child: SaSearchField(
-              hint: 'ابحث بالاسم أو الإيميل أو الرقم',
+              hint: L.t('Search by name, email or number', 'ابحث بالاسم أو الإيميل أو الرقم'),
               onChanged: (v) => debounceSetState(this, () => setState(() => _q = v.trim())),
             ),
           ),
@@ -571,7 +572,7 @@ Expanded(child: CustomScrollView(
         SliverToBoxAdapter(
           child: Padding(
             padding: EdgeInsets.fromLTRB(5.w, 1.4.h, 5.w, 0.6.h),
-            child: Text('${list.length} نتيجة',
+            child: Text(L.t('${list.length} results', '${list.length} نتيجة'),
                 style: TextStyle(fontSize: 13.5.sp, color: Ax.muted)),
           ),
         ),
@@ -599,8 +600,8 @@ Expanded(child: CustomScrollView(
                       subtitle: [
                         saRoleLabel(role),
                         if (gym.isNotEmpty) gym,
-                        if (u['isFrozen'] == true) 'مجمّد',
-                        if (u['isActive'] == false) 'موقوف',
+                        if (u['isFrozen'] == true) L.t('Frozen', 'مجمّد'),
+                        if (u['isActive'] == false) L.t('Suspended', 'موقوف'),
                       ].join(' · '),
                       onTap: () => _push(context, SaUserScreen(uid: u['uid'] as String)),
                     ),
@@ -628,12 +629,12 @@ class _KitchensTab extends ConsumerWidget {
     final list = async.asData?.value ?? const <Map<String, dynamic>>[];
     return Column(children: [
 SaHero(
-            title: 'المطابخ',
-            subtitle: '${list.length} مطبخ',
+            title: L.t('Kitchens', 'المطابخ'),
+            subtitle: L.t('${list.length} kitchens', '${list.length} مطبخ'),
             trailing: IconButton.filled(
               style: IconButton.styleFrom(backgroundColor: Ax.orange),
               icon: const Icon(Icons.add_rounded, color: Colors.white),
-              tooltip: 'مطبخ جديد',
+              tooltip: L.t('New kitchen', 'مطبخ جديد'),
               onPressed: () => showModalBottomSheet<void>(
                 context: context,
                 useSafeArea: true,
@@ -652,16 +653,16 @@ Expanded(child: CustomScrollView(
               SaTile(
                 icon: Icons.fact_check_rounded,
                 color: Ax.orangeText,
-                title: 'طلبات تفعيل المطابخ',
-                subtitle: 'بياناتهم، دوامهم، قائمتهم وموافقتهم — وقرار التفعيل',
+                title: L.t('Kitchen activation requests', 'طلبات تفعيل المطابخ'),
+                subtitle: L.t('Their details, hours, menu and acceptance — and the activation decision', 'بياناتهم، دوامهم، قائمتهم وموافقتهم — وقرار التفعيل'),
                 badge: reviews,
                 onTap: () => _push(context, const SaKitchenReviewListScreen()),
               ),
               SaTile(
                 icon: Icons.report_rounded,
                 color: Ax.danger,
-                title: 'بلاغات الطلبات',
-                subtitle: 'طلبات اللاعب بيقول ما وصلت',
+                title: L.t('Order reports', 'بلاغات الطلبات'),
+                subtitle: L.t("Orders the player says didn't arrive", 'طلبات اللاعب بيقول ما وصلت'),
                 badge: disputes,
                 onTap: () => _push(context, const SaDisputesScreen()),
               ),
@@ -699,12 +700,12 @@ Expanded(child: CustomScrollView(
                       title: v['name'] as String? ?? '—',
                       subtitle: [
                         switch (status) {
-                          'pending_setup' => 'بيعبّي بياناته',
-                          'pending_review' => 'بانتظار تفعيلك',
-                          'rejected' => 'رجع للتعديل',
-                          _ => active ? 'مفعّل' : 'موقوف',
+                          'pending_setup' => L.t('Filling in details', 'بيعبّي بياناته'),
+                          'pending_review' => L.t('Waiting for your activation', 'بانتظار تفعيلك'),
+                          'rejected' => L.t('Sent back for changes', 'رجع للتعديل'),
+                          _ => active ? L.t('Active', 'مفعّل') : L.t('Suspended', 'موقوف'),
                         },
-                        'عمولة ${(v['commissionPercent'] as num?) ?? 0}%',
+                        L.t("Commission ${(v['commissionPercent'] as num?) ?? 0}%", 'عمولة ${(v['commissionPercent'] as num?) ?? 0}%'),
                         if (rating != null) '⭐ ${rating.toStringAsFixed(1)} ($count)',
                       ].join(' · '),
                     ),
@@ -728,7 +729,7 @@ class _MoreTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     int c(String k) => ref.watch(saCountProvider(k)).asData?.value ?? 0;
     return Column(children: [
-const SaHero(title: 'المزيد', subtitle: 'الأدوات والإعدادات'),
+SaHero(title: L.t('More', 'المزيد'), subtitle: L.t('Tools and settings', 'الأدوات والإعدادات')),
 Expanded(child: ListView(
       padding: EdgeInsets.zero,
       children: [
@@ -739,68 +740,68 @@ Expanded(child: ListView(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Seeing and controlling everything — the oversight screens.
-              const SaSectionTitle('اطلاع ورقابة'),
+              SaSectionTitle(L.t('Oversight', 'اطلاع ورقابة')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.history_edu_rounded,
                   color: Ax.blueText,
-                  title: 'سجل الحركات',
-                  subtitle: 'كل تعديل عمله أي أدمن أو مدرب أو إنت — مين ومتى وشو',
+                  title: L.t('Activity log', 'سجل الحركات'),
+                  subtitle: L.t('Every change any admin, coach or you made — who, when and what', 'كل تعديل عمله أي أدمن أو مدرب أو إنت — مين ومتى وشو'),
                   onTap: () => _push(context, const SaAuditLogScreen()),
                 ),
                 SaTile(
                   icon: Icons.account_balance_rounded,
                   color: Ax.goodText,
-                  title: 'المال والاشتراكات',
-                  subtitle: 'إيرادات كل الأندية، الديون، اللي بتخلص، المتجر',
+                  title: L.t('Money and subscriptions', 'المال والاشتراكات'),
+                  subtitle: L.t("Revenue for every club, debts, what's ending, the shop", 'إيرادات كل الأندية، الديون، اللي بتخلص، المتجر'),
                   onTap: () => _push(context, const SaFinanceScreen()),
                 ),
                 SaTile(
                   icon: Icons.chat_rounded,
-                  title: 'المحادثات',
-                  subtitle: 'مدربين ولاعبين — قراءة فقط، وكل فتح بينسجّل',
+                  title: L.t('Chats', 'المحادثات'),
+                  subtitle: L.t('Coaches and players — read only, and every open is logged', 'مدربين ولاعبين — قراءة فقط، وكل فتح بينسجّل'),
                   onTap: () => _push(context, const SaChatsScreen()),
                 ),
                 SaTile(
                   icon: Icons.dynamic_feed_rounded,
-                  title: 'المجتمع',
-                  subtitle: 'منشورات كل الأندية، تعليقات، تحديات، Spot',
+                  title: L.t('Community', 'المجتمع'),
+                  subtitle: L.t('Posts from every club, comments, challenges, Spot', 'منشورات كل الأندية، تعليقات، تحديات، Spot'),
                   onTap: () => _push(context, const SaCommunityScreen()),
                 ),
                 SaTile(
                   icon: Icons.smart_toy_rounded,
-                  title: 'استهلاك الذكاء الاصطناعي',
-                  subtitle: 'مين بيستعمله وقديش، وإيقافه لشخص',
+                  title: L.t('AI usage', 'استهلاك الذكاء الاصطناعي'),
+                  subtitle: L.t('Who uses it and how much, and turning it off for someone', 'مين بيستعمله وقديش، وإيقافه لشخص'),
                   onTap: () => _push(context, const SaAiUsageScreen()),
                 ),
                 SaTile(
                   icon: Icons.tune_rounded,
                   color: Ax.orangeText,
-                  title: 'إعدادات التطبيق',
-                  subtitle: 'الصيانة، التحديث الإجباري، مفاتيح المنصة',
+                  title: L.t('App settings', 'إعدادات التطبيق'),
+                  subtitle: L.t('Maintenance, forced update, platform switches', 'الصيانة، التحديث الإجباري، مفاتيح المنصة'),
                   onTap: () => _push(context, const SaAppSettingsScreen()),
                 ),
               ]),
-              const SaSectionTitle('التواصل'),
+              SaSectionTitle(L.t('Communication', 'التواصل')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.forum_rounded,
-                  title: 'الدعم المباشر',
-                  subtitle: 'محادثات اللاعبين والأدمن معك',
+                  title: L.t('Live support', 'الدعم المباشر'),
+                  subtitle: L.t("Players' and admins' chats with you", 'محادثات اللاعبين والأدمن معك'),
                   color: Ax.blueText,
                   badge: c('support'),
                   onTap: () => _push(context, const SaSupportInboxScreen()),
                 ),
                 SaTile(
                   icon: Icons.support_agent_rounded,
-                  title: 'الملاحظات والبلاغات',
+                  title: L.t('Feedback and reports', 'الملاحظات والبلاغات'),
                   color: Ax.blueText,
                   badge: c('feedback') + c('reports'),
                   onTap: () => _push(context, const SuperAdminFeedbackScreen()),
                 ),
                 SaTile(
                   icon: Icons.campaign_rounded,
-                  title: 'إشعار عام',
+                  title: L.t('Broadcast', 'إشعار عام'),
                   color: Ax.orangeText,
                   onTap: () => showModalBottomSheet(
                     context: context,
@@ -812,19 +813,19 @@ Expanded(child: ListView(
                 ),
                 SaTile(
                   icon: Icons.outbox_rounded,
-                  title: 'الرسائل المرسلة',
+                  title: L.t('Sent messages', 'الرسائل المرسلة'),
                   onTap: () =>
                       _push(context, const SuperAdminSentMessagesScreen()),
                 ),
               ]),
-              const SaSectionTitle('الحسابات'),
+              SaSectionTitle(L.t('Accounts', 'الحسابات')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.lock_rounded,
-                  title: 'قفل الحساب على جهاز واحد',
+                  title: L.t('Lock each account to one device', 'قفل الحساب على جهاز واحد'),
                   subtitle: (ref.watch(saDeviceLockProvider).asData?.value ?? false)
-                      ? 'شغّال لكل التطبيق'
-                      : 'مطفّى — ما في ربط بالأجهزة',
+                      ? L.t('On for the whole app', 'شغّال لكل التطبيق')
+                      : L.t('Off — no device binding', 'مطفّى — ما في ربط بالأجهزة'),
                   color: Ax.blueText,
                   trailing: SaSwitch(
                     value: ref.watch(saDeviceLockProvider).asData?.value ?? false,
@@ -833,22 +834,22 @@ Expanded(child: ListView(
                 ),
                 SaTile(
                   icon: Icons.workspace_premium_rounded,
-                  title: 'طلبات PRO',
+                  title: L.t('PRO requests', 'طلبات PRO'),
                   color: Ax.orangeText,
                   badge: c('pro'),
                   onTap: () => _push(context, const SaProRequestsScreen()),
                 ),
                 SaTile(
                   icon: Icons.science_rounded,
-                  title: 'طلبات التجربة',
-                  subtitle: 'تجربة NEXUS بدون نادي — موافقتك فقط',
+                  title: L.t('Trial requests', 'طلبات التجربة'),
+                  subtitle: L.t('NEXUS trial without a club — your approval only', 'تجربة NEXUS بدون نادي — موافقتك فقط'),
                   color: Ax.orangeText,
                   badge: c('trials'),
                   onTap: () => _push(context, const SaTrialRequestsScreen()),
                 ),
                 SaTile(
                   icon: Icons.phonelink_lock_rounded,
-                  title: 'طلبات تغيير الجهاز',
+                  title: L.t('Device change requests', 'طلبات تغيير الجهاز'),
                   color: Ax.warn,
                   badge: c('devices'),
                   onTap: () =>
@@ -856,80 +857,80 @@ Expanded(child: ListView(
                 ),
                 SaTile(
                   icon: Icons.fact_check_rounded,
-                  title: 'الموافقات',
+                  title: L.t('Approvals', 'الموافقات'),
                   onTap: () => _push(context, const SuperAdminConsentsScreen()),
                 ),
                 SaTile(
                   icon: Icons.emoji_events_rounded,
-                  title: 'إعادة حساب الكؤوس',
-                  subtitle: 'كؤوس كل اللاعبين من سجلّهم بالقواعد الجديدة',
+                  title: L.t('Recalculate trophies', 'إعادة حساب الكؤوس'),
+                  subtitle: L.t("Every player's trophies from their history under the new rules", 'كؤوس كل اللاعبين من سجلّهم بالقواعد الجديدة'),
                   color: Ax.orangeText,
                   onTap: () => SaTrophyRecomputeSheet.show(context),
                 ),
               ]),
-              const SaSectionTitle('المحتوى'),
+              SaSectionTitle(L.t('Content', 'المحتوى')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.view_week_rounded,
-                  title: 'قوالب التمارين',
-                  subtitle: 'انشر قالب لكل الأندية أو لنادي واحد',
+                  title: L.t('Workout templates', 'قوالب التمارين'),
+                  subtitle: L.t('Publish a template to every club or one club', 'انشر قالب لكل الأندية أو لنادي واحد'),
                   color: Ax.blueText,
                   onTap: () => _push(context, const SaTemplatesScreen()),
                 ),
                 SaTile(
                   icon: Icons.playlist_add_check_rounded,
-                  title: 'اقتراحات المكتبة',
-                  subtitle: 'تمارين وأطعمة من اللاعبين والمدربين — ما بتظهر لحدا قبل موافقتك',
+                  title: L.t('Library suggestions', 'اقتراحات المكتبة'),
+                  subtitle: L.t('Exercises and foods from players and coaches — nobody sees them before you approve', 'تمارين وأطعمة من اللاعبين والمدربين — ما بتظهر لحدا قبل موافقتك'),
                   color: Ax.goodText,
                   badge: c('library'),
                   onTap: () => _push(context, const SaLibrarySubmissionsScreen()),
                 ),
                 SaTile(
                   icon: Icons.menu_book_rounded,
-                  title: 'مكتبة التمارين',
-                  subtitle: 'الأسماء بالعربي، الفيديوهات، أسماء البحث',
+                  title: L.t('Exercise library', 'مكتبة التمارين'),
+                  subtitle: L.t('Arabic names, videos, search names', 'الأسماء بالعربي، الفيديوهات، أسماء البحث'),
                   color: Ax.orangeText,
                   onTap: () => _push(context, const SaLibraryScreen()),
                 ),
                 SaTile(
                   icon: Icons.verified_rounded,
-                  title: 'مراجعة التمارين (مدرب)',
-                  subtitle: 'وظيفة المفصل، المهارة، الهدف، البدائل، السلامة — المحرك بيستعمل المعتمد بس',
+                  title: L.t('Exercise review (coach)', 'مراجعة التمارين (مدرب)'),
+                  subtitle: L.t('Joint function, skill, goal, alternatives, safety — the engine uses approved ones only', 'وظيفة المفصل، المهارة، الهدف، البدائل، السلامة — المحرك بيستعمل المعتمد بس'),
                   color: Ax.goodText,
                   onTap: () => _push(context, const SaExerciseReviewScreen()),
                 ),
                 SaTile(
                   icon: Icons.qr_code_scanner_rounded,
-                  title: 'مكتبة الأجهزة (NEXUS Scan)',
-                  subtitle: 'أنواع الأجهزة وتعليماتها الافتراضية — الأندية بتضيف أجهزتها منها',
+                  title: L.t('Machine library (NEXUS Scan)', 'مكتبة الأجهزة (NEXUS Scan)'),
+                  subtitle: L.t('Machine types and their default instructions — clubs add their machines from them', 'أنواع الأجهزة وتعليماتها الافتراضية — الأندية بتضيف أجهزتها منها'),
                   color: Ax.orangeText,
                   onTap: () => _push(context, const SaMachineTypesScreen()),
                 ),
               ]),
-              const SaSectionTitle('المال والمتجر'),
+              SaSectionTitle(L.t('Money and shop', 'المال والمتجر')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.receipt_long_rounded,
-                  title: 'فواتير العمولة',
+                  title: L.t('Commission invoices', 'فواتير العمولة'),
                   onTap: () => _push(context, const SuperAdminInvoicesScreen()),
                 ),
                 SaTile(
                   icon: Icons.storefront_rounded,
-                  title: 'متجر NEXUS',
-                  subtitle: 'المنتجات',
+                  title: L.t('NEXUS shop', 'متجر NEXUS'),
+                  subtitle: L.t('Products', 'المنتجات'),
                   onTap: () => _push(context, const ShopProductsScreen()),
                 ),
                 SaTile(
                   icon: Icons.shopping_bag_rounded,
-                  title: 'طلبات المتجر',
+                  title: L.t('Shop orders', 'طلبات المتجر'),
                   onTap: () => _push(context, const SaShopOrdersScreen()),
                 ),
               ]),
-              const SaSectionTitle('النظام'),
+              SaSectionTitle(L.t('System', 'النظام')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.logout_rounded,
-                  title: 'تسجيل الخروج',
+                  title: L.t('Sign out', 'تسجيل الخروج'),
                   color: Ax.danger,
                   onTap: () => ref.read(authRepositoryProvider).signOut(),
                 ),

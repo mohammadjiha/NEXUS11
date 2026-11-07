@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 import 'package:timeago/timeago.dart' as timeago;
 
@@ -27,20 +28,20 @@ class _SuperAdminFeedbackScreenState
   /// false = feedback inbox, true = content reports («إبلاغ»).
   bool _reports = false;
 
-  static const _catLabels = {
-    'all': 'الكل',
-    'bug': 'مشكلة',
-    'idea': 'اقتراح',
-    'support': 'دعم فني',
-    'app_issue': 'خلل بالتطبيق',
-    'sponsor': 'رعاية',
+  static Map<String, String> get _catLabels => {
+    'all': L.t('All', 'الكل'),
+    'bug': L.t('Bug', 'مشكلة'),
+    'idea': L.t('Idea', 'اقتراح'),
+    'support': L.t('Support', 'دعم فني'),
+    'app_issue': L.t('App issue', 'خلل بالتطبيق'),
+    'sponsor': L.t('Sponsorship', 'رعاية'),
   };
 
-  static const _statusLabels = {
-    'all': 'الكل',
-    'new': 'جديد',
-    'in_progress': 'قيد المعالجة',
-    'resolved': 'محلول',
+  static Map<String, String> get _statusLabels => {
+    'all': L.t('All', 'الكل'),
+    'new': L.t('New', 'جديد'),
+    'in_progress': L.t('In progress', 'قيد المعالجة'),
+    'resolved': L.t('Resolved', 'محلول'),
   };
 
   Color _catColor(String c) {
@@ -81,8 +82,8 @@ class _SuperAdminFeedbackScreenState
         backgroundColor: Ax.hero,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.white),
-        title: const Text('الملاحظات والدعم',
-            style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
+        title: Text(L.t('Feedback and support', 'الملاحظات والدعم'),
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
       ),
       body: Column(
         children: [
@@ -100,7 +101,7 @@ class _SuperAdminFeedbackScreenState
             child: feedbackAsync.when(
               loading: () => const SkeletonListPage(),
               error: (e, _) => Center(
-                child: Text('خطأ: $e',
+                child: Text(L.t('Error: $e', 'خطأ: $e'),
                     style: const TextStyle(color: Ax.inkSoft)),
               ),
               data: (items) {
@@ -116,9 +117,9 @@ class _SuperAdminFeedbackScreenState
                 }).toList();
 
                 if (filtered.isEmpty) {
-                  return const Center(
-                    child: Text('لا توجد ملاحظات',
-                        style: TextStyle(color: Ax.muted)),
+                  return Center(
+                    child: Text(L.t('No feedback', 'لا توجد ملاحظات'),
+                        style: const TextStyle(color: Ax.muted)),
                   );
                 }
 
@@ -166,34 +167,34 @@ class _SuperAdminFeedbackScreenState
       padding: EdgeInsets.fromLTRB(4.w, 0.6.h, 4.w, 0.6.h),
       child: Row(
         children: [
-          tab('الملاحظات', !_reports, () => setState(() => _reports = false)),
+          tab(L.t('Feedback', 'الملاحظات'), !_reports, () => setState(() => _reports = false)),
           SizedBox(width: 2.w),
-          tab(open > 0 ? 'البلاغات ($open)' : 'البلاغات', _reports,
+          tab(open > 0 ? L.t('Reports ($open)', 'البلاغات ($open)') : L.t('Reports', 'البلاغات'), _reports,
               () => setState(() => _reports = true)),
         ],
       ),
     );
   }
 
-  static const _targetLabels = {
-    'post': 'منشور',
-    'comment': 'تعليق',
-    'message': 'رسالة',
-    'user': 'مستخدم',
+  static Map<String, String> get _targetLabels => {
+    'post': L.t('Post', 'منشور'),
+    'comment': L.t('Comment', 'تعليق'),
+    'message': L.t('Message', 'رسالة'),
+    'user': L.t('User', 'مستخدم'),
   };
 
   Widget _reportsList() {
     return ref.watch(contentReportsProvider).when(
           loading: () => const SkeletonListPage(),
           error: (e, _) => Center(
-            child: Text('خطأ: $e',
+            child: Text(L.t('Error: $e', 'خطأ: $e'),
                 style: const TextStyle(color: Ax.inkSoft)),
           ),
           data: (items) {
             if (items.isEmpty) {
-              return const Center(
-                child: Text('لا توجد بلاغات',
-                    style: TextStyle(color: Ax.muted)),
+              return Center(
+                child: Text(L.t('No reports', 'لا توجد بلاغات'),
+                    style: const TextStyle(color: Ax.muted)),
               );
             }
             return ListView.builder(
@@ -234,7 +235,7 @@ class _SuperAdminFeedbackScreenState
               ),
               SizedBox(width: 2.w),
               Text(
-                open ? 'مفتوح' : 'تمت المراجعة',
+                open ? L.t('Open', 'مفتوح') : L.t('Reviewed', 'تمت المراجعة'),
                 style: TextStyle(
                   fontSize: 13.sp,
                   color: open ? Ax.warn : Ax.good,
@@ -252,12 +253,12 @@ class _SuperAdminFeedbackScreenState
           SizedBox(height: 0.8.h),
           if (r.reportedUserName.isNotEmpty)
             Text(
-              'المُبلَّغ عنه: ${r.reportedUserName}',
+              L.t('Reported: ${r.reportedUserName}', 'المُبلَّغ عنه: ${r.reportedUserName}'),
               style: TextStyle(fontSize: 13.5.sp, color: Ax.ink),
             ),
           if (r.reason.isNotEmpty)
             Text(
-              'السبب: ${r.reason}',
+              L.t('Reason: ${r.reason}', 'السبب: ${r.reason}'),
               style: TextStyle(fontSize: 13.5.sp, color: Ax.inkSoft),
             ),
           if (r.snapshot.isNotEmpty) ...[
@@ -280,7 +281,7 @@ class _SuperAdminFeedbackScreenState
           Row(
             children: [
               if (open)
-                _actionBtn('تمت المراجعة', Ax.good, () {
+                _actionBtn(L.t('Reviewed', 'تمت المراجعة'), Ax.good, () {
                   FirebaseFirestore.instance
                       .collection('contentReports')
                       .doc(r.id)
@@ -412,12 +413,12 @@ class _SuperAdminFeedbackScreenState
           Row(
             children: [
               if (f.status != 'in_progress')
-                _actionBtn('قيد المعالجة', Ax.warn,
+                _actionBtn(L.t('In progress', 'قيد المعالجة'), Ax.warn,
                     () => ref
                         .read(feedbackRepositoryProvider)
                         .setStatus(f.id, 'in_progress')),
               if (f.status != 'resolved')
-                _actionBtn('تم الحل', Ax.good,
+                _actionBtn(L.t('Resolved', 'تم الحل'), Ax.good,
                     () => ref
                         .read(feedbackRepositoryProvider)
                         .setStatus(f.id, 'resolved')),

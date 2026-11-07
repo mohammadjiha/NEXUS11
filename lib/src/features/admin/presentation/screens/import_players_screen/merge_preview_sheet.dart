@@ -27,7 +27,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('تم دمج وحذف $deleted سجل مكرر'),
+          content: Text(L.t('Merged and deleted $deleted duplicate records', 'تم دمج وحذف $deleted سجل مكرر')),
           backgroundColor: Hp.good,
         ));
       }
@@ -35,7 +35,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
       setState(() => _isMerging = false);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text('خطأ: $e'),
+          content: Text(L.t('Error: $e', 'خطأ: $e')),
           backgroundColor: Hp.orange,
         ));
       }
@@ -65,8 +65,8 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
           padding: EdgeInsets.symmetric(horizontal: 4.w),
           child: Row(children: [
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('أسماء مكررة', style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
-              Text('${widget.groups.length} اسم · $totalDupes سجل سيُحذف',
+              Text(L.t('Duplicate names', 'أسماء مكررة'), style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
+              Text(L.t('${widget.groups.length} names · $totalDupes records will be deleted', '${widget.groups.length} اسم · $totalDupes سجل سيُحذف'),
                 style: TextStyle(fontSize: 12.sp, color: Hp.muted)),
             ])),
             GestureDetector(
@@ -93,7 +93,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
               const AppGlyph(PhosphorIconsDuotone.info, color: Hp.orangeText, size: 16),
               SizedBox(width: 2.w),
               Expanded(child: Text(
-                'سيتم الإبقاء على الأحدث ودمج بياناته، وحذف الباقي نهائياً',
+                L.t("The newest is kept with the others' data merged into it; the rest are deleted for good", 'سيتم الإبقاء على الأحدث ودمج بياناته، وحذف الباقي نهائياً'),
                 style: TextStyle(fontSize: 12.sp, color: Hp.orangeText),
               )),
             ]),
@@ -130,7 +130,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                           color: Hp.orange.withValues(alpha: 0.12),
                           borderRadius: BorderRadius.circular(5),
                         ),
-                        child: Text('$count نسخ', style: TextStyle(fontSize: 11.5.sp, color: Hp.orangeText, fontWeight: FontWeight.w700)),
+                        child: Text(L.t('$count copies', '$count نسخ'), style: TextStyle(fontSize: 11.5.sp, color: Hp.orangeText, fontWeight: FontWeight.w700)),
                       ),
                     ]),
                   ),
@@ -158,7 +158,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                         )),
                       ),
                       child: Row(children: [
-                        EmojiLabel(isKeep ? '✅ يُبقى' : '🗑 يُحذف',
+                        EmojiLabel(isKeep ? L.t('✅ Keep', '✅ يُبقى') : L.t('🗑 Delete', '🗑 يُحذف'),
                           style: TextStyle(fontSize: 11.5.sp, color: isKeep ? Hp.goodText : Hp.danger)),
                         SizedBox(width: 2.w),
                         Expanded(child: Text(
@@ -191,7 +191,7 @@ class _MergePreviewSheetState extends ConsumerState<_MergePreviewSheet> {
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Hp.ink))
                   : AppGlyph(PhosphorIconsDuotone.gitMerge, color: Hp.ink, size: 16.sp),
               label: Text(
-                _isMerging ? 'جاري الدمج...' : 'دمج وحذف $totalDupes سجل مكرر',
+                _isMerging ? L.t('Merging...', 'جاري الدمج...') : L.t('Merge and delete $totalDupes duplicate records', 'دمج وحذف $totalDupes سجل مكرر'),
                 style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.ink),
               ),
             ),

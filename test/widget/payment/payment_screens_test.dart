@@ -5,11 +5,11 @@
 //
 // Covered
 // ───────
-//  • Club finance → «تسجيل دفعة»: a wrong amount is refused and nothing is
+//  • Club finance → "Record a payment": a wrong amount is refused and nothing is
 //    written; a real amount is written with the chosen method, the player's
 //    paid / remaining totals move, and the sheet closes.
 //  • Commission dialog (before adding a player): shows the right rate and
-//    amount, "إلغاء" returns not-paid, and a gym in free trial skips it.
+//    amount, "Cancel" returns not-paid, and a gym in free trial skips it.
 //  • Bulk import commission dialog: totals every player's commission.
 //  • Subscription checkout: plan → checkout → pay → "You're all set!".
 //
@@ -136,7 +136,7 @@ void main() {
 
       await _tap(tester, find.text('Players'));
       await _tap(tester, find.text('Ali Saleh'));
-      expect(find.text('تسجيل دفعة'), findsOneWidget);
+      expect(find.text('Record a payment'), findsOneWidget);
       return db;
     }
 
@@ -144,10 +144,10 @@ void main() {
         (tester) async {
       final db = await openSheet(tester);
 
-      await _tap(tester, find.text('تسجيل الدفعة'));
+      await _tap(tester, find.text('Record payment'));
 
-      expect(find.text('أدخل مبلغاً صحيحاً'), findsOneWidget);
-      expect(find.text('تسجيل دفعة'), findsOneWidget, reason: 'sheet stays');
+      expect(find.text('Enter a valid amount'), findsOneWidget);
+      expect(find.text('Record a payment'), findsOneWidget, reason: 'sheet stays');
       expect(await _payments(db), isEmpty);
       expect((await _player(db))['amountPaid'], 40.0);
     });
@@ -158,7 +158,7 @@ void main() {
 
       await tester.enterText(find.byType(TextField).last, '25');
       await _tap(tester, find.text('Card'));
-      await _tap(tester, find.text('تسجيل الدفعة'));
+      await _tap(tester, find.text('Record payment'));
 
       final payments = await _payments(db);
       expect(payments, hasLength(1));
@@ -170,14 +170,14 @@ void main() {
       expect(player['amountPaid'], 65.0);
       expect(player['amountRemaining'], 35.0);
 
-      expect(find.text('تسجيل دفعة'), findsNothing, reason: 'sheet closed');
-      expect(find.text('تم تسجيل الدفعة'), findsOneWidget);
+      expect(find.text('Record a payment'), findsNothing, reason: 'sheet closed');
+      expect(find.text('Payment recorded'), findsOneWidget);
     });
   });
 
   // ── Commission before adding a player ─────────────────────────────────────
   group('Commission dialog', () {
-    testWidgets('shows the rate and amount; "إلغاء" means not paid',
+    testWidgets('shows the rate and amount; "Cancel" means not paid',
         (tester) async {
       setPhoneViewport(tester);
       final result = <bool>[];
@@ -196,14 +196,43 @@ void main() {
 
       await _tap(tester, find.text('open'));
 
-      expect(find.text('تأكيد الدفع'), findsOneWidget);
+      expect(find.text('Confirm payment'), findsOneWidget);
       // 3 months → 5%: 30 × 3 = 90.00, commission 4.500.
-      expect(find.text('90.00 د.أ'), findsOneWidget);
+      expect(find.text('90.00 JD'), findsOneWidget);
+      expect(find.text('Platform commission (5%)'), findsOneWidget);
+      expect(find.text('4.500 JD'), findsOneWidget);
+
+      await _tap(tester, find.text('Cancel'));
+      expect(find.text('Confirm payment'), findsNothing);
+      expect(result, [false]);
+    });
+
+    testWidgets('the dialog follows the app language', (tester) async {
+      L.code = 'ar';
+      addTearDown(() => L.code = 'en');
+      setPhoneViewport(tester);
+      final result = <bool>[];
+      await tester.pumpWidget(await makeTestApp(_Launcher(
+        (ctx) => showCommissionPaymentDialog(
+          context: ctx,
+          monthlyPrice: 30,
+          months: 3,
+          gymId: '',
+          playerName: 'Ali Saleh',
+          operationType: 'new_player',
+        ),
+        result,
+      )));
+      await _settle(tester);
+
+      await _tap(tester, find.text('open'));
+
+      expect(find.text('تأكيد الدفع'), findsOneWidget);
       expect(find.text('عمولة المنصة (5%)'), findsOneWidget);
       expect(find.text('4.500 د.أ'), findsOneWidget);
+      expect(find.text('Confirm payment'), findsNothing);
 
       await _tap(tester, find.text('إلغاء'));
-      expect(find.text('تأكيد الدفع'), findsNothing);
       expect(result, [false]);
     });
 
@@ -228,7 +257,7 @@ void main() {
 
       await _tap(tester, find.text('open'));
 
-      expect(find.text('تأكيد الدفع'), findsNothing);
+      expect(find.text('Confirm payment'), findsNothing);
       expect(result, [true]);
     });
 
@@ -251,11 +280,11 @@ void main() {
 
       await _tap(tester, find.text('open'));
 
-      expect(find.text('عمولة الاستيراد'), findsOneWidget);
-      expect(find.text('2 لاعب'), findsOneWidget);
-      expect(find.text('6.600 د.أ'), findsOneWidget);
+      expect(find.text('Import commission'), findsOneWidget);
+      expect(find.text('2 players'), findsOneWidget);
+      expect(find.text('6.600 JD'), findsOneWidget);
 
-      await _tap(tester, find.text('إلغاء'));
+      await _tap(tester, find.text('Cancel'));
       expect(result, [false]);
     });
   });

@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -31,10 +32,10 @@ class _SaAiUsageScreenState extends ConsumerState<SaAiUsageScreen> {
   }
 
   static String _kind(String k) => switch (k) {
-        'generate' => 'توليد/مسح',
-        'chat' => 'شات',
-        'trainingText' => 'شرح التدريب',
-        'menuImport' => 'قائمة مطبخ',
+        'generate' => L.t('Generate/scan', 'توليد/مسح'),
+        'chat' => L.t('Chat', 'شات'),
+        'trainingText' => L.t('Training explainer', 'شرح التدريب'),
+        'menuImport' => L.t('Kitchen menu', 'قائمة مطبخ'),
         _ => k,
       };
 
@@ -68,8 +69,8 @@ class _SaAiUsageScreenState extends ConsumerState<SaAiUsageScreen> {
           ..sort((a, b) => b.value.compareTo(a.value));
 
         return SaPage(
-          title: 'استهلاك الذكاء الاصطناعي',
-          subtitle: month.isEmpty ? null : 'شهر $month',
+          title: L.t('AI usage', 'استهلاك الذكاء الاصطناعي'),
+          subtitle: month.isEmpty ? null : L.t('Month $month', 'شهر $month'),
           actions: [
             IconButton(
               icon: const Icon(Icons.refresh_rounded, color: Colors.white),
@@ -90,7 +91,7 @@ class _SaAiUsageScreenState extends ConsumerState<SaAiUsageScreen> {
                       child: Padding(
                       padding: EdgeInsets.all(6.w),
                       child: Text(
-                          'ما زبط: ${snap.error}\n(تأكد إن superAdminAiUsage منشورة)',
+                          L.t("Didn't work: ${snap.error}\n(Check that superAdminAiUsage is deployed)", 'ما زبط: ${snap.error}\n(تأكد إن superAdminAiUsage منشورة)'),
                           textAlign: TextAlign.center),
                     ))
                   : ListView(
@@ -106,7 +107,7 @@ class _SaAiUsageScreenState extends ConsumerState<SaAiUsageScreen> {
                         SaChips(
                           value: _view,
                           onChanged: (v) => setState(() => _view = v),
-                          options: const {'people': 'الأشخاص', 'gyms': 'الأندية'},
+                          options: {'people': L.t('People', 'الأشخاص'), 'gyms': L.t('Clubs', 'الأندية')},
                         ),
                         SizedBox(height: 1.h),
                         if (_view == 'gyms')
@@ -115,7 +116,7 @@ class _SaAiUsageScreenState extends ConsumerState<SaAiUsageScreen> {
                               SaTile(
                                 icon: Icons.apartment_rounded,
                                 title: gymName[e.key] ??
-                                    (e.key.isEmpty ? 'بدون نادي' : e.key),
+                                    (e.key.isEmpty ? L.t('No club', 'بدون نادي') : e.key),
                                 trailing: Text('${e.value}',
                                     style: TextStyle(
                                         fontSize: 15.sp,
@@ -136,9 +137,9 @@ class _SaAiUsageScreenState extends ConsumerState<SaAiUsageScreen> {
                                 subtitle: [
                                   saRoleLabel(r['role'] as String?),
                                   gymName['${r['gymId']}'] ?? '',
-                                  'هالشهر ${n(r['monthCalls'])} · الكل ${n(r['totalCalls'])}',
+                                  L.t("This month ${n(r['monthCalls'])} · All ${n(r['totalCalls'])}", 'هالشهر ${n(r['monthCalls'])} · الكل ${n(r['totalCalls'])}'),
                                   if (r['lastCallMs'] is num)
-                                    'آخر طلب ${saAgo(DateTime.fromMillisecondsSinceEpoch(n(r['lastCallMs'])))}',
+                                    L.t("Last request ${saAgo(DateTime.fromMillisecondsSinceEpoch(n(r['lastCallMs'])))}", 'آخر طلب ${saAgo(DateTime.fromMillisecondsSinceEpoch(n(r['lastCallMs'])))}'),
                                 ].where((s) => s.isNotEmpty).join(' · '),
                                 trailing: SaSwitch(
                                   value: r['aiDisabled'] != true,

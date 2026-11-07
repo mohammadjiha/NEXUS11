@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -27,14 +28,14 @@ final saTrialRequestsProvider =
             .compareTo(saDate(a['createdAt']) ?? DateTime(0))));
 });
 
-const _filters = <String, String>{
-  'open': 'بانتظار المراجعة',
-  TrialStatus.approved: 'موافَق عليه',
-  TrialStatus.active: 'فعّالة',
-  TrialStatus.rejected: 'مرفوضة',
-  TrialStatus.expired: 'منتهية',
-  TrialStatus.member: 'أصبحوا أعضاء',
-  'all': 'الكل',
+Map<String, String> get _filters => {
+  'open': L.t('Waiting for review', 'بانتظار المراجعة'),
+  TrialStatus.approved: L.t('Approved', 'موافَق عليه'),
+  TrialStatus.active: L.t('Active', 'فعّالة'),
+  TrialStatus.rejected: L.t('Rejected', 'مرفوضة'),
+  TrialStatus.expired: L.t('Ended', 'منتهية'),
+  TrialStatus.member: L.t('Became members', 'أصبحوا أعضاء'),
+  'all': L.t('All', 'الكل'),
 };
 
 Color _statusColor(String? s) => switch (s) {
@@ -81,8 +82,8 @@ class _SaTrialRequestsScreenState extends ConsumerState<SaTrialRequestsScreen> {
       backgroundColor: Ax.ground,
       body: Column(children: [
         SaHero(
-          title: 'طلبات التجربة',
-          subtitle: waiting == 0 ? 'ما في طلبات جديدة' : '$waiting طلب بستنّى ردّك',
+          title: L.t('Trial requests', 'طلبات التجربة'),
+          subtitle: waiting == 0 ? L.t('No new requests', 'ما في طلبات جديدة') : L.t('$waiting requests waiting for your reply', '$waiting طلب بستنّى ردّك'),
           trailing: IconButton(
             icon: const Icon(Icons.close_rounded, color: Colors.white),
             onPressed: () => Navigator.of(context).maybePop(),
@@ -112,11 +113,11 @@ class _SaTrialRequestsScreenState extends ConsumerState<SaTrialRequestsScreen> {
               ? const Center(child: CircularProgressIndicator(color: Ax.orange))
               : async.hasError
                   ? Center(
-                      child: Text('ما قدرنا نقرأ الطلبات',
+                      child: Text(L.t("Couldn't read the requests", 'ما قدرنا نقرأ الطلبات'),
                           style: TextStyle(fontSize: 15.sp, color: Ax.danger)))
                   : list.isEmpty
                       ? Center(
-                          child: Text('ما في طلبات هون ✅',
+                          child: Text(L.t('No requests here ✅', 'ما في طلبات هون ✅'),
                               style: TextStyle(fontSize: 15.sp, color: Ax.muted)))
                       : ListView.builder(
                           padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 6.h),
@@ -208,9 +209,9 @@ class _SaTrialRequestDetailScreenState
       await TrialService.review({'requestId': widget.requestId, ...decision});
       if (mounted) AppSnackbar.success(context, ok);
     } on FirebaseFunctionsException catch (e) {
-      if (mounted) AppSnackbar.error(context, e.message ?? 'ما زبط');
+      if (mounted) AppSnackbar.error(context, e.message ?? L.t("Didn't work", 'ما زبط'));
     } catch (e) {
-      if (mounted) AppSnackbar.error(context, 'ما زبط: $e');
+      if (mounted) AppSnackbar.error(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -222,7 +223,7 @@ class _SaTrialRequestDetailScreenState
       isScrollControlled: true,
       builder: (_) => const _ApproveSheet(),
     );
-    if (d != null) await _decide({'decision': 'approve', ...d}, 'تمت الموافقة ✅');
+    if (d != null) await _decide({'decision': 'approve', ...d}, L.t('Approved ✅', 'تمت الموافقة ✅'));
   }
 
   Future<String?> _ask(String title, String hint, {bool required = true}) {
@@ -240,13 +241,13 @@ class _SaTrialRequestDetailScreenState
             decoration: InputDecoration(hintText: hint),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(L.t('Cancel', 'إلغاء'))),
             FilledButton(
               onPressed: () {
                 if (required && c.text.trim().length < 3) return;
                 Navigator.pop(ctx, c.text.trim());
               },
-              child: const Text('إرسال'),
+              child: Text(L.t('Send', 'إرسال')),
             ),
           ],
         ),
@@ -307,33 +308,33 @@ class _SaTrialRequestDetailScreenState
                         decoration: Ax.card,
                         padding: EdgeInsets.all(4.w),
                         child: Column(children: [
-                          row('الهاتف (مُتحقق)', '\u2066${r['phone'] ?? ''}\u2069'),
-                          row('المدينة', r['city'] as String?),
-                          row('الهدف', kTrialGoals[r['goal']] ?? '${r['goal'] ?? ''}'),
-                          row('ملاحظة', r['goalNote'] as String?),
-                          row('أُرسل', _fmt(saDate(r['createdAt']))),
-                          row('سؤالنا', r['infoQuestion'] as String?),
-                          row('ردّه', r['infoAnswer'] as String?),
-                          row('سبب الرفض', r['rejectReason'] as String?),
+                          row(L.t('Phone (verified)', 'الهاتف (مُتحقق)'), '\u2066${r['phone'] ?? ''}\u2069'),
+                          row(L.t('City', 'المدينة'), r['city'] as String?),
+                          row(L.t('Goal', 'الهدف'), kTrialGoals[r['goal']] ?? '${r['goal'] ?? ''}'),
+                          row(L.t('Note', 'ملاحظة'), r['goalNote'] as String?),
+                          row(L.t('Sent', 'أُرسل'), _fmt(saDate(r['createdAt']))),
+                          row(L.t('Our question', 'سؤالنا'), r['infoQuestion'] as String?),
+                          row(L.t('Their reply', 'ردّه'), r['infoAnswer'] as String?),
+                          row(L.t('Rejection reason', 'سبب الرفض'), r['rejectReason'] as String?),
                           if (decision != null) ...[
-                            row('وافق عليه', '${decision['byName'] ?? decision['by'] ?? ''}'),
-                            row('وقت الموافقة', _fmt(saDate(decision['at']))),
-                            row('مدة التجربة', '${decision['days'] ?? ''} يوم'),
+                            row(L.t('Approved by', 'وافق عليه'), '${decision['byName'] ?? decision['by'] ?? ''}'),
+                            row(L.t('Approved at', 'وقت الموافقة'), _fmt(saDate(decision['at']))),
+                            row(L.t('Trial length', 'مدة التجربة'), L.t("${decision['days'] ?? ''} days", '${decision['days'] ?? ''} يوم')),
                             row(
-                                'الميزات',
+                                L.t('Features', 'الميزات'),
                                 ((decision['features'] as List?) ?? const [])
                                     .map((f) => TrialFeature.labels[f] ?? '$f')
-                                    .join('، ')),
+                                    .join(L.t(', ', '، '))),
                             row(
-                                'بداية المدة',
+                                L.t('Start of the period', 'بداية المدة'),
                                 decision['startMode'] == 'on_approval'
-                                    ? 'من وقت الموافقة'
-                                    : 'من أول دخول'),
+                                    ? L.t('From approval', 'من وقت الموافقة')
+                                    : L.t('From first sign-in', 'من أول دخول')),
                           ],
-                          row('بدأت', _fmt(saDate(r['trialStartedAt'])) == '—'
+                          row(L.t('Started', 'بدأت'), _fmt(saDate(r['trialStartedAt'])) == '—'
                               ? null
                               : _fmt(saDate(r['trialStartedAt']))),
-                          row('تنتهي', _fmt(saDate(r['trialEndsAt'])) == '—'
+                          row(L.t('Ends', 'تنتهي'), _fmt(saDate(r['trialEndsAt'])) == '—'
                               ? null
                               : _fmt(saDate(r['trialEndsAt']))),
                         ]),
@@ -347,7 +348,7 @@ class _SaTrialRequestDetailScreenState
                           ),
                           onPressed: _busy ? null : _approve,
                           icon: const Icon(Icons.check_rounded),
-                          label: Text('موافقة',
+                          label: Text(L.t('Approve', 'موافقة'),
                               style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
                         ),
                         SizedBox(height: 1.h),
@@ -358,14 +359,14 @@ class _SaTrialRequestDetailScreenState
                                   ? null
                                   : () async {
                                       final q = await _ask(
-                                          'طلب معلومات إضافية', 'السؤال يلي بدك تسأله');
+                                          L.t('Ask for more information', 'طلب معلومات إضافية'), L.t('The question you want to ask', 'السؤال يلي بدك تسأله'));
                                       if (q != null) {
                                         await _decide(
                                             {'decision': 'needs_info', 'question': q},
-                                            'انبعث السؤال');
+                                            L.t('Question sent', 'انبعث السؤال'));
                                       }
                                     },
-                              child: const Text('طلب معلومات'),
+                              child: Text(L.t('Ask for info', 'طلب معلومات')),
                             ),
                           ),
                           SizedBox(width: 3.w),
@@ -376,15 +377,15 @@ class _SaTrialRequestDetailScreenState
                                   ? null
                                   : () async {
                                       final reason = await _ask(
-                                          'رفض الطلب', 'سبب مختصر (اختياري)',
+                                          L.t('Reject the request', 'رفض الطلب'), L.t('Short reason (optional)', 'سبب مختصر (اختياري)'),
                                           required: false);
                                       if (reason != null) {
                                         await _decide(
                                             {'decision': 'reject', 'reason': reason},
-                                            'انرفض الطلب');
+                                            L.t('Request rejected', 'انرفض الطلب'));
                                       }
                                     },
-                              child: const Text('رفض'),
+                              child: Text(L.t('Reject', 'رفض')),
                             ),
                           ),
                         ]),
@@ -398,11 +399,11 @@ class _SaTrialRequestDetailScreenState
                           onPressed: () => Navigator.of(context).push(MaterialPageRoute(
                               builder: (_) => SaUserScreen(uid: '${r['uid']}'))),
                           icon: const Icon(Icons.person_rounded),
-                          label: const Text('فتح الحساب'),
+                          label: Text(L.t('Open the account', 'فتح الحساب')),
                         ),
                       ],
                       if (history.isNotEmpty) ...[
-                        const SaSectionTitle('السجل'),
+                        SaSectionTitle(L.t('History', 'السجل')),
                         Container(
                           decoration: Ax.card,
                           padding: EdgeInsets.all(4.w),
@@ -413,9 +414,9 @@ class _SaTrialRequestDetailScreenState
                                 [
                                   _fmt(saDate(h['at'])),
                                   switch (h['byRole']) {
-                                    'admin' => 'سوبر أدمن',
-                                    'requester' => 'صاحب الطلب',
-                                    _ => 'النظام',
+                                    'admin' => L.t('Super admin', 'سوبر أدمن'),
+                                    'requester' => L.t('Requester', 'صاحب الطلب'),
+                                    _ => L.t('System', 'النظام'),
                                   },
                                   if ((h['note'] as String? ?? '').isNotEmpty) h['note'],
                                 ].join(' · '),
@@ -454,15 +455,15 @@ class _ApproveSheetState extends State<_ApproveSheet> {
           padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h),
           child: SingleChildScrollView(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text('الموافقة على التجربة',
+              Text(L.t('Approve the trial', 'الموافقة على التجربة'),
                   style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, color: Ax.ink)),
               SizedBox(height: 2.h),
-              Text('مدة التجربة: $_days يوم',
+              Text(L.t('Trial length: $_days days', 'مدة التجربة: $_days يوم'),
                   style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               Wrap(spacing: 2.w, children: [
                 for (final d in const [3, 7, 14, 30])
                   ChoiceChip(
-                    label: Text('$d يوم'),
+                    label: Text(L.t('$d days', '$d يوم')),
                     selected: _days == d,
                     onSelected: (_) => setState(() => _days = d),
                   ),
@@ -476,7 +477,7 @@ class _ApproveSheetState extends State<_ApproveSheet> {
                 onChanged: (v) => setState(() => _days = v.round()),
               ),
               SizedBox(height: 1.h),
-              Text('الميزات المتاحة',
+              Text(L.t('Available features', 'الميزات المتاحة'),
                   style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               for (final e in TrialFeature.labels.entries)
                 CheckboxListTile(
@@ -488,23 +489,23 @@ class _ApproveSheetState extends State<_ApproveSheet> {
                       (v ?? false) ? _features.add(e.key) : _features.remove(e.key)),
                 ),
               SizedBox(height: 1.h),
-              Text('متى تبدأ المدة',
+              Text(L.t('When the period starts', 'متى تبدأ المدة'),
                   style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               RadioGroup<String>(
                 groupValue: _startMode,
                 onChanged: (v) => setState(() => _startMode = v ?? _startMode),
-                child: const Column(children: [
+                child: Column(children: [
                   RadioListTile<String>(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: 'first_login',
-                    title: Text('من أول دخول بعد الموافقة'),
+                    title: Text(L.t('From the first sign-in after approval', 'من أول دخول بعد الموافقة')),
                   ),
                   RadioListTile<String>(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
                     value: 'on_approval',
-                    title: Text('من الآن'),
+                    title: Text(L.t('From now', 'من الآن')),
                   ),
                 ]),
               ),
@@ -521,7 +522,7 @@ class _ApproveSheetState extends State<_ApproveSheet> {
                           'features': _features.toList(),
                           'startMode': _startMode,
                         }),
-                child: Text('وافق',
+                child: Text(L.t('Approve', 'وافق'),
                     style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
               ),
             ]),

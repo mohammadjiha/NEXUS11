@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 import '../../../core/services/gemini_proxy_service.dart';
 import '../domain/models/meal_scan.dart';
@@ -110,8 +112,8 @@ If it is not food, return an error JSON: {"error": "No food detected"}$langDirec
       // Dart stack trace in front of end users.
       rethrow;
     } catch (e) {
-      throw const AiServiceException(
-        'تعذّر تحليل الصورة. حاول مرة أخرى.',
+      throw AiServiceException(
+        L.t("Couldn't analyze the photo. Please try again.", 'تعذّر تحليل الصورة. حاول مرة أخرى.'),
         retryable: true,
       );
     }
@@ -159,8 +161,8 @@ If you cannot read a nutrition label in the image, return: {"error": "No label d
     } on AiServiceException {
       rethrow; // Already user-presentable.
     } catch (e) {
-      throw const AiServiceException(
-        'تعذّر قراءة الملصق الغذائي. حاول مرة أخرى.',
+      throw AiServiceException(
+        L.t("Couldn't read the nutrition label. Please try again.", 'تعذّر قراءة الملصق الغذائي. حاول مرة أخرى.'),
         retryable: true,
       );
     }

@@ -526,7 +526,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
             // Only ever show a curated message. Printing the raw error object
             // here is what put a Dart stack trace (extractReplyValueOrThrow,
             // pigeon internals…) on screen in front of end users.
-            e is AiServiceException ? e.message : 'تعذّر إتمام العملية. حاول مرة أخرى.',
+            e is AiServiceException ? e.message : L.t('Something went wrong. Please try again.', 'تعذّر إتمام العملية. حاول مرة أخرى.'),
             textAlign: TextAlign.center,
             style: TextStyle(color: Hp.ink, fontSize: 13.sp, fontWeight: FontWeight.w600, height: 1.4),
           ),

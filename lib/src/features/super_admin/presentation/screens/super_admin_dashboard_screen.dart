@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
@@ -37,7 +38,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                 loading: () => const SkeletonListPage(),
                 error: (e, _) => Center(
                   child: Text(
-                    'خطأ: $e',
+                    L.t('Error: $e', 'خطأ: $e'),
                     style: TextStyle(color: Colors.white54, fontSize: 10.sp),
                   ),
                 ),
@@ -56,7 +57,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
         ),
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: Text(
-          'نادي جديد',
+          L.t('New club', 'نادي جديد'),
           style: TextStyle(
             color: Colors.white,
             fontSize: 11.sp,
@@ -120,7 +121,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                           size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
-                        'إشعار عام',
+                        L.t('Broadcast', 'إشعار عام'),
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
@@ -153,7 +154,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                           size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
-                        'الرسائل المرسلة',
+                        L.t('Sent messages', 'الرسائل المرسلة'),
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
@@ -186,7 +187,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                           size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
-                        'الفواتير',
+                        L.t('Invoices', 'الفواتير'),
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
@@ -219,7 +220,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                           size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
-                        'متجر Nexus',
+                        L.t('Nexus shop', 'متجر Nexus'),
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
@@ -259,7 +260,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                             color: Hp.danger, size: 11.sp),
                         SizedBox(width: 1.w),
                         Text(
-                          count > 0 ? 'الأجهزة ($count)' : 'الأجهزة',
+                          count > 0 ? L.t('Machines ($count)', 'الأجهزة ($count)') : L.t('Machines', 'الأجهزة'),
                           style: TextStyle(
                               fontSize: 9.sp,
                               fontWeight: FontWeight.w700,
@@ -295,7 +296,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                         final n = ref.watch(superAdminInboxCountProvider)
                                 .asData?.value ?? 0;
                         return Text(
-                        n > 0 ? 'الملاحظات ($n)' : 'الملاحظات',
+                        n > 0 ? L.t('Feedback ($n)', 'الملاحظات ($n)') : L.t('Feedback', 'الملاحظات'),
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
@@ -328,7 +329,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                           color: Hp.good, size: 11.sp),
                       SizedBox(width: 1.w),
                       Text(
-                        'الموافقات',
+                        L.t('Approvals', 'الموافقات'),
                         style: TextStyle(
                             fontSize: 9.sp,
                             fontWeight: FontWeight.w700,
@@ -373,7 +374,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
         _buildStatsStrip(gyms.length),
         SizedBox(height: 2.h),
         Text(
-          'الأندية (${gyms.length})',
+          L.t('Clubs (${gyms.length})', 'الأندية (${gyms.length})'),
           style: TextStyle(
             fontSize: 10.sp,
             fontWeight: FontWeight.w700,
@@ -400,11 +401,11 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          _stripStat(total.toString(), 'إجمالي الأندية'),
+          _stripStat(total.toString(), L.t('Total clubs', 'إجمالي الأندية')),
           _vDivider(),
-          _stripStat('نشط', 'الحالة'),
+          _stripStat(L.t('Active', 'نشط'), L.t('Status', 'الحالة')),
           _vDivider(),
-          _stripStat('∞', 'السعة'),
+          _stripStat('∞', L.t('Capacity', 'السعة')),
         ],
       ),
     );
@@ -521,7 +522,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                 ),
               ),
               child: Text(
-                commissionOn ? 'عمولة ON' : 'عمولة OFF',
+                commissionOn ? L.t('Commission ON', 'عمولة ON') : L.t('Commission OFF', 'عمولة OFF'),
                 style: TextStyle(
                   fontSize: 8.sp,
                   fontWeight: FontWeight.w800,
@@ -543,7 +544,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              isActive ? 'نشط' : 'موقوف',
+              isActive ? L.t('Active', 'نشط') : L.t('Suspended', 'موقوف'),
               style: TextStyle(
                 fontSize: 8.sp,
                 fontWeight: FontWeight.w700,
@@ -583,7 +584,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
           Text('🏗️', style: TextStyle(fontSize: 40.sp)),
           SizedBox(height: 2.h),
           Text(
-            'لا يوجد أندية بعد',
+            L.t('No clubs yet', 'لا يوجد أندية بعد'),
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w800,
@@ -592,7 +593,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
           ),
           SizedBox(height: 1.h),
           Text(
-            'اضغط + لإنشاء أول نادي',
+            L.t('Tap + to create the first club', 'اضغط + لإنشاء أول نادي'),
             style: TextStyle(fontSize: 11.sp, color: Colors.white38),
           ),
         ],
@@ -627,7 +628,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
     final body  = _bodyCtrl.text.trim();
     if (title.isEmpty || body.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('يرجى ملء العنوان والنص')),
+        SnackBar(content: Text(L.t('Please fill in the title and the text', 'يرجى ملء العنوان والنص'))),
       );
       return;
     }
@@ -653,9 +654,9 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
           SnackBar(
             duration: const Duration(seconds: 8),
             content: Text(reachable == null
-                ? '✅ تم الإرسال إلى $sentCount مستخدم'
-                : '✅ وصل داخل التطبيق لـ $sentCount، وكإشعار على الجوال لـ $reachable.'
-                    '${sentCount - reachable > 0 ? ' الباقي (${sentCount - reachable}) ما عندهم إشعارات مفعّلة — بيشوفوه لما يفتحوا التطبيق.' : ''}'),
+                ? L.t('✅ Sent to $sentCount users', '✅ تم الإرسال إلى $sentCount مستخدم')
+                : L.t("✅ Reached $sentCount in the app, and $reachable as a phone notification.${sentCount - reachable > 0 ? ' The rest (${sentCount - reachable}) have notifications off — they see it when they open the app.' : ''}", '✅ وصل داخل التطبيق لـ $sentCount، وكإشعار على الجوال لـ $reachable.'
+                    '${sentCount - reachable > 0 ? ' الباقي (${sentCount - reachable}) ما عندهم إشعارات مفعّلة — بيشوفوه لما يفتحوا التطبيق.' : ''}')),
             backgroundColor: Ax.good,
           ),
         );
@@ -664,7 +665,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('خطأ: $e'),
+            content: Text(L.t('Error: $e', 'خطأ: $e')),
             backgroundColor: Ax.danger,
           ),
         );
@@ -719,27 +720,27 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
             ),
             SizedBox(width: 3.w),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('إشعار عام 📢',
+              Text(L.t('Broadcast 📢', 'إشعار عام 📢'),
                   style: TextStyle(
                       color: Ax.ink,
                       fontSize: 15.sp,
                       fontWeight: FontWeight.w800)),
-              Text('سيصل لجميع مستخدمي التطبيق',
+              Text(L.t('It reaches every app user', 'سيصل لجميع مستخدمي التطبيق'),
                   style: TextStyle(color: Ax.muted, fontSize: 13.sp)),
             ]),
           ]),
           SizedBox(height: 2.5.h),
 
           // Title field
-          _label('العنوان'),
+          _label(L.t('Title', 'العنوان')),
           SizedBox(height: 0.8.h),
-          _field(_titleCtrl, 'مثال: تحديث جديد في التطبيق 🎉', maxLines: 1),
+          _field(_titleCtrl, L.t('e.g. A new app update 🎉', 'مثال: تحديث جديد في التطبيق 🎉'), maxLines: 1),
           SizedBox(height: 1.5.h),
 
           // Body field
-          _label('النص'),
+          _label(L.t('Text', 'النص')),
           SizedBox(height: 0.8.h),
-          _field(_bodyCtrl, 'اكتب محتوى الإشعار هنا...', maxLines: 4),
+          _field(_bodyCtrl, L.t('Write the notification here...', 'اكتب محتوى الإشعار هنا...'), maxLines: 4),
           SizedBox(height: 2.h),
 
           // Warning banner
@@ -758,7 +759,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
               SizedBox(width: 2.w),
               Expanded(
                 child: Text(
-                  'سيتلقى هذا الإشعار جميع المدربين والمشرفين والمشتركين في جميع الأندية.',
+                  L.t('Every coach, admin and member in every club will get this notification.', 'سيتلقى هذا الإشعار جميع المدربين والمشرفين والمشتركين في جميع الأندية.'),
                   style: TextStyle(
                       color: Ax.orange.withValues(alpha: 0.8),
                       fontSize: 13.sp,
@@ -787,7 +788,7 @@ class SuperAdminBroadcastSheetState extends State<SuperAdminBroadcastSheet> {
                       height: 20,
                       child: CircularProgressIndicator(
                           color: Colors.white, strokeWidth: 2))
-                  : Text('إرسال للجميع',
+                  : Text(L.t('Send to everyone', 'إرسال للجميع'),
                       style: TextStyle(
                           fontSize: 14.5.sp,
                           fontWeight: FontWeight.w800,

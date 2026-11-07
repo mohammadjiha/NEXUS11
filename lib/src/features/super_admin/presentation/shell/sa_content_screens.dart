@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -30,6 +31,15 @@ const _slotAr = {
   'THU': 'الخميس',
   'FRI': 'الجمعة',
 };
+const _slotEn = {
+  'SAT': 'Saturday',
+  'SUN': 'Sunday',
+  'MON': 'Monday',
+  'TUE': 'Tuesday',
+  'WED': 'Wednesday',
+  'THU': 'Thursday',
+  'FRI': 'Friday',
+};
 const _slotOrder = ['SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI'];
 
 final _saTemplatesProvider =
@@ -54,12 +64,12 @@ class _SaTemplatesScreenState extends ConsumerState<SaTemplatesScreen> {
   CollectionReference<Map<String, dynamic>> get _col =>
       FirebaseFirestore.instance.collection('coachWorkoutTemplates');
 
-  Future<void> _run(Future<void> Function() f, {String ok = 'تم ✅'}) async {
+  Future<void> _run(Future<void> Function() f, {String? ok}) async {
     try {
       await f();
-      if (mounted) AppSnackbar.auto(context, ok);
+      if (mounted) AppSnackbar.auto(context, ok ?? L.t('Done ✅', 'تم ✅'));
     } catch (e) {
-      if (mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+      if (mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     }
   }
 
@@ -81,16 +91,16 @@ class _SaTemplatesScreenState extends ConsumerState<SaTemplatesScreen> {
       backgroundColor: Ax.ground,
       body: Column(children: [
 SaHero(
-            title: 'قوالب التمارين',
-            subtitle: '${staff.length} من الإدارة · ${coaches.length} من المدربين',
+            title: L.t('Workout templates', 'قوالب التمارين'),
+            subtitle: L.t('${staff.length} from the admin team · ${coaches.length} from coaches', '${staff.length} من الإدارة · ${coaches.length} من المدربين'),
             trailing: IconButton(
               icon: const Icon(Icons.close_rounded, color: Colors.white),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
             child: Row(children: [
-              _seg('من الإدارة', _staff, () => setState(() => _staff = true)),
+              _seg(L.t('From the admin team', 'من الإدارة'), _staff, () => setState(() => _staff = true)),
               SizedBox(width: 2.w),
-              _seg('من المدربين', !_staff, () => setState(() => _staff = false)),
+              _seg(L.t('From coaches', 'من المدربين'), !_staff, () => setState(() => _staff = false)),
             ]),
           ),
 Expanded(child: CustomScrollView(slivers: [
@@ -101,8 +111,8 @@ Expanded(child: CustomScrollView(slivers: [
           SliverFillRemaining(
             child: Center(
               child: Text(_staff
-                  ? 'ما في قوالب إدارة لسا.\nمن تبويب المدربين بتقدر تنشر قالب مدرب لكل الأندية.'
-                  : 'ما في قوالب مدربين',
+                  ? L.t("No admin templates yet.\nFrom the coaches tab you can publish a coach's template to every club.", 'ما في قوالب إدارة لسا.\nمن تبويب المدربين بتقدر تنشر قالب مدرب لكل الأندية.')
+                  : L.t('No coach templates', 'ما في قوالب مدربين'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Ax.muted, fontSize: 14.5.sp)),
             ),
@@ -139,9 +149,9 @@ Expanded(child: CustomScrollView(slivers: [
 
   String _visibility(Map<String, dynamic> t, Map<String, String> gymName) {
     final v = ((t['visibleToGyms'] as List?) ?? const []).map((e) => '$e').toList();
-    if (v.contains('*')) return 'لكل الأندية';
-    if (v.isEmpty) return 'خاص بالمدرب';
-    return v.map((g) => gymName[g] ?? g).join('، ');
+    if (v.contains('*')) return L.t('Every club', 'لكل الأندية');
+    if (v.isEmpty) return L.t('Coach only', 'خاص بالمدرب');
+    return v.map((g) => gymName[g] ?? g).join(L.t(', ', '، '));
   }
 
   Widget _card(Map<String, dynamic> t, Map<String, String> nameOf,
@@ -184,7 +194,7 @@ Expanded(child: CustomScrollView(slivers: [
                 return Padding(
                   padding: EdgeInsets.only(bottom: 0.3.h),
                   child: Text(
-                    '${_slotAr[s]}: ${m['routineName'] ?? ''} ($n تمرين)',
+                    L.t("${_slotEn[s]}: ${m['routineName'] ?? ''} ($n exercises)", '${_slotAr[s]}: ${m['routineName'] ?? ''} ($n تمرين)'),
                     style: TextStyle(fontSize: 14.sp, color: Ax.inkSoft),
                   ),
                 );
@@ -194,7 +204,7 @@ Expanded(child: CustomScrollView(slivers: [
               if (isStaff)
                 OutlinedButton.icon(
                   icon: const Icon(Icons.visibility_rounded, size: 18),
-                  label: const Text('مين بيشوفه'),
+                  label: Text(L.t('Who sees it', 'مين بيشوفه')),
                   onPressed: () async {
                     final v = await _pickScope(gyms);
                     if (v == null) return;
@@ -208,7 +218,7 @@ Expanded(child: CustomScrollView(slivers: [
               else
                 OutlinedButton.icon(
                   icon: const Icon(Icons.publish_rounded, size: 18),
-                  label: const Text('انشره كقالب إدارة'),
+                  label: Text(L.t('Publish as an admin template', 'انشره كقالب إدارة')),
                   onPressed: () async {
                     final v = await _pickScope(gyms);
                     if (v == null) return;
@@ -224,36 +234,36 @@ Expanded(child: CustomScrollView(slivers: [
                         'createdAt': FieldValue.serverTimestamp(),
                         'updatedAt': FieldValue.serverTimestamp(),
                       }),
-                      ok: 'انتشر ✅',
+                      ok: L.t('Published ✅', 'انتشر ✅'),
                     );
                   },
                 ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(foregroundColor: Ax.danger),
                 icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                label: const Text('حذف'),
+                label: Text(L.t('Delete', 'حذف')),
                 onPressed: () async {
                   final ok = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      title: const Text('حذف القالب؟'),
+                      title: Text(L.t('Delete the template?', 'حذف القالب؟')),
                       content: Text(isStaff
-                          ? 'بيختفي من كل الأندية. اللاعبين اللي أخدوا خطة منه ما بيتأثروا.'
-                          : 'هاد قالب المدرب $coach. بيختفي من قوالبه.'),
+                          ? L.t("It disappears from every club. Players who got a plan from it aren't affected.", 'بيختفي من كل الأندية. اللاعبين اللي أخدوا خطة منه ما بيتأثروا.')
+                          : L.t("This is coach $coach's template. It disappears from their templates.", 'هاد قالب المدرب $coach. بيختفي من قوالبه.')),
                       actions: [
                         TextButton(
                             onPressed: () => Navigator.pop(ctx, false),
-                            child: const Text('إلغاء')),
+                            child: Text(L.t('Cancel', 'إلغاء'))),
                         TextButton(
                             onPressed: () => Navigator.pop(ctx, true),
-                            child: const Text('احذف',
-                                style: TextStyle(color: Ax.danger))),
+                            child: Text(L.t('Delete', 'احذف'),
+                                style: const TextStyle(color: Ax.danger))),
                       ],
                     ),
                   );
                   if (ok ?? false) {
                     await _run(() => _col.doc(t['id'] as String).delete(),
-                        ok: 'انحذف');
+                        ok: L.t('Deleted', 'انحذف'));
                   }
                 },
               ),
@@ -273,7 +283,7 @@ Expanded(child: CustomScrollView(slivers: [
         child: ListView(shrinkWrap: true, children: [
           ListTile(
             leading: const Icon(Icons.public_rounded, color: Ax.orangeText),
-            title: const Text('كل الأندية'),
+            title: Text(L.t('All clubs', 'كل الأندية')),
             onTap: () => Navigator.pop(ctx, const ['*']),
           ),
           const Divider(height: 1),
@@ -337,21 +347,21 @@ class _SaLibraryScreenState extends ConsumerState<SaLibraryScreen> {
       backgroundColor: Ax.ground,
       body: Column(children: [
 SaHero(
-            title: 'مكتبة التمارين',
-            subtitle: '${all.length} تمرين · $noVideo بدون فيديو',
+            title: L.t('Exercise library', 'مكتبة التمارين'),
+            subtitle: L.t('${all.length} exercises · $noVideo without video', '${all.length} تمرين · $noVideo بدون فيديو'),
             trailing: IconButton(
               icon: const Icon(Icons.close_rounded, color: Colors.white),
               onPressed: () => Navigator.of(context).maybePop(),
             ),
             child: Column(children: [
               SaSearchField(
-                hint: 'دوّر بالاسم أو العضلة (عربي أو إنجليزي)',
+                hint: L.t('Search by name or muscle (Arabic or English)', 'دوّر بالاسم أو العضلة (عربي أو إنجليزي)'),
                 onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
               ),
               SizedBox(height: 1.h),
               Row(children: [
                 FilterChip(
-                  label: const Text('بدون فيديو بس'),
+                  label: Text(L.t('Without video only', 'بدون فيديو بس')),
                   selected: _missingVideo,
                   selectedColor: Ax.orange.withValues(alpha: 0.3),
                   onSelected: (v) => setState(() => _missingVideo = v),
@@ -366,7 +376,7 @@ Expanded(child: CustomScrollView(slivers: [
         else if (all.isEmpty)
           SliverFillRemaining(
             child: Center(
-              child: Text('المكتبة مش مرفوعة على Firebase —\nالتطبيق شغّال من الملف المدمج.',
+              child: Text(L.t("The library isn't uploaded to Firebase —\nthe app runs from the built-in file.", 'المكتبة مش مرفوعة على Firebase —\nالتطبيق شغّال من الملف المدمج.'),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: Ax.muted, fontSize: 14.5.sp)),
             ),
@@ -426,21 +436,21 @@ Expanded(child: CustomScrollView(slivers: [
         title: Text('${e['Name'] ?? e['name'] ?? ''}'),
         content: SingleChildScrollView(
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: ar, decoration: const InputDecoration(labelText: 'الاسم بالعربي')),
+            TextField(controller: ar, decoration: InputDecoration(labelText: L.t('Arabic name', 'الاسم بالعربي'))),
             TextField(
                 controller: vid,
                 keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'رابط الفيديو')),
+                decoration: InputDecoration(labelText: L.t('Video link', 'رابط الفيديو'))),
             TextField(
                 controller: al,
-                decoration: const InputDecoration(
-                    labelText: 'أسماء تانية للبحث',
-                    helperText: 'زي ما بيسمّوه بالنادي، افصل بفاصلة')),
+                decoration: InputDecoration(
+                    labelText: L.t('Other search names', 'أسماء تانية للبحث'),
+                    helperText: L.t('What people call it at the club, comma separated', 'زي ما بيسمّوه بالنادي، افصل بفاصلة'))),
           ]),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(L.t('Cancel', 'إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(L.t('Save', 'حفظ'))),
         ],
       ),
     );
@@ -458,9 +468,9 @@ Expanded(child: CustomScrollView(slivers: [
                 .where((x) => x.isNotEmpty)
                 .toList(),
           });
-      if (mounted) AppSnackbar.auto(context, 'انحفظ ✅ — بيبين عند الكل بأول فتح جديد');
+      if (mounted) AppSnackbar.auto(context, L.t('Saved ✅ — everyone sees it the next time they open the app', 'انحفظ ✅ — بيبين عند الكل بأول فتح جديد'));
     } catch (err) {
-      if (mounted) AppSnackbar.auto(context, 'ما زبط: $err');
+      if (mounted) AppSnackbar.auto(context, L.t("Didn't work: $err", 'ما زبط: $err'));
     }
   }
 }

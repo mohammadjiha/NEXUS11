@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -137,7 +138,7 @@ class _SaExerciseReviewScreenState
           .read(exerciseMetaRepositoryProvider)
           .addDrafts(drafts, existing: existing.keys.toSet());
       if (mounted) {
-        AppSnackbar.success(context, 'انحفظت $added مسودة — راجعها واعتمدها.');
+        AppSnackbar.success(context, L.t('Saved $added drafts — review and approve them.', 'انحفظت $added مسودة — راجعها واعتمدها.'));
       }
     } catch (e) {
       if (mounted) AppSnackbar.error(context, '$e');
@@ -208,17 +209,17 @@ class _SaExerciseReviewScreenState
       backgroundColor: Ax.ground,
       body: Column(children: [
         SaHero(
-          title: 'مراجعة التمارين',
+          title: L.t('Exercise review', 'مراجعة التمارين'),
           subtitle: usage == null
-              ? 'بحسب التمارين اللي بيستعملها المحرك…'
-              : '${names.length} تمرين · $reviewed معتمد · $drafts مسودة · $missing بدون',
+              ? L.t('Based on the exercises the engine uses…', 'بحسب التمارين اللي بيستعملها المحرك…')
+              : L.t('${names.length} exercises · $reviewed approved · $drafts drafts · $missing without', '${names.length} تمرين · $reviewed معتمد · $drafts مسودة · $missing بدون'),
           trailing: IconButton(
             icon: const Icon(Icons.close_rounded, color: Colors.white),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           child: Column(children: [
             SaSearchField(
-              hint: 'دوّر باسم التمرين',
+              hint: L.t('Search by exercise name', 'دوّر باسم التمرين'),
               onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
             ),
             SizedBox(height: 1.h),
@@ -226,10 +227,10 @@ class _SaExerciseReviewScreenState
               scrollDirection: Axis.horizontal,
               child: Row(children: [
                 for (final (f, label) in [
-                  (_Filter.all, 'الكل'),
-                  (_Filter.missing, 'بدون مسودة'),
-                  (_Filter.draft, 'مسودة'),
-                  (_Filter.reviewed, 'معتمد'),
+                  (_Filter.all, L.t('All', 'الكل')),
+                  (_Filter.missing, L.t('No draft', 'بدون مسودة')),
+                  (_Filter.draft, L.t('Draft', 'مسودة')),
+                  (_Filter.reviewed, L.t('Approved', 'معتمد')),
                 ])
                   Padding(
                     padding: EdgeInsetsDirectional.only(end: 2.w),
@@ -257,7 +258,7 @@ class _SaExerciseReviewScreenState
                       ),
                       SizedBox(height: 1.6.h),
                       Text(
-                        'بنبني خطط لكل المستويات والأهداف لنعرف أي تمارين بيستعملها المحرك…',
+                        L.t('Building plans for every level and goal to see which exercises the engine uses…', 'بنبني خطط لكل المستويات والأهداف لنعرف أي تمارين بيستعملها المحرك…'),
                         textAlign: TextAlign.center,
                         style: Ax.caption,
                       ),
@@ -274,7 +275,7 @@ class _SaExerciseReviewScreenState
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            'المحرك بيعتمد بس على التمارين المعتمدة. المسودة اقتراح أولي من التطبيق — لازم يراجعها مدرب مؤهل ويعدّلها قبل ما يعتمدها.',
+                            L.t("The engine only relies on approved exercises. A draft is the app's first suggestion — a qualified coach has to review and adjust it before approving it.", 'المحرك بيعتمد بس على التمارين المعتمدة. المسودة اقتراح أولي من التطبيق — لازم يراجعها مدرب مؤهل ويعدّلها قبل ما يعتمدها.'),
                             style: Ax.caption.copyWith(height: 1.5),
                           ),
                           if (missing > 0) ...[
@@ -292,7 +293,7 @@ class _SaExerciseReviewScreenState
                                       ),
                                     )
                                   : const Icon(Icons.auto_fix_high_rounded),
-                              label: Text('جهّز $missing مسودة'),
+                              label: Text(L.t('Prepare $missing drafts', 'جهّز $missing مسودة')),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: Ax.orange,
                                 foregroundColor: Ax.onOrange,
@@ -327,9 +328,9 @@ class _SaExerciseReviewScreenState
                             title: cleanExerciseName(n),
                             subtitle: [
                               meta[n]?.muscle ?? '',
-                              'بـ ${usage[n]} خطة',
+                              L.t('In ${usage[n]} plans', 'بـ ${usage[n]} خطة'),
                               if (meta[n]?.reviewed ?? false)
-                                'اعتمده ${meta[n]!.reviewedByName}',
+                                L.t('Approved by ${meta[n]!.reviewedByName}', 'اعتمده ${meta[n]!.reviewedByName}'),
                             ].where((x) => x.isNotEmpty).join(' · '),
                             onTap: () => _open(n, meta[n]),
                           ),
@@ -377,7 +378,7 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
     final me = ref.read(currentUserModelProvider).asData?.value;
     if (me == null) return;
     if (approve && _actions.isEmpty) {
-      AppSnackbar.error(context, 'حدّد وظيفة مفصل وحدة على الأقل قبل الاعتماد.');
+      AppSnackbar.error(context, L.t('Pick at least one joint function before approving.', 'حدّد وظيفة مفصل وحدة على الأقل قبل الاعتماد.'));
       return;
     }
     setState(() => _saving = true);
@@ -403,7 +404,7 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
           );
       if (mounted) {
         AppSnackbar.success(
-            context, approve ? 'اعتُمد ✅' : 'انحفظت المسودة');
+            context, approve ? L.t('Approved ✅', 'اعتُمد ✅') : L.t('Draft saved', 'انحفظت المسودة'));
         Navigator.of(context).pop(next ? 'next' : null);
       }
     } catch (e) {
@@ -446,12 +447,12 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
             [
               widget.meta.muscle,
               widget.meta.reviewed
-                  ? 'معتمد — ${widget.meta.reviewedByName}'
-                  : 'مسودة',
+                  ? L.t('Approved — ${widget.meta.reviewedByName}', 'معتمد — ${widget.meta.reviewedByName}')
+                  : L.t('Draft', 'مسودة'),
             ].join(' · '),
             style: Ax.caption,
           ),
-          _head('وظيفة المفصل', 'أول وحدة هي الأساسية.'),
+          _head(L.t('Joint function', 'وظيفة المفصل'), L.t('The first one is the main one.', 'أول وحدة هي الأساسية.')),
           Wrap(
             spacing: 2.w,
             runSpacing: 1.h,
@@ -472,19 +473,19 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
                 ),
             ],
           ),
-          _head('المهارة', 'المبتدئ بياخد 1، أو 2 إذا الثبات مش 3. المتوسط لحد 2.'),
+          _head(L.t('Skill', 'المهارة'), L.t("A beginner gets 1, or 2 if stability isn't 3. Intermediate up to 2.", 'المبتدئ بياخد 1، أو 2 إذا الثبات مش 3. المتوسط لحد 2.')),
           _choice<int>(
             value: _skill,
-            options: const {1: 'بسيط', 2: 'بدّه تمرين', 3: 'تقني'},
+            options: {1: L.t('Simple', 'بسيط'), 2: L.t('Needs practice', 'بدّه تمرين'), 3: L.t('Technical', 'تقني')},
             onPick: (v) => setState(() => _skill = v),
           ),
-          _head('الثبات', 'قديش الحركة بدها توازن.'),
+          _head(L.t('Stability', 'الثبات'), L.t('How much balance the movement needs.', 'قديش الحركة بدها توازن.')),
           _choice<int>(
             value: _stability,
-            options: const {1: 'مدعوم', 2: 'حر', 3: 'غير ثابت / جهة وحدة'},
+            options: {1: L.t('Supported', 'مدعوم'), 2: L.t('Free', 'حر'), 3: L.t('Unstable / one side', 'غير ثابت / جهة وحدة')},
             onPick: (v) => setState(() => _stability = v),
           ),
-          _head('ملاءمته لكل هدف', '«مش مناسب» بيخلّي المحرك يتجنّبه لهالهدف.'),
+          _head(L.t('Fit for each goal', 'ملاءمته لكل هدف'), L.t('«Not suitable» makes the engine avoid it for that goal.', '«مش مناسب» بيخلّي المحرك يتجنّبه لهالهدف.')),
           for (final (g, label) in const [
             ('muscle_gain', 'بناء عضل'),
             ('fat_loss', 'تنشيف'),
@@ -495,12 +496,12 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
             SizedBox(height: 0.6.h),
             _choice<int>(
               value: _fit[g] ?? 1,
-              options: const {0: 'مش مناسب', 1: 'مناسب', 2: 'ممتاز'},
+              options: {0: L.t('Not suitable', 'مش مناسب'), 1: L.t('Suitable', 'مناسب'), 2: L.t('Excellent', 'ممتاز')},
               onPick: (v) => setState(() => _fit[g] = v),
             ),
             SizedBox(height: 1.h),
           ],
-          _head('وين بينعمل', 'بالبيت بيضل يحتاج الأداة المناسبة عند اللاعب.'),
+          _head(L.t("Where it's done", 'وين بينعمل'), L.t("At home it still needs the right equipment at the player's place.", 'بالبيت بيضل يحتاج الأداة المناسبة عند اللاعب.')),
           Wrap(spacing: 2.w, children: [
             for (final (p, label) in const [('gym', 'النادي'), ('home', 'البيت')])
               FilterChip(
@@ -517,7 +518,7 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
                 }),
               ),
           ]),
-          _head('بدائل قريبة', 'بالترتيب: الأول بيجرّبه المحرك أول.'),
+          _head(L.t('Close alternatives', 'بدائل قريبة'), L.t('In order: the engine tries the first one first.', 'بالترتيب: الأول بيجرّبه المحرك أول.')),
           for (final a in _alts)
             Padding(
               padding: EdgeInsets.only(bottom: 0.6.h),
@@ -537,16 +538,16 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
             child: TextButton.icon(
               onPressed: _addAlternative,
               icon: const Icon(Icons.add_rounded),
-              label: const Text('أضف بديل'),
+              label: Text(L.t('Add an alternative', 'أضف بديل')),
             ),
           ),
-          _head('ملاحظة سلامة', 'بتطلع للاعب فوق جولات التمرين.'),
+          _head(L.t('Safety note', 'ملاحظة سلامة'), L.t('Shown to the player above the workout rounds.', 'بتطلع للاعب فوق جولات التمرين.')),
           TextField(
             controller: _ar,
             maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'بالعربي',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: L.t('In Arabic', 'بالعربي'),
+              border: const OutlineInputBorder(),
             ),
           ),
           SizedBox(height: 1.2.h),
@@ -570,7 +571,7 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-                child: const Text('احفظ كمسودة'),
+                child: Text(L.t('Save as draft', 'احفظ كمسودة')),
               ),
             ),
             SizedBox(width: 3.w),
@@ -586,7 +587,7 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
                     borderRadius: BorderRadius.circular(99),
                   ),
                 ),
-                child: const Text('اعتمد ✓'),
+                child: Text(L.t('Approve ✓', 'اعتمد ✓')),
               ),
             ),
           ]),
@@ -594,7 +595,7 @@ class _MetaEditorState extends ConsumerState<_MetaEditor> {
           TextButton(
             onPressed:
                 _saving ? null : () => _save(approve: true, next: true),
-            child: const Text('اعتمد وروح عالتالي ←'),
+            child: Text(L.t('Approve and go to the next →', 'اعتمد وروح عالتالي ←')),
           ),
         ],
       ),
@@ -660,9 +661,9 @@ class _AltPickerState extends State<_AltPicker> {
           TextField(
             autofocus: true,
             onChanged: (v) => debounceSetState(this, () => setState(() => _q = v)),
-            decoration: const InputDecoration(
-              hintText: 'دوّر على البديل',
-              prefixIcon: Icon(Icons.search_rounded),
+            decoration: InputDecoration(
+              hintText: L.t('Search for the alternative', 'دوّر على البديل'),
+              prefixIcon: const Icon(Icons.search_rounded),
             ),
           ),
           Expanded(

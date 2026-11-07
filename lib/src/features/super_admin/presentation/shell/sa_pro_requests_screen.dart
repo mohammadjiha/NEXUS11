@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -32,9 +33,9 @@ const _featureAr = {
 String _ago(DateTime? d) {
   if (d == null) return '';
   final m = DateTime.now().difference(d).inMinutes;
-  if (m < 60) return 'من ${m < 1 ? 1 : m} دقيقة';
-  if (m < 60 * 24) return 'من ${m ~/ 60} ساعة';
-  return 'من ${m ~/ (60 * 24)} يوم';
+  if (m < 60) return L.t('${m < 1 ? 1 : m} min ago', 'من ${m < 1 ? 1 : m} دقيقة');
+  if (m < 60 * 24) return L.t('${m ~/ 60} h ago', 'من ${m ~/ 60} ساعة');
+  return L.t('${m ~/ (60 * 24)} days ago', 'من ${m ~/ (60 * 24)} يوم');
 }
 
 class SaProRequestsScreen extends ConsumerWidget {
@@ -55,8 +56,8 @@ class SaProRequestsScreen extends ConsumerWidget {
       backgroundColor: Ax.ground,
       body: Column(children: [
         SaHero(
-          title: 'طلبات PRO',
-          subtitle: list.isEmpty ? 'ما في طلبات' : '${list.length} طلب بستنّى ردّك',
+          title: L.t('PRO requests', 'طلبات PRO'),
+          subtitle: list.isEmpty ? L.t('No requests', 'ما في طلبات') : L.t('${list.length} requests waiting for your reply', '${list.length} طلب بستنّى ردّك'),
           trailing: IconButton(
             icon: const Icon(Icons.close_rounded, color: Colors.white),
             onPressed: () => Navigator.of(context).maybePop(),
@@ -67,7 +68,7 @@ class SaProRequestsScreen extends ConsumerWidget {
               ? const SkeletonListPage()
               : list.isEmpty
                   ? Center(
-                      child: Text('ما في طلبات ✅',
+                      child: Text(L.t('No requests ✅', 'ما في طلبات ✅'),
                           style: TextStyle(fontSize: 15.sp, color: Ax.muted)))
                   : ListView.builder(
                       padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 6.h),
@@ -110,7 +111,7 @@ class _RequestCard extends StatelessWidget {
       await f();
       if (context.mounted) AppSnackbar.auto(context, ok);
     } catch (e) {
-      if (context.mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+      if (context.mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     }
   }
 
@@ -168,7 +169,7 @@ class _RequestCard extends StatelessWidget {
             ),
             SizedBox(height: 1.2.h),
             Row(children: [
-              SaPill('بدّه: $label', color: Ax.orangeText),
+              SaPill(L.t('Wants: $label', 'بدّه: $label'), color: Ax.orangeText),
               const Spacer(),
               Text(_ago(saDate(request['requestedAt'])),
                   style: TextStyle(fontSize: 13.sp, color: Ax.muted)),
@@ -185,8 +186,8 @@ class _RequestCard extends StatelessWidget {
                       ? null
                       : () => _run(context,
                           () => SaActions.setFlag(uid, feature, true),
-                          'تفعّل $label لـ $name ✅'),
-                  child: Text('فعّل',
+                          L.t('$label turned on for $name ✅', 'تفعّل $label لـ $name ✅')),
+                  child: Text(L.t('Turn on', 'فعّل'),
                       style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
                 ),
               ),
@@ -206,9 +207,9 @@ class _RequestCard extends StatelessWidget {
                           'status': 'rejected',
                           'rejectedAt': FieldValue.serverTimestamp(),
                         }, SetOptions(merge: true)),
-                    'انرفض',
+                    L.t('Rejected', 'انرفض'),
                   ),
-                  child: Text('ارفض',
+                  child: Text(L.t('Reject', 'ارفض'),
                       style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800)),
                 ),
               ),

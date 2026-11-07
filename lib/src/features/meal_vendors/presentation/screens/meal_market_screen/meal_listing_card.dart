@@ -238,7 +238,7 @@ class MealListingCard extends StatelessWidget {
                 SizedBox(width: 1.5.w),
                 Expanded(
                   child: Text(
-                    p.allergens.join('، '),
+                    p.allergens.join(L.t(', ', '، ')),
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w700,

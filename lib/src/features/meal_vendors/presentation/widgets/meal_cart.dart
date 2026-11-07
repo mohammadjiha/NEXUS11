@@ -483,7 +483,7 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
   }
 
   Widget _line(int index, MealOrderLine l) {
-    final extras = l.options.map((o) => o.name).join('، ');
+    final extras = l.options.map((o) => o.name).join(L.t(', ', '، '));
     return Container(
       margin: EdgeInsets.only(bottom: 1.2.h),
       padding: EdgeInsets.all(3.5.w),

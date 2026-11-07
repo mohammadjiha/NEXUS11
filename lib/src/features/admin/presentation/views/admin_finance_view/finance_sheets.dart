@@ -273,7 +273,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
     final amount = double.tryParse(_amountCtrl.text.trim());
     if (amount == null || amount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('أدخل مبلغاً صحيحاً')));
+          SnackBar(content: Text(L.t('Enter a valid amount', 'أدخل مبلغاً صحيحاً'))));
       return;
     }
     setState(() => _saving = true);
@@ -294,12 +294,12 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
       if (mounted) {
         Navigator.pop(context);
         ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('تم تسجيل الدفعة')));
+            .showSnackBar(SnackBar(content: Text(L.t('Payment recorded', 'تم تسجيل الدفعة'))));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('خطأ: $e')));
+            .showSnackBar(SnackBar(content: Text(L.t('Error: $e', 'خطأ: $e'))));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -345,7 +345,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                     borderRadius: BorderRadius.circular(10)),
               ),
             ),
-            Text('تسجيل دفعة',
+            Text(L.t('Record a payment', 'تسجيل دفعة'),
                 style: TextStyle(
                     color: Hp.ink,
                     fontSize: 20.sp,
@@ -363,17 +363,17 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
-                  _statChip('الإجمالي', '${_money(total)} JD',
+                  _statChip(L.t('Total', 'الإجمالي'), '${_money(total)} JD',
                       Hp.muted),
-                  _statChip('المدفوع', '${_money(paid)} JD',
+                  _statChip(L.t('Paid', 'المدفوع'), '${_money(paid)} JD',
                       Hp.good),
-                  _statChip('الباقي', '${_money(remaining)} JD',
+                  _statChip(L.t('Remaining', 'الباقي'), '${_money(remaining)} JD',
                       Hp.danger),
                 ],
               ),
             ),
             SizedBox(height: 2.h),
-            Text('طريقة الدفع',
+            Text(L.t('Payment method', 'طريقة الدفع'),
                 style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
@@ -421,7 +421,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                   const TextInputType.numberWithOptions(decimal: true),
               style: TextStyle(color: Hp.ink, fontSize: 16.sp),
               decoration: InputDecoration(
-                labelText: 'المبلغ (JD)',
+                labelText: L.t('Amount (JD)', 'المبلغ (JD)'),
                 labelStyle: TextStyle(color: Hp.muted, fontSize: 13.sp),
                 filled: true,
                 fillColor: Hp.fill,
@@ -446,7 +446,7 @@ class _AddPaymentSheetState extends State<_AddPaymentSheet> {
                 onPressed: _saving ? null : _save,
                 child: _saving
                     ? const CircularProgressIndicator(color: Hp.ink)
-                    : Text('تسجيل الدفعة',
+                    : Text(L.t('Record payment', 'تسجيل الدفعة'),
                         style: TextStyle(
                             color: Hp.ink,
                             fontSize: 16.sp,

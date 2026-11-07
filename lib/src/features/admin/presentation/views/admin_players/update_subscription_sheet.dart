@@ -114,7 +114,7 @@ class _UpdateSubscriptionSheetState
     final total = double.tryParse(_totalCtrl.text) ?? 0;
     final paid = double.tryParse(_paidCtrl.text) ?? 0;
     if (total < 0 || paid < 0) {
-      setState(() => _errorText = 'المبلغ لا يمكن أن يكون سالباً');
+      setState(() => _errorText = L.t("The amount can't be negative", 'المبلغ لا يمكن أن يكون سالباً'));
       return;
     }
     setState(() {
@@ -262,7 +262,7 @@ class _UpdateSubscriptionSheetState
                         ),
                       ),
                       Text(
-                        '$days يوم · ${price.toStringAsFixed(0)} JD',
+                        L.t('$days days · ${price.toStringAsFixed(0)} JD', '$days يوم · ${price.toStringAsFixed(0)} JD'),
                         style: TextStyle(
                           color: isSelected ? Hp.inkSoft : Hp.muted,
                           fontSize: 11.5.sp,
@@ -306,7 +306,7 @@ class _UpdateSubscriptionSheetState
                     ),
                     SizedBox(width: 1.w),
                     Text(
-                      'مخصص',
+                      L.t('Custom', 'مخصص'),
                       style: TextStyle(
                         color: _useCustomPlan ? Hp.ink : Hp.muted,
                         fontSize: 12.5.sp,
@@ -340,7 +340,7 @@ class _UpdateSubscriptionSheetState
           TextField(
             controller: _customPlanCtrl,
             style: TextStyle(color: Hp.ink, fontSize: 14.sp),
-            decoration: _inputDeco(label: 'اسم الخطة'),
+            decoration: _inputDeco(label: L.t('Plan name', 'اسم الخطة')),
           ),
         ],
 
@@ -365,7 +365,7 @@ class _UpdateSubscriptionSheetState
                 ),
                 SizedBox(width: 2.w),
                 Text(
-                  'تعبئة تلقائية · ${((_selectedPlan!['price'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} JD · ${_selectedPlan!['durationDays'] ?? 0} يوم',
+                  L.t("Auto-fill · ${((_selectedPlan!['price'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} JD · ${_selectedPlan!['durationDays'] ?? 0} days", 'تعبئة تلقائية · ${((_selectedPlan!['price'] as num?)?.toDouble() ?? 0).toStringAsFixed(0)} JD · ${_selectedPlan!['durationDays'] ?? 0} يوم'),
                   style: TextStyle(
                     color: Hp.blueText,
                     fontSize: 12.5.sp,
@@ -402,7 +402,7 @@ class _UpdateSubscriptionSheetState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'تاريخ انتهاء الاشتراك',
+                        L.t('Subscription end date', 'تاريخ انتهاء الاشتراك'),
                         style: TextStyle(fontSize: 11.5.sp, color: Hp.muted),
                       ),
                       Text(
@@ -426,7 +426,7 @@ class _UpdateSubscriptionSheetState
                     borderRadius: BorderRadius.circular(1.5.w),
                   ),
                   child: Text(
-                    'تلقائي',
+                    L.t('Automatic', 'تلقائي'),
                     style: TextStyle(
                       color: Hp.goodText,
                       fontSize: 11.5.sp,

@@ -162,12 +162,12 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text('محادثة مباشرة مع الدعم',
+                                Text(L.t('Live chat with support', 'محادثة مباشرة مع الدعم'),
                                     style: TextStyle(
                                         color: Colors.white,
                                         fontSize: 15.sp,
                                         fontWeight: FontWeight.w900)),
-                                Text('احكي معنا هلأ وخلّينا نحلّها سوا',
+                                Text(L.t("Talk to us now and let's sort it out together", 'احكي معنا هلأ وخلّينا نحلّها سوا'),
                                     style: TextStyle(
                                         color: Hp.onHeroMuted, fontSize: 13.sp)),
                               ],

@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -104,8 +105,8 @@ class SaHomeInsights extends ConsumerWidget {
         alerts.add((
           Icons.bedtime_rounded,
           Ax.warn,
-          'نادي بلا نشاط: ${g['name']}',
-          lastSeen == null ? 'ما حدا فتح التطبيق' : 'آخر فتح ${saAgo(lastSeen)}',
+          L.t("Inactive club: ${g['name']}", 'نادي بلا نشاط: ${g['name']}'),
+          lastSeen == null ? L.t('Nobody opened the app', 'ما حدا فتح التطبيق') : L.t('Last opened ${saAgo(lastSeen)}', 'آخر فتح ${saAgo(lastSeen)}'),
           () => saPush(context, SaGymScreen(gymId: id)),
         ));
       }
@@ -118,8 +119,8 @@ class SaHomeInsights extends ConsumerWidget {
           alerts.add((
             Icons.event_busy_rounded,
             Ax.danger,
-            'اشتراكات منتهية كثير: ${g['name']}',
-            '$expired من ${players.length} لاعب (${(100 * expired / players.length).round()}%)',
+            L.t("Many expired subscriptions: ${g['name']}", 'اشتراكات منتهية كثير: ${g['name']}'),
+            L.t('$expired of ${players.length} players (${(100 * expired / players.length).round()}%)', '$expired من ${players.length} لاعب (${(100 * expired / players.length).round()}%)'),
             () => saPush(context, SaGymScreen(gymId: id)),
           ));
         }
@@ -146,8 +147,8 @@ class SaHomeInsights extends ConsumerWidget {
       alerts.add((
         Icons.mark_chat_unread_rounded,
         Ax.orangeText,
-        'مدرب ما ردّ: ${saUserName(coach)}',
-        '${e.value} لاعب بستنّى رده أكثر من يوم',
+        L.t("Coach hasn't replied: ${saUserName(coach)}", 'مدرب ما ردّ: ${saUserName(coach)}'),
+        L.t('${e.value} players waiting more than a day for a reply', '${e.value} لاعب بستنّى رده أكثر من يوم'),
         () => saPush(context, SaCoachScreen(coach: coach)),
       ));
     }
@@ -158,12 +159,12 @@ class SaHomeInsights extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SaSectionTitle(alerts.isEmpty ? 'تنبيهات ذكية ✅' : 'تنبيهات ذكية (${alerts.length})'),
+        SaSectionTitle(alerts.isEmpty ? L.t('Smart alerts ✅', 'تنبيهات ذكية ✅') : L.t('Smart alerts (${alerts.length})', 'تنبيهات ذكية (${alerts.length})')),
         if (alerts.isEmpty)
           Container(
             padding: EdgeInsets.all(4.w),
             decoration: Ax.card,
-            child: Text('ما في أندية نايمة، ولا مدربين متأخرين، ولا اشتراكات منهارة.',
+            child: Text(L.t('No sleeping clubs, no late coaches, and no collapsing subscriptions.', 'ما في أندية نايمة، ولا مدربين متأخرين، ولا اشتراكات منهارة.'),
                 style: TextStyle(fontSize: 14.sp, color: Ax.muted)),
           )
         else
@@ -171,15 +172,15 @@ class SaHomeInsights extends ConsumerWidget {
             for (final a in alerts.take(20))
               SaTile(icon: a.$1, color: a.$2, title: a.$3, subtitle: a.$4, onTap: a.$5),
           ]),
-        const SaSectionTitle('النشاط'),
+        SaSectionTitle(L.t('Activity', 'النشاط')),
         Row(children: [
           _stat('$today', 'فتحوا اليوم'),
           SizedBox(width: 2.w),
-          _stat('${activeWithin(7)}', 'هالأسبوع'),
+          _stat('${activeWithin(7)}', L.t('This week', 'هالأسبوع')),
           SizedBox(width: 2.w),
-          _stat('${activeWithin(30)}', 'هالشهر'),
+          _stat('${activeWithin(30)}', L.t('This month', 'هالشهر')),
         ]),
-        const SaSectionTitle('تسجيلات جديدة (آخر 8 أسابيع)'),
+        SaSectionTitle(L.t('New sign-ups (last 8 weeks)', 'تسجيلات جديدة (آخر 8 أسابيع)')),
         Container(
           padding: EdgeInsets.all(4.w),
           decoration: Ax.card,
@@ -189,10 +190,10 @@ class SaHomeInsights extends ConsumerWidget {
             color: Ax.blueText,
           ),
         ),
-        SaSectionTitle('الإيرادات (آخر 6 شهور)',
+        SaSectionTitle(L.t('Revenue (last 6 months)', 'الإيرادات (آخر 6 شهور)'),
             trailing: TextButton(
               onPressed: () => saPush(context, const SaFinanceScreen()),
-              child: const Text('التفاصيل'),
+              child: Text(L.t('Details', 'التفاصيل')),
             )),
         Container(
           padding: EdgeInsets.all(4.w),
@@ -203,19 +204,19 @@ class SaHomeInsights extends ConsumerWidget {
             valueText: saMoney,
           ),
         ),
-        SaSectionTitle('طلبات التجربة ($trialTotal)'),
+        SaSectionTitle(L.t('Trial requests ($trialTotal)', 'طلبات التجربة ($trialTotal)')),
         Container(
           padding: EdgeInsets.all(4.w),
           decoration: Ax.card,
           child: trialTotal == 0
-              ? Text('ما في طلبات لسا', style: TextStyle(fontSize: 14.sp, color: Ax.muted))
+              ? Text(L.t('No requests yet', 'ما في طلبات لسا'), style: TextStyle(fontSize: 14.sp, color: Ax.muted))
               : SaFunnel(rows: [
-                  ('كل الطلبات', trialTotal, Ax.blueText),
-                  ('بانتظارك', t('pending') + t('needs_info'), Ax.warn),
-                  ('موافَق/شغّالة', t('approved') + t('active'), Ax.orange),
-                  ('صاروا أعضاء', t('member'), Ax.goodText),
-                  ('خلصت بدون اشتراك', t('expired'), Ax.muted),
-                  ('مرفوضة', t('rejected'), Ax.danger),
+                  (L.t('All requests', 'كل الطلبات'), trialTotal, Ax.blueText),
+                  (L.t('Waiting for you', 'بانتظارك'), t('pending') + t('needs_info'), Ax.warn),
+                  (L.t('Approved/active', 'موافَق/شغّالة'), t('approved') + t('active'), Ax.orange),
+                  (L.t('Became members', 'صاروا أعضاء'), t('member'), Ax.goodText),
+                  (L.t('Ended without subscribing', 'خلصت بدون اشتراك'), t('expired'), Ax.muted),
+                  (L.t('Rejected', 'مرفوضة'), t('rejected'), Ax.danger),
                 ]),
         ),
       ],

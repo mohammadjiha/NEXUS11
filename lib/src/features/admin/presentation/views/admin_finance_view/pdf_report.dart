@@ -139,16 +139,16 @@ extension _PdfReport on _AdminFinanceViewState {
           ]),
           pw.SizedBox(height: 20),
           if (monthPayments.isNotEmpty) ...[
-            arTxt('المدفوعات — $periodTitle (${monthPayments.length})',
+            arTxt(L.t('Payments — $periodTitle (${monthPayments.length})', 'المدفوعات — $periodTitle (${monthPayments.length})'),
                 size: 11, bold: true, color: PdfColors.grey600),
             pw.SizedBox(height: 6),
             // ── Color legend ────────────────────────────────────────────────
             pw.Row(children: [
-              _AdminFinanceViewState._pdfLegendChip('تجديد', PdfColors.green100, font: arabicFont),
+              _AdminFinanceViewState._pdfLegendChip(L.t('Renewal', 'تجديد'), PdfColors.green100, font: arabicFont),
               pw.SizedBox(width: 8),
-              _AdminFinanceViewState._pdfLegendChip('اشتراك جديد', PdfColors.blue50, font: arabicFont),
+              _AdminFinanceViewState._pdfLegendChip(L.t('New subscription', 'اشتراك جديد'), PdfColors.blue50, font: arabicFont),
               pw.SizedBox(width: 8),
-              _AdminFinanceViewState._pdfLegendChip('تعديل دفع', PdfColors.orange50, font: arabicFont),
+              _AdminFinanceViewState._pdfLegendChip(L.t('Payment update', 'تعديل دفع'), PdfColors.orange50, font: arabicFont),
             ]),
             pw.SizedBox(height: 8),
             // ── Color-coded payments table ───────────────────────────────────
@@ -167,7 +167,7 @@ extension _PdfReport on _AdminFinanceViewState {
                   // Header row
                   pw.TableRow(
                     decoration: const pw.BoxDecoration(color: PdfColors.grey800),
-                    children: ['اللاعب', 'الخطة', 'المبلغ', 'طريقة الدفع', 'التاريخ']
+                    children: [L.t('Player', 'اللاعب'), L.t('Plan', 'الخطة'), L.t('Amount', 'المبلغ'), L.t('Payment method', 'طريقة الدفع'), L.t('Date', 'التاريخ')]
                         .map((h) => pw.Padding(
                               padding: const pw.EdgeInsets.symmetric(
                                   vertical: 5, horizontal: 4),
@@ -208,13 +208,13 @@ extension _PdfReport on _AdminFinanceViewState {
             pw.SizedBox(height: 20),
           ],
           if (monthExpenses.isNotEmpty) ...[
-            arTxt('المصروفات — $periodTitle',
+            arTxt(L.t('Expenses — $periodTitle', 'المصروفات — $periodTitle'),
                 size: 11, bold: true, color: PdfColors.grey600),
             pw.SizedBox(height: 8),
             pw.Directionality(
               textDirection: pw.TextDirection.rtl,
               child: pw.TableHelper.fromTextArray(
-                headers: ['التاريخ', 'المبلغ', 'الوصف', 'الفئة'],
+                headers: [L.t('Date', 'التاريخ'), L.t('Amount', 'المبلغ'), L.t('Description', 'الوصف'), L.t('Category', 'الفئة')],
                 data: monthExpenses.map((e) {
                   final ts = e['date'];
                   DateTime? d;
@@ -241,14 +241,14 @@ extension _PdfReport on _AdminFinanceViewState {
             ),
             pw.SizedBox(height: 20),
           ],
-          arTxt('حالة مدفوعات اللاعبين',
+          arTxt(L.t("Players' payment status", 'حالة مدفوعات اللاعبين'),
               size: 11, bold: true, color: PdfColors.grey600),
           pw.SizedBox(height: 8),
           pw.Directionality(
             textDirection: pw.TextDirection.rtl,
             child: pw.TableHelper.fromTextArray(
               // RTL order: first column appears on the RIGHT
-              headers: ['الاسم', 'الهاتف', 'الخطة', 'الإجمالي', 'المدفوع', 'المتبقي', 'نهاية الاشتراك', 'البريد'],
+              headers: [L.t('Name', 'الاسم'), L.t('Phone', 'الهاتف'), L.t('Plan', 'الخطة'), L.t('Total', 'الإجمالي'), L.t('Paid', 'المدفوع'), L.t('Remaining', 'المتبقي'), L.t('Subscription end', 'نهاية الاشتراك'), L.t('Email', 'البريد')],
               data: players.map((p) {
                 final name = '${p.firstName ?? ''} ${p.lastName ?? ''}'.trim();
                 final endStr = p.subscriptionEnd != null

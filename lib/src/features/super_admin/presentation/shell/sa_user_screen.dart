@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -59,22 +60,22 @@ class SaUserScreen extends ConsumerWidget {
   }
 
   Future<void> _run(BuildContext context, Future<void> Function() f,
-      {String ok = 'تم ✅'}) async {
+      {String? ok}) async {
     try {
       await f();
-      if (context.mounted) AppSnackbar.auto(context, ok);
+      if (context.mounted) AppSnackbar.auto(context, ok ?? L.t('Done ✅', 'تم ✅'));
     } catch (e) {
       // A StateError carries a message meant for the screen (e.g. "the
       // subscription has ended — renew it first"); show just that.
       if (context.mounted) {
         AppSnackbar.auto(
-            context, 'ما زبط: ${e is StateError ? e.message : e}');
+            context, L.t("Didn't work: ${e is StateError ? e.message : e}", 'ما زبط: ${e is StateError ? e.message : e}'));
       }
     }
   }
 
   Future<bool> _confirm(BuildContext context, String title, String body,
-      {String yes = 'تأكيد', bool danger = false}) async {
+      {String? yes, bool danger = false}) async {
     final r = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -83,10 +84,10 @@ class SaUserScreen extends ConsumerWidget {
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('إلغاء')),
+              child: Text(L.t('Cancel', 'إلغاء'))),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(yes,
+            child: Text(yes ?? L.t('Confirm', 'تأكيد'),
                 style: TextStyle(color: danger ? Ax.danger : Ax.orangeText)),
           ),
         ],
@@ -107,7 +108,7 @@ class SaUserScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text('$e')),
         data: (u) {
           if (u == null) {
-            return const Center(child: Text('الحساب مش موجود'));
+            return Center(child: Text(L.t("The account doesn't exist", 'الحساب مش موجود')));
           }
           final gymId = u['gymId'] as String?;
           final gym = gyms.firstWhere((g) => g['id'] == gymId,
@@ -141,8 +142,8 @@ SaHero(
             onPressed: () => Navigator.of(context).maybePop(),
           ),
           child: Wrap(spacing: 2.w, runSpacing: 0.8.h, children: [
-            if (!active) const SaPill('موقوف', color: Colors.white),
-            if (frozen) const SaPill('مجمّد', color: Colors.white),
+            if (!active) SaPill(L.t('Suspended', 'موقوف'), color: Colors.white),
+            if (frozen) SaPill(L.t('Frozen', 'مجمّد'), color: Colors.white),
             if (u['proFoodScan'] == true ||
                 u['proFormCheck'] == true ||
                 u['proAiCoachPlan'] == true)
@@ -164,7 +165,7 @@ Expanded(child: ListView(
             children: [
               // ── Body data: the same words the player and the coach see ──
               if (isPlayer) ...[
-                const SaSectionTitle('بيانات الجسم'),
+                SaSectionTitle(L.t('Body data', 'بيانات الجسم')),
                 SaCard(children: [
                   Builder(builder: (_) {
                     final st = bodyDataStateOfUser(u);
@@ -184,17 +185,17 @@ Expanded(child: ListView(
                       title:
                           '${bodyGoalLabel(u['goal'] as String?)} · ${bodyLevelLabel(u['fitnessLevel'] as String?)}',
                       subtitle:
-                          '${n(u['weight'])} كغ · ${n(u['height'])} سم — ${st == BodyDataState.missing ? 'بيانات ناقصة' : bodyConfirmedText(bodyTime(u['bodyConfirmedAt']))}',
+                          L.t("${n(u['weight'])} kg · ${n(u['height'])} cm — ${st == BodyDataState.missing ? 'missing data' : bodyConfirmedText(bodyTime(u['bodyConfirmedAt']))}", '${n(u['weight'])} كغ · ${n(u['height'])} سم — ${st == BodyDataState.missing ? 'بيانات ناقصة' : bodyConfirmedText(bodyTime(u['bodyConfirmedAt']))}'),
                     );
                   }),
                 ]),
               ],
               // ── Quick actions ──────────────────────────────────────────
-              const SaSectionTitle('إجراءات سريعة'),
+              SaSectionTitle(L.t('Quick actions', 'إجراءات سريعة')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.notifications_active_rounded,
-                  title: 'ابعتله إشعار',
+                  title: L.t('Send them a notification', 'ابعتله إشعار'),
                   // Whether a notification can ring their phone at all, before
                   // one is sent — not just after.
                   subtitle: pushReachText(u),
@@ -203,13 +204,13 @@ Expanded(child: ListView(
                 ),
                 SaTile(
                   icon: Icons.password_rounded,
-                  title: 'كلمة سر مؤقتة جديدة',
-                  subtitle: 'بيغيّرها هو أول ما يدخل',
+                  title: L.t('New temporary password', 'كلمة سر مؤقتة جديدة'),
+                  subtitle: L.t('They change it as soon as they sign in', 'بيغيّرها هو أول ما يدخل'),
                   onTap: () => _resetPassword(context, u),
                 ),
                 SaTile(
                   icon: Icons.edit_rounded,
-                  title: 'تعديل الاسم والرقم',
+                  title: L.t('Edit name and number', 'تعديل الاسم والرقم'),
                   onTap: () => _editProfile(context, u, gymId),
                 ),
               ]),
@@ -218,26 +219,26 @@ Expanded(child: ListView(
               SaAccountOversight(user: {...u, 'uid': uid}),
 
               // ── Status ─────────────────────────────────────────────────
-              const SaSectionTitle('الحالة'),
+              SaSectionTitle(L.t('Status', 'الحالة')),
               SaCard(children: [
                 if (isSaAccount)
-                  const SaTile(
+                  SaTile(
                     icon: Icons.verified_user_rounded,
                     color: Ax.blueText,
-                    title: 'حساب سوبر أدمن',
-                    subtitle: 'دوره وتفعيله وحذفه ما بيتغيّروا من هون — بس من Firebase Console',
+                    title: L.t('Super admin account', 'حساب سوبر أدمن'),
+                    subtitle: L.t("Its role, activation and deletion can't be changed here — only from the Firebase Console", 'دوره وتفعيله وحذفه ما بيتغيّروا من هون — بس من Firebase Console'),
                   )
                 else
-                  _switch('الحساب فعّال', 'لو طفّيته ما بيقدر يستعمل التطبيق', active,
+                  _switch(L.t('Account active', 'الحساب فعّال'), L.t("If you turn it off they can't use the app", 'لو طفّيته ما بيقدر يستعمل التطبيق'), active,
                       (v) => _run(context, () => SaActions.setActive(uid, gymId, v))),
                 if (isPlayer)
                   SaTile(
                     icon: Icons.ac_unit_rounded,
                     color: Ax.blueText,
-                    title: frozen ? 'فك التجميد' : 'تجميد الاشتراك',
+                    title: frozen ? L.t('Unfreeze', 'فك التجميد') : L.t('Freeze subscription', 'تجميد الاشتراك'),
                     subtitle: frozen
-                        ? '${u['freezeDays'] ?? ''} يوم · ${u['freezeReason'] ?? ''}'
-                        : 'بيوقف العدّ وبيمدّد نهاية الاشتراك',
+                        ? L.t("${u['freezeDays'] ?? ''} days · ${u['freezeReason'] ?? ''}", '${u['freezeDays'] ?? ''} يوم · ${u['freezeReason'] ?? ''}')
+                        : L.t('Pauses the countdown and extends the subscription end', 'بيوقف العدّ وبيمدّد نهاية الاشتراك'),
                     onTap: () => frozen
                         ? _run(context, () => SaActions.unfreeze(uid, gymId))
                         : _freeze(context, gymId, end),
@@ -248,27 +249,27 @@ Expanded(child: ListView(
                   SaTile(
                     icon: Icons.swap_horiz_rounded,
                     color: Ax.orangeText,
-                    title: 'نقل لنادي ثاني',
-                    subtitle: 'مع اشتراكه وتواريخه، أو بدونه',
+                    title: L.t('Move to another club', 'نقل لنادي ثاني'),
+                    subtitle: L.t('With their subscription and dates, or without', 'مع اشتراكه وتواريخه، أو بدونه'),
                     onTap: () => SaTransferSheet.show(context, u),
                   ),
               ]),
 
               // ── Subscription ───────────────────────────────────────────
               if (isPlayer) ...[
-                const SaSectionTitle('الاشتراك والمدفوعات'),
+                SaSectionTitle(L.t('Subscription and payments', 'الاشتراك والمدفوعات')),
                 Container(
                   padding: EdgeInsets.all(4.w),
                   decoration: Ax.card,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _kv('الخطة', u['subscriptionPlan'] as String? ?? '—'),
-                      _kv('من', _d(_date(u['subscriptionStart']))),
-                      _kv('لحد', _d(end)),
-                      _kv('المجموع', '${_money(u['totalAmount'])} د.أ'),
-                      _kv('المدفوع', '${_money(u['amountPaid'])} د.أ'),
-                      _kv('المتبقّي', '${_money(u['amountRemaining'])} د.أ',
+                      _kv(L.t('Plan', 'الخطة'), u['subscriptionPlan'] as String? ?? '—'),
+                      _kv(L.t('From', 'من'), _d(_date(u['subscriptionStart']))),
+                      _kv(L.t('To', 'لحد'), _d(end)),
+                      _kv(L.t('Total', 'المجموع'), L.t("${_money(u['totalAmount'])} JD", '${_money(u['totalAmount'])} د.أ')),
+                      _kv(L.t('Paid', 'المدفوع'), L.t("${_money(u['amountPaid'])} JD", '${_money(u['amountPaid'])} د.أ')),
+                      _kv(L.t('Remaining', 'المتبقّي'), L.t("${_money(u['amountRemaining'])} JD", '${_money(u['amountRemaining'])} د.أ'),
                           color: _num(u['amountRemaining']) > 0
                               ? Ax.danger
                               : null),
@@ -281,7 +282,7 @@ Expanded(child: ListView(
                         width: double.infinity,
                         child: ElevatedButton(
                           onPressed: () => _renew(context, u),
-                          child: const Text('تجديد الاشتراك'),
+                          child: Text(L.t('Renew subscription', 'تجديد الاشتراك')),
                         ),
                       ),
                       SizedBox(height: 0.6.h),
@@ -290,7 +291,7 @@ Expanded(child: ListView(
                         child: OutlinedButton(
                           onPressed: () =>
                               _editSubscription(context, ref, u, gymId, me?.uid ?? ''),
-                          child: const Text('تعديل الاشتراك الحالي / تسجيل دفعة'),
+                          child: Text(L.t('Edit the current subscription / record a payment', 'تعديل الاشتراك الحالي / تسجيل دفعة')),
                         ),
                       ),
                     ],
@@ -304,32 +305,32 @@ Expanded(child: ListView(
               if (isPlayer && (gymId ?? '').isNotEmpty)
                 SaPlayerAttendance(gymId: gymId!, uid: uid),
 
-              const SaSectionTitle('الميزات'),
+              SaSectionTitle(L.t('Features', 'الميزات')),
               SaCard(children: [
-                _switch('ماسح الطعام (PRO)', null, u['proFoodScan'] == true,
+                _switch(L.t('Food scanner (PRO)', 'ماسح الطعام (PRO)'), null, u['proFoodScan'] == true,
                     (v) => _run(context, () => SaActions.setFlag(uid, 'proFoodScan', v))),
-                _switch('فاحص الأداء (PRO)', null, u['proFormCheck'] == true,
+                _switch(L.t('Form checker (PRO)', 'فاحص الأداء (PRO)'), null, u['proFormCheck'] == true,
                     (v) => _run(context, () => SaActions.setFlag(uid, 'proFormCheck', v))),
-                _switch('خطة المدرب الذكي (PRO)', 'خطة الأكل اليومية بالتغذية',
+                _switch(L.t('Smart coach plan (PRO)', 'خطة المدرب الذكي (PRO)'), L.t('Daily meal plan in nutrition', 'خطة الأكل اليومية بالتغذية'),
                     u['proAiCoachPlan'] == true,
                     (v) => _run(context, () => SaActions.setFlag(uid, 'proAiCoachPlan', v))),
-                _switch('إيقاف الإعلانات', null, u['adsDisabled'] == true,
+                _switch(L.t('Turn off ads', 'إيقاف الإعلانات'), null, u['adsDisabled'] == true,
                     (v) => _run(context, () => SaActions.setFlag(uid, 'adsDisabled', v))),
                 if (role == 'coach' || role == 'admin' || role == 'owner')
                   _switch(
-                      'مراجع تمارين',
-                      'يراجع ويعتمد بيانات التمارين اللي بيستعملها محرك الخطط — لمدرب مؤهل بس',
+                      L.t('Exercise reviewer', 'مراجع تمارين'),
+                      L.t('Reviews and approves the exercise data the plan engine uses — for a qualified coach only', 'يراجع ويعتمد بيانات التمارين اللي بيستعملها محرك الخطط — لمدرب مؤهل بس'),
                       u['exerciseReviewer'] == true,
                       (v) => _run(context,
                           () => SaActions.setFlag(uid, 'exerciseReviewer', v))),
               ]),
 
               // ── Role, coach ────────────────────────────────────────────
-              const SaSectionTitle('الدور والمدرب'),
+              SaSectionTitle(L.t('Role and coach', 'الدور والمدرب')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.badge_rounded,
-                  title: 'الدور',
+                  title: L.t('Role', 'الدور'),
                   subtitle: saRoleLabel(role),
                   onTap: isSaAccount
                       ? null
@@ -338,10 +339,10 @@ Expanded(child: ListView(
                 if (isPlayer)
                   SaTile(
                     icon: Icons.sports_rounded,
-                    title: 'المدرب',
+                    title: L.t('Coach', 'المدرب'),
                     subtitle: (u['assignedCoachName'] as String?)?.isNotEmpty ?? false
                         ? u['assignedCoachName'] as String
-                        : 'بدون مدرب',
+                        : L.t('No coach', 'بدون مدرب'),
                     onTap: gymId == null
                         ? null
                         : () => _pickCoach(context, ref, gymId),
@@ -349,20 +350,20 @@ Expanded(child: ListView(
               ]),
 
               // ── Device ─────────────────────────────────────────────────
-              const SaSectionTitle('الجهاز'),
+              SaSectionTitle(L.t('Device', 'الجهاز')),
               SaCard(children: [
                 if (ref.watch(saDeviceLockProvider).asData?.value == false)
-                  const SaTile(
+                  SaTile(
                     icon: Icons.lock_open_rounded,
                     color: Ax.warn,
-                    title: 'قفل الجهاز مطفّى لكل التطبيق',
-                    subtitle: 'ما حدا بينربط ولا بينقفل لحد ما تشغّله من المزيد',
+                    title: L.t('Device lock is off for the whole app', 'قفل الجهاز مطفّى لكل التطبيق'),
+                    subtitle: L.t('Nobody gets bound or locked until you turn it on from More', 'ما حدا بينربط ولا بينقفل لحد ما تشغّله من المزيد'),
                   ),
                 if (u['deviceChangeRequested'] == true) ...[
                   SaTile(
                     icon: Icons.check_circle_rounded,
                     color: Ax.goodText,
-                    title: 'وافق على الجهاز الجديد',
+                    title: L.t('Approve the new device', 'وافق على الجهاز الجديد'),
                     subtitle: (u['pendingDevice'] is Map &&
                             ((u['pendingDevice'] as Map)['name'] as String? ?? '')
                                 .isNotEmpty)
@@ -373,14 +374,14 @@ Expanded(child: ListView(
                   SaTile(
                     icon: Icons.cancel_rounded,
                     color: Ax.danger,
-                    title: 'ارفض الجهاز الجديد',
+                    title: L.t('Reject the new device', 'ارفض الجهاز الجديد'),
                     onTap: () => _run(context, () => rejectDeviceChange(uid)),
                   ),
                 ],
                 SaTile(
                   icon: Icons.history_rounded,
-                  title: 'سجل الأجهزة',
-                  subtitle: 'ربط، نقل، طلبات، موافقات',
+                  title: L.t('Device history', 'سجل الأجهزة'),
+                  subtitle: L.t('Binding, moves, requests, approvals', 'ربط، نقل، طلبات، موافقات'),
                   onTap: () => showDeviceHistorySheet(
                     context,
                     uid,
@@ -391,13 +392,13 @@ Expanded(child: ListView(
                 ),
                 SaTile(
                   icon: Icons.phonelink_erase_rounded,
-                  title: 'فك ربط الجهاز',
+                  title: L.t('Unbind the device', 'فك ربط الجهاز'),
                   subtitle: (u['boundDeviceId'] as String?)?.isNotEmpty ?? false
-                      ? 'مربوط بـ${(u['boundDevice'] is Map && ((u['boundDevice'] as Map)['name'] as String? ?? '').isNotEmpty) ? ' ${(u['boundDevice'] as Map)['name']}' : 'جهاز'} · لو فكّيته أول جهاز بيدخل بينربط'
-                      : 'مش مربوط بجهاز لسا',
+                      ? L.t("Bound to${(u['boundDevice'] is Map && ((u['boundDevice'] as Map)['name'] as String? ?? '').isNotEmpty) ? ' ${(u['boundDevice'] as Map)['name']}' : ' a device'} · if you unbind it, the first device that signs in gets bound", 'مربوط بـ${(u['boundDevice'] is Map && ((u['boundDevice'] as Map)['name'] as String? ?? '').isNotEmpty) ? ' ${(u['boundDevice'] as Map)['name']}' : 'جهاز'} · لو فكّيته أول جهاز بيدخل بينربط')
+                      : L.t('Not bound to a device yet', 'مش مربوط بجهاز لسا'),
                   onTap: () async {
-                    if (await _confirm(context, 'فك ربط الجهاز؟',
-                        'أول جهاز بيسجّل دخول بهالحساب بعدين رح ينربط فيه.')) {
+                    if (await _confirm(context, L.t('Unbind the device?', 'فك ربط الجهاز؟'),
+                        L.t('The next device that signs in to this account will be bound to it.', 'أول جهاز بيسجّل دخول بهالحساب بعدين رح ينربط فيه.'))) {
                       if (context.mounted) {
                         await _run(context, () => resetDeviceBinding(uid));
                       }
@@ -409,15 +410,15 @@ Expanded(child: ListView(
               // ── Danger ─────────────────────────────────────────────────
               // (Not for a super admin: superAdminDeleteUser refuses it anyway.)
               if (!isSaAccount) ...[
-              const SaSectionTitle('منطقة الخطر'),
+              SaSectionTitle(L.t('Danger zone', 'منطقة الخطر')),
               SaCard(children: [
                 SaTile(
                   icon: Icons.delete_forever_rounded,
                   color: Ax.danger,
-                  title: 'حذف الحساب',
+                  title: L.t('Delete account', 'حذف الحساب'),
                   subtitle: (u['role'] as String?)?.toLowerCase() == 'vendor'
-                      ? 'بيوقف دخوله، بيشيل المطبخ وقائمته من السوق — الطلبات القديمة بتضل'
-                      : 'بيوقف دخوله وبيحرّر إيميله ورقمه — المدفوعات بتضل',
+                      ? L.t('Blocks their sign-in and removes the kitchen and its menu from the market — old orders stay', 'بيوقف دخوله، بيشيل المطبخ وقائمته من السوق — الطلبات القديمة بتضل')
+                      : L.t('Blocks their sign-in and frees their email and number — payments stay', 'بيوقف دخوله وبيحرّر إيميله ورقمه — المدفوعات بتضل'),
                   // Any account, with or without a gym — kitchens included.
                   onTap: () => _delete(context, u),
                 ),
@@ -482,7 +483,7 @@ Expanded(child: ListView(
         SaTile(
           icon: Icons.payments_rounded,
           color: Ax.goodText,
-          title: '${_money(p['amount'])} د.أ · ${p['planName'] ?? ''}',
+          title: L.t("${_money(p['amount'])} JD · ${p['planName'] ?? ''}", '${_money(p['amount'])} د.أ · ${p['planName'] ?? ''}'),
           subtitle:
               '${_d(_date(p['paymentDate']) ?? _date(p['createdAt']))} · ${p['paymentMethod'] ?? ''}',
         ),
@@ -498,17 +499,17 @@ Expanded(child: ListView(
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('إشعار لـ ${saUserName(u)}'),
+        title: Text(L.t('Notification to ${saUserName(u)}', 'إشعار لـ ${saUserName(u)}')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: t, decoration: const InputDecoration(labelText: 'العنوان')),
+          TextField(controller: t, decoration: InputDecoration(labelText: L.t('Title', 'العنوان'))),
           TextField(
               controller: b,
               maxLines: 3,
-              decoration: const InputDecoration(labelText: 'النص')),
+              decoration: InputDecoration(labelText: L.t('Text', 'النص'))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('ابعت')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(L.t('Cancel', 'إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(L.t('Send', 'ابعت'))),
         ],
       ),
     );
@@ -516,7 +517,7 @@ Expanded(child: ListView(
       DocumentReference<Map<String, dynamic>>? sent;
       await _run(context, () async {
         sent = await SaActions.notify(uid, t.text, b.text, senderUid: me);
-      }, ok: 'انبعت داخل التطبيق ✅ — عم نتأكد إذا وصل لجواله…');
+      }, ok: L.t('Sent in the app ✅ — checking if it reached their phone…', 'انبعت داخل التطبيق ✅ — عم نتأكد إذا وصل لجواله…'));
       if (sent == null) return;
       // "Sent" used to be the end of it, even when the phone could not be
       // reached at all. Wait for the server's verdict and say it.
@@ -526,8 +527,8 @@ Expanded(child: ListView(
   }
 
   Future<void> _resetPassword(BuildContext context, Map<String, dynamic> u) async {
-    if (!await _confirm(context, 'كلمة سر جديدة؟',
-        'رح تنعمل كلمة سر مؤقتة، والحالية بتوقف تشتغل.')) {
+    if (!await _confirm(context, L.t('New password?', 'كلمة سر جديدة؟'),
+        L.t('A temporary password will be created, and the current one stops working.', 'رح تنعمل كلمة سر مؤقتة، والحالية بتوقف تشتغل.'))) {
       return;
     }
     try {
@@ -537,16 +538,16 @@ Expanded(child: ListView(
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('كلمة السر الجديدة'),
+          title: Text(L.t('The new password', 'كلمة السر الجديدة')),
           content: SelectableText(
-              'الإيميل: ${email.isEmpty ? (u['email'] ?? '') : email}\nكلمة السر: $pw\n\n(انسخت كلمة السر)'),
+              L.t("Email: ${email.isEmpty ? (u['email'] ?? '') : email}\nPassword: $pw\n\n(Password copied)", 'الإيميل: ${email.isEmpty ? (u['email'] ?? '') : email}\nكلمة السر: $pw\n\n(انسخت كلمة السر)')),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('تمام')),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: Text(L.t('OK', 'تمام'))),
           ],
         ),
       );
     } catch (e) {
-      if (context.mounted) AppSnackbar.auto(context, 'ما زبط: $e');
+      if (context.mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     }
   }
 
@@ -558,18 +559,18 @@ Expanded(child: ListView(
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تعديل'),
+        title: Text(L.t('Edit', 'تعديل')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: f, decoration: const InputDecoration(labelText: 'الاسم الأول')),
-          TextField(controller: l, decoration: const InputDecoration(labelText: 'اسم العائلة')),
+          TextField(controller: f, decoration: InputDecoration(labelText: L.t('First name', 'الاسم الأول'))),
+          TextField(controller: l, decoration: InputDecoration(labelText: L.t('Last name', 'اسم العائلة'))),
           TextField(
               controller: p,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(labelText: 'رقم الهاتف')),
+              decoration: InputDecoration(labelText: L.t('Phone number', 'رقم الهاتف'))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(L.t('Cancel', 'إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(L.t('Save', 'حفظ'))),
         ],
       ),
     );
@@ -599,17 +600,17 @@ Expanded(child: ListView(
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('تجميد الاشتراك'),
+        title: Text(L.t('Freeze subscription', 'تجميد الاشتراك')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           TextField(
               controller: days,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'كم يوم')),
-          TextField(controller: reason, decoration: const InputDecoration(labelText: 'السبب')),
+              decoration: InputDecoration(labelText: L.t('How many days', 'كم يوم'))),
+          TextField(controller: reason, decoration: InputDecoration(labelText: L.t('Reason', 'السبب'))),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('جمّد')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(L.t('Cancel', 'إلغاء'))),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(L.t('Freeze', 'جمّد'))),
         ],
       ),
     );
@@ -631,13 +632,13 @@ Expanded(child: ListView(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setD) => AlertDialog(
-          title: const Text('الاشتراك'),
+          title: Text(L.t('Subscription', 'الاشتراك')),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              TextField(controller: plan, decoration: const InputDecoration(labelText: 'اسم الخطة')),
+              TextField(controller: plan, decoration: InputDecoration(labelText: L.t('Plan name', 'اسم الخطة'))),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('من'),
+                title: Text(L.t('From', 'من')),
                 trailing: Text(_d(start)),
                 onTap: () async {
                   final d = await showDatePicker(
@@ -650,7 +651,7 @@ Expanded(child: ListView(
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('لحد'),
+                title: Text(L.t('To', 'لحد')),
                 trailing: Text(_d(end)),
                 onTap: () async {
                   final d = await showDatePicker(
@@ -664,18 +665,18 @@ Expanded(child: ListView(
               TextField(
                   controller: total,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'المجموع (د.أ)')),
+                  decoration: InputDecoration(labelText: L.t('Total (JD)', 'المجموع (د.أ)'))),
               TextField(
                   controller: paid,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(
-                      labelText: 'المدفوع لحد هلأ (د.أ)',
-                      helperText: 'إذا زاد عن قبل بتنسجّل دفعة بالفرق')),
+                  decoration: InputDecoration(
+                      labelText: L.t('Paid so far (JD)', 'المدفوع لحد هلأ (د.أ)'),
+                      helperText: L.t('If it goes up, a payment for the difference is recorded', 'إذا زاد عن قبل بتنسجّل دفعة بالفرق'))),
             ]),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-            TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حفظ')),
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(L.t('Cancel', 'إلغاء'))),
+            TextButton(onPressed: () => Navigator.pop(ctx, true), child: Text(L.t('Save', 'حفظ'))),
           ],
         ),
       ),
@@ -696,11 +697,11 @@ Expanded(child: ListView(
   }
 
   Future<void> _changeRole(BuildContext context, String? gymId, String current) async {
-    const roles = {
-      'player': 'لاعب',
-      'coach': 'مدرب',
-      'admin': 'أدمن نادي',
-      'owner': 'صاحب نادي',
+    final roles = {
+      'player': L.t('Player', 'لاعب'),
+      'coach': L.t('Coach', 'مدرب'),
+      'admin': L.t('Club admin', 'أدمن نادي'),
+      'owner': L.t('Club owner', 'صاحب نادي'),
     };
     final picked = await showModalBottomSheet<String>(
       context: context,
@@ -719,8 +720,8 @@ Expanded(child: ListView(
       ),
     );
     if (picked == null || picked == current || !context.mounted) return;
-    if (await _confirm(context, 'تغيير الدور؟',
-        'من ${roles[current] ?? current} إلى ${roles[picked]}. الصلاحيات بتتغيّر فوراً.')) {
+    if (await _confirm(context, L.t('Change the role?', 'تغيير الدور؟'),
+        L.t('From ${roles[current] ?? current} to ${roles[picked]}. Permissions change right away.', 'من ${roles[current] ?? current} إلى ${roles[picked]}. الصلاحيات بتتغيّر فوراً.'))) {
       if (context.mounted) {
         await _run(context, () => SaActions.setRole(uid, gymId, picked));
       }
@@ -736,7 +737,7 @@ Expanded(child: ListView(
       builder: (ctx) => SafeArea(
         child: ListView(shrinkWrap: true, children: [
           ListTile(
-            title: const Text('بدون مدرب'),
+            title: Text(L.t('No coach', 'بدون مدرب')),
             onTap: () => Navigator.pop(ctx, const <String, dynamic>{'uid': ''}),
           ),
           for (final c in coaches)
@@ -758,23 +759,23 @@ Expanded(child: ListView(
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('حذف الحساب'),
+        title: Text(L.t('Delete account', 'حذف الحساب')),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('${saUserName(u)} ما رح يقدر يدخل أبداً، وإيميله ورقمه بيتحرّروا. '
-              'اكتب «حذف» للتأكيد.'),
+          Text(L.t('${saUserName(u)} will never be able to sign in again, and their email and number are freed. Type «delete» to confirm.', '${saUserName(u)} ما رح يقدر يدخل أبداً، وإيميله ورقمه بيتحرّروا. '
+              'اكتب «حذف» للتأكيد.')),
           TextField(controller: ctrl),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(L.t('Cancel', 'إلغاء'))),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim() == 'حذف'),
-            child: const Text('احذف', style: TextStyle(color: Ax.danger)),
+            onPressed: () => Navigator.pop(ctx, {'حذف', 'delete'}.contains(ctrl.text.trim().toLowerCase())),
+            child: Text(L.t('Delete', 'احذف'), style: const TextStyle(color: Ax.danger)),
           ),
         ],
       ),
     );
     if (ok != true || !context.mounted) return;
-    await _run(context, () => SaActions.deleteAccount(uid), ok: 'انحذف الحساب');
+    await _run(context, () => SaActions.deleteAccount(uid), ok: L.t('Account deleted', 'انحذف الحساب'));
     if (context.mounted) Navigator.of(context).maybePop();
   }
 }
