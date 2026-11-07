@@ -5,6 +5,7 @@
 // the required widget tree (Sizer + MaterialApp + AppLocalizations +
 // ProviderScope with safe overrides) is in place.
 
+import 'package:firebase_auth/firebase_auth.dart' show User;
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -66,9 +67,15 @@ UserModel fakeUser({String role = 'player', String? gymId}) => UserModel(
 ///
 /// Pass [extraOverrides] to inject additional test doubles (e.g. a signed-in
 /// user or a specific gym ID).
+///
+/// [authUser] and [user] replace the signed-out defaults, for screens that
+/// read the Firebase user and the user model (the two cannot be overridden
+/// again through [extraOverrides]).
 Future<Widget> makeTestApp(
   Widget child, {
   List< Override> extraOverrides = const [],
+  User? authUser,
+  UserModel? user,
 }) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -77,8 +84,12 @@ Future<Widget> makeTestApp(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       // No signed-in Firebase user by default — prevents real network calls.
-      authStateProvider.overrideWith((_) => const Stream.empty()),
-      currentUserModelProvider.overrideWith((_) => const Stream.empty()),
+      authStateProvider.overrideWith(
+        (_) => authUser == null ? const Stream.empty() : Stream.value(authUser),
+      ),
+      currentUserModelProvider.overrideWith(
+        (_) => user == null ? const Stream.empty() : Stream.value(user),
+      ),
       ...extraOverrides,
     ],
     child: Sizer(
