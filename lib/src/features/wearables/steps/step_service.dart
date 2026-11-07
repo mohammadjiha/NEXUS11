@@ -4,6 +4,7 @@ import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:pedometer/pedometer.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -369,12 +370,16 @@ class StepBackground {
   static Future<void> stop() async {
     try {
       if (await isRunning()) await FlutterForegroundTask.stopService();
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'step_service.stop');
+    }
   }
 
   static void send(Map<String, Object> message) {
     try {
       FlutterForegroundTask.sendDataToTask(message);
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'step_service.send');
+    }
   }
 }

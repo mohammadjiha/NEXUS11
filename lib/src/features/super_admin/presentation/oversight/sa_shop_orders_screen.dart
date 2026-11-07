@@ -8,6 +8,7 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../shop/data/shop_product_model.dart';
 import '../../../shop/data/shop_service.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_data_views.dart';
@@ -26,9 +27,8 @@ class _SaShopOrdersScreenState extends State<SaShopOrdersScreen> {
   String _status = 'open';
   String _q = '';
 
-  final _query = FirebaseFirestore.instance
-      .collection('shopOrders')
-      .orderBy('createdAt', descending: true);
+  late final _query = saRead(context, superAdminRepositoryProvider)
+      .browse('shopOrders', orderBy: 'createdAt');
 
   bool _keep(Map<String, dynamic> d) {
     final s = '${d['status'] ?? ''}';

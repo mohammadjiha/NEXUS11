@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../models/routine_model.dart';
 import '../services/week_pool_engine.dart';
@@ -71,7 +72,9 @@ final backupWeekProvider = Provider<ActiveBackup?>((ref) {
     if (r is! Map) continue;
     try {
       sessions.add(RoutineModel.fromJson(Map<String, dynamic>.from(r)));
-    } catch (_) {}
+    } catch (e, s) {
+      reportSilentError(e, s, 'week_pool_provider.backupWeek');
+    }
   }
   if (sessions.isEmpty) return null;
   return (

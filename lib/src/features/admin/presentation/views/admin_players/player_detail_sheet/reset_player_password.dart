@@ -12,17 +12,14 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
       (i) => chars[(seed + i * 7919) % chars.length],
     ).join();
     try {
-      final result = await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('updatePlayerPassword')
-          .call({
-            'targetUid': p.uid,
-            'newPassword': newPw,
-            // Auto-generated placeholder — player must still set their own on
-            // first login.
-            'temporary': true,
-          });
-      final authEmail =
-          (result.data as Map?)?['authEmail'] as String? ?? p.email;
+      final authEmail = await ref.read(adminRepositoryProvider).setPlayerPassword(
+                playerUid: p.uid,
+                newPassword: newPw,
+                // Auto-generated placeholder — player must still set their
+                // own on first login.
+                temporary: true,
+              ) ??
+          p.email;
       if (context.mounted) {
         _sheetMessengerKey.currentState?.showSnackBar(
           SnackBar(
@@ -59,13 +56,8 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
   // ── Password section — fetches users/{uid}/credentials/current on demand ──
   Widget _buildPasswordSection(BuildContext context, UserModel p) {
     // Create the fetch once and reuse it across rebuilds (see _pwFuture note).
-    _pwFuture ??= FirebaseFirestore.instance
-        .collection('users')
-        .doc(p.uid)
-        .collection('credentials')
-        .doc('current')
-        .get();
-    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+    _pwFuture ??= ref.read(adminRepositoryProvider).getTempPassword(p.uid);
+    return FutureBuilder<String?>(
       future: _pwFuture,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting) {
@@ -80,7 +72,7 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
             ),
           );
         }
-        final pw = snap.data?.data()?['password'] as String?;
+        final pw = snap.data;
         if (pw == null || pw.isEmpty) {
           return _buildNoPasswordCard(context, p);
         }
@@ -371,9 +363,9 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
               GestureDetector(
                 onTap: () async {
                   try {
-                    await FirebaseAuth.instance.sendPasswordResetEmail(
-                      email: p.email,
-                    );
+                    await ref
+                        .read(authRepositoryProvider)
+                        .sendPasswordResetEmail(p.email);
                     if (ctx.mounted) {
                       _sheetMessengerKey.currentState?.showSnackBar(
                         SnackBar(
@@ -493,23 +485,18 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
                           // Call Cloud Function — only Admin SDK can change
                           // another user's Firebase Auth password.
                           // The function also saves authEmail to Firestore.
-                          final result =
-                              await FirebaseFunctions.instanceFor(
-                                region: 'us-central1',
-                              ).httpsCallable('updatePlayerPassword').call({
-                                'targetUid': p.uid,
-                                'newPassword': newPw,
-                                // Admin deliberately chose this exact password — it
-                                // should just work at login, no forced follow-up
-                                // change that would silently overwrite it.
-                                'temporary': false,
-                              });
-
-                          // authEmail returned from function = the real login email
-                          final returnedAuthEmail =
-                              (result.data
-                                      as Map<String, dynamic>?)?['authEmail']
-                                  as String?;
+                          // Admin deliberately chose this exact password — it
+                          // should just work at login, no forced follow-up
+                          // change that would silently overwrite it.
+                          // authEmail returned from function = the real login
+                          // email.
+                          final returnedAuthEmail = await ref
+                              .read(adminRepositoryProvider)
+                              .setPlayerPassword(
+                                playerUid: p.uid,
+                                newPassword: newPw,
+                                temporary: false,
+                              );
 
                           if (ctx.mounted) {
                             final displayEmail = returnedAuthEmail ?? p.email;

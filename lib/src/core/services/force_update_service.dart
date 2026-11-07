@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'remote_config_service.dart';
@@ -46,7 +47,9 @@ abstract final class ForceUpdateGate {
           }
           if (s(app?['updateUrlIos']).isNotEmpty) urlIos = s(app?['updateUrlIos']);
         }
-      } catch (_) {}
+      } catch (e) {
+        logIgnoredError(e, 'force_update_service.check');
+      }
 
       if (minRequired.trim().isEmpty) {
         required = false;

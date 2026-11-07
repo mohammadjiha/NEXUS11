@@ -40,14 +40,12 @@ class _AiCoachDashboardScreenState
     CompletedSession? completedSessionToday;
     if (history.isNotEmpty) {
       final last = history.first;
-      if (last.timestampIso != null) {
-        try {
-          final t = last.timestamp!.toLocal();
-          if (DateTime.now().difference(t).inHours < 16 &&
-              t.day == DateTime.now().day) {
-            completedSessionToday = last;
-          }
-        } catch (_) {}
+      final t = last.timestamp?.toLocal();
+      if (t != null) {
+        if (DateTime.now().difference(t).inHours < 16 &&
+            t.day == DateTime.now().day) {
+          completedSessionToday = last;
+        }
       }
       if (completedSessionToday == null) {
         final str1 = DateFormat('MMM d').format(DateTime.now());

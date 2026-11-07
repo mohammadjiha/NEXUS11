@@ -425,6 +425,25 @@ class CoachPlanRepository {
     return ref.id;
   }
 
+  /// Saves a copy of another template as the coach's own. [days] are the
+  /// copied days, already as JSON.
+  Future<String> copyTemplate({
+    required String name,
+    required String coachId,
+    required String gymId,
+    required Map<String, Map<String, dynamic>> days,
+  }) async {
+    final ref = await _templates.add({
+      'name': name,
+      'coachId': coachId,
+      'gymId': gymId,
+      'days': days,
+      'createdAt': FieldValue.serverTimestamp(),
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+    return ref.id;
+  }
+
   /// Coach renames a saved workout template.
   Future<void> renameTemplate({
     required String templateId,

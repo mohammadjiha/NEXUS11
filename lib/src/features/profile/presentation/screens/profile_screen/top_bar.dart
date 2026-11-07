@@ -374,11 +374,11 @@ extension _ProfileScreenTopBar on ProfileScreen {
         BuddyCard(margin: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md)),
         _buildProgressLinks(context),
         // «مساندات موثّقة» — shows once the player has a completed help.
-        if (FirebaseAuth.instance.currentUser != null)
+        if (ref.read(authRepositoryProvider).currentUser != null)
           Padding(
             padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, NxSpace.md),
             child: SpotRecordCard(
-              uid: FirebaseAuth.instance.currentUser!.uid,
+              uid: ref.read(authRepositoryProvider).currentUser!.uid,
               onTap: () => context.push('/spot_chats'),
             ),
           ),

@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
@@ -6,6 +5,7 @@ import 'package:nexus/src/core/utils/report_error.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../data/chat_repository.dart';
 import 'human_coach_chat_screen.dart';
 
 /// `/chat?id=…&name=…` — a coach ↔ player conversation opened from a
@@ -26,18 +26,13 @@ class ChatLinkScreen extends ConsumerWidget {
 
   static const _staff = {'coach', 'owner', 'admin', 'gym_admin'};
 
-  static Future<String> _otherName(String chatId, String myUid) async {
+  static Future<String> _otherName(
+      ChatRepository chats, String chatId, String myUid) async {
     try {
-      final d = await FirebaseFirestore.instance
-          .collection('chats')
-          .doc(chatId)
-          .get();
-      final names = d.data()?['participantNames'];
-      if (names is Map) {
-        for (final e in names.entries) {
-          if (e.key != myUid && '${e.value}'.trim().isNotEmpty) {
-            return '${e.value}'.trim();
-          }
+      final names = await chats.participantNames(chatId);
+      for (final e in names.entries) {
+        if (e.key != myUid && e.value.trim().isNotEmpty) {
+          return e.value.trim();
         }
       }
     } catch (e, st) {
@@ -82,5 +77,6 @@ class ChatLinkScreen extends ConsumerWidget {
 
 final _otherNameProvider = FutureProvider.autoDispose
     .family<String, ({String chatId, String me})>((ref, k) {
-  return ChatLinkScreen._otherName(k.chatId, k.me);
+  return ChatLinkScreen._otherName(
+      ref.read(chatRepositoryProvider), k.chatId, k.me);
 });

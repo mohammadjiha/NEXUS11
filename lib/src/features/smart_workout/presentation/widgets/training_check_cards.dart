@@ -11,6 +11,7 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../profile/presentation/widgets/body_data_sheet.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
+import '../../../user/data/user_repository.dart';
 import '../../models/injury_catalog.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/cycle_review_provider.dart';

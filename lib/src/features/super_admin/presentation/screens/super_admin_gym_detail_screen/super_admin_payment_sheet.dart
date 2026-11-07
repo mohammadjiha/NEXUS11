@@ -326,12 +326,10 @@ class _SuperAdminEditSubSheetState
 
   Future<void> _loadPlayerData() async {
     try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.uid)
-          .get();
-      if (!doc.exists || !mounted) return;
-      final data = doc.data()!;
+      final data = await ProviderScope.containerOf(context, listen: false)
+          .read(superAdminRepositoryProvider)
+          .getUser(widget.uid);
+      if (data == null || !mounted) return;
       setState(() {
         final startTs = data['subscriptionStart'] as Timestamp?;
         final endTs   = data['subscriptionEnd']   as Timestamp?;

@@ -1,12 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
@@ -18,7 +17,9 @@ import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/theme/nexus_palette.dart';
 import '../../../../core/widgets/pro_lock_sheet.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../library_submissions/presentation/suggest_food_screen.dart';
+import '../../data/food_repository.dart';
 import '../../domain/models/meal_scan.dart';
 import '../../providers/ai_food_provider.dart';
 
@@ -147,20 +148,15 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
   /// for checking (and later improving) the scanner. No photo is stored.
   /// Best effort: a failure here never blocks logging the meal.
   void _logCorrection() {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authStateProvider).asData?.value?.uid;
     if (uid == null) return;
-    FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('foodScanCorrections')
-        .add({
-          'createdAt': FieldValue.serverTimestamp(),
-          'hint': _hint.text.trim(),
-          'ai': _original.map((i) => i.toMap()).toList(),
-          'saved': _items.map((i) => i.toMap()).toList(),
-          'edited': !_sameAsOriginal(),
-        })
-        .then<void>((_) {}, onError: (Object _) {});
+    ref.read(foodRepositoryProvider).logScanCorrection(uid, {
+      'hint': _hint.text.trim(),
+      'ai': _original.map((i) => i.toMap()).toList(),
+      'saved': _items.map((i) => i.toMap()).toList(),
+      'edited': !_sameAsOriginal(),
+    }).then<void>((_) {},
+        onError: (Object e) => logIgnoredError(e, 'ai_food_scanner.logCorrection'));
   }
 
   bool _sameAsOriginal() {

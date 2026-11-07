@@ -7,6 +7,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../../meal_vendors/data/meal_vendor_repository.dart';
 import '../../../meal_vendors/domain/models/meal_vendor_models.dart';
 import '../../../meal_vendors/presentation/screens/vendor_setup_wizard.dart'
     show cycleLabel, methodLabel;
@@ -27,29 +28,19 @@ import 'sa_ui.dart';
 // ─────────────────────────────────────────────────────────────────────────────
 
 final _onboardingProvider = StreamProvider.autoDispose<List<MealVendor>>((ref) {
-  return FirebaseFirestore.instance
-      .collection('vendors')
-      .where('status', whereIn: ['pending_review', 'pending_setup', 'rejected'])
-      .snapshots()
-      .map((q) => q.docs.map((d) => MealVendor.fromMap(d.id, d.data())).toList());
+  return ref
+      .watch(mealVendorRepositoryProvider)
+      .watchVendorsByStatus(const ['pending_review', 'pending_setup', 'rejected']);
 });
 
 final _reviewVendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendors')
-      .doc(vid)
-      .snapshots()
-      .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+  return ref.watch(mealVendorRepositoryProvider).watchVendor(vid);
 });
 
 /// Every dish, visible or not — the review is about what the kitchen will
 /// sell, drafts included.
 final _allDishesProvider = StreamProvider.autoDispose.family<List<VendorProduct>, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendorProducts')
-      .where('vendorId', isEqualTo: vid)
-      .snapshots()
-      .map((q) => q.docs.map((d) => VendorProduct.fromMap(d.id, d.data())).toList());
+  return ref.watch(mealVendorRepositoryProvider).watchVendorProducts(vid);
 });
 
 String _dayAr(int d) => {
@@ -138,8 +129,9 @@ class SaKitchenReviewScreen extends ConsumerStatefulWidget {
 class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
   bool _busy = false;
 
-  DocumentReference<Map<String, dynamic>> get _doc =>
-      FirebaseFirestore.instance.collection('vendors').doc(widget.vendorId);
+  Future<void> _update(Map<String, dynamic> fields) => ref
+      .read(mealVendorRepositoryProvider)
+      .updateVendor(widget.vendorId, fields);
 
   Future<void> _activate() async {
     final ok = await showDialog<bool>(
@@ -156,7 +148,7 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      await _doc.update({
+      await _update({
         'status': 'active',
         'isActive': true,
         'activatedAt': FieldValue.serverTimestamp(),
@@ -192,7 +184,7 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
     if (ok != true) return;
     setState(() => _busy = true);
     try {
-      await _doc.update({
+      await _update({
         'status': 'rejected',
         'reviewNote': c.text.trim(),
         'reviewedAt': FieldValue.serverTimestamp(),

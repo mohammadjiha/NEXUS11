@@ -510,8 +510,75 @@ class AdminRepository extends _AdminRepositoryBase
         _CsvUpsert,
         _PlayerUpdates,
         _Maintenance {
-  AdminRepository({FirebaseFirestore? firestore})
-    : super(firestore ?? FirebaseFirestore.instance);
+  AdminRepository({FirebaseFirestore? firestore, FirebaseFunctions? functions})
+    : _functionsOverride = functions,
+      super(firestore ?? FirebaseFirestore.instance);
+
+  final FirebaseFunctions? _functionsOverride;
+
+  // Looked up on first use, so tests that never call a function don't need
+  // Firebase initialised.
+  FirebaseFunctions get _functions =>
+      _functionsOverride ?? FirebaseFunctions.instanceFor(region: 'us-central1');
+
+  /// Sets a new password on [playerUid]'s account through the
+  /// updatePlayerPassword function. [temporary] makes the player choose
+  /// their own at the next sign-in. Returns the email the player signs in
+  /// with, when the function sends it back.
+  Future<String?> setPlayerPassword({
+    required String playerUid,
+    required String newPassword,
+    required bool temporary,
+  }) async {
+    final result = await _functions.httpsCallable('updatePlayerPassword').call({
+      'targetUid': playerUid,
+      'newPassword': newPassword,
+      'temporary': temporary,
+    });
+    return (result.data as Map?)?['authEmail'] as String?;
+  }
+
+  /// How the club's inactivity nudges did over the last [days] days.
+  Future<Map<String, dynamic>> inactivityNudgeStats(String gymId,
+      {int days = 30}) async {
+    final res = await _functions
+        .httpsCallable('inactivityNudgeStats')
+        .call(<String, dynamic>{'gymId': gymId, 'days': days});
+    return Map<String, dynamic>.from(res.data as Map);
+  }
+
+  /// The club's 360° numbers for [period], as the club360Stats function
+  /// returns them.
+  Future<Object?> club360Stats(String gymId, String period) async =>
+      (await _functions
+              .httpsCallable(
+                'club360Stats',
+                options:
+                    HttpsCallableOptions(timeout: const Duration(seconds: 120)),
+              )
+              .call(<String, dynamic>{'gymId': gymId, 'period': period}))
+          .data;
+
+  /// One player's user document, live: null once it is gone.
+  Stream<UserModel?> watchPlayer(String uid) =>
+      _firestore.collection('users').doc(uid).snapshots().map((snap) {
+        if (!snap.exists) return null;
+        final data = snap.data()!;
+        data['uid'] = snap.id;
+        return UserModel.fromMap(data);
+      });
+
+  /// Every player document of [gymId], live, each with its id under 'uid'
+  /// (archived and deleted ones included).
+  Stream<List<Map<String, dynamic>>> watchAllPlayerDocs(String gymId) =>
+      _firestore
+          .collection('users')
+          .where('gymId', isEqualTo: gymId)
+          .where('role', isEqualTo: 'player')
+          .snapshots()
+          .map((snap) => [
+                for (final doc in snap.docs) {...doc.data(), 'uid': doc.id},
+              ]);
 }
 
 // ─── Import History Model ─────────────────────────────────────────────────────

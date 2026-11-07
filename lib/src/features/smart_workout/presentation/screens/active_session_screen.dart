@@ -29,6 +29,7 @@ import '../../../machines/presentation/machine_profile_screen.dart';
 import '../../../machines/presentation/machine_scan_screen.dart';
 import '../../../machines/services/machine_matching.dart';
 import '../../../spotter/spotter_widgets.dart';
+import '../../../user/data/user_repository.dart';
 import '../../models/exercise_meta.dart' show kJointActions;
 import '../../models/routine_model.dart';
 import '../../providers/active_session_timer_provider.dart';

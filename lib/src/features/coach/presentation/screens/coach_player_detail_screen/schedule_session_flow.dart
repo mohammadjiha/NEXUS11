@@ -80,17 +80,12 @@ extension _CoachPlayerDetailScreenStateScheduleSessionFlow on _CoachPlayerDetail
 
     try {
       final coachUid = ref.read(currentUserModelProvider).value?.uid;
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(player.uid)
-          .collection('appData')
-          .doc('coach_session')
-          .set({
-            'sessionAt': Timestamp.fromDate(sessionAt),
-            'note': noteCtrl.text.trim(),
-            'setByCoachUid': coachUid,
-            'updatedAt': FieldValue.serverTimestamp(),
-          });
+      await ref.read(coachRepositoryProvider).scheduleSession(
+            playerUid: player.uid,
+            sessionAt: sessionAt,
+            note: noteCtrl.text.trim(),
+            coachUid: coachUid,
+          );
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -240,15 +235,12 @@ extension _CoachPlayerDetailScreenStateScheduleSessionFlow on _CoachPlayerDetail
         // users/{uid}/credentials/current subcollection (see
         // firestore.rules), not on the bulk-loaded UserModel, so it's
         // fetched on demand instead of read off `player` directly.
-        FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-          future: FirebaseFirestore.instance
-              .collection('users')
-              .doc(player.uid)
-              .collection('credentials')
-              .doc('current')
-              .get(),
+        FutureBuilder<String?>(
+          future: ref
+              .read(coachRepositoryProvider)
+              .getTemporaryPassword(player.uid),
           builder: (context, snap) {
-            final pw = snap.data?.data()?['password'] as String?;
+            final pw = snap.data;
             return _buildInfoRow(
               'password'.tr(context),
               (pw != null && pw.isNotEmpty) ? pw : '........',
@@ -321,15 +313,10 @@ extension _CoachPlayerDetailScreenStateScheduleSessionFlow on _CoachPlayerDetail
     ).join();
 
     try {
-      final result = await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('updatePlayerPassword')
-          .call({
-            'targetUid': player.uid,
-            'newPassword': newPw,
-            'temporary': true,
-          });
-      final authEmail =
-          (result.data as Map?)?['authEmail'] as String? ?? player.email;
+      final authEmail = await ref
+              .read(coachRepositoryProvider)
+              .setPlayerPassword(playerUid: player.uid, newPassword: newPw) ??
+          player.email;
       // Auto-copy the new password so the coach can paste it straight to the
       // player, then show a PERSISTENT dialog with copy buttons (the old
       // SnackBar disappeared after 8s and couldn't be copied).

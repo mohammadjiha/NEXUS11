@@ -8,7 +8,8 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/utils/image_decode.dart';
-import '../shell/sa_actions.dart';
+import '../../data/sa_actions.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_data_views.dart';
@@ -31,11 +32,8 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
 
   bool get _scoped => (widget.gymId ?? '').isNotEmpty;
 
-  Query<Map<String, dynamic>> _col(String c) {
-    Query<Map<String, dynamic>> q = FirebaseFirestore.instance.collection(c);
-    if (_scoped) q = q.where('gymId', isEqualTo: widget.gymId);
-    return q;
-  }
+  SaQuery _col(String c) => saRead(context, superAdminRepositoryProvider)
+      .browse(c, field: _scoped ? 'gymId' : null, isEqualTo: widget.gymId);
 
   late final _posts = _col('communityPosts');
   late final _challenges = _col('challenges');
@@ -199,7 +197,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
     final n = int.tryParse(days) ?? 7;
     final now = DateTime.now();
     await saRun(context, () async {
-      final ref = await FirebaseFirestore.instance.collection('challenges').add({
+      final id = await saRead(context, superAdminRepositoryProvider).addChallenge({
         'gymId': gymId,
         'title': title,
         'description': desc,
@@ -215,7 +213,7 @@ class _SaCommunityScreenState extends State<SaCommunityScreen> {
       unawaited(SaAudit.log(
           action: 'challenge.update',
           targetType: 'challenge',
-          targetId: ref.id,
+          targetId: id,
           targetLabel: title,
           gymId: gymId,
           details: {'created': true}));

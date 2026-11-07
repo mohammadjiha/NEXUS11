@@ -203,10 +203,14 @@ extension _AicoachLiveScreenStateCalculateAngle on _AICoachLiveScreenState {
       if (controller.value.isStreamingImages) {
         await controller.stopImageStream();
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'calculate_angle.flipCamera');
+    }
     try {
       await controller.dispose();
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'calculate_angle.flipCamera');
+    }
 
     if (!mounted) return;
     await _initializeCamera();
@@ -221,7 +225,9 @@ extension _AicoachLiveScreenStateCalculateAngle on _AICoachLiveScreenState {
     try {
       await controller.setFlashMode(next ? FlashMode.torch : FlashMode.off);
       if (mounted) _rebuild(() => _torchOn = next);
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'calculate_angle.toggleTorch');
+    }
   }
 
   /// The detected exercise in the player's language. The English name is

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 /// The default daily step goal. The player can change it (see [StepConfig]).
 ///
@@ -147,7 +148,9 @@ class StepState {
     try {
       final m = jsonDecode(raw);
       if (m is Map<String, Object?>) return StepState.fromJson(m, now);
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'step_state.decode');
+    }
     return StepState.empty(now);
   }
 
@@ -236,7 +239,9 @@ class StepConfig {
           lang: m['lang'] == 'en' ? 'en' : 'ar',
         );
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'step_state.decode');
+    }
     return const StepConfig();
   }
 }

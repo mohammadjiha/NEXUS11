@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -6,6 +5,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../payment/super_admin_invoices_screen.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_charts.dart';
@@ -20,19 +20,7 @@ final saRecentPaymentsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final now = DateTime.now();
   final from = DateTime(now.year, now.month - (_months - 1));
-  return FirebaseFirestore.instance
-      .collectionGroup('payments')
-      .where('createdAt', isGreaterThanOrEqualTo: Timestamp.fromDate(from))
-      .orderBy('createdAt', descending: true)
-      .snapshots()
-      .map((s) => s.docs
-          .map((d) => {
-                ...d.data(),
-                'id': d.id,
-                // users/{uid}/payments/{id}
-                'ownerUid': d.reference.parent.parent?.id ?? '',
-              })
-          .toList());
+  return ref.watch(superAdminRepositoryProvider).watchPaymentsSince(from);
 });
 
 double _num(Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;

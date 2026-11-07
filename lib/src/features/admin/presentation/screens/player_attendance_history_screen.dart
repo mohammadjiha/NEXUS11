@@ -91,18 +91,11 @@ class _PlayerAttendanceHistoryScreenState
 
   static DateTime? _parseKey(Map<String, dynamic> rec) {
     final key = rec['dateKey'] as String?;
-    if (key != null) {
-      try {
-        return DateTime.parse(key);
-      } catch (_) {}
-    }
+    final fromKey = key == null ? null : DateTime.tryParse(key);
+    if (fromKey != null) return fromKey;
     final iso = rec['checkedInAt'] as String?;
-    if (iso != null) {
-      try {
-        final d = DateTime.parse(iso).toLocal();
-        return DateTime(d.year, d.month, d.day);
-      } catch (_) {}
-    }
+    final d = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+    if (d != null) return DateTime(d.year, d.month, d.day);
     return null;
   }
 

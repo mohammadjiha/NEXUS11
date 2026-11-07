@@ -35,14 +35,13 @@ class _ClosingOffersStrip extends ConsumerWidget {
                 final (o, v) = list[i];
                 return GestureDetector(
                   onTap: () async {
-                    final d = await FirebaseFirestore.instance
-                        .collection('vendorProducts')
-                        .doc(o.productId)
-                        .get();
-                    if (!d.exists || !context.mounted) return;
+                    final product = await ref
+                        .read(mealVendorRepositoryProvider)
+                        .getProduct(o.productId);
+                    if (product == null || !context.mounted) return;
                     await MealOrderSheet.showFor(
                       context,
-                      product: VendorProduct.fromMap(d.id, d.data()!),
+                      product: product,
                       vendor: v,
                       offer: o,
                     );
@@ -165,7 +164,7 @@ class _MealBundleSheetState extends ConsumerState<MealBundleSheet> {
 
   Future<void> _place(List<VendorProduct> choices) async {
     final me = ref.read(_meProvider).asData?.value;
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     final need = widget.bundle.bundleMeals;
     if (uid == null || me == null) {
       return setState(() => _error = L.t('Please sign in again', 'سجّل دخولك مجدداً'));
@@ -224,7 +223,7 @@ class _MealBundleSheetState extends ConsumerState<MealBundleSheet> {
       schedule: schedule,
     );
     try {
-      await FirebaseFirestore.instance.collection('mealOrders').add(order.toMap());
+      await ref.read(mealVendorRepositoryProvider).placeOrder(order);
       if (!mounted) return;
       Navigator.pop(context);
       AppSnackbar.success(context, L.t('Bundle sent to the kitchen', 'وصلت الباقة للمطبخ'));

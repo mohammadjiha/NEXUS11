@@ -1,10 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../data/super_admin_repository.dart';
 import 'sa_ui.dart';
 
 // Attendance for the Super Admin — read-only views of gyms/{gymId}/checkins,
@@ -25,25 +25,19 @@ String _time(Map<String, dynamic> c) {
 
 final _gymTodayProvider = StreamProvider.autoDispose
     .family<List<Map<String, dynamic>>, String>((ref, gymId) {
-      return FirebaseFirestore.instance
-          .collection('gyms')
-          .doc(gymId)
-          .collection('checkins')
-          .where('dateKey', isEqualTo: _todayKey())
-          .snapshots()
-          .map((s) => s.docs.map((d) => d.data()).toList()
+      return ref
+          .watch(superAdminRepositoryProvider)
+          .watchCheckinsOn(gymId, _todayKey())
+          .map((list) => list
             ..sort((a, b) => '${b['checkedInAt']}'.compareTo('${a['checkedInAt']}')));
     });
 
 final _playerHistoryProvider = StreamProvider.autoDispose
     .family<List<Map<String, dynamic>>, ({String gymId, String uid})>((ref, k) {
-      return FirebaseFirestore.instance
-          .collection('gyms')
-          .doc(k.gymId)
-          .collection('checkins')
-          .where('playerUid', isEqualTo: k.uid)
-          .snapshots()
-          .map((s) => s.docs.map((d) => d.data()).toList()
+      return ref
+          .watch(superAdminRepositoryProvider)
+          .watchPlayerCheckins(k.gymId, k.uid)
+          .map((list) => list
             ..sort((a, b) => '${b['dateKey']}'.compareTo('${a['dateKey']}')));
     });
 

@@ -7,12 +7,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
 import '../../profile/data/avatar_catalog.dart';
+import '../../user/data/user_repository.dart' show firestoreProvider;
 import '../models/chat_room_model.dart';
 import '../models/message_model.dart';
 
 final chatRepositoryProvider = Provider<ChatRepository>((ref) {
   final prefs = ref.watch(sharedPreferencesProvider);
-  return ChatRepository(FirebaseFirestore.instance, prefs);
+  return ChatRepository(ref.watch(firestoreProvider), prefs);
 });
 
 class ChatRepository {
@@ -232,6 +233,14 @@ class ChatRepository {
 
           return messages;
         });
+  }
+
+  /// The names stored on chat [chatId], by participant uid.
+  Future<Map<String, String>> participantNames(String chatId) async {
+    final d = await _firestore.collection('chats').doc(chatId).get();
+    final names = d.data()?['participantNames'];
+    if (names is! Map) return const {};
+    return {for (final e in names.entries) '${e.key}': '${e.value}'};
   }
 }
 

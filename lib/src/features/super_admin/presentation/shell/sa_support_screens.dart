@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -9,6 +8,7 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../support/support_chat.dart';
+import '../../data/super_admin_repository.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
@@ -322,10 +322,5 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
 
 /// Count of conversations waiting on the super admin.
 final saSupportUnreadProvider = StreamProvider.autoDispose<int>((ref) {
-  return FirebaseFirestore.instance
-      .collection('supportTickets')
-      .where('unreadForAdmin', isEqualTo: true)
-      .snapshots()
-      .map((s) => s.docs.where((d) => d.data()['status'] == 'open').length)
-      .handleError((_) => 0);
+  return ref.watch(superAdminRepositoryProvider).watchSupportUnread();
 });

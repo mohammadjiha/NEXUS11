@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../auth/data/auth_repository.dart';
+import '../../data/payment_repository.dart';
 
 enum BillingCycle { monthly, yearly }
 enum PlanType { basic, pro, elite }
@@ -102,47 +102,17 @@ class PaymentNotifier extends Notifier<PaymentState> {
     state = state.copyWith(isConfirming: true);
 
     try {
-      final db = FirebaseFirestore.instance;
       final now = DateTime.now();
-
       final durationMonths = state.billingCycle == BillingCycle.yearly ? 12 : 1;
-      final endDate = DateTime(now.year, now.month + durationMonths, now.day);
-      final totalAmount = state.totalPrice;
-      final planName = state.planName;
-      final methodName = state.paymentMethod.name;
-
-      final batch = db.batch();
-
-      // 1. Payment record in subcollection
-      final payRef = db
-          .collection('users')
-          .doc(playerUid)
-          .collection('payments')
-          .doc();
-      batch.set(payRef, {
-        'type': 'subscription',
-        'planName': planName,
-        'amount': totalAmount,
-        'paymentMethod': methodName,
-        'billingCycle': state.billingCycle.name,
-        'paymentDate': FieldValue.serverTimestamp(),
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-
-      // 2. Update user document: subscription + amounts
-      batch.update(db.collection('users').doc(playerUid), {
-        'subscriptionPlan': planName,
-        'subscriptionStart': Timestamp.fromDate(now),
-        'subscriptionEnd': Timestamp.fromDate(endDate),
-        'totalAmount': totalAmount,
-        'amountPaid': totalAmount,
-        'amountRemaining': 0.0,
-        'paymentMethod': methodName,
-        'isActive': true,
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-
-      await batch.commit();
+      await ref.read(paymentRepositoryProvider).recordSubscriptionPayment(
+            playerUid: playerUid,
+            planName: state.planName,
+            amount: state.totalPrice,
+            paymentMethod: state.paymentMethod.name,
+            billingCycle: state.billingCycle.name,
+            start: now,
+            end: DateTime(now.year, now.month + durationMonths, now.day),
+          );
 
       state = state.copyWith(
           isConfirming: false, confirmed: true, currentStep: 2);
@@ -163,13 +133,7 @@ final paymentProvider =
 final playerPaymentsProvider =
     StreamProvider.autoDispose.family<List<Map<String, dynamic>>, String>(
         (ref, uid) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .collection('payments')
-      .orderBy('paymentDate', descending: true)
-      .snapshots()
-      .map((snap) => snap.docs.map((d) => {'id': d.id, ...d.data()}).toList());
+  return ref.watch(paymentRepositoryProvider).watchPayments(uid);
 });
 
 // ─── Provider: current signed-in user's payment history ──────────────────────
@@ -178,11 +142,5 @@ final myPaymentsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return const Stream.empty();
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .collection('payments')
-      .orderBy('paymentDate', descending: true)
-      .snapshots()
-      .map((snap) => snap.docs.map((d) => {'id': d.id, ...d.data()}).toList());
+  return ref.watch(paymentRepositoryProvider).watchPayments(uid);
 });

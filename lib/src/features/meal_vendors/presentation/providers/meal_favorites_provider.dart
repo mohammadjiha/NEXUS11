@@ -1,11 +1,11 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../data/meal_vendor_repository.dart';
 
 /// The dishes this player hearted — users/{uid}.favoriteMeals, a list of
 /// vendorProducts ids.
@@ -17,27 +17,15 @@ import '../../../../core/design/nexus_athletic.dart';
 /// UserModel.toMap() — a staff member saving a player's profile must not be
 /// able to wipe it.
 final mealFavoritesProvider = StreamProvider.autoDispose<Set<String>>((ref) {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(const <String>{});
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .snapshots()
-      .map(
-        (d) => ((d.data()?['favoriteMeals'] as List?) ?? const [])
-            .map((e) => '$e')
-            .toSet(),
-      );
+  return ref.watch(mealVendorRepositoryProvider).watchFavoriteMeals(uid);
 });
 
-Future<void> setMealFavorite(String productId, bool on) async {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+Future<void> setMealFavorite(WidgetRef ref, String productId, bool on) async {
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null || productId.isEmpty) return;
-  await FirebaseFirestore.instance.collection('users').doc(uid).update({
-    'favoriteMeals': on
-        ? FieldValue.arrayUnion([productId])
-        : FieldValue.arrayRemove([productId]),
-  });
+  await ref.read(mealVendorRepositoryProvider).setMealFavorite(uid, productId, on);
 }
 
 /// A heart for one dish. [onImage] gives it its own dark disc, for sitting on
@@ -66,7 +54,7 @@ class MealFavoriteHeart extends ConsumerWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () {
         HapticFeedback.selectionClick();
-        setMealFavorite(productId, !on);
+        setMealFavorite(ref, productId, !on);
       },
       child: onImage
           ? Container(

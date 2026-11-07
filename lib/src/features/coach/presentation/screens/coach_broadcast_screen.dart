@@ -1,6 +1,6 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -9,18 +9,19 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../data/coach_repository.dart';
 
 /// Lets a coach send an alert / message to their assigned players. The message
 /// is delivered as a push notification WITH SOUND (via the coachBroadcastToPlayers
 /// Cloud Function → onNotificationCreated trigger), so players actually notice it.
-class CoachBroadcastScreen extends StatefulWidget {
+class CoachBroadcastScreen extends ConsumerStatefulWidget {
   const CoachBroadcastScreen({super.key});
 
   @override
-  State<CoachBroadcastScreen> createState() => _CoachBroadcastScreenState();
+  ConsumerState<CoachBroadcastScreen> createState() => _CoachBroadcastScreenState();
 }
 
-class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
+class _CoachBroadcastScreenState extends ConsumerState<CoachBroadcastScreen> {
   // (type, emoji, arLabel, enLabel, colour) — same four types.
   static const _types = [
     ('general', '📢', 'عام', 'General', Hp.blueText),
@@ -51,10 +52,9 @@ class _CoachBroadcastScreenState extends State<CoachBroadcastScreen> {
     }
     setState(() => _sending = true);
     try {
-      final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('coachBroadcastToPlayers')
-          .call({'title': title, 'body': body, 'type': _type});
-      final sent = (res.data as Map?)?['sent'] ?? 0;
+      final sent = await ref
+          .read(coachRepositoryProvider)
+          .broadcastToPlayers(title: title, body: body, type: _type);
       if (!mounted) return;
       AppSnackbar.success(
           context, L.t('Sent to $sent players', 'تم الإرسال لـ $sent لاعب'));

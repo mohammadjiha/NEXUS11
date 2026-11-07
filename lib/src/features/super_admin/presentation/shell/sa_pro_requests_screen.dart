@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -7,7 +6,8 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
-import 'sa_actions.dart';
+import '../../data/sa_actions.dart';
+import '../../data/super_admin_repository.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
@@ -15,11 +15,10 @@ import 'sa_user_screen.dart';
 /// proRequests/{uid}_{feature} with status 'pending'.
 final _saProRequestsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      return FirebaseFirestore.instance
-          .collection('proRequests')
-          .where('status', isEqualTo: 'pending')
-          .snapshots()
-          .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList()
+      return ref
+          .watch(superAdminRepositoryProvider)
+          .watchPendingProRequests()
+          .map((list) => list
             ..sort((a, b) => (saDate(b['requestedAt']) ?? DateTime(0))
                 .compareTo(saDate(a['requestedAt']) ?? DateTime(0))));
     });
@@ -200,13 +199,8 @@ class _RequestCard extends StatelessWidget {
                   ),
                   onPressed: () => _run(
                     context,
-                    () => FirebaseFirestore.instance
-                        .collection('proRequests')
-                        .doc(request['id'] as String)
-                        .set({
-                          'status': 'rejected',
-                          'rejectedAt': FieldValue.serverTimestamp(),
-                        }, SetOptions(merge: true)),
+                    () => saRead(context, superAdminRepositoryProvider)
+                        .rejectProRequest(request['id'] as String),
                     L.t('Rejected', 'انرفض'),
                   ),
                   child: Text(L.t('Reject', 'ارفض'),

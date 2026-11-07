@@ -221,7 +221,9 @@ class UserRepository {
         final a = await info.androidInfo;
         return '${a.manufacturer} ${a.model}'.trim(); // e.g. "samsung SM-S911B"
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'user_repository.readDeviceModel');
+    }
     return defaultTargetPlatform.name;
   }
 
@@ -433,6 +435,59 @@ class UserRepository {
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     }, SetOptions(merge: true));
+  }
+
+  /// Adds an in-app notification to [uid]'s inbox. [data] holds the title,
+  /// body, type and route; read and createdAt are filled in here when
+  /// [data] does not set them.
+  Future<void> sendInAppNotification(String uid, Map<String, dynamic> data) =>
+      _firestore.collection('users').doc(uid).collection('notifications').add({
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+        ...data,
+      });
+
+  /// [uid]'s user document as stored, or null when there is none.
+  Future<Map<String, dynamic>?> getUserDoc(String uid) async =>
+      (await _firestore.collection('users').doc(uid).get()).data();
+
+  /// Whether [uid] has a user document.
+  Future<bool> userExists(String uid) async =>
+      (await _firestore.collection('users').doc(uid).get()).exists;
+
+  /// Writes [fields] onto [uid]'s user document, which must exist.
+  Future<void> updateUser(String uid, Map<String, dynamic> fields) =>
+      _firestore.collection('users').doc(uid).update(fields);
+
+  /// Records that [uid] accepted the terms of use, version [version].
+  Future<void> acceptTerms(String uid, String version) =>
+      _firestore.collection('users').doc(uid).set({
+        'termsAccepted': true,
+        'termsAcceptedAt': FieldValue.serverTimestamp(),
+        'termsVersion': version,
+      }, SetOptions(merge: true));
+
+  /// After [uid] set their own password: drops the temporary-password flag
+  /// and the stored plaintext, which would now be wrong.
+  ///
+  /// The isolated record (users/{uid}/credentials/current, delete-only for
+  /// its owner in firestore.rules) is removed best effort: the flag alone
+  /// already stops the app treating the password as temporary.
+  Future<void> clearTemporaryPassword(String uid) async {
+    await _firestore.collection('users').doc(uid).update({
+      'temporaryPasswordSet': false,
+      'temporaryPassword': FieldValue.delete(),
+    });
+    try {
+      await _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('credentials')
+          .doc('current')
+          .delete();
+    } catch (e, st) {
+      reportSilentError(e, st, 'auth.changePassword.clearCredentials');
+    }
   }
 
   Future<UserModel?> getUser(String uid) async {

@@ -11,7 +11,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
   // the future inside build() reset the FutureBuilder to "waiting" on every
   // keystroke, rebuilding the password TextField from scratch and stealing its
   // focus, so nothing could be typed. Set to null to force a fresh fetch.
-  Future<DocumentSnapshot<Map<String, dynamic>>>? _pwFuture;
+  Future<String?>? _pwFuture;
 
   // Local ScaffoldMessenger so SnackBars render ON TOP of this bottom sheet
   // instead of behind it on the page underneath.

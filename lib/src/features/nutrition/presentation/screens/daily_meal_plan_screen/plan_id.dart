@@ -244,12 +244,8 @@ extension _DailyMealPlanScreenStatePlanId on _DailyMealPlanScreenState {
     try {
       final userModel = ref.read(currentUserModelProvider).value;
       if (userModel != null) {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(userModel.uid)
-            .collection('daily_nutrition')
-            .doc(_todayDateStr)
-            .set({
+        await ref.read(dailyMealTrackingRepositoryProvider).mergeDay(
+            userModel.uid, _todayDateStr, {
               'date': _todayDateStr,
               'proteinTarget': widget.template.macros.protein,
               'proteinCurrent': cP,
@@ -262,7 +258,7 @@ extension _DailyMealPlanScreenStatePlanId on _DailyMealPlanScreenState {
               'workoutFocus': 'Standard Plan',
               'syncedAt': FieldValue.serverTimestamp(),
               if (finished) 'finishedAt': FieldValue.serverTimestamp(),
-            }, SetOptions(merge: true));
+            });
       }
     } catch (e, st) {
       reportSilentError(e, st, 'nutrition.dailyPlan.saveProgress');

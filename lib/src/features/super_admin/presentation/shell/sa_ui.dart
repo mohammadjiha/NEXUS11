@@ -1,10 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../data/super_admin_repository.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Super Admin, in the player's "clean athletic" look: ice ground, white cards,
@@ -335,37 +337,27 @@ class SaSwitch extends StatelessWidget {
   );
 }
 
+/// Reads [provider] from the nearest ProviderScope: for widgets and helpers
+/// that have a BuildContext but no WidgetRef.
+T saRead<T>(BuildContext context, ProviderListenable<T> provider) =>
+    ProviderScope.containerOf(context, listen: false).read(provider);
+
 // ── Data ─────────────────────────────────────────────────────────────────────
 
 /// config/security.deviceLockEnabled — the one switch AuthRepository reads
 /// before binding or blocking any device. Missing = off.
 final saDeviceLockProvider = StreamProvider.autoDispose<bool>((ref) {
-  return FirebaseFirestore.instance
-      .collection('config')
-      .doc('security')
-      .snapshots()
-      .map((d) => d.data()?['deviceLockEnabled'] == true);
+  return ref.watch(superAdminRepositoryProvider).watchDeviceLock();
 });
 
-Future<void> saSetDeviceLock(bool on) => FirebaseFirestore.instance
-    .collection('config')
-    .doc('security')
-    .set({
-      'deviceLockEnabled': on,
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+Future<void> saSetDeviceLock(WidgetRef ref, bool on) =>
+    ref.read(superAdminRepositoryProvider).setDeviceLock(on);
 
 /// Every user, lightly: the Super Admin's people list and the home numbers
 /// both read this one stream.
 final saAllUsersProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      return FirebaseFirestore.instance
-          .collection('users')
-          .snapshots()
-          .map((s) => s.docs
-              .where((d) => d.data()['deleted'] != true && d.data()['isDeleted'] != true)
-              .map((d) => {...d.data(), 'uid': d.id})
-              .toList());
+      return ref.watch(superAdminRepositoryProvider).watchAllUsers();
     });
 
 /// Every gym, whatever shape its document has.
@@ -377,8 +369,8 @@ final saAllUsersProvider =
 /// where the app writes `name`/`gymCode`; both are read here.
 final saGymsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      return FirebaseFirestore.instance.collection('gyms').snapshots().map((s) {
-        final list = s.docs.map((d) => saNormalizeGym(d.id, d.data())).toList()
+      return ref.watch(superAdminRepositoryProvider).watchGyms().map((docs) {
+        final list = docs.map((d) => saNormalizeGym('${d['id']}', d)).toList()
           ..sort((a, b) {
             final x = saDate(a['createdAt']), y = saDate(b['createdAt']);
             if (x == null && y == null) return '${a['name']}'.compareTo('${b['name']}');
@@ -402,36 +394,13 @@ Map<String, dynamic> saNormalizeGym(String id, Map<String, dynamic> d) {
 
 final saVendorsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-      return FirebaseFirestore.instance
-          .collection('vendors')
-          .snapshots()
-          .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList());
+      return ref.watch(superAdminRepositoryProvider).watchVendorDocs();
     });
 
 /// Size of a live query — for the "needs your attention" counts.
 final saCountProvider =
     StreamProvider.autoDispose.family<int, String>((ref, key) {
-      final db = FirebaseFirestore.instance;
-      final Query<Map<String, dynamic>> q = switch (key) {
-        'feedback' => db.collection('feedback').where('status', isEqualTo: 'new'),
-        'reports' => db.collection('contentReports').where('status', isEqualTo: 'open'),
-        'devices' => db.collection('users').where('deviceChangeRequested', isEqualTo: true),
-        'pro' => db.collection('proRequests').where('status', isEqualTo: 'pending'),
-        'trials' => db.collection('trialRequests').where('status', isEqualTo: 'pending'),
-        'disputes' => db.collection('mealOrders').where('receipt', isEqualTo: 'disputed'),
-        'support' => db.collection('supportTickets').where('unreadForAdmin', isEqualTo: true),
-        'kitchenReview' => db.collection('vendors').where('status', isEqualTo: 'pending_review'),
-        'library' => db.collection('librarySubmissions').where('status', isEqualTo: 'pending'),
-        _ => db.collection('feedback').limit(0),
-      };
-      // A disputed order the super admin cancelled is settled; it keeps
-      // receipt == disputed, so it is dropped here rather than in the query.
-      return q
-          .snapshots()
-          .map((s) => key == 'disputes'
-              ? s.docs.where((d) => d.data()['status'] != 'cancelled').length
-              : s.size)
-          .handleError((_) => 0);
+      return ref.watch(superAdminRepositoryProvider).watchAttentionCount(key);
     });
 
 /// A date field as the app has stored it over time: a Firestore Timestamp,

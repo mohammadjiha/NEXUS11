@@ -30,7 +30,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
       // the same fact, just early enough. Signed out, the auth listener's
       // sign-out branch resets it.
       _needsPhone2FA = _readLocal2FAPending();
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'auth_change_notifier.restoreCached');
+    }
 
     // A phone-code flow (forgot password, kitchen sign-in, trial request)
     // was still open when the app last died. Its SMS code signed the person
@@ -201,7 +203,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 if (newRole != null) {
                   try {
                     app_main.globalSharedPrefs.setString('user_role', newRole);
-                  } catch (_) {}
+                  } catch (e) {
+                    logIgnoredError(e, 'auth_change_notifier.cacheRole');
+                  }
                 }
                 changed = true;
               }
@@ -326,7 +330,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 try {
                   app_main.globalSharedPrefs
                       .setBool('terms_accepted', newTermsAccepted);
-                } catch (_) {}
+                } catch (e) {
+                  logIgnoredError(e, 'auth_change_notifier.cacheTerms');
+                }
                 changed = true;
               }
 
@@ -388,7 +394,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
             // Cleared with the role: the next person to sign in on this device
             // is a different person, and must not inherit this one's consent.
             app_main.globalSharedPrefs.remove('terms_accepted');
-          } catch (_) {}
+          } catch (e) {
+            logIgnoredError(e, 'auth_change_notifier.clearCached');
+          }
           notifyListeners();
         }
       }
@@ -600,14 +608,18 @@ class _AuthChangeNotifier extends ChangeNotifier {
     _authFlowPending = true;
     try {
       app_main.globalSharedPrefs.setBool(_kAuthFlowKey, true);
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'auth_change_notifier.beginAuthFlow');
+    }
   }
 
   void endAuthFlow() {
     _authFlowPending = false;
     try {
       app_main.globalSharedPrefs.remove(_kAuthFlowKey);
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'auth_change_notifier.endAuthFlow');
+    }
   }
 
   bool _readAuthFlowPending() {

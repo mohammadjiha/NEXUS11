@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/design/app_glyph.dart';
@@ -69,7 +70,9 @@ class _GlobalFeedbackOverlayState
         final maxSafeY = (size.height - 160).clamp(0.0, 99999.0);
         _pos.value = Offset(x, y.clamp(0.0, maxSafeY));
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'global_feedback_overlay.loadSavedPosition');
+    }
   }
 
   Future<void> _savePosition(Offset p) async {
@@ -77,7 +80,9 @@ class _GlobalFeedbackOverlayState
       final prefs = await SharedPreferences.getInstance();
       await prefs.setDouble(_kPosXKey, p.dx);
       await prefs.setDouble(_kPosYKey, p.dy);
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'global_feedback_overlay.savePosition');
+    }
   }
 
   @override

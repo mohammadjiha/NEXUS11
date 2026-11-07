@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,6 +9,7 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
 import 'resources_tab.dart' show ResourceCover;
@@ -88,7 +88,7 @@ class ResourceDetailScreen extends ConsumerWidget {
   }
 
   Widget _body(BuildContext context, WidgetRef ref, ResourceItem item) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.watch(authStateProvider).asData?.value?.uid;
     final liked = item.isLikedBy(uid);
     final topInset = MediaQuery.paddingOf(context).top;
 

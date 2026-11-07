@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -10,7 +9,10 @@ import 'package:sizer/sizer.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../data/sa_audit.dart';
 import '../shell/sa_ui.dart';
+
+export '../../data/sa_audit.dart' show SaAudit;
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Building blocks for the super admin's "see everything" screens: a live list
@@ -85,44 +87,6 @@ String saValueText(Object? v) {
 }
 
 // ── Audit (client side) ──────────────────────────────────────────────────────
-
-/// A line in the audit log for a super admin action that changes neither a
-/// person's nor a gym's document (those the server logs by itself): deleting
-/// a post, a message, a config switch…
-class SaAudit {
-  SaAudit._();
-
-  static Future<void> log({
-    required String action,
-    required String targetType,
-    String targetId = '',
-    String targetLabel = '',
-    String gymId = '',
-    Map<String, dynamic> details = const {},
-  }) async {
-    final me = FirebaseAuth.instance.currentUser;
-    if (me == null) return;
-    try {
-      await FirebaseFirestore.instance.collection('adminAuditLog').add({
-        'action': action,
-        'targetType': targetType,
-        'targetId': targetId,
-        'targetLabel': targetLabel,
-        'gymId': gymId,
-        'details': details,
-        'actorUid': me.uid,
-        'actorName': (me.displayName ?? '').trim().isNotEmpty
-            ? me.displayName
-            : (me.email ?? ''),
-        'actorRole': 'super_admin',
-        'source': 'client',
-        'at': FieldValue.serverTimestamp(),
-      });
-    } catch (_) {
-      // The log must never be the reason an action fails.
-    }
-  }
-}
 
 /// Runs [f] with a snackbar for the outcome — the super admin screens' one
 /// way of reporting a write.

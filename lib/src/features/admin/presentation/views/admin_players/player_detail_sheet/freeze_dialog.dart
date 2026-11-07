@@ -231,12 +231,8 @@ extension _PlayerDetailSheetStateFreezeDialog on _PlayerDetailSheetState {
       );
 
       // ── إشعار للاعب ──────────────────────────────────────────────────────
-      final adminUid = FirebaseAuth.instance.currentUser?.uid ?? '';
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(widget.player.uid)
-          .collection('notifications')
-          .add({
+      final adminUid = ref.read(authRepositoryProvider).currentUser?.uid ?? '';
+      await ref.read(userRepositoryProvider).sendInAppNotification(widget.player.uid, {
             'type': suspending ? 'account_suspended' : 'account_reactivated',
             'title': suspending
                 ? L.t('Account Suspended', 'تم إيقاف الحساب')

@@ -1,6 +1,6 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -59,12 +59,10 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
 
   Future<Map<String, dynamic>?> _loadNudgeStats(String gymId) async {
     try {
-      final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('inactivityNudgeStats')
-          .call(<String, dynamic>{'gymId': gymId, 'days': 30});
-      return Map<String, dynamic>.from(res.data as Map);
-    } catch (_) {
+      return await ref.read(adminRepositoryProvider).inactivityNudgeStats(gymId);
+    } catch (e) {
       // Not deployed yet, or offline: the card simply does not show.
+      logIgnoredError(e, 'renewals_board.nudgeStats');
       return null;
     }
   }

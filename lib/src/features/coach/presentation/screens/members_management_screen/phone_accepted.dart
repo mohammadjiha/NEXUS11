@@ -46,19 +46,7 @@ extension _AddPlayerFormStatePhoneAccepted on _AddPlayerFormState {
     final ownPhone = phoneKey(normalizePhone(widget.player?.phone ?? ''));
     // Editing this same player's own number is always fine.
     if (key == ownPhone) return true;
-    try {
-      final recoveryDoc = await FirebaseFirestore.instance
-          .collection('accountRecovery')
-          .doc(key)
-          .get();
-      return !recoveryDoc.exists;
-    } on FirebaseException catch (e) {
-      // permission-denied ⇒ the number already has a recovery record owned by
-      // another gym (the scoped accountRecovery rule blocks reading it), so
-      // it's taken — treat as unusable rather than surfacing a raw error.
-      if (e.code == 'permission-denied') return false;
-      rethrow;
-    }
+    return ref.read(coachRepositoryProvider).isRecoveryPhoneFree(key);
   }
 
   // ── Plan picker ───────────────────────────────────────────────────────────

@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -14,73 +13,13 @@ import '../../../auth/data/auth_repository.dart';
 import '../../../coach/presentation/screens/coach_workout_builder_screen.dart';
 import '../../../coach/providers/coach_monitoring_provider.dart'
     show playerSplitSetupProvider, playerTrainingProfileProvider;
+import '../../data/smart_workout_repository.dart';
+import '../../models/plan_suggestion.dart';
 import '../../models/routine_model.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/workout_plan_engine.dart';
-
-/// One suggestion written by the server (onWorkoutFeedback).
-class PlanSuggestion {
-  PlanSuggestion({
-    required this.id,
-    required this.kind,
-    required this.exercise,
-    required this.routineId,
-    required this.target,
-    required this.reasonAr,
-    required this.reasonEn,
-    this.current,
-    this.proposed,
-    this.muscle = '',
-    this.decidedAt,
-  });
-
-  final String id;
-
-  /// Per exercise (onWorkoutFeedback): weight_up · weight_down · volume_up ·
-  /// reps_down · deload · pain.
-  /// Per muscle (onWeeklyReviewWritten): muscle_volume_up · muscle_swap ·
-  /// muscle_lighten — [exercise] then holds the muscle.
-  final String kind;
-
-  /// The catalog muscle of a per-muscle suggestion ('' otherwise).
-  final String muscle;
-
-  final DateTime? decidedAt;
-
-  bool get isMuscle => kind.startsWith('muscle_');
-  final String exercise;
-  final String? routineId;
-
-  /// 'coach' — the coach decides; 'self' — the player does.
-  final String target;
-  final String reasonAr;
-  final String reasonEn;
-  final Map<String, dynamic>? current;
-  final Map<String, dynamic>? proposed;
-
-  bool get isPain => kind == 'pain';
-
-  static PlanSuggestion fromDoc(DocumentSnapshot<Map<String, dynamic>> d) {
-    final m = d.data() ?? const {};
-    return PlanSuggestion(
-      id: d.id,
-      kind: m['kind'] as String? ?? '',
-      exercise: m['exercise'] as String? ?? '',
-      routineId: m['routineId'] as String?,
-      target: m['target'] as String? ?? 'self',
-      reasonAr: m['reasonAr'] as String? ?? '',
-      reasonEn: m['reasonEn'] as String? ?? '',
-      current: (m['current'] as Map?)?.cast<String, dynamic>(),
-      proposed: (m['proposed'] as Map?)?.cast<String, dynamic>(),
-      muscle: m['muscle'] as String? ?? '',
-      decidedAt: m['decidedAt'] is Timestamp
-          ? (m['decidedAt'] as Timestamp).toDate()
-          : null,
-    );
-  }
-}
 
 /// A catalog muscle's name in the reader's language.
 String muscleLabel(String muscle) => switch (muscle) {
@@ -102,18 +41,13 @@ String muscleLabel(String muscle) => switch (muscle) {
 final muscleReliefProvider = StreamProvider<Map<String, DateTime>>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const {});
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .collection('planSuggestions')
-      .where('kind', isEqualTo: 'muscle_lighten')
-      .where('status', isEqualTo: 'approved')
-      .snapshots()
-      .map((q) {
+  return ref
+      .watch(smartWorkoutRepositoryProvider)
+      .watchApprovedMuscleLightening(uid)
+      .map((list) {
         final now = DateTime.now();
         final out = <String, DateTime>{};
-        for (final d in q.docs) {
-          final s = PlanSuggestion.fromDoc(d);
+        for (final s in list) {
           final at = s.decidedAt;
           if (s.muscle.isEmpty || at == null) continue;
           final days = (s.proposed?['days'] as num?)?.toInt() ?? 7;
@@ -132,13 +66,9 @@ int relievedSets(int sets) => sets <= 2 ? sets : max(2, (sets * 0.67).round());
 /// A player's suggestions still waiting for a decision.
 final pendingPlanSuggestionsProvider = StreamProvider.autoDispose
     .family<List<PlanSuggestion>, String>((ref, playerId) {
-      return FirebaseFirestore.instance
-          .collection('users')
-          .doc(playerId)
-          .collection('planSuggestions')
-          .where('status', isEqualTo: 'pending')
-          .snapshots()
-          .map((s) => s.docs.map(PlanSuggestion.fromDoc).toList());
+      return ref
+          .watch(smartWorkoutRepositoryProvider)
+          .watchPendingSuggestions(playerId);
     });
 
 /// "Your plan can adapt": the pending suggestions, each with its reason and
@@ -358,17 +288,13 @@ class _SuggestionCardState extends ConsumerState<_SuggestionCard> {
   }
 
   Future<void> _decide(String status, {Map<String, dynamic>? applied}) async {
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(widget.playerId)
-        .collection('planSuggestions')
-        .doc(s.id)
-        .update({
-          'status': status,
-          'decidedAt': FieldValue.serverTimestamp(),
-          'decidedBy': ref.read(authStateProvider).asData?.value?.uid,
-          'applied': ?applied,
-        });
+    await ref.read(smartWorkoutRepositoryProvider).decideSuggestion(
+          playerId: widget.playerId,
+          suggestionId: s.id,
+          status: status,
+          decidedBy: ref.read(authStateProvider).asData?.value?.uid,
+          applied: applied,
+        );
   }
 
   Future<void> _approve() async {

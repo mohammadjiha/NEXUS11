@@ -6,6 +6,7 @@ import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
 
@@ -21,16 +22,10 @@ import 'sa_data_views.dart';
 class SaAppSettingsScreen extends StatelessWidget {
   const SaAppSettingsScreen({super.key});
 
-  static final _ref =
-      FirebaseFirestore.instance.collection('config').doc('app');
-
   Future<void> _set(BuildContext context, Map<String, dynamic> fields,
       String label) async {
     await saRun(context, () async {
-      await _ref.set({
-        ...fields,
-        'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      await saRead(context, superAdminRepositoryProvider).updateAppConfig(fields);
       unawaited(SaAudit.log(
         action: 'config.update',
         targetType: 'config',
@@ -46,10 +41,10 @@ class SaAppSettingsScreen extends StatelessWidget {
     return SaPage(
       title: L.t('App settings', 'إعدادات التطبيق'),
       subtitle: L.t('All the platform switches — they apply immediately', 'مفاتيح المنصة كلها — بتنطبق فوراً'),
-      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-        stream: _ref.snapshots(),
+      body: StreamBuilder<Map<String, dynamic>>(
+        stream: saRead(context, superAdminRepositoryProvider).watchAppConfig(),
         builder: (context, snap) {
-          final d = snap.data?.data() ?? const <String, dynamic>{};
+          final d = snap.data ?? const <String, dynamic>{};
           final maintenance = d['maintenance'] == true;
           final ai = d['aiEnabled'] != false;
           final community = d['communityEnabled'] != false;

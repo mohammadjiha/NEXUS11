@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../auth/data/auth_repository.dart';
@@ -273,7 +274,9 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
       if (localData != null) {
         cached = BodyMetrics.fromJson(jsonDecode(localData));
       }
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'body_metrics_provider.build');
+    }
 
     // 2. Real-time stream — auto-updates whenever admin/coach/superAdmin
     //    edits the player's body metrics in Firestore.
@@ -295,7 +298,9 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
                 'local_body_metrics_${user.uid}',
                 jsonEncode(normalized.toJson()),
               );
-            } catch (_) {}
+            } catch (e) {
+              logIgnoredError(e, 'body_metrics_provider.build');
+            }
             // Backfill computed fields if Firestore doc is missing them
             if (normalized.toJson().toString() != fbMetrics.toJson().toString()) {
               FirebaseFirestore.instance
@@ -442,7 +447,9 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('local_body_metrics_${user.uid}', jsonEncode(json));
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'body_metrics_provider.saveData');
+    }
 
     // 2. Save to metrics subcollection — triggers the real-time stream above
     try {

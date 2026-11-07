@@ -1,10 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_gym_screen.dart';
 import '../shell/sa_ui.dart';
 import 'sa_charts.dart';
@@ -19,18 +19,14 @@ final _recentChatsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final since =
       DateTime.now().subtract(const Duration(days: 7)).toIso8601String();
-  return FirebaseFirestore.instance
-      .collection('chats')
-      .where('lastMessageTime', isGreaterThanOrEqualTo: since)
-      .snapshots()
-      .map((s) => s.docs.map((d) => d.data()).toList());
+  return ref.watch(superAdminRepositoryProvider).watchChatsSince(since);
 });
 
 final _trialStatusesProvider = StreamProvider.autoDispose<Map<String, int>>((ref) {
-  return FirebaseFirestore.instance.collection('trialRequests').snapshots().map((s) {
+  return ref.watch(superAdminRepositoryProvider).watchTrialRequests().map((docs) {
     final m = <String, int>{};
-    for (final d in s.docs) {
-      final st = '${d.data()['status'] ?? 'pending'}';
+    for (final d in docs) {
+      final st = '${d['status'] ?? 'pending'}';
       m[st] = (m[st] ?? 0) + 1;
     }
     return m;

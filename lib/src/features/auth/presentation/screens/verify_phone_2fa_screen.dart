@@ -71,7 +71,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       _error = null;
     });
 
-    final user = FirebaseAuth.instance.currentUser;
+    final user = ref.read(authRepositoryProvider).currentUser;
     if (user == null) {
       unawaited(_abortAndGoLogin());
       return;
@@ -168,7 +168,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       // match ForgotPhoneScreen's working behavior — debug-build testing on
       // real devices should instead rely on an App Check debug token
       // (Firebase Console → App Check → Manage debug tokens), not on this.
-      await FirebaseAuth.instance
+      await ref.read(authRepositoryProvider)
           .verifyPhoneNumber(
             phoneNumber: phone,
             forceResendingToken: isResend ? _resendToken : null,
@@ -252,7 +252,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       _error = null;
     });
     try {
-      final currentUser = FirebaseAuth.instance.currentUser;
+      final currentUser = ref.read(authRepositoryProvider).currentUser;
       if (currentUser == null) {
         unawaited(_abortAndGoLogin());
         return;
@@ -399,7 +399,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     // in-memory flag too; completeLogin2FA is still needed for the copy kept
     // in SharedPreferences.)
     try {
-      await FirebaseAuth.instance.signOut();
+      await ref.read(authRepositoryProvider).endSession();
     } catch (_) {
       // Still signed in: keep the 2FA flag armed so the router keeps the
       // account on this screen rather than letting it through.

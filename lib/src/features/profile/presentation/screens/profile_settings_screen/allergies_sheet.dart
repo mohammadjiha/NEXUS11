@@ -2,7 +2,7 @@ part of '../profile_settings_screen.dart';
 
 /// Edits users/{uid}.allergies — free text, the player's own words ("فستق،
 /// جلوتين"). Self-editable in firestore.rules; nobody else writes it.
-class _AllergiesSheet extends StatefulWidget {
+class _AllergiesSheet extends ConsumerStatefulWidget {
   const _AllergiesSheet({required this.initial});
 
   final String initial;
@@ -17,10 +17,10 @@ class _AllergiesSheet extends StatefulWidget {
       );
 
   @override
-  State<_AllergiesSheet> createState() => _AllergiesSheetState();
+  ConsumerState<_AllergiesSheet> createState() => _AllergiesSheetState();
 }
 
-class _AllergiesSheetState extends State<_AllergiesSheet> {
+class _AllergiesSheetState extends ConsumerState<_AllergiesSheet> {
   late final _ctrl = TextEditingController(text: widget.initial);
   bool _saving = false;
 
@@ -31,11 +31,11 @@ class _AllergiesSheetState extends State<_AllergiesSheet> {
   }
 
   Future<void> _save() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     if (uid == null) return;
     setState(() => _saving = true);
     try {
-      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      await ref.read(userRepositoryProvider).updateUser(uid, {
         'allergies': _ctrl.text.trim(),
         'updatedAt': FieldValue.serverTimestamp(),
       });

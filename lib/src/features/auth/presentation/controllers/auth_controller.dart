@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/router/app_router.dart' show finishSignInAttempt;
@@ -84,10 +85,12 @@ class AuthController extends Notifier<AsyncValue<void>> {
     // would take it for a finished sign-in and send it home.
     if (state.hasError) {
       try {
-        if (FirebaseAuth.instance.currentUser != null) {
-          await FirebaseAuth.instance.signOut();
+        if (ref.read(authRepositoryProvider).currentUser != null) {
+          await ref.read(authRepositoryProvider).endSession();
         }
-      } catch (_) {}
+      } catch (e, s) {
+        reportSilentError(e, s, 'auth_controller.signIn');
+      }
     }
     // Here, not only in LoginScreen's listener: the screen can be gone by now
     // and the router must not hold /login forever.

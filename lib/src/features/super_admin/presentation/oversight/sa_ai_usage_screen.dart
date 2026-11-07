@@ -1,11 +1,11 @@
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
-import '../shell/sa_actions.dart';
+import '../../data/sa_actions.dart';
+import '../../data/super_admin_repository.dart';
 import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_data_views.dart';
@@ -25,10 +25,7 @@ class _SaAiUsageScreenState extends ConsumerState<SaAiUsageScreen> {
   String _view = 'people';
 
   Future<Map<String, dynamic>> _load() async {
-    final r = await FirebaseFunctions.instanceFor(region: 'us-central1')
-        .httpsCallable('superAdminAiUsage')
-        .call<Map<String, dynamic>>();
-    return Map<String, dynamic>.from(r.data);
+    return ref.read(superAdminRepositoryProvider).callFunction('superAdminAiUsage');
   }
 
   static String _kind(String k) => switch (k) {

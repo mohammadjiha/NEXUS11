@@ -285,10 +285,9 @@ String _displayName(UserModel user) {
 Future<void> openPostComments(BuildContext context, String postId) async {
   DocumentSnapshot<Map<String, dynamic>>? snap;
   try {
-    snap = await FirebaseFirestore.instance
-        .collection('communityPosts')
-        .doc(postId)
-        .get();
+    snap = await ProviderScope.containerOf(context, listen: false)
+        .read(communityRepositoryProvider)
+        .getPost(postId);
   } catch (e, st) {
     reportSilentError(e, st, 'community.openPost');
   }

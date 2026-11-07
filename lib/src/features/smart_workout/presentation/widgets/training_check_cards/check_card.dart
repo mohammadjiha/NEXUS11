@@ -105,6 +105,7 @@ Future<void> _answerComeback(
     final where =
         a.region.isEmpty ? '' : ' بـ${painRegionLabelAr(a.region)}';
     unawaited(tellCoach(
+      ref.read(userRepositoryProvider),
       me,
       title: L.t('👋 Back after a break', '👋 رجع بعد انقطاع'),
       body: a.pain

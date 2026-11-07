@@ -24,6 +24,7 @@ import '../../../app_tour/tour_practice.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../smart_workout/presentation/widgets/excluded_exercises_sheet.dart';
 import '../../../smart_workout/providers/exercise_prefs_provider.dart';
+import '../../../user/data/user_repository.dart';
 import '../../data/avatar_catalog.dart';
 import '../../data/body_data.dart';
 import '../../providers/ai_training_share_provider.dart';
@@ -154,10 +155,10 @@ class ProfileSettingsScreen extends ConsumerWidget {
         sendingOtp = true;
         otpError = null;
       });
-      await FirebaseAuth.instance.verifyPhoneNumber(
+      await ref.read(authRepositoryProvider).verifyPhoneNumber(
         phoneNumber: normalizedPhone,
         verificationCompleted: (credential) async {
-          await FirebaseAuth.instance.currentUser?.updatePhoneNumber(
+          await ref.read(authRepositoryProvider).updatePhoneNumber(
             credential,
           );
           setState(() {
@@ -198,7 +199,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
           verificationId: id,
           smsCode: otpCtrl.text.trim(),
         );
-        await FirebaseAuth.instance.currentUser?.updatePhoneNumber(credential);
+        await ref.read(authRepositoryProvider).updatePhoneNumber(credential);
         setState(() {
           verifyingOtp = false;
           phoneVerified = true;
@@ -576,7 +577,7 @@ class ProfileSettingsScreen extends ConsumerWidget {
                                 experienceLevel: experienceLevel,
                               );
                           // Saving the sheet is confirming the numbers.
-                          final me = FirebaseAuth.instance.currentUser?.uid;
+                          final me = ref.read(authRepositoryProvider).currentUser?.uid;
                           if (me != null) {
                             try {
                               await markBodyDataConfirmed(me);

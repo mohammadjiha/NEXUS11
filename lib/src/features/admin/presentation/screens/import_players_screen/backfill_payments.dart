@@ -537,7 +537,8 @@ extension _ImportPlayersScreenStateBackfillPayments on _ImportPlayersScreenState
       return DateTime(1899, 12, 30).add(Duration(days: serial.toInt()));
     }
     for (final fmt in ['dd/MM/yyyy', 'yyyy-MM-dd', 'MM/dd/yyyy', 'd/M/yyyy']) {
-      try { return DateFormat(fmt).parse(s); } catch (_) {}
+      final d = DateFormat(fmt).tryParse(s);
+      if (d != null) return d;
     }
     return null;
   }

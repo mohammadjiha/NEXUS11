@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -7,6 +6,8 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../../user/data/user_repository.dart';
 import '../../data/avatar_catalog.dart';
 
 /// Pick one of the bundled avatars, or upload a photo instead.
@@ -49,7 +50,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
   }
 
   Future<void> _save() async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     if (uid == null || _saving) return;
     setState(() => _saving = true);
 
@@ -59,7 +60,7 @@ class _AvatarPickerScreenState extends ConsumerState<AvatarPickerScreen> {
     try {
       // A single field on the user's own document. photoUrl is untouched —
       // choosing an avatar must not delete a photo the user uploaded.
-      await FirebaseFirestore.instance.collection('users').doc(uid).update({
+      await ref.read(userRepositoryProvider).updateUser(uid, {
         'avatarId': _selected,
         'updatedAt': FieldValue.serverTimestamp(),
       });

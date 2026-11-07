@@ -9,6 +9,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import '../widgets/vendor_ticket_pdf.dart';
 
@@ -27,21 +28,11 @@ import '../widgets/vendor_ticket_pdf.dart';
 
 final _prepOrdersProvider = StreamProvider.autoDispose
     .family<List<MealOrder>, String>((ref, vid) {
-      return FirebaseFirestore.instance
-          .collection('mealOrders')
-          .where('vendorId', isEqualTo: vid)
-          .orderBy('createdAt', descending: true)
-          .limit(200)
-          .snapshots()
-          .map((q) => q.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList());
+      return ref.watch(mealVendorRepositoryProvider).watchVendorOrders(vid);
     });
 
 final _prepVendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendors')
-      .doc(vid)
-      .snapshots()
-      .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+  return ref.watch(mealVendorRepositoryProvider).watchVendor(vid);
 });
 
 enum _Stage { all, accepted, preparing, ready }
@@ -118,15 +109,10 @@ class _VendorPrepScreenState extends ConsumerState<VendorPrepScreen> {
     if (orders.isEmpty || _busy) return;
     setState(() => _busy = true);
     try {
-      final db = FirebaseFirestore.instance;
-      final batch = db.batch();
-      for (final o in orders) {
-        batch.update(db.collection('mealOrders').doc(o.id), {
-          'status': next.id,
-          'updatedAt': FieldValue.serverTimestamp(),
-        });
-      }
-      await batch.commit();
+      await ref.read(mealVendorRepositoryProvider).setOrdersStatus(
+            [for (final o in orders) o.id],
+            next.id,
+          );
       unawaited(HapticFeedback.mediumImpact());
     } catch (_) {
       if (mounted) AppSnackbar.error(context, L.t('Could not update', 'تعذّر التحديث'));
@@ -136,7 +122,7 @@ class _VendorPrepScreenState extends ConsumerState<VendorPrepScreen> {
 
   Future<void> _bundleDayDone(MealOrder o) async {
     try {
-      await FirebaseFirestore.instance.collection('mealOrders').doc(o.id).update({
+      await ref.read(mealVendorRepositoryProvider).updateOrder(o.id, {
         'daysDone': FieldValue.arrayUnion([_today]),
         'updatedAt': FieldValue.serverTimestamp(),
       });

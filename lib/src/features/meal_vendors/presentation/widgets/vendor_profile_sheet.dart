@@ -1,12 +1,13 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 
 /// Lets a kitchen edit what it tells players about itself.
@@ -22,16 +23,16 @@ import '../../domain/models/meal_vendor_models.dart';
 Future<void> showVendorProfileSheet(BuildContext context, MealVendor vendor) =>
     showNxSheet<void>(context, (_) => _VendorProfileSheet(vendor: vendor));
 
-class _VendorProfileSheet extends StatefulWidget {
+class _VendorProfileSheet extends ConsumerStatefulWidget {
   const _VendorProfileSheet({required this.vendor});
 
   final MealVendor vendor;
 
   @override
-  State<_VendorProfileSheet> createState() => _VendorProfileSheetState();
+  ConsumerState<_VendorProfileSheet> createState() => _VendorProfileSheetState();
 }
 
-class _VendorProfileSheetState extends State<_VendorProfileSheet> {
+class _VendorProfileSheetState extends ConsumerState<_VendorProfileSheet> {
   late final _desc = TextEditingController(text: widget.vendor.description);
   late final _phone = TextEditingController(text: widget.vendor.phone);
   // Typed as one line, "عمان، الزرقاء" — split on either comma on save.
@@ -86,10 +87,7 @@ class _VendorProfileSheetState extends State<_VendorProfileSheet> {
       _error = null;
     });
     try {
-      await FirebaseFirestore.instance
-          .collection('vendors')
-          .doc(widget.vendor.id)
-          .update({
+      await ref.read(mealVendorRepositoryProvider).updateVendor(widget.vendor.id, {
             'description': _desc.text.trim(),
             'phone': _phone.text.trim(),
             'areas': areas,

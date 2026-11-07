@@ -229,6 +229,55 @@ class AuthRepository {
   Stream<User?> authStateChanges() => _auth.authStateChanges();
   User? get currentUser => _auth.currentUser;
 
+  /// Signs this device out of Firebase only, without the device clean-up
+  /// that [signOut] does (push token, Google session). For a session that
+  /// never became a full sign-in: a phone code, a trial or kitchen requester,
+  /// a sign-in refused half way. Does nothing when nobody is signed in.
+  Future<void> endSession() async {
+    if (_auth.currentUser != null) await _auth.signOut();
+  }
+
+  /// Sends an SMS code to [phoneNumber]; the callbacks are Firebase's own.
+  Future<void> verifyPhoneNumber({
+    required String phoneNumber,
+    int? forceResendingToken,
+    Duration timeout = const Duration(seconds: 30),
+    required PhoneVerificationCompleted verificationCompleted,
+    required PhoneVerificationFailed verificationFailed,
+    required PhoneCodeSent codeSent,
+    required PhoneCodeAutoRetrievalTimeout codeAutoRetrievalTimeout,
+  }) =>
+      _auth.verifyPhoneNumber(
+        phoneNumber: phoneNumber,
+        forceResendingToken: forceResendingToken,
+        timeout: timeout,
+        verificationCompleted: verificationCompleted,
+        verificationFailed: verificationFailed,
+        codeSent: codeSent,
+        codeAutoRetrievalTimeout: codeAutoRetrievalTimeout,
+      );
+
+  /// Signs in with a credential, such as a phone code's.
+  Future<UserCredential> signInWithCredential(AuthCredential credential) =>
+      _auth.signInWithCredential(credential);
+
+  /// Moves the signed-in account to the phone number [credential] proves.
+  Future<void> updatePhoneNumber(PhoneAuthCredential credential) async {
+    await _auth.currentUser?.updatePhoneNumber(credential);
+  }
+
+  /// Sets a new password on the account the phone code signed in to, through
+  /// the resetPasswordViaPhone function, and returns its answer as is.
+  Future<Object?> resetPasswordViaPhone(Map<String, dynamic> payload) async =>
+      (await FirebaseFunctions.instanceFor(region: 'us-central1')
+              .httpsCallable('resetPasswordViaPhone')
+              .call(payload))
+          .data;
+
+  /// Emails [email] a link to set a new password.
+  Future<void> sendPasswordResetEmail(String email) =>
+      _auth.sendPasswordResetEmail(email: email);
+
   Future<UserCredential> signInWithEmail(
     String email,
     String password, {
@@ -658,10 +707,15 @@ class AuthRepository {
     // The Auth account is already gone server-side; clear any local session.
     try {
       await GoogleSignIn.instance.signOut();
-    } catch (_) {}
+    } catch (e) {
+      // Not signed in with Google is the usual case here.
+      logIgnoredError(e, 'auth_repository.deleteMyAccount.google');
+    }
     try {
       await _auth.signOut();
-    } catch (_) {}
+    } catch (e, s) {
+      reportSilentError(e, s, 'auth_repository.deleteMyAccount');
+    }
   }
 
   Future<void> _syncFirebaseUser(
@@ -786,10 +840,15 @@ class AuthRepository {
   Future<void> _signOutQuietly() async {
     try {
       await GoogleSignIn.instance.signOut();
-    } catch (_) {}
+    } catch (e) {
+      // Not signed in with Google is the usual case here.
+      logIgnoredError(e, 'auth_repository.signOutQuietly.google');
+    }
     try {
       await _auth.signOut();
-    } catch (_) {}
+    } catch (e, s) {
+      reportSilentError(e, s, 'auth_repository.signOutQuietly');
+    }
   }
 
   Future<void> _ensureEmailCanJoinGym(

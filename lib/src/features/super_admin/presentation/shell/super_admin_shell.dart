@@ -829,7 +829,7 @@ Expanded(child: ListView(
                   color: Ax.blueText,
                   trailing: SaSwitch(
                     value: ref.watch(saDeviceLockProvider).asData?.value ?? false,
-                    onChanged: (v) => saSetDeviceLock(v),
+                    onChanged: (v) => saSetDeviceLock(ref, v),
                   ),
                 ),
                 SaTile(

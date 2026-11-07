@@ -604,18 +604,19 @@ class AiCoachPlanScreen extends ConsumerWidget {
                   child: GestureDetector(
                     onTap: () async {
                       TimeOfDay initialTime = TimeOfDay.now();
-                      try {
-                        final timeStr = meal.time.toUpperCase();
-                        final match = RegExp(r'(\d+):(\d+)\s*(AM|PM)?').firstMatch(timeStr);
-                        if (match != null) {
-                          int hour = int.parse(match.group(1)!);
-                          int minute = int.parse(match.group(2)!);
-                          final ampm = match.group(3);
-                          if (ampm == 'PM' && hour != 12) hour += 12;
-                          if (ampm == 'AM' && hour == 12) hour = 0;
+                      final timeStr = meal.time.toUpperCase();
+                      final match = RegExp(r'(\d{1,2}):(\d{1,2})\s*(AM|PM)?').firstMatch(timeStr);
+                      if (match != null) {
+                        int hour = int.parse(match.group(1)!);
+                        final minute = int.parse(match.group(2)!);
+                        final ampm = match.group(3);
+                        if (ampm == 'PM' && hour != 12) hour += 12;
+                        if (ampm == 'AM' && hour == 12) hour = 0;
+                        // A stored time like "25:70" keeps the current time.
+                        if (hour < 24 && minute < 60) {
                           initialTime = TimeOfDay(hour: hour, minute: minute);
                         }
-                      } catch (_) {}
+                      }
 
                       final selectedTime = await showTimePicker(
                         context: context,

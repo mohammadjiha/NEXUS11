@@ -1,12 +1,13 @@
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
 import '../../../../core/widgets/app_snackbar.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 
 /// Bulk-add dishes from a CSV (Excel → Save As → CSV UTF-8).
@@ -76,15 +77,9 @@ Future<void> importVendorMenuCsv(BuildContext context, String vendorId) async {
   if (ok != true || !context.mounted) return;
 
   try {
-    final db = FirebaseFirestore.instance;
-    final col = db.collection('vendorProducts');
-    for (var i = 0; i < parsed.items.length; i += 400) {
-      final batch = db.batch();
-      for (final p in parsed.items.skip(i).take(400)) {
-        batch.set(col.doc(), p.toMap());
-      }
-      await batch.commit();
-    }
+    await ProviderScope.containerOf(context, listen: false)
+        .read(mealVendorRepositoryProvider)
+        .addProducts(parsed.items);
     if (context.mounted) {
       AppSnackbar.success(context,
           L.t('${parsed.items.length} dishes added', 'انضاف ${parsed.items.length} صنف'));

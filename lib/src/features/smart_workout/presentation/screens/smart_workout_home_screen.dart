@@ -58,14 +58,12 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
     CompletedSession? completedSessionToday;
     if (history.isNotEmpty) {
       final last = history.first;
-      if (last.timestampIso != null) {
-        try {
-          final t = last.timestamp!.toLocal();
-          final now = DateTime.now();
-          if (t.year == now.year && t.month == now.month && t.day == now.day) {
-            completedSessionToday = last;
-          }
-        } catch (_) {}
+      final t = last.timestamp?.toLocal();
+      if (t != null) {
+        final now = DateTime.now();
+        if (t.year == now.year && t.month == now.month && t.day == now.day) {
+          completedSessionToday = last;
+        }
       }
     }
 

@@ -1,5 +1,4 @@
 import 'package:file_picker/file_picker.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -13,6 +12,7 @@ import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../achievements/presentation/achievements_section.dart';
+import '../../../auth/data/auth_repository.dart';
 import '../../../buddy/presentation/buddy_card.dart';
 import '../../../smart_workout/presentation/widgets/plan_questionnaire_widgets.dart'
     show PlanQuestionnaireProfileSection;

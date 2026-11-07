@@ -487,6 +487,17 @@ class CommunityRepository {
 
     return name.trim().isNotEmpty ? name.trim().toLowerCase() : user.email;
   }
+
+  /// One post's document, for opening it from a notification.
+  Future<DocumentSnapshot<Map<String, dynamic>>> getPost(String postId) =>
+      _firestore.collection('communityPosts').doc(postId).get();
+
+  /// A player's public profile, live: null when there is none.
+  Stream<Map<String, dynamic>?> watchPublicProfile(String uid) => _firestore
+      .collection('publicProfiles')
+      .doc(uid)
+      .snapshots()
+      .map((d) => d.exists ? d.data() : null);
 }
 
 final postsStreamProvider = StreamProvider.family

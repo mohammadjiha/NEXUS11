@@ -7,6 +7,8 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../data/super_admin_repository.dart';
+import '../shell/sa_ui.dart';
 
 /// Super-admin view of the legal-consent log: everyone who accepted the Terms
 /// & Privacy policy, with when and which version. Reads users where
@@ -24,9 +26,8 @@ class SuperAdminConsentsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final query = FirebaseFirestore.instance
-        .collection('users')
-        .where('termsAccepted', isEqualTo: true);
+    final query = saRead(context, superAdminRepositoryProvider)
+        .browse('users', field: 'termsAccepted', isEqualTo: true);
 
     return Scaffold(
       backgroundColor: _bg,

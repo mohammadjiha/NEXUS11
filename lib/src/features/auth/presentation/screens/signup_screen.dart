@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +11,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../user/data/user_repository.dart';
+import '../../data/auth_repository.dart';
 import '../controllers/signup_controller.dart';
 
 part 'signup_screen/handle_next.dart';

@@ -439,10 +439,8 @@ final profileRecordsProvider = Provider<List<Map<String, dynamic>>>((ref) {
   for (final entry in sortedEntries) {
     final isTop = rank <= 2;
     String dateStr = 'Recently';
-    try {
-      final dt = DateTime.parse(entry.value.dateIso);
-      dateStr = DateFormat('MMM d').format(dt);
-    } catch (_) {}
+    final dt = DateTime.tryParse(entry.value.dateIso);
+    if (dt != null) dateStr = DateFormat('MMM d').format(dt);
 
     res.add({
       'name': entry.key,

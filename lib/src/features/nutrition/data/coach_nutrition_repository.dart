@@ -24,6 +24,30 @@ class CoachNutritionRepository {
     if (!snap.exists || snap.data() == null) return null;
     return CoachNutritionPlan.fromMap(snap.data()! as Map<String, dynamic>);
   }
+
+  /// Tells coach [coachUid] that [playerUid] asks for a new nutrition plan.
+  Future<void> requestNewPlan({
+    required String coachUid,
+    required String playerUid,
+    String? playerName,
+  }) =>
+      _db.collection('users').doc(coachUid).collection('notifications').add({
+        'type': 'nutrition_plan_request',
+        'title': '🍽️ New Nutrition Plan Request',
+        'body': '${playerName ?? 'A player'} is requesting a new nutrition plan.',
+        'senderId': playerUid,
+        'senderName': playerName ?? '',
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+
+  /// The daily calories of [playerUid]'s coach plan, live: 0 with no plan.
+  Stream<int> watchPlanCalories(String playerUid) => _planDoc(playerUid)
+      .snapshots()
+      .map((d) =>
+          ((d.data() as Map<String, dynamic>?)?['totalCalories'] as num?)
+              ?.toInt() ??
+          0);
 }
 
 final coachNutritionRepositoryProvider = Provider<CoachNutritionRepository>(

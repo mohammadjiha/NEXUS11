@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
@@ -8,6 +7,8 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
+import '../../../auth/data/auth_repository.dart';
+import '../../data/meal_vendor_repository.dart';
 import '../../domain/models/meal_vendor_models.dart';
 import 'vendor_storefront_screen.dart' show vendorMenuProvider;
 
@@ -298,16 +299,16 @@ class _OrderCard extends StatelessWidget {
 /// filled button and "no" a small grey link would be a thumb on the scale in
 /// favour of the kitchen, on the one question the whole hand-off exists to
 /// ask honestly.
-class _ConfirmBlock extends StatefulWidget {
+class _ConfirmBlock extends ConsumerStatefulWidget {
   const _ConfirmBlock({required this.order});
 
   final MealOrder order;
 
   @override
-  State<_ConfirmBlock> createState() => _ConfirmBlockState();
+  ConsumerState<_ConfirmBlock> createState() => _ConfirmBlockState();
 }
 
-class _ConfirmBlockState extends State<_ConfirmBlock> {
+class _ConfirmBlockState extends ConsumerState<_ConfirmBlock> {
   bool _busy = false;
 
   @override
@@ -437,10 +438,7 @@ class _ConfirmBlockState extends State<_ConfirmBlock> {
   Future<void> _write(Map<String, dynamic> data) async {
     setState(() => _busy = true);
     try {
-      await FirebaseFirestore.instance
-          .collection('mealOrders')
-          .doc(widget.order.id)
-          .update(data);
+      await ref.read(mealVendorRepositoryProvider).updateOrder(widget.order.id, data);
       // No setState on success: the stream rebuilds this card from the new
       // document, and this widget is gone by then.
     } catch (e) {
@@ -533,16 +531,16 @@ class _DisputeDialogState extends State<_DisputeDialog> {
 /// A disputed order never reaches here — see MealOrder.playerCanRate. A
 /// one-star review is a weaker signal than an open complaint, and letting the
 /// dispute become a rating would let the kitchen average the complaint away.
-class _RateBlock extends StatefulWidget {
+class _RateBlock extends ConsumerStatefulWidget {
   const _RateBlock({required this.order});
 
   final MealOrder order;
 
   @override
-  State<_RateBlock> createState() => _RateBlockState();
+  ConsumerState<_RateBlock> createState() => _RateBlockState();
 }
 
-class _RateBlockState extends State<_RateBlock> {
+class _RateBlockState extends ConsumerState<_RateBlock> {
   int _stars = 0;
   bool _busy = false;
   final _c = TextEditingController();
@@ -657,10 +655,7 @@ class _RateBlockState extends State<_RateBlock> {
     if (_stars < 1 || _stars > 5) return;
     setState(() => _busy = true);
     try {
-      await FirebaseFirestore.instance
-          .collection('mealOrders')
-          .doc(widget.order.id)
-          .update({
+      await ref.read(mealVendorRepositoryProvider).updateOrder(widget.order.id, {
             'rating': _stars,
             if (_c.text.trim().isNotEmpty) 'ratingComment': _c.text.trim(),
             'ratedAt': FieldValue.serverTimestamp(),
@@ -689,13 +684,13 @@ class _RateBlockState extends State<_RateBlock> {
 /// This button is the reason to notice that the screen was missing: the rule
 /// permitting it, and MealOrderStatus.playerCanCancel describing when, both
 /// shipped long before anywhere existed to press it.
-class _CancelButton extends StatelessWidget {
+class _CancelButton extends ConsumerWidget {
   const _CancelButton({required this.order});
 
   final MealOrder order;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isAr = L.isAr;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -735,10 +730,7 @@ class _CancelButton extends StatelessWidget {
         );
         if (ok != true) return;
         try {
-          await FirebaseFirestore.instance
-              .collection('mealOrders')
-              .doc(order.id)
-              .update({
+          await ref.read(mealVendorRepositoryProvider).updateOrder(order.id, {
                 // Exactly the two keys the rule allows — see firestore.rules,
                 // where the player's cancel clause is now an allowlist.
                 'status': MealOrderStatus.cancelled.id,
@@ -777,28 +769,16 @@ class _CancelButton extends StatelessWidget {
 /// checked rather than assumed, because a missing composite index fails the
 /// query outright and this screen would show its error state forever.
 final myMealOrdersProvider = StreamProvider.autoDispose<List<MealOrder>>((ref) {
-  final uid = FirebaseAuth.instance.currentUser?.uid;
+  final uid = ref.read(authRepositoryProvider).currentUser?.uid;
   if (uid == null) return Stream.value(const []);
-  return FirebaseFirestore.instance
-      .collection('mealOrders')
-      .where('uid', isEqualTo: uid)
-      .orderBy('createdAt', descending: true)
-      .limit(50)
-      .snapshots()
-      .map(
-        (s) => s.docs.map((d) => MealOrder.fromMap(d.id, d.data())).toList(),
-      );
+  return ref.watch(mealVendorRepositoryProvider).watchPlayerOrders(uid);
 });
 
 
 // ── Weekly bundle: the days, with swap and skip ─────────────────────────────
 
 final _bundleVendorProvider = StreamProvider.autoDispose.family<MealVendor?, String>((ref, vid) {
-  return FirebaseFirestore.instance
-      .collection('vendors')
-      .doc(vid)
-      .snapshots()
-      .map((d) => d.exists ? MealVendor.fromMap(d.id, d.data()!) : null);
+  return ref.watch(mealVendorRepositoryProvider).watchVendor(vid);
 });
 
 /// Each day of the bundle: its dish, handed over / skipped / coming. A coming
@@ -831,7 +811,7 @@ class _BundleBlockState extends ConsumerState<_BundleBlock> {
   Future<void> _write(List<MealBundleDay> days) async {
     setState(() => _busy = true);
     try {
-      await FirebaseFirestore.instance.collection('mealOrders').doc(widget.order.id).update({
+      await ref.read(mealVendorRepositoryProvider).updateOrder(widget.order.id, {
         'schedule': days.map((d) => d.toMap()).toList(),
         'updatedAt': FieldValue.serverTimestamp(),
       });

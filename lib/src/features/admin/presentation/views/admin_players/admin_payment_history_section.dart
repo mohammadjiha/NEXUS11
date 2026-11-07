@@ -12,16 +12,7 @@ final _adminPlayerPaymentsProvider = StreamProvider.autoDispose
 /// sheet in sync after any write (payment add / delete / subscription update).
 final _adminPlayerDocProvider = StreamProvider.autoDispose
     .family<UserModel?, String>((ref, uid) {
-      return FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .snapshots()
-          .map((snap) {
-            if (!snap.exists) return null;
-            final data = snap.data()!;
-            data['uid'] = snap.id;
-            return UserModel.fromMap(data);
-          });
+      return ref.watch(adminRepositoryProvider).watchPlayer(uid);
     });
 
 class _AdminPaymentHistorySection extends ConsumerWidget {

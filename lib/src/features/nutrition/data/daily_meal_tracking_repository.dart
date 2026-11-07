@@ -159,6 +159,11 @@ class DailyMealTrackingRepository {
       }).toList();
     });
   }
+
+  /// Merges [fields] into [playerUid]'s nutrition day [date] (yyyy-MM-dd).
+  Future<void> mergeDay(
+          String playerUid, String date, Map<String, dynamic> fields) =>
+      _doc(playerUid, date).set(fields, SetOptions(merge: true));
 }
 
 final dailyMealTrackingRepositoryProvider =

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Keeps the AI coach conversation on the phone, so leaving the chat and
@@ -75,7 +76,9 @@ class AiChatStore {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_key(uid));
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'ai_chat_store.clear');
+    }
   }
 
   static Future<String?> loadTone(String uid) async {
@@ -91,6 +94,8 @@ class AiChatStore {
     try {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_toneKey(uid), tone);
-    } catch (_) {}
+    } catch (e) {
+      logIgnoredError(e, 'ai_chat_store.saveTone');
+    }
   }
 }

@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
+import '../../../user/data/user_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../services/readiness.dart';
@@ -168,9 +169,10 @@ String painRegionLabelAr(String id) =>
 
 /// A notice to [me]'s coach (none assigned: nothing), opening the coach's
 /// monitoring. [body] gets the player's name in front. Best-effort: never
-/// throws. Takes the user rather than a ref, so it can run after the screen
-/// that asked has closed.
+/// throws. Takes the user and repository rather than a ref, so it can run
+/// after the screen that asked has closed.
 Future<void> tellCoach(
+  UserRepository users,
   UserModel? me, {
   required String title,
   required String body,
@@ -179,11 +181,7 @@ Future<void> tellCoach(
   if (me == null || coachUid == null || coachUid.isEmpty) return;
   final name = '${me.firstName ?? ''} ${me.lastName ?? ''}'.trim();
   try {
-    await FirebaseFirestore.instance
-        .collection('users')
-        .doc(coachUid)
-        .collection('notifications')
-        .add({
+    await users.sendInAppNotification(coachUid, {
       'title': title,
       'body': '${name.isEmpty ? 'أحد لاعبيك' : name} $body',
       'type': 'workout_skip',

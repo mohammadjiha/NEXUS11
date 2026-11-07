@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,7 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../trial/data/trial_service.dart';
 import '../../../trial/domain/trial_info.dart';
+import '../../data/super_admin_repository.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
 
@@ -20,10 +20,10 @@ import 'sa_user_screen.dart';
 /// who decided, when, and for how long — the client never writes a request.
 final saTrialRequestsProvider =
     StreamProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
-  return FirebaseFirestore.instance
-      .collection('trialRequests')
-      .snapshots()
-      .map((s) => s.docs.map((d) => {...d.data(), 'id': d.id}).toList()
+  return ref
+      .watch(superAdminRepositoryProvider)
+      .watchTrialRequests()
+      .map((list) => list
         ..sort((a, b) => (saDate(b['createdAt']) ?? DateTime(0))
             .compareTo(saDate(a['createdAt']) ?? DateTime(0))));
 });

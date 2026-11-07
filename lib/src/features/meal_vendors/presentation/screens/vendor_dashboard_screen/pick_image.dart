@@ -45,10 +45,9 @@ extension _VendorDashboardScreenStatePickImage on _VendorDashboardScreenState {
       return;
     }
     try {
-      await FirebaseFirestore.instance
-          .collection('vendors')
-          .doc(vendorId)
-          .update({slot == 'logo' ? 'logoUrl' : 'coverUrl': url});
+      await ref
+          .read(mealVendorRepositoryProvider)
+          .updateVendor(vendorId, {slot == 'logo' ? 'logoUrl' : 'coverUrl': url});
     } catch (_) {
       // The file is up but the document did not take the URL — so the picture
       // exists and nothing points at it. Said out loud rather than left as a

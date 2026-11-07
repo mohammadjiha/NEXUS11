@@ -285,11 +285,10 @@ final _saPlayerPaymentsProvider =
 /// reflects edits/deletions made from any role instead of re-summing records.
 final _saPlayerDocProvider =
     StreamProvider.autoDispose.family<Map<String, dynamic>, String>((ref, uid) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .snapshots()
-      .map((doc) => doc.data() ?? const <String, dynamic>{});
+  return ref
+      .watch(superAdminRepositoryProvider)
+      .watchUser(uid)
+      .map((doc) => doc ?? const <String, dynamic>{});
 });
 
 class _PlayerTile extends ConsumerWidget {

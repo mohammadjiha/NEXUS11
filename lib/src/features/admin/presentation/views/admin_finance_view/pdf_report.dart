@@ -62,9 +62,7 @@ extension _PdfReport on _AdminFinanceViewState {
     final monthExpenses = expenses.where((e) {
       final ts = e['date'];
       DateTime? d;
-      try {
-        d = (ts as dynamic).toDate() as DateTime;
-      } catch (_) {}
+      if (ts is Timestamp) d = ts.toDate();
       return d != null && !d.isBefore(filterFrom) && !d.isAfter(filterTo);
     }).toList();
 
@@ -218,9 +216,7 @@ extension _PdfReport on _AdminFinanceViewState {
                 data: monthExpenses.map((e) {
                   final ts = e['date'];
                   DateTime? d;
-                  try {
-                    d = (ts as dynamic).toDate() as DateTime;
-                  } catch (_) {}
+                  if (ts is Timestamp) d = ts.toDate();
                   return [
                     d != null ? DateFormat('MMM d').format(d) : '-',
                     '${_money(((e['amount'] as num?)?.toDouble() ?? 0))} JD',

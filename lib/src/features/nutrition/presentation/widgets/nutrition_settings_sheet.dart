@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
@@ -11,6 +11,7 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../data/coach_nutrition_repository.dart';
 
 class NutritionSettingsSheet {
   static void show(
@@ -134,19 +135,13 @@ class NutritionSettingsSheet {
                     assignedCoachUid != null &&
                     assignedCoachUid.isNotEmpty) {
                   try {
-                    await FirebaseFirestore.instance
-                        .collection('users')
-                        .doc(assignedCoachUid)
-                        .collection('notifications')
-                        .add({
-                      'type': 'nutrition_plan_request',
-                      'title': '🍽️ New Nutrition Plan Request',
-                      'body': '${playerName ?? 'A player'} is requesting a new nutrition plan.',
-                      'senderId': playerUid,
-                      'senderName': playerName ?? '',
-                      'read': false,
-                      'createdAt': FieldValue.serverTimestamp(),
-                    });
+                    await ProviderScope.containerOf(context, listen: false)
+                        .read(coachNutritionRepositoryProvider)
+                        .requestNewPlan(
+                          coachUid: assignedCoachUid,
+                          playerUid: playerUid,
+                          playerName: playerName,
+                        );
                     if (context.mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(

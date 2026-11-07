@@ -187,6 +187,15 @@ class FoodRepository {
       hasMore: snapshot.docs.length == limit,
     );
   }
+
+  /// Stores what the food scanner suggested next to what [uid] saved, as
+  /// labelled data for checking the scanner. No photo is stored.
+  Future<void> logScanCorrection(String uid, Map<String, dynamic> data) =>
+      _firestore
+          .collection('users')
+          .doc(uid)
+          .collection('foodScanCorrections')
+          .add({'createdAt': FieldValue.serverTimestamp(), ...data});
 }
 
 class FoodPage {
