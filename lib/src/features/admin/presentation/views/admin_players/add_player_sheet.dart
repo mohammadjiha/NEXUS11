@@ -186,7 +186,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                         ),
                       ),
                       Text(
-                        '$days يوم · ${price.toStringAsFixed(0)} JD',
+                        L.t('$days days · ${price.toStringAsFixed(0)} JD', '$days يوم · ${price.toStringAsFixed(0)} JD'),
                         style: TextStyle(
                           color: isSelected ? Hp.inkSoft : Hp.muted,
                           fontSize: 11.5.sp,
@@ -233,7 +233,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                     ),
                     SizedBox(width: 1.w),
                     Text(
-                      'مخصص',
+                      L.t('Custom', 'مخصص'),
                       style: TextStyle(
                         color: _useCustomPlan ? Hp.ink : Hp.muted,
                         fontSize: 12.5.sp,
@@ -264,7 +264,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
         // ── Custom plan name field ────────────────────────────────────────
         if (_useCustomPlan) ...[
           SizedBox(height: 1.5.h),
-          _field(_planCtrl, 'اسم الخطة'),
+          _field(_planCtrl, L.t('Plan name', 'اسم الخطة')),
         ],
 
         // ── End date display ──────────────────────────────────────────────
@@ -292,7 +292,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'تاريخ انتهاء الاشتراك',
+                      L.t('Subscription end date', 'تاريخ انتهاء الاشتراك'),
                       style: TextStyle(fontSize: 11.5.sp, color: Hp.muted),
                     ),
                     Text(
@@ -307,7 +307,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                 ),
                 const Spacer(),
                 Text(
-                  'تلقائي',
+                  L.t('Automatic', 'تلقائي'),
                   style: TextStyle(fontSize: 11.5.sp, color: Hp.muted),
                 ),
               ],
@@ -361,13 +361,13 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'تاريخ انتهاء الاشتراك *',
+                        L.t('Subscription end date *', 'تاريخ انتهاء الاشتراك *'),
                         style: TextStyle(fontSize: 11.5.sp, color: Hp.muted),
                       ),
                       Text(
                         _endDate != null
                             ? DateFormat('dd MMM yyyy').format(_endDate!)
-                            : 'اختر تاريخ الانتهاء',
+                            : L.t('Pick the end date', 'اختر تاريخ الانتهاء'),
                         style: TextStyle(
                           fontSize: 13.sp,
                           fontWeight: FontWeight.w700,
@@ -423,7 +423,7 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
                   ),
                 ),
                 Text(
-                  'تعبئة تلقائية',
+                  L.t('Auto-fill', 'تعبئة تلقائية'),
                   style: TextStyle(
                     color: Hp.goodText,
                     fontSize: 13.sp,
@@ -463,8 +463,8 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
 
     if (_selectedPlan == null && !_useCustomPlan) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('اختر خطة اشتراك أو اختر "مخصص"'),
+        SnackBar(
+          content: Text(L.t('Pick a subscription plan or choose "Custom"', 'اختر خطة اشتراك أو اختر "مخصص"')),
           backgroundColor: Hp.orange,
         ),
       );
@@ -473,8 +473,8 @@ class _AddPlayerSheetState extends ConsumerState<_AddPlayerSheet> {
 
     if (_useCustomPlan && _endDate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('اختر تاريخ انتهاء الاشتراك'),
+        SnackBar(
+          content: Text(L.t('Pick the subscription end date', 'اختر تاريخ انتهاء الاشتراك')),
           backgroundColor: Hp.orange,
         ),
       );

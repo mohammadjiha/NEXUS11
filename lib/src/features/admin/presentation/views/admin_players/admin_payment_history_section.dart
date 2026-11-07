@@ -56,7 +56,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
             ),
             SizedBox(width: 2.w),
             Text(
-              'سجل المدفوعات',
+              L.t('Payment history', 'سجل المدفوعات'),
               style: TextStyle(
                 color: Hp.ink,
                 fontSize: 16.sp,
@@ -75,7 +75,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
           data: (payments) {
             if (payments.isEmpty) {
               return Text(
-                'لا يوجد سجل مدفوعات',
+                L.t('No payment history', 'لا يوجد سجل مدفوعات'),
                 style: TextStyle(color: Hp.muted, fontSize: 12.5.sp),
               );
             }
@@ -115,7 +115,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: _summaryChip(
-                          'الإجمالي',
+                          L.t('Total', 'الإجمالي'),
                           totalAmount,
                           Hp.muted,
                         ),
@@ -123,7 +123,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                       _vDivider(),
                       Expanded(
                         child: _summaryChip(
-                          'المدفوع',
+                          L.t('Paid', 'المدفوع'),
                           totalPaid,
                           Hp.good,
                         ),
@@ -131,7 +131,7 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                       _vDivider(),
                       Expanded(
                         child: _summaryChip(
-                          'المتبقي',
+                          L.t('Remaining', 'المتبقي'),
                           remaining,
                           remaining > 0
                               ? Hp.orange
@@ -204,14 +204,14 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                               builder: (ctx) => AlertDialog(
                                 backgroundColor: Colors.white,
                                 title: Text(
-                                  'حذف السجل',
+                                  L.t('Delete record', 'حذف السجل'),
                                   style: TextStyle(
                                     color: Hp.ink,
                                     fontSize: 14.sp,
                                   ),
                                 ),
                                 content: Text(
-                                  'هل تريد حذف هذا السجل؟',
+                                  L.t('Delete this record?', 'هل تريد حذف هذا السجل؟'),
                                   style: TextStyle(
                                     color: Hp.inkSoft,
                                     fontSize: 12.sp,
@@ -227,9 +227,9 @@ class _AdminPaymentHistorySection extends ConsumerWidget {
                                   ),
                                   TextButton(
                                     onPressed: () => Navigator.pop(ctx, true),
-                                    child: const Text(
-                                      'حذف',
-                                      style: TextStyle(
+                                    child: Text(
+                                      L.t('Delete', 'حذف'),
+                                      style: const TextStyle(
                                         color: Hp.danger,
                                       ),
                                     ),

@@ -237,7 +237,7 @@ class _SuggestExerciseScreenState extends ConsumerState<SuggestExerciseScreen> {
                 validate: () {
                   if (!_validate()) return false;
                   if (_nameEn.text.trim().isEmpty) {
-                    AppSnackbar.auto(context, 'اكتب الاسم بالإنجليزي قبل النشر — عليه بتنربط الفيديوهات والروتينات');
+                    AppSnackbar.auto(context, L.t('Write the English name before publishing — videos and routines are linked by it', 'اكتب الاسم بالإنجليزي قبل النشر — عليه بتنربط الفيديوهات والروتينات'));
                     return false;
                   }
                   return true;
@@ -271,7 +271,7 @@ class _SuggestExerciseScreenState extends ConsumerState<SuggestExerciseScreen> {
                 controller: _nameEn,
                 label: L.t('Name in English', 'الاسم بالإنجليزي'),
                 helper: _reviewing
-                    ? 'مطلوب للنشر: هو المفتاح اللي بتنربط عليه الفيديوهات والمفضلة والروتينات'
+                    ? L.t("Required to publish: it's the key videos, favorites and routines are linked by", 'مطلوب للنشر: هو المفتاح اللي بتنربط عليه الفيديوهات والمفضلة والروتينات')
                     : L.t('Optional', 'اختياري — الإدارة بتكمّله إذا ما بتعرفه'),
                 maxLength: LibLimits.name,
                 textDirection: TextDirection.ltr,
@@ -361,7 +361,7 @@ class _SuggestExerciseScreenState extends ConsumerState<SuggestExerciseScreen> {
             children: [
               if (_showArText)
                 LibStepsEditor(
-                  label: _reviewing ? 'الخطوة (عربي)' : 'الخطوة',
+                  label: _reviewing ? L.t('Step (Arabic)', 'الخطوة (عربي)') : L.t('Step', 'الخطوة'),
                   controllers: _stepsAr,
                   textDirection: TextDirection.rtl,
                   onChanged: () => setState(() {}),
@@ -381,11 +381,11 @@ class _SuggestExerciseScreenState extends ConsumerState<SuggestExerciseScreen> {
               if (_showArText)
                 LibTextField(
                   controller: _warningsAr,
-                  label: _reviewing ? 'تحذيرات (عربي)' : 'تحذيرات',
+                  label: _reviewing ? L.t('Warnings (Arabic)', 'تحذيرات (عربي)') : L.t('Warnings', 'تحذيرات'),
                   maxLines: 4,
                   maxLength: LibLimits.warnings,
                   textDirection: TextDirection.rtl,
-                  validator: (v) => textProblem(v, 'التحذيرات'),
+                  validator: (v) => textProblem(v, L.t('Warnings', 'التحذيرات')),
                 ),
               if (_showEnText)
                 LibTextField(
@@ -465,8 +465,8 @@ class _DuplicateWarning extends StatelessWidget {
             borderRadius: BorderRadius.circular(4.w),
           ),
           child: Text(
-            '⚠️ في تمرين بالمكتبة بنفس الاسم: «${e.localizedName('ar')}» '
-            '(${e.name}). إذا نشرته بنفس الاسم الإنجليزي رح يحلّ محلّه عند الكل.',
+            L.t("⚠️ There's already a library exercise with this name: «${e.localizedName('ar')}» (${e.name}). If you publish with the same English name, it will replace it for everyone.", '⚠️ في تمرين بالمكتبة بنفس الاسم: «${e.localizedName('ar')}» '
+            '(${e.name}). إذا نشرته بنفس الاسم الإنجليزي رح يحلّ محلّه عند الكل.'),
             style: TextStyle(fontSize: 13.sp, color: Hp.warn, height: 1.5),
           ),
         );

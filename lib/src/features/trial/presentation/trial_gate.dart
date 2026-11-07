@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
@@ -40,8 +41,8 @@ class TrialGate extends ConsumerWidget {
 }
 
 String _lockedText(String? feature) => feature == null
-    ? 'هالقسم خاص بأعضاء الأندية. إذا انضميت لنادٍ يستعمل NEXUS بيفتحلك بنفس حسابك.'
-    : '«${TrialFeature.labels[feature] ?? feature}» مش ضمن تجربتك الحالية. تواصل مع فريق NEXUS إذا بدك تجربها.';
+    ? L.t('This section is for club members. If you join a club that uses NEXUS, it opens with the same account.', 'هالقسم خاص بأعضاء الأندية. إذا انضميت لنادٍ يستعمل NEXUS بيفتحلك بنفس حسابك.')
+    : L.t("«${TrialFeature.labels[feature] ?? feature}» isn't part of your current trial. Contact the NEXUS team if you'd like to try it.", '«${TrialFeature.labels[feature] ?? feature}» مش ضمن تجربتك الحالية. تواصل مع فريق NEXUS إذا بدك تجربها.');
 
 class TrialLockedView extends StatelessWidget {
   const TrialLockedView({super.key, this.feature});
@@ -59,7 +60,7 @@ class TrialLockedView extends StatelessWidget {
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               AppGlyph(PhosphorIconsDuotone.lock, color: Hp.muted, size: 34.sp),
               SizedBox(height: 2.h),
-              Text('مش ضمن تجربتك',
+              Text(L.t('Not in your trial', 'مش ضمن تجربتك'),
                   style: TextStyle(
                       fontSize: 19.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
               SizedBox(height: 1.h),
@@ -71,7 +72,7 @@ class TrialLockedView extends StatelessWidget {
                 onPressed: () => Navigator.push(context,
                     MaterialPageRoute(builder: (_) => const SupportChatScreen())),
                 icon: const AppGlyph(PhosphorIconsDuotone.headset),
-                label: const Text('تواصل مع NEXUS'),
+                label: Text(L.t('Contact NEXUS', 'تواصل مع NEXUS')),
               ),
             ]),
           ),

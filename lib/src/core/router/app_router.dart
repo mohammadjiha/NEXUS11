@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
 
 import '../../../../main.dart' as app_main;
@@ -1113,15 +1114,15 @@ final appRouter = GoRouter(
       // the OTP step reappeared after ~600ms. It did not: the bounce target
       // had been overwritten with the callback's own path, and this screen
       // froze. The claim was written without tracing where the bounce went.
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: Colors.white,
         body: Center(
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 32),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(
+                const SizedBox(
                   width: 34,
                   height: 34,
                   child: CircularProgressIndicator(
@@ -1129,11 +1130,11 @@ final appRouter = GoRouter(
                     valueColor: AlwaysStoppedAnimation(Color(0xFFF97316)),
                   ),
                 ),
-                SizedBox(height: 18),
+                const SizedBox(height: 18),
                 Text(
-                  'جارٍ إعادتك…',
+                  L.t('Taking you back…', 'جارٍ إعادتك…'),
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                     color: Hp.ink,
@@ -1922,20 +1923,20 @@ class _RouterRecoveryScreenState extends State<_RouterRecoveryScreen> {
             children: [
               const CircularProgressIndicator(color: Hp.ink),
               const SizedBox(height: 28),
-              const Text(
-                'جارٍ إعادة توجيهك…',
+              Text(
+                L.t('Redirecting you…', 'جارٍ إعادة توجيهك…'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w700,
                   color: Hp.ink,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'إذا بقيت الشاشة كما هي، سجّل الخروج وجرّب مرة أخرى.',
+              Text(
+                L.t('If the screen stays like this, sign out and try again.', 'إذا بقيت الشاشة كما هي، سجّل الخروج وجرّب مرة أخرى.'),
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 13,
                   color: Hp.muted,
                 ),
@@ -1951,7 +1952,7 @@ class _RouterRecoveryScreenState extends State<_RouterRecoveryScreen> {
                   ),
                 ),
                 child: Text(
-                  _signingOut ? 'جارٍ تسجيل الخروج…' : 'تسجيل الخروج',
+                  _signingOut ? L.t('Signing out…', 'جارٍ تسجيل الخروج…') : L.t('Sign out', 'تسجيل الخروج'),
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w800,

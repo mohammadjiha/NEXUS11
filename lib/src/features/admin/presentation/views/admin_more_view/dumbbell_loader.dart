@@ -5,15 +5,15 @@ class _DumbbellLoader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SpinningDumbbell(size: 48, boxSize: 64),
-          SizedBox(height: 16),
+          const SpinningDumbbell(size: 48, boxSize: 64),
+          const SizedBox(height: 16),
           Text(
-            'جار تسجيل الخروج...',
-            style: TextStyle(
+            L.t('Signing out...', 'جار تسجيل الخروج...'),
+            style: const TextStyle(
               color: Hp.inkSoft,
               fontSize: 14,
               fontWeight: FontWeight.w600,

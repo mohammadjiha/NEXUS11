@@ -107,12 +107,12 @@ class _InviteCoachSheetState extends State<_InviteCoachSheet> {
       // Open native SMS app with credentials pre-filled
       final coachName = '$first ${_lastCtrl.text.trim()}'.trim();
       final smsBody = Uri.encodeComponent(
-        'مرحباً $coachName 👋\n'
+        L.t("Hi $coachName 👋\nYou've been added as a coach on the NEXUS app.\nYour login details:\nEmail: $email\nPassword: $password\nDownload the app and sign in right away.", 'مرحباً $coachName 👋\n'
         'تم إضافتك كمدرب في تطبيق NEXUS.\n'
         'بيانات الدخول:\n'
         'الإيميل: $email\n'
         'كلمة المرور: $password\n'
-        'حمّل التطبيق وسجّل دخولك مباشرة.',
+        'حمّل التطبيق وسجّل دخولك مباشرة.'),
       );
 
       // Clean phone — strip spaces/dashes for the SMS URL

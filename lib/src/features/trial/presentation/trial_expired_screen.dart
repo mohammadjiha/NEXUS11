@@ -28,30 +28,30 @@ class TrialExpiredScreen extends ConsumerWidget {
     return AccountBlockLayout(
       icon: PhosphorIconsDuotone.hourglassLow,
       accent: Hp.orange,
-      badge: 'تجربة NEXUS',
-      title: 'انتهت تجربتك',
-      message: 'توقفت ميزات التجربة، لكن حسابك وبياناتك باقية كما هي.',
+      badge: L.t('NEXUS trial', 'تجربة NEXUS'),
+      title: L.t('Your trial has ended', 'انتهت تجربتك'),
+      message: L.t('Trial features have stopped, but your account and data are kept as they are.', 'توقفت ميزات التجربة، لكن حسابك وبياناتك باقية كما هي.'),
       showMembership: false,
       heroExtra: end == null
           ? null
           : AccountBlockChip(
               icon: PhosphorIconsDuotone.calendarX,
-              text: 'انتهت ${accountBlockDate(end, isAr)}',
+              text: L.t('Ended ${accountBlockDate(end, isAr)}', 'انتهت ${accountBlockDate(end, isAr)}'),
             ),
       steps: [
-        const AccountBlockStep(
+        AccountBlockStep(
           PhosphorIconsDuotone.headset,
-          'تواصل مع فريق NEXUS من الدعم المباشر فوق.',
+          L.t('Contact the NEXUS team through live support above.', 'تواصل مع فريق NEXUS من الدعم المباشر فوق.'),
         ),
         AccountBlockStep(
           PhosphorIconsDuotone.usersThree,
           phone.isEmpty
-              ? 'إذا انضميت لنادٍ يستعمل NEXUS، النادي بيربط حسابك نفسه بعضويتك.'
-              : 'إذا انضميت لنادٍ يستعمل NEXUS، أعطِهم رقمك \u2066$phone\u2069 ليربطوا حسابك نفسه بعضويتك.',
+              ? L.t('If you join a club that uses NEXUS, the club links this same account to your membership.', 'إذا انضميت لنادٍ يستعمل NEXUS، النادي بيربط حسابك نفسه بعضويتك.')
+              : L.t('If you join a club that uses NEXUS, give them your number \u2066$phone\u2069 so they link this same account to your membership.', 'إذا انضميت لنادٍ يستعمل NEXUS، أعطِهم رقمك \u2066$phone\u2069 ليربطوا حسابك نفسه بعضويتك.'),
         ),
-        const AccountBlockStep(
+        AccountBlockStep(
           PhosphorIconsDuotone.shieldCheck,
-          'ما بننشئ لك حساب ثاني وما بينحذف حسابك.',
+          L.t("We won't create a second account, and yours won't be deleted.", 'ما بننشئ لك حساب ثاني وما بينحذف حسابك.'),
         ),
       ],
       onSignOut: () => runSignOutWithLoader(

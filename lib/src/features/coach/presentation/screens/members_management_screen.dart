@@ -1047,7 +1047,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                               fontSize: 15.sp,
                               fontWeight: FontWeight.w700)),
                       Text(
-                        '$days يوم · ${price.toStringAsFixed(0)} JD',
+                        L.t('$days days · ${price.toStringAsFixed(0)} JD', '$days يوم · ${price.toStringAsFixed(0)} JD'),
                         style: TextStyle(
                             color: isSelected ? Colors.white70 : Colors.grey,
                             fontSize: 12.sp),

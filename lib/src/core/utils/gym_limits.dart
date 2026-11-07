@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 /// The super admin's cap on a gym's size (gyms/{gymId}.maxPlayers /
 /// maxCoaches; missing or 0 means no cap). Checked before a gym's staff add
@@ -25,7 +26,7 @@ Future<void> assertGymRoomFor(String gymId, String role,
       .get();
   if ((n.count ?? 0) >= max) {
     throw StateError(isCoach
-        ? 'النادي وصل للحد الأقصى للمدربين ($max). تواصل مع إدارة NEXUS لرفعه.'
-        : 'النادي وصل للحد الأقصى للاعبين ($max). تواصل مع إدارة NEXUS لرفعه.');
+        ? L.t('The club has reached its coach limit ($max). Contact NEXUS to raise it.', 'النادي وصل للحد الأقصى للمدربين ($max). تواصل مع إدارة NEXUS لرفعه.')
+        : L.t('The club has reached its player limit ($max). Contact NEXUS to raise it.', 'النادي وصل للحد الأقصى للاعبين ($max). تواصل مع إدارة NEXUS لرفعه.'));
   }
 }

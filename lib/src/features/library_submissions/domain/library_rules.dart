@@ -10,6 +10,8 @@
 /// Keep the lists in step with that file. A value here the server lacks is
 /// refused on submit, never stored.
 library;
+import 'package:nexus/core/localization/app_localizations.dart';
+
 
 /// A category value: the library's English key and its Arabic label.
 class LibOption {
@@ -203,23 +205,23 @@ String foldDigits(String s) => s.replaceAllMapped(
 /// and more (blocked words); this only spares the round trip.
 String? textProblem(String text, String field) {
   if (text.isEmpty) return null;
-  if (_markup.hasMatch(text)) return '$field: رموز غير مسموحة (< > { } ` \\)';
-  if (_urlLike.hasMatch(text)) return '$field: الروابط غير مسموحة هنا';
+  if (_markup.hasMatch(text)) return L.t('$field: characters not allowed (< > { } ` \\)', '$field: رموز غير مسموحة (< > { } ` \\)');
+  if (_urlLike.hasMatch(text)) return L.t("$field: links aren't allowed here", '$field: الروابط غير مسموحة هنا');
   if (_phoneLike.hasMatch(foldDigits(text))) {
-    return '$field: أرقام الهواتف غير مسموحة';
+    return L.t("$field: phone numbers aren't allowed", '$field: أرقام الهواتف غير مسموحة');
   }
-  if (_repeated.hasMatch(text)) return '$field: تكرار حروف بدون معنى';
+  if (_repeated.hasMatch(text)) return L.t('$field: meaningless repeated letters', '$field: تكرار حروف بدون معنى');
   return null;
 }
 
 String? nameProblem(String name, String field, {bool latinOnly = false}) {
   if (name.isEmpty) return null;
-  if (name.length < 2) return '$field: قصير جداً';
+  if (name.length < 2) return L.t('$field: too short', '$field: قصير جداً');
   if (name.length > LibLimits.name) {
-    return '$field: أطول من ${LibLimits.name} حرف';
+    return L.t('$field: longer than ${LibLimits.name} characters', '$field: أطول من ${LibLimits.name} حرف');
   }
   if (latinOnly && RegExp(r'[^\x20-\x7E’]').hasMatch(name)) {
-    return '$field: بالأحرف الإنجليزية فقط';
+    return L.t('$field: English letters only', '$field: بالأحرف الإنجليزية فقط');
   }
   return textProblem(name, field);
 }

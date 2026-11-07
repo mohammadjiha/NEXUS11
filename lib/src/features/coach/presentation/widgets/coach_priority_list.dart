@@ -217,7 +217,7 @@ class _CoachPriorityListState extends ConsumerState<CoachPriorityList> {
       final where = [
         for (final id in p.healthInjuryAreas)
           injuryLabel(id, ar: L.isAr),
-      ].join('، ');
+      ].join(L.t(', ', '، '));
       score += 30;
       reasons.add(_Reason(
         _Why.health,

@@ -283,7 +283,7 @@ class VendorStorefrontScreen extends ConsumerWidget {
               if (vendor.pickupEnabled)
                 _fact(Icons.storefront_rounded, L.t('Pickup available', 'في استلام')),
               if (vendor.areas.isNotEmpty && vendor.deliveryEnabled)
-                _fact(Icons.place_outlined, vendor.areas.join('، ')),
+                _fact(Icons.place_outlined, vendor.areas.join(L.t(', ', '، '))),
               if (vendor.minOrderAmount > 0)
                 _fact(
                   Icons.shopping_bag_outlined,

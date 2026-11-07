@@ -435,7 +435,7 @@ mixin _PlayerUpdates on _AdminRepositoryBase {
     }
 
     if (snap.docs.isEmpty) {
-      throw Exception('لم يُعثر على لاعب بهذا الإيميل أو الرقم');
+      throw Exception(L.t('No player found with this email or phone number', 'لم يُعثر على لاعب بهذا الإيميل أو الرقم'));
     }
 
     final doc = snap.docs.first;

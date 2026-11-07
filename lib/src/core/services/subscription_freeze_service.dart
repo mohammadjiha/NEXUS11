@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 import '../utils/actor_stamp.dart';
 import '../utils/subscription_dates.dart';
@@ -39,7 +40,7 @@ class SubscriptionFreezeService {
     required String reason,
     FirebaseFirestore? firestore,
   }) async {
-    if (days <= 0) throw StateError('عدد أيام التجميد لازم يكون أكثر من صفر');
+    if (days <= 0) throw StateError(L.t('Freeze days must be more than zero', 'عدد أيام التجميد لازم يكون أكثر من صفر'));
     final db = firestore ?? FirebaseFirestore.instance;
     final userRef = db.collection('users').doc(uid);
     final mirrorRef = _mirrorRef(db, gymId, uid);
@@ -50,14 +51,14 @@ class SubscriptionFreezeService {
       final end = parseSubscriptionDate(data['subscriptionEnd']);
       if (end == null || isSubscriptionOver(end)) {
         throw StateError(
-            'الاشتراك منتهي — جدّده أول، التجميد بيوقف العدّ لاشتراك شغّال بس');
+            L.t('The subscription has ended — renew it first. A freeze only pauses an active subscription', 'الاشتراك منتهي — جدّده أول، التجميد بيوقف العدّ لاشتراك شغّال بس'));
       }
       if (isFreezeActive(
         isFrozen: data['isFrozen'] == true,
         frozenAt: parseSubscriptionDate(data['frozenAt']),
         freezeDays: (data['freezeDays'] as num?)?.toInt() ?? 0,
       )) {
-        throw StateError('الاشتراك مجمّد أصلاً');
+        throw StateError(L.t('The subscription is already frozen', 'الاشتراك مجمّد أصلاً'));
       }
       final newEnd = subscriptionEndTimestamp(
         effectiveSubscriptionEnd(end).add(Duration(days: days)),

@@ -589,7 +589,7 @@ extension _FocusPanel on _ActiveSessionScreenState {
                         ),
                       ),
                       child: Text(
-                        v == -1 ? '؟' : _rirLabel(v),
+                        v == -1 ? L.t('?', '؟') : _rirLabel(v),
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w900,

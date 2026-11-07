@@ -807,7 +807,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           SizedBox(width: 2.w),
           Expanded(
             child: Text(
-              product.allergens.join('، '),
+              product.allergens.join(L.t(', ', '، ')),
               style: TextStyle(
                 fontSize: 13.5.sp,
                 fontWeight: FontWeight.w800,
@@ -872,7 +872,7 @@ class _MealDetailScreenState extends ConsumerState<MealDetailScreen> {
           ),
           if (vendor.areas.isNotEmpty) ...[
             SizedBox(height: 1.6.h),
-            _row(Icons.place_outlined, vendor.areas.join('، ')),
+            _row(Icons.place_outlined, vendor.areas.join(L.t(', ', '، '))),
           ],
           if (vendor.minOrderAmount > 0)
             _row(

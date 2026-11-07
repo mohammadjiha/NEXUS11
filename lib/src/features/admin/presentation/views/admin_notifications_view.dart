@@ -87,8 +87,8 @@ class _AdminNotificationsViewState
       return;
     }
     if (_selectedGroups.contains('specific') && _specificUsers.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('اختر شخصاً واحداً على الأقل من البحث.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(L.t('Pick at least one person from the search.', 'اختر شخصاً واحداً على الأقل من البحث.'))));
       return;
     }
     setState(() => _isSending = true);
@@ -725,7 +725,7 @@ class _AdminNotificationsViewState
           style: TextStyle(color: Hp.ink, fontSize: 12.sp),
           onChanged: (v) => debounceSetState(this, () => setState(() => _searchQuery = v)),
           decoration: InputDecoration(
-            hintText: 'ابحث باسم اللاعب أو الكوتش...',
+            hintText: L.t('Search by player or coach name...', 'ابحث باسم اللاعب أو الكوتش...'),
             hintStyle: TextStyle(color: Hp.muted, fontSize: 12.5.sp),
             prefixIcon: const AppGlyph(PhosphorIconsDuotone.magnifyingGlass, color: Hp.muted, size: 18),
             filled: true,
@@ -1037,7 +1037,7 @@ class _AdminNotificationsViewState
                 final rawGroups = (doc['targetGroups'] as List?) ?? [];
                 final targets = rawGroups
                     .map((g) => groupLabels[g.toString()] ?? g.toString())
-                    .join('، ');
+                    .join(L.t(', ', '، '));
                 final type = _types[doc['type']] ?? _types['general']!;
                 return Container(
                   margin: EdgeInsets.only(

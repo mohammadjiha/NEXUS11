@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
@@ -26,8 +27,8 @@ class TrialProfileCard extends ConsumerWidget {
     final end = t.endsAt;
     final line = switch ((t.status, end)) {
       (TrialStatus.active, final DateTime e) =>
-        'تنتهي التجربة ${_date(e)}${left != null ? ' · باقي $left يوم' : ''}',
-      (TrialStatus.approved, _) => 'تبدأ مدة التجربة (${t.days} يوم) من أول دخول',
+        L.t("Trial ends ${_date(e)}${left != null ? ' · $left days left' : ''}", 'تنتهي التجربة ${_date(e)}${left != null ? ' · باقي $left يوم' : ''}'),
+      (TrialStatus.approved, _) => L.t('The trial (${t.days} days) starts from your first sign-in', 'تبدأ مدة التجربة (${t.days} يوم) من أول دخول'),
       _ => TrialStatus.label(t.status),
     };
     return Directionality(
@@ -40,7 +41,7 @@ class TrialProfileCard extends ConsumerWidget {
           Row(children: [
             AppGlyph(PhosphorIconsDuotone.hourglassHigh, color: Hp.orangeText, size: 18.sp),
             SizedBox(width: 2.w),
-            Text('تجربة NEXUS',
+            Text(L.t('NEXUS trial', 'تجربة NEXUS'),
                 style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
           ]),
           SizedBox(height: 1.h),

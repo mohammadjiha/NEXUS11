@@ -259,7 +259,7 @@ extension _Export on _AdminFinanceViewState {
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('خطأ في التصدير: $e')));
+            .showSnackBar(SnackBar(content: Text(L.t('Export failed: $e', 'خطأ في التصدير: $e'))));
       }
     }
   }

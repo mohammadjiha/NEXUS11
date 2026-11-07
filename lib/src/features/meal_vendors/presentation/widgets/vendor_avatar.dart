@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:nexus/core/localization/app_localizations.dart';
 
 import '../../../../core/theme/nexus_palette.dart';
 
@@ -83,7 +84,7 @@ class VendorAvatar extends StatelessWidget {
   /// and render a replacement box.
   String get _initial {
     final t = name.trim();
-    if (t.isEmpty) return '؟';
+    if (t.isEmpty) return L.t('?', '؟');
     return String.fromCharCode(t.runes.first).toUpperCase();
   }
 

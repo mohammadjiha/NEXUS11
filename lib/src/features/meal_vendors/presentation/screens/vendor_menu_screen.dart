@@ -309,7 +309,7 @@ class VendorMenuScreen extends ConsumerWidget {
                       SizedBox(width: NxSpace.xxs),
                       Expanded(
                         child: Text(
-                          p.allergens.join('، '),
+                          p.allergens.join(L.t(', ', '، ')),
                           style: NxType.caption.copyWith(color: NxColor.bad),
                         ),
                       ),

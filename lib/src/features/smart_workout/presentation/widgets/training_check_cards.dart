@@ -583,7 +583,7 @@ Future<void> _answerComeback(
         a.region.isEmpty ? '' : ' بـ${painRegionLabelAr(a.region)}';
     unawaited(tellCoach(
       me,
-      title: '👋 رجع بعد انقطاع',
+      title: L.t('👋 Back after a break', '👋 رجع بعد انقطاع'),
       body: a.pain
           ? 'رجع بعد $days يوم${a.reason == 'injury' ? ' (إصابة)' : ''} ولسا عنده وجع$where. رجعته بتبلّش أخف${a.region.isEmpty ? '' : ' وهالمنطقة مرتاحة أسبوعين'} — راجع خطته.'
           : 'رجع بعد $days يوم انقطاع بسبب إصابة. رجعته بتبلّش أخف — راجع خطته.',

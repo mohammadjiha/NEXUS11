@@ -20,7 +20,7 @@ class MaintenanceScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final msg = MaintenanceGate.message.trim().isNotEmpty
         ? MaintenanceGate.message.trim()
-        : 'عم نحسّن التطبيق هلأ. ارجع بعد شوي وكل شي رح يكون جاهز.';
+        : L.t("We're improving the app right now. Come back in a little while and everything will be ready.", 'عم نحسّن التطبيق هلأ. ارجع بعد شوي وكل شي رح يكون جاهز.');
     return Scaffold(
       backgroundColor: Hp.ground,
       body: SafeArea(
@@ -41,7 +41,7 @@ class MaintenanceScreen extends ConsumerWidget {
               ),
               SizedBox(height: 4.h),
               Text(
-                'التطبيق بالصيانة',
+                L.t('Under maintenance', 'التطبيق بالصيانة'),
                 style: TextStyle(
                   fontSize: 22.sp,
                   fontWeight: FontWeight.w900,
