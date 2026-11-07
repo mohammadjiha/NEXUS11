@@ -12,6 +12,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../gym/models/exercise_model.dart';
 import '../../nutrition/services/alarm_service.dart';
 import '../../profile/providers/body_metrics_provider.dart';
+import '../data/training_repository.dart';
 import '../models/injury_catalog.dart' show injuryLabel;
 import '../models/routine_model.dart';
 import '../services/gemini_workout_service.dart';
@@ -36,17 +37,13 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     final user = ref.watch(authStateProvider).asData?.value;
     if (user == null) return SplitSetupData(planStartDate: DateTime.now());
 
-    final docRef = FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .collection('appData')
-        .doc('split_setup');
+    final training = ref.read(trainingRepositoryProvider);
 
     // Stay live: a coach can edit this same doc from their side (Set/Edit
     // Plan), so we listen for remote changes instead of a one-time get() —
     // otherwise the player would need to restart the app to see updates.
-    final sub = docRef.snapshots().listen((snap) {
-      final data = snap.data()?['setupData'];
+    final sub = training.watchAppData(user.uid, 'split_setup').listen((snap) {
+      final data = snap?['setupData'];
       if (data is Map<String, dynamic>) {
         var setupData = SplitSetupData.fromJson(data);
         // Keep a block start this session already settled on while the
@@ -66,8 +63,8 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
       );
     ref.onDispose(sub.cancel);
 
-    final doc = await docRef.get();
-    final data = doc.data()?['setupData'];
+    final doc = await training.getAppData(user.uid, 'split_setup');
+    final data = doc?['setupData'];
     if (data is Map<String, dynamic>) {
       var setupData = SplitSetupData.fromJson(data);
       if (setupData.planStartDate == null) {
@@ -96,15 +93,10 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     // saved. The in-memory state is already updated by the caller, so failing
     // the persist silently (logged) is safe; it retries on the next save.
     try {
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('appData')
-          .doc('split_setup')
-          .set({
+      await ref.read(trainingRepositoryProvider).mergeAppData(user.uid, 'split_setup', {
             'setupData': data.toJson(),
             'updatedAt': FieldValue.serverTimestamp(),
-          }, SetOptions(merge: true));
+          });
     } catch (e) {
       debugPrint('Error saving split setup data: $e');
     }

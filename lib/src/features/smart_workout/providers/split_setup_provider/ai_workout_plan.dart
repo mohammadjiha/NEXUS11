@@ -244,13 +244,8 @@ final aiPlanSignatureProvider = Provider<String>((ref) {
 final aiWorkoutPlanProvider = StreamProvider<AiWorkoutPlan?>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(null);
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .collection('appData')
-      .doc('ai_workout_plan')
-      .snapshots()
-      .map((doc) => AiWorkoutPlan.fromFirestore(doc.data()));
+  return ref.watch(trainingRepositoryProvider).watchAppData(uid, 'ai_workout_plan')
+      .map((doc) => AiWorkoutPlan.fromFirestore(doc));
 });
 
 /// True while the AI is building a plan (drives the button's loader).
@@ -308,12 +303,7 @@ class AiPlanBuilder {
         failed.add(signature);
         return false;
       }
-      await FirebaseFirestore.instance
-          .collection('users')
-          .doc(uid)
-          .collection('appData')
-          .doc('ai_workout_plan')
-          .set(AiWorkoutPlan(signature, result.plan, split: result.split)
+      await ref.read(trainingRepositoryProvider).setAppData(uid, 'ai_workout_plan', AiWorkoutPlan(signature, result.plan, split: result.split)
               .toFirestore());
       return true;
     } catch (e) {

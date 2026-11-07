@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../data/training_repository.dart';
 
 /// A one-off training session time a coach assigned to a specific player.
 ///
@@ -36,14 +37,9 @@ final coachSessionStreamProvider = StreamProvider<CoachSession?>((ref) {
   final user = ref.watch(authStateProvider).asData?.value;
   if (user == null) return Stream.value(null);
 
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(user.uid)
-      .collection('appData')
-      .doc('coach_session')
-      .snapshots()
+  return ref.watch(trainingRepositoryProvider).watchAppData(user.uid, 'coach_session')
       .map((snap) {
-    final data = snap.data();
+    final data = snap;
     if (data == null || data['sessionAt'] == null) return null;
     return CoachSession.fromDoc(data);
   });

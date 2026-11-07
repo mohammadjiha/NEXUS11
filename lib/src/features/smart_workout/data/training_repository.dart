@@ -10,6 +10,9 @@ final trainingRepositoryProvider = Provider<TrainingRepository>(
 /// A raw Firestore document's fields.
 typedef TrainingDoc = Map<String, dynamic>;
 
+/// A raw Firestore document: its id and its fields.
+typedef TrainingRecord = ({String id, TrainingDoc data});
+
 /// A player's training records under users/{uid}: the appData documents the
 /// plan is built from, logged sessions, lifting records and body metrics.
 ///
@@ -162,6 +165,108 @@ class TrainingRepository {
       ..set(_user(uid), {'lastActivityLogAt': FieldValue.serverTimestamp()},
           SetOptions(merge: true));
     await batch.commit();
+  }
+
+  // ── Other records under the user, and the user document ─────────────────
+
+  static List<TrainingRecord> _recordsList(QuerySnapshot<TrainingDoc> s) =>
+      [for (final d in s.docs) (id: d.id, data: d.data())];
+
+  /// users/{uid}/{collection}, optionally ordered and limited, live.
+  Stream<List<TrainingRecord>> watchUserRecords(
+    String uid,
+    String collection, {
+    String? orderBy,
+    bool descending = true,
+    int? limit,
+  }) {
+    Query<TrainingDoc> q = _user(uid).collection(collection);
+    if (orderBy != null) q = q.orderBy(orderBy, descending: descending);
+    if (limit != null) q = q.limit(limit);
+    return q.snapshots().map(_recordsList);
+  }
+
+  /// users/{uid}/{collection}/{id}, live: null when missing.
+  Stream<TrainingDoc?> watchUserRecord(String uid, String collection, String id) =>
+      _user(uid).collection(collection).doc(id).snapshots().map((d) => d.data());
+
+  /// Writes users/{uid}/{collection}/{id}; merges when [merge].
+  Future<void> setUserRecord(
+    String uid,
+    String collection,
+    String id,
+    TrainingDoc data, {
+    bool merge = false,
+  }) =>
+      _user(uid)
+          .collection(collection)
+          .doc(id)
+          .set(data, SetOptions(merge: merge));
+
+  /// users/{uid} itself, live: null when missing.
+  Stream<TrainingDoc?> watchUserDoc(String uid) =>
+      _user(uid).snapshots().map((d) => d.data());
+
+  /// Updates fields of users/{uid}.
+  Future<void> updateUserDoc(String uid, TrainingDoc fields) =>
+      _user(uid).update(fields);
+
+  // ── Gym training data ──────────────────────────────────────────────────────
+
+  CollectionReference<TrainingDoc> _gymCol(String gymId, String collection) =>
+      _db.collection('gyms').doc(gymId).collection(collection);
+
+  /// gyms/{gymId}/{collection}, live.
+  Stream<List<TrainingRecord>> watchGymRecords(String gymId, String collection) =>
+      _gymCol(gymId, collection).snapshots().map(_recordsList);
+
+  /// gyms/{gymId}/{collection}/{id}, live: null when missing.
+  Stream<TrainingDoc?> watchGymRecord(String gymId, String collection, String id) =>
+      _gymCol(gymId, collection).doc(id).snapshots().map((d) => d.data());
+
+  /// Writes gyms/{gymId}/{collection}/{id}; merges when [merge].
+  Future<void> setGymRecord(
+    String gymId,
+    String collection,
+    String id,
+    TrainingDoc data, {
+    bool merge = false,
+  }) =>
+      _gymCol(gymId, collection).doc(id).set(data, SetOptions(merge: merge));
+
+  /// Deletes gyms/{gymId}/{collection}/{id}.
+  Future<void> deleteGymRecord(String gymId, String collection, String id) =>
+      _gymCol(gymId, collection).doc(id).delete();
+
+  // ── Exercise notes (exerciseMeta) ──────────────────────────────────────────
+
+  CollectionReference<TrainingDoc> get _meta => _db.collection('exerciseMeta');
+
+  /// Every exerciseMeta entry, or only the reviewed ones, live.
+  Stream<List<TrainingDoc>> watchExerciseMeta({bool reviewedOnly = false}) {
+    Query<TrainingDoc> q = _meta;
+    if (reviewedOnly) q = q.where('status', isEqualTo: 'reviewed');
+    return q.snapshots().map((s) => [for (final d in s.docs) d.data()]);
+  }
+
+  /// Writes exerciseMeta/{id}; merges when [merge].
+  Future<void> setExerciseMeta(String id, TrainingDoc data, {bool merge = false}) =>
+      _meta.doc(id).set(data, SetOptions(merge: merge));
+
+  /// Writes every entry of [byId] as a new exerciseMeta document, 400 per
+  /// batch.
+  Future<void> addExerciseMeta(Map<String, TrainingDoc> byId) async {
+    var batch = _db.batch();
+    var inBatch = 0;
+    for (final e in byId.entries) {
+      batch.set(_meta.doc(e.key), e.value);
+      if (++inBatch == 400) {
+        await batch.commit();
+        batch = _db.batch();
+        inBatch = 0;
+      }
+    }
+    if (inBatch > 0) await batch.commit();
   }
 
   // ── Metrics and nutrition ──────────────────────────────────────────────────

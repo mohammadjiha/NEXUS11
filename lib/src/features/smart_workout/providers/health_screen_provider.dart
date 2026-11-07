@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/report_error.dart';
 import '../../auth/data/auth_repository.dart';
+import '../data/training_repository.dart';
 import '../models/injury_catalog.dart';
 
 /// The short health check before an automatic plan (pre-participation
@@ -260,30 +262,31 @@ InjuryPlan injuryPlanOf(HealthScreen? h) {
 InjuryPlan returningPlanOf(HealthScreen? h) =>
     InjuryPlan.of(h?.returningInjuries() ?? const <String>[]);
 
-Stream<HealthScreen> _watch(String uid) => FirebaseFirestore.instance
-    .collection('users')
-    .doc(uid)
-    .snapshots()
-    .map((s) => HealthScreen.fromUserDoc(s.data()))
-    .handleError((Object _) {});
+Stream<HealthScreen> _watch(Ref ref, String uid) => ref
+    .watch(trainingRepositoryProvider)
+    .watchUserDoc(uid)
+    .map(HealthScreen.fromUserDoc)
+    .handleError((Object e) => logIgnoredError(e, 'workout.healthScreen.watch'));
 
 /// The signed-in player's screening.
 final healthScreenProvider = StreamProvider<HealthScreen>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(HealthScreen.empty);
-  return _watch(uid);
+  return _watch(ref, uid);
 });
 
 /// A player's screening, for their coach.
 final playerHealthScreenProvider =
-    StreamProvider.family<HealthScreen, String>((ref, uid) => _watch(uid));
+    StreamProvider.family<HealthScreen, String>((ref, uid) => _watch(ref, uid));
 
 /// The automatic plan is on hold for the signed-in player.
 final autoPlanOnHoldProvider = Provider<bool>((ref) =>
     ref.watch(healthScreenProvider).asData?.value.needsReview ?? false);
 
 class HealthScreenRepository {
-  const HealthScreenRepository();
+  HealthScreenRepository(this._training);
+
+  final TrainingRepository _training;
 
   /// [injuryAreas] only count while the injury answer is "yes".
   /// `flagged` means "the automatic plan waits for the coach" ([HealthScreen.holds])
@@ -311,7 +314,7 @@ class HealthScreenRepository {
       injuryAreas: areas,
       painMovements: moves,
     );
-    return FirebaseFirestore.instance.collection('users').doc(uid).update({
+    return _training.updateUserDoc(uid, {
       'healthScreen': {
         'answers': answers,
         'injuryAreas': areas,
@@ -369,7 +372,7 @@ class HealthScreenRepository {
     required String byUid,
     required String byName,
   }) =>
-      FirebaseFirestore.instance.collection('users').doc(playerUid).update({
+      _training.updateUserDoc(playerUid, {
         'healthClearance': {
           'at': FieldValue.serverTimestamp(),
           'byUid': byUid,
@@ -379,4 +382,5 @@ class HealthScreenRepository {
 }
 
 final healthScreenRepositoryProvider =
-    Provider<HealthScreenRepository>((_) => const HealthScreenRepository());
+    Provider<HealthScreenRepository>(
+        (ref) => HealthScreenRepository(ref.watch(trainingRepositoryProvider)));

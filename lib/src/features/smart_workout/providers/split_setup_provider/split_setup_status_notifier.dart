@@ -32,14 +32,9 @@ class SplitSetupStatusNotifier extends AsyncNotifier<bool> {
     if (user == null) return false;
 
     try {
-      final doc = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .collection('appData')
-          .doc('split_setup')
-          .get()
+      final doc = await ref.read(trainingRepositoryProvider).getAppData(user.uid, 'split_setup')
           .timeout(const Duration(seconds: 5));
-      return doc.data()?['isComplete'] as bool? ?? false;
+      return doc?['isComplete'] as bool? ?? false;
     } catch (e) {
       debugPrint('Error loading split setup status: $e');
       return false; // Fail gracefully
@@ -55,15 +50,10 @@ class SplitSetupStatusNotifier extends AsyncNotifier<bool> {
     final user = ref.read(authStateProvider).asData?.value;
     if (user != null) {
       try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('appData')
-            .doc('split_setup')
-            .set({
+        await ref.read(trainingRepositoryProvider).mergeAppData(user.uid, 'split_setup', {
               'isComplete': true,
               'updatedAt': FieldValue.serverTimestamp(),
-            }, SetOptions(merge: true)).timeout(const Duration(seconds: 5));
+            }).timeout(const Duration(seconds: 5));
       } catch (e) {
         debugPrint('Error saving split setup: $e');
       }
@@ -76,15 +66,10 @@ class SplitSetupStatusNotifier extends AsyncNotifier<bool> {
     final user = ref.read(authStateProvider).asData?.value;
     if (user != null) {
       try {
-        await FirebaseFirestore.instance
-            .collection('users')
-            .doc(user.uid)
-            .collection('appData')
-            .doc('split_setup')
-            .set({
+        await ref.read(trainingRepositoryProvider).mergeAppData(user.uid, 'split_setup', {
               'isComplete': false,
               'updatedAt': FieldValue.serverTimestamp(),
-            }, SetOptions(merge: true)).timeout(const Duration(seconds: 5));
+            }).timeout(const Duration(seconds: 5));
       } catch (e) {
         debugPrint('Error resetting split setup: $e');
       }

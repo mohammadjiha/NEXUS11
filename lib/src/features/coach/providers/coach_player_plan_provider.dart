@@ -1,19 +1,14 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../smart_workout/data/training_repository.dart';
 import '../../smart_workout/providers/routines_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
 import '../../smart_workout/services/plan_generator.dart';
 
 final playerSplitSetupProvider = FutureProvider.family<SplitSetupData, String>((ref, playerId) async {
-  final doc = await FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('appData')
-      .doc('split_setup')
-      .get();
+  final doc = await ref.read(trainingRepositoryProvider).getAppData(playerId, 'split_setup');
       
-  final data = doc.data()?['setupData'];
+  final data = doc?['setupData'];
   if (data is Map<String, dynamic>) {
     final setupData = SplitSetupData.fromJson(data);
     return setupData.planStartDate == null

@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/report_error.dart';
 import '../../auth/data/auth_repository.dart';
+import '../data/training_repository.dart';
 import 'coach_plan_provider.dart';
 import 'split_setup_provider.dart';
 import 'workout_history_provider.dart';
@@ -191,24 +193,18 @@ DateTime? reviewWeekFor(DateTime now) {
 
 // ── Providers ─────────────────────────────────────────────────────────────────
 
-CollectionReference<Map<String, dynamic>> _reviews(String uid) =>
-    FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('weeklyReviews');
+WeeklyReview? _first(List<TrainingRecord> q) =>
+    q.isEmpty ? null : WeeklyReview.fromMap(q.first.id, q.first.data);
 
 /// The most recent check-in, live.
 final latestWeeklyReviewProvider = StreamProvider<WeeklyReview?>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(null);
-  return _reviews(uid)
-      .orderBy('createdAt', descending: true)
-      .limit(1)
-      .snapshots()
-      .map((q) => q.docs.isEmpty
-          ? null
-          : WeeklyReview.fromMap(q.docs.first.id, q.docs.first.data()))
-      .handleError((Object _) {});
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchUserRecords(uid, 'weeklyReviews', orderBy: 'createdAt', limit: 1)
+      .map(_first)
+      .handleError((Object e) => logIgnoredError(e, 'workout.weeklyReview.watch'));
 });
 
 /// The player's last eight check-ins, newest first (the cycle review reads
@@ -216,26 +212,20 @@ final latestWeeklyReviewProvider = StreamProvider<WeeklyReview?>((ref) {
 final recentWeeklyReviewsProvider = StreamProvider<List<WeeklyReview>>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const []);
-  return _reviews(uid)
-      .orderBy('weekStart', descending: true)
-      .limit(8)
-      .snapshots()
-      .map((q) => [
-            for (final d in q.docs) WeeklyReview.fromMap(d.id, d.data()),
-          ])
-      .handleError((Object _) {});
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchUserRecords(uid, 'weeklyReviews', orderBy: 'weekStart', limit: 8)
+      .map((q) => [for (final d in q) WeeklyReview.fromMap(d.id, d.data)])
+      .handleError((Object e) => logIgnoredError(e, 'workout.weeklyReview.watch'));
 });
 
 /// A player's most recent check-in, for their coach.
 final playerLatestWeeklyReviewProvider =
-    StreamProvider.family<WeeklyReview?, String>((ref, uid) => _reviews(uid)
-        .orderBy('createdAt', descending: true)
-        .limit(1)
-        .snapshots()
-        .map((q) => q.docs.isEmpty
-            ? null
-            : WeeklyReview.fromMap(q.docs.first.id, q.docs.first.data()))
-        .handleError((Object _) {}));
+    StreamProvider.family<WeeklyReview?, String>((ref, uid) => ref
+        .watch(trainingRepositoryProvider)
+        .watchUserRecords(uid, 'weeklyReviews', orderBy: 'createdAt', limit: 1)
+        .map(_first)
+        .handleError((Object e) => logIgnoredError(e, 'workout.weeklyReview.watch')));
 
 /// One muscle's status from the weekly reviews, written by the server
 /// (functions: onWeeklyReviewWritten): 'progress' | 'steady' | 'watch' |
@@ -255,14 +245,11 @@ class MuscleSignal {
 /// A player's muscle statuses after their latest weekly review.
 final playerTrainingSignalsProvider =
     StreamProvider.family<Map<String, MuscleSignal>, String>((ref, uid) =>
-        FirebaseFirestore.instance
-            .collection('users')
-            .doc(uid)
-            .collection('trainingSignals')
-            .doc('latest')
-            .snapshots()
+        ref
+            .watch(trainingRepositoryProvider)
+            .watchUserRecord(uid, 'trainingSignals', 'latest')
             .map((d) {
-              final raw = d.data()?['muscles'];
+              final raw = d?['muscles'];
               if (raw is! Map) return const <String, MuscleSignal>{};
               final out = <String, MuscleSignal>{};
               raw.forEach((k, v) {
@@ -275,7 +262,7 @@ final playerTrainingSignalsProvider =
               });
               return out;
             })
-            .handleError((Object _) {}));
+            .handleError((Object e) => logIgnoredError(e, 'workout.weeklyReview.watch')));
 
 /// The player's injury has been better two weekly check-ins running, both
 /// since it was reported: time to offer bringing its movements back
@@ -415,7 +402,9 @@ final weeklyReviewDueProvider = Provider<DateTime?>((ref) {
 }
 
 class WeeklyReviewRepository {
-  const WeeklyReviewRepository();
+  WeeklyReviewRepository(this._training);
+
+  final TrainingRepository _training;
 
   Future<void> save(
     String uid, {
@@ -430,7 +419,7 @@ class WeeklyReviewRepository {
     Map<String, MuscleWeek> muscles = const {},
     String injuryStatus = '',
   }) {
-    return _reviews(uid).doc(weekKeyOf(saturday)).set({
+    return _training.setUserRecord(uid, 'weeklyReviews', weekKeyOf(saturday), {
       'weekStart': weekKeyOf(saturday),
       'sleepBucket': sleepBucket,
       'energy': energy,
@@ -452,4 +441,5 @@ class WeeklyReviewRepository {
 }
 
 final weeklyReviewRepositoryProvider =
-    Provider<WeeklyReviewRepository>((_) => const WeeklyReviewRepository());
+    Provider<WeeklyReviewRepository>(
+        (ref) => WeeklyReviewRepository(ref.watch(trainingRepositoryProvider)));

@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/report_error.dart';
 import '../../auth/data/auth_repository.dart';
+import '../data/training_repository.dart';
 import '../services/workout_plan_engine.dart';
 import 'split_setup_provider.dart';
 import 'weekly_review_provider.dart';
@@ -45,28 +47,21 @@ class CycleReview {
   }
 }
 
-CollectionReference<Map<String, dynamic>> _col(String uid) => FirebaseFirestore
-    .instance
-    .collection('users')
-    .doc(uid)
-    .collection('cycleReviews');
-
-Stream<CycleReview?> _latest(String uid) => _col(uid)
-    .orderBy('block', descending: true)
-    .limit(1)
-    .snapshots()
-    .map((q) => q.docs.isEmpty ? null : CycleReview.fromMap(q.docs.first.data()))
-    .handleError((Object _) {});
+Stream<CycleReview?> _latest(Ref ref, String uid) => ref
+    .watch(trainingRepositoryProvider)
+    .watchUserRecords(uid, 'cycleReviews', orderBy: 'block', limit: 1)
+    .map((q) => q.isEmpty ? null : CycleReview.fromMap(q.first.data))
+    .handleError((Object e) => logIgnoredError(e, 'workout.cycleReview.watch'));
 
 final latestCycleReviewProvider = StreamProvider<CycleReview?>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(null);
-  return _latest(uid);
+  return _latest(ref, uid);
 });
 
 /// A player's latest cycle review, for their coach.
 final playerLatestCycleReviewProvider =
-    StreamProvider.family<CycleReview?, String>((ref, uid) => _latest(uid));
+    StreamProvider.family<CycleReview?, String>((ref, uid) => _latest(ref, uid));
 
 /// The block waiting for its review, or null: during a block's lighter week
 /// (that block), or in the next block's first week (the one just ended).
@@ -259,7 +254,9 @@ int recommendedVolumeStep(String goalProgress, CycleSummary s) {
 }
 
 class CycleReviewRepository {
-  const CycleReviewRepository();
+  CycleReviewRepository(this._training);
+
+  final TrainingRepository _training;
 
   Future<void> save(
     String uid, {
@@ -271,7 +268,7 @@ class CycleReviewRepository {
     required String goalNext,
     required int volumeStep,
   }) {
-    return _col(uid).doc('$block').set({
+    return _training.setUserRecord(uid, 'cycleReviews', '$block', {
       'block': block,
       'start': Timestamp.fromDate(summary.start),
       'summary': summary.toJson(),
@@ -286,4 +283,5 @@ class CycleReviewRepository {
 }
 
 final cycleReviewRepositoryProvider =
-    Provider<CycleReviewRepository>((_) => const CycleReviewRepository());
+    Provider<CycleReviewRepository>(
+        (ref) => CycleReviewRepository(ref.watch(trainingRepositoryProvider)));
