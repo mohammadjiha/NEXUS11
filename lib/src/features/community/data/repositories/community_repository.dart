@@ -8,16 +8,26 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 
+import '../../../user/data/user_repository.dart' show firestoreProvider;
 import '../../../user/models/user_model.dart';
 import '../../domain/models/challenge_model.dart';
 import '../../domain/models/comment_model.dart';
 import '../../domain/models/post_model.dart';
 
-final communityRepositoryProvider = Provider((ref) => CommunityRepository());
+final communityRepositoryProvider = Provider(
+  (ref) => CommunityRepository(firestore: ref.watch(firestoreProvider)),
+);
 
 class CommunityRepository {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseStorage _storage = FirebaseStorage.instance;
+  CommunityRepository({FirebaseFirestore? firestore, FirebaseStorage? storage})
+      : _firestore = firestore ?? FirebaseFirestore.instance,
+        _storageOverride = storage;
+
+  final FirebaseFirestore _firestore;
+  final FirebaseStorage? _storageOverride;
+
+  /// Read on first use, so a test that never uploads needs no Storage.
+  FirebaseStorage get _storage => _storageOverride ?? FirebaseStorage.instance;
 
   /// The gym's feed, newest first, plus the caller's own private posts.
   ///

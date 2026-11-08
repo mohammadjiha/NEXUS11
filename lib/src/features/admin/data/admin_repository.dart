@@ -15,6 +15,7 @@ import '../../../core/services/subscription_freeze_service.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../profile/data/body_data.dart';
+import '../../user/data/user_repository.dart' show firestoreProvider;
 import '../../user/models/user_model.dart';
 
 part 'admin_repository/club_operations.dart';
@@ -646,7 +647,9 @@ class ImportHistoryEntry {
 
 // ─── Providers ────────────────────────────────────────────────────────────────
 
-final adminRepositoryProvider = Provider((ref) => AdminRepository());
+final adminRepositoryProvider = Provider(
+  (ref) => AdminRepository(firestore: ref.watch(firestoreProvider)),
+);
 
 final adminPlayersProvider = StreamProvider.family<List<UserModel>, String>((
   ref,

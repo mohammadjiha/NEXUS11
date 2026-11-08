@@ -13,6 +13,7 @@ import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../profile/data/body_data.dart';
+import '../../user/data/user_repository.dart' show firestoreProvider;
 import '../../user/models/user_model.dart';
 import '../models/payment_record.dart';
 

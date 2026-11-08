@@ -70,7 +70,11 @@ class AdminMoreView extends ConsumerWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(4.w),
                       ),
-                      child: GymLocationTile(gymId: gymId),
+                      // Its own Material, so the tile's tap ripple shows above the white card.
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: GymLocationTile(gymId: gymId),
+                      ),
                     ),
                   // Exercises members reported as not on the gym floor.
                   if (gymId.isNotEmpty)
@@ -80,7 +84,11 @@ class AdminMoreView extends ConsumerWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(4.w),
                       ),
-                      child: GymMissingExercisesTile(gymId: gymId),
+                      // Its own Material, so the tile's tap ripple shows above the white card.
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: GymMissingExercisesTile(gymId: gymId),
+                      ),
                     ),
                   // The gym's equipment, and alternatives per exercise.
                   if (gymId.isNotEmpty)
@@ -90,7 +98,11 @@ class AdminMoreView extends ConsumerWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(4.w),
                       ),
-                      child: const GymTrainingTile(),
+                      // Its own Material, so the tile's tap ripple shows above the white card.
+                      child: const Material(
+                        type: MaterialType.transparency,
+                        child: GymTrainingTile(),
+                      ),
                     ),
                   // NEXUS Scan: the gym's actual machines and their QR codes.
                   if (gymId.isNotEmpty)
@@ -100,7 +112,11 @@ class AdminMoreView extends ConsumerWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(4.w),
                       ),
-                      child: const GymMachinesTile(),
+                      // Its own Material, so the tile's tap ripple shows above the white card.
+                      child: const Material(
+                        type: MaterialType.transparency,
+                        child: GymMachinesTile(),
+                      ),
                     ),
                   SizedBox(height: 1.h),
                   _buildCoachesSection(
