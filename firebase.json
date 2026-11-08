@@ -4,7 +4,7 @@
       "android": {
         "default": {
           "projectId": "nexus-90e55",
-          "appId": "1:266704213953:android:e4b3a7234984ac269c8140",
+          "appId": "1:266704213953:android:25c64a0fdadfda3c9c8140",
           "fileOutput": "android/app/google-services.json"
         }
       },
@@ -12,8 +12,8 @@
         "lib/firebase_options.dart": {
           "projectId": "nexus-90e55",
           "configurations": {
-            "android": "1:266704213953:android:e4b3a7234984ac269c8140",
-            "ios": "1:266704213953:ios:8dfa19213c7c7baf9c8140"
+            "android": "1:266704213953:android:25c64a0fdadfda3c9c8140",
+            "ios": "1:266704213953:ios:73b780022f8445c99c8140"
           }
         }
       }

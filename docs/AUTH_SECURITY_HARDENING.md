@@ -4,6 +4,23 @@ Status: local implementation and automated verification. Nothing has been
 deployed, no production account has been changed and no SMS has been sent.
 This is not a claim that production authentication is fully secured.
 
+## Current release decision
+
+**Do not activate native MFA or treat the production recovery flow as hardened
+yet.** The local implementation is ready for a controlled pilot, but production
+still runs the older recovery function and rules. The minimum safe sequence is:
+
+1. Deploy the local Firestore rules and compatible auth Functions together.
+2. Keep native MFA disabled and release the MFA-aware mobile client.
+3. Run correct, incorrect, expired and resend OTP cases with dedicated test
+   accounts on Android and iPhone, including a shared family phone number.
+4. Enable MFA only for pilot UIDs, review recovery/support outcomes, and then
+   expand gradually.
+
+Enabling MFA before steps 1–3 can lock users out. Releasing only the client
+leaves the production replay barrier absent; deploying only the function can
+make old clients fail closed on recovery edge cases.
+
 ## Changes and deliberate behavior differences
 
 | Area | Implementation | Release consideration |
@@ -51,20 +68,45 @@ Keep the MFA-aware client and finalization function available for users
 already enrolled. Disabling the rollout flag does not unenroll factors;
 never mass-unenroll users or restore vulnerable recovery behavior as rollback.
 
-## SMS and Firebase project settings still need operational verification
+## Live Firebase configuration audit — read only
 
 The local resend limiter is UX only. This patch does not claim a hard
 five-SMS-per-ten-minutes limit at Firebase's public phone-auth endpoint.
 A separate callable limiter would also be bypassable by calling that endpoint
 directly, so no such false security boundary was added.
 
-Before production activation, inspect and test the project's SMS region policy,
-Firebase/Identity Platform abuse prevention (including SMS defense where
-available), reCAPTCHA/Play Integrity/APNs verification, delivery quotas,
-email enumeration protection, password policy and billing/usage alerts.
-App Check must be monitored and validated on released clients before enforcing
-it on endpoints; the existing debug build skips App Check. None of these
-production settings were inspected or changed in this local patch.
+The `nexus-90e55` project was inspected through read-only Firebase APIs. No
+configuration, account, function or rule was changed.
+
+- Email/password and phone sign-in are enabled. Improved email privacy is
+  enabled.
+- Identity Platform SMS MFA is currently `DISABLED`. The updated client must
+  not begin enrollment until the compatible function and rules are deployed,
+  device tests pass, and MFA is enabled for a controlled pilot.
+- No custom password policy is configured. The local eight-character recovery
+  rule therefore does not yet have a matching project-wide Auth policy.
+- No SMS region restriction or explicit reCAPTCHA/SMS defense configuration
+  was returned by the project configuration API. This needs a deliberate
+  country policy and abuse-monitoring decision before broad OTP use.
+- App Check enforcement is `UNENFORCED` for the listed Firebase services. Keep
+  it in monitoring while released Android/iOS builds are validated, then stage
+  enforcement per service instead of switching everything at once.
+- The deployed auth functions are the older set. In particular,
+  `finalizeNativeMfaEnrollment` is not deployed, so native MFA migration must
+  remain off.
+- The published Firestore rules differ from the local file only in the new
+  `usedRecoveryProofs` server-only exclusions. Production does not yet have the
+  recovery replay barrier from this patch.
+- Android and iOS runtime app registrations use `com.veltrionnexus.core`. The
+  iOS `firebase_options.dart`, `GoogleService-Info.plist` and Firebase app record
+  agree. Five stored iOS FCM tokens passed `validate_only`; no notification was
+  delivered. The stale default Flutter app IDs in `firebase.json` were updated
+  locally to match the runtime registrations.
+
+The default Firestore database is Standard edition in `nam5`. Point-in-time
+recovery and delete protection are disabled. Those settings do not change OTP
+correctness, but enabling them should be considered as a separate data
+resilience task.
 
 ## Firestore rule scope and audit
 
@@ -105,8 +147,16 @@ Firestore emulator, including these negative cases.
 - Firestore isolation suite: 18 tests passed using demo project `demo-isolation`.
   Java 21 and rule-test dependencies were downloaded to `/tmp` for the emulator;
   system Java and project dependencies were not changed for that purpose.
-- No production SMS delivery, native mobile build or physical-device MFA test
-  has been performed. No production configuration or deployment was performed.
+- Android debug APK built successfully and installed on the local emulator. It
+  launched without a crash; the gym-code gate, login page and phone-recovery
+  page rendered. Empty login and invalid empty-phone recovery were rejected
+  locally without network calls.
+- iOS registration and APNs/FCM credentials passed the read-only checks above,
+  but no iPhone build or physical-device MFA flow was run from this Linux host.
+- No production SMS was sent and no real OTP was entered. End-to-end correct,
+  incorrect, expired and resend behavior still requires dedicated test accounts
+  on Android and iPhone before activation.
+- No production configuration or deployment was performed.
 
 References: [Firebase Flutter MFA](https://firebase.google.com/docs/auth/flutter/multi-factor),
 [Firebase session revocation](https://firebase.google.com/docs/auth/admin/manage-sessions).
