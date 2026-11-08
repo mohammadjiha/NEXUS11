@@ -111,7 +111,7 @@ class _SaAccountOversightState extends State<SaAccountOversight> {
         SaCard(children: [
           SaTile(
             icon: Icons.lock_clock_rounded,
-            title: L.t('Sign-in attempt lock', 'قفل محاولات الدخول'),
+            title: L.t('Sign-in protection', 'حماية تسجيل الدخول'),
             subtitle: lockText(),
             onTap: email.isEmpty ? null : () => _loadLock(),
             trailing: (_lock?['locked'] == true || ((_lock?['failedAttempts'] as num?) ?? 0) > 0)

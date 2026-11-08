@@ -6,6 +6,29 @@ const admin = require("firebase-admin");
 
 initializeApp();
 
+const { freshPhoneAuthentication, validNewPassword, recoveryOwner } = require("./auth_security");
+
+// Enrollment is opt-in during rollout. Once enrolled, Firebase itself blocks
+// first-factor sign-in until the resolver accepts the second factor.
+exports.finalizeNativeMfaEnrollment = functions.runWith({ timeoutSeconds: 30 })
+  .https.onCall(async (_data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const user = await getAuth().getUser(context.auth.uid);
+    if (!user.emailVerified || !user.multiFactor?.enrolledFactors?.length) {
+      throw new functions.https.HttpsError("failed-precondition", "Verified email and enrolled second factor required.");
+    }
+    // A primary phone provider would allow SMS-only sign-in to bypass MFA.
+    // Remove it only after Firebase confirms successful factor enrollment.
+    const removedPrimaryPhone = user.providerData.some((p) => p.providerId === "phone");
+    if (removedPrimaryPhone) {
+      await getAuth().updateUser(user.uid, { providersToUnlink: ["phone"] });
+      await getAuth().revokeRefreshTokens(user.uid);
+    }
+    return { success: true, needsReauthentication: removedPrimaryPhone };
+  });
+
 // Lazy Stripe init — avoids crash during Firebase CLI local analysis
 // when env vars aren't loaded yet. The package itself is required here too,
 // not at the top: loading it cost ~0.46 s of the CLI's 10-second discovery
@@ -3466,106 +3489,20 @@ exports.auditPlayerAccounts = functions
     };
   });
 
-// ─── Login brute-force lockout ────────────────────────────────────────────────
-// Tracks failed email/password sign-in attempts per email in
-// /loginAttempts/{email} (Firestore rules deny ALL client access to this
-// collection — only these Cloud Functions, via the Admin SDK, ever touch it).
-//
-// Both functions are intentionally callable WITHOUT context.auth: the whole
-// point is to gate an attempt BEFORE the user has successfully signed in, so
-// there is no auth token to check yet. This is safe because the functions
-// only ever read/increment a per-email counter — they never expose or modify
-// any other user data.
-const MAX_LOGIN_ATTEMPTS = 5;
-const LOGIN_LOCKOUT_MS = 15 * 60 * 1000; // 15 minutes
-
+// Compatibility endpoints for older clients. Never accept client-reported
+// failures/successes as an account-wide security decision: an unauthenticated
+// caller could lock another user out or clear their counter. Firebase Auth
+// enforces credential throttling at the actual authentication endpoint.
 function normalizeEmailKey(email) {
   return String(email || "").trim().toLowerCase();
 }
-
-// Called by the client right before attempting sign-in.
-exports.checkLoginLock = functions
-  .runWith({ timeoutSeconds: 10 })
-  .https.onCall(async (data) => {
-    const email = normalizeEmailKey(data && data.email);
-    if (!email) {
-      throw new functions.https.HttpsError("invalid-argument", "Missing email");
-    }
-
-    const db = getFirestore();
-    const doc = await db.collection("loginAttempts").doc(email).get();
-    if (!doc.exists) {
-      return { locked: false, attemptsRemaining: MAX_LOGIN_ATTEMPTS, lockedUntilMs: null };
-    }
-
-    const d = doc.data();
-    const lockedUntilMs = d.lockedUntil ? d.lockedUntil.toMillis() : 0;
-    if (lockedUntilMs > Date.now()) {
-      return { locked: true, attemptsRemaining: 0, lockedUntilMs };
-    }
-
-    const count = d.count || 0;
-    return {
-      locked: false,
-      attemptsRemaining: Math.max(0, MAX_LOGIN_ATTEMPTS - count),
-      lockedUntilMs: null,
-    };
-  });
-
-// Called by the client right after every sign-in attempt (success or failure).
-exports.recordLoginResult = functions
-  .runWith({ timeoutSeconds: 10 })
-  .https.onCall(async (data) => {
-    const email = normalizeEmailKey(data && data.email);
-    const success = data && data.success === true;
-    if (!email) {
-      throw new functions.https.HttpsError("invalid-argument", "Missing email");
-    }
-
-    const db = getFirestore();
-    const ref = db.collection("loginAttempts").doc(email);
-
-    if (success) {
-      await ref.set(
-        { count: 0, lockedUntil: null, updatedAt: FieldValue.serverTimestamp() },
-        { merge: true }
-      );
-      return { locked: false, attemptsRemaining: MAX_LOGIN_ATTEMPTS, lockedUntilMs: null };
-    }
-
-    return db.runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      const d = snap.exists ? snap.data() : {};
-      const existingLockedUntilMs = d.lockedUntil ? d.lockedUntil.toMillis() : 0;
-
-      // Already locked — don't extend the lock further, just report it.
-      if (existingLockedUntilMs > Date.now()) {
-        return { locked: true, attemptsRemaining: 0, lockedUntilMs: existingLockedUntilMs };
-      }
-
-      const newCount = (d.count || 0) + 1;
-      if (newCount >= MAX_LOGIN_ATTEMPTS) {
-        const lockedUntilMs = Date.now() + LOGIN_LOCKOUT_MS;
-        tx.set(
-          ref,
-          {
-            count: 0, // fresh window once the lock expires
-            lockedUntil: new Date(lockedUntilMs),
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
-        return { locked: true, attemptsRemaining: 0, lockedUntilMs };
-      }
-
-      tx.set(
-        ref,
-        { count: newCount, lockedUntil: null, updatedAt: FieldValue.serverTimestamp() },
-        { merge: true }
-      );
-      return { locked: false, attemptsRemaining: MAX_LOGIN_ATTEMPTS - newCount, lockedUntilMs: null };
-    });
-  });
+const legacyLoginStatus = () => ({
+  locked: false, attemptsRemaining: 5, lockedUntilMs: null,
+});
+exports.checkLoginLock = functions.runWith({ timeoutSeconds: 10 })
+  .https.onCall(legacyLoginStatus);
+exports.recordLoginResult = functions.runWith({ timeoutSeconds: 10 })
+  .https.onCall(legacyLoginStatus);
 
 // ─── resetPasswordViaPhone ────────────────────────────────────────────────────
 // Called by ForgotPhoneScreen after the user has already completed real
@@ -3652,18 +3589,6 @@ exports.syncPhoneKey = functions.firestore
     return null;
   });
 
-// Masks an email for display during recovery: "mohammad@gmail.com" becomes
-// "m*******d@gmail.com". Enough for somebody to recognise their own address
-// and not enough to learn a stranger's.
-function _maskEmail(email) {
-  const at = String(email || "").indexOf("@");
-  if (at < 1) return "";
-  const local = email.slice(0, at);
-  const domain = email.slice(at);
-  if (local.length <= 2) return local[0] + "*" + domain;
-  return local[0] + "*".repeat(Math.min(local.length - 2, 8)) + local.slice(-1) + domain;
-}
-
 exports.resetPasswordViaPhone = functions
   .runWith({ timeoutSeconds: 30 })
   .https.onCall(async (data, context) => {
@@ -3671,14 +3596,17 @@ exports.resetPasswordViaPhone = functions
       throw new functions.https.HttpsError("unauthenticated", "Phone OTP required.");
     }
 
+    if (!freshPhoneAuthentication(context.auth.token)) {
+      throw new functions.https.HttpsError("failed-precondition", "Verify a new SMS code to recover your account.");
+    }
     const verifiedPhone = context.auth.token.phone_number;
     if (!verifiedPhone) {
       throw new functions.https.HttpsError("failed-precondition", "No verified phone number.");
     }
 
-    const newPassword = String((data && data.newPassword) || "").trim();
-    if (newPassword.length < 6) {
-      throw new functions.https.HttpsError("invalid-argument", "Password must be at least 6 characters.");
+    const newPassword = data && data.newPassword;
+    if (!validNewPassword(newPassword)) {
+      throw new functions.https.HttpsError("invalid-argument", "Password must be at least 8 characters.");
     }
 
     // The device the recovery is happening on. Verifying the SMS OTP already
@@ -3714,49 +3642,48 @@ exports.resetPasswordViaPhone = functions
     const q = await db.collection("users").where("phoneKey", "==", key).get();
     const owners = q.docs
       .filter((d) => d.data().isDeleted !== true)
-      .map((d) => ({ uid: d.id, ...d.data() }));
+      .map((d) => ({ ...d.data(), uid: d.id }));
 
     if (owners.length === 0) {
       throw new functions.https.HttpsError("not-found", "No account linked to this phone number.");
     }
 
-    // Shared number. Refuse to guess, and hand back enough for the caller to
-    // ask the human which account is theirs — a first name and a masked
-    // email. Never a full email: proving control of a phone must not turn
-    // into a way to read the addresses of everyone else who shares it.
-    const chosenUid = String((data && data.chosenUid) || "").trim();
-    if (owners.length > 1 && !chosenUid) {
-      return {
-        success: false,
-        needsChoice: true,
-        candidates: owners.map((o) => ({
-          uid: o.uid,
-          name: [o.firstName, o.lastName].filter(Boolean).join(" ").trim() || "—",
-          emailHint: _maskEmail(o.email || ""),
-        })),
-      };
+    const ownerForRecovery = recoveryOwner(owners);
+    if (!ownerForRecovery) {
+      // No account list/UIDs/emails are disclosed. The person must prove
+      // ownership independently using the standard email recovery flow.
+      return { success: false, needsEmailRecovery: true };
+    }
+    const uid = ownerForRecovery.uid;
+    // Firebase MFA must never be bypassed through this weaker recovery path.
+    const authOwner = await admin.auth().getUser(uid);
+    if (authOwner.multiFactor?.enrolledFactors?.length) {
+      return { success: false, needsEmailRecovery: true };
     }
 
-    let uid = owners[0].uid;
-    if (chosenUid) {
-      // The choice is validated against the set the SERVER computed. A uid
-      // sent by the client is otherwise just a uid — accepting it unchecked
-      // would rebuild the same takeover through the front door.
-      if (!owners.some((o) => o.uid === chosenUid)) {
-        throw new functions.https.HttpsError(
-          "permission-denied",
-          "That account is not on this phone number.",
-        );
+    // Consume this exact phone authentication once, atomically across calls.
+    // The key is derived only from signed claims, never a caller nonce.
+    const proofKey = require("crypto").createHash("sha256")
+      .update(`${context.auth.uid}:${context.auth.token.auth_time}`).digest("hex");
+    const proofRef = db.collection("usedRecoveryProofs").doc(proofKey);
+    await db.runTransaction(async (tx) => {
+      const proof = await tx.get(proofRef);
+      if (proof.exists) {
+        throw new functions.https.HttpsError("failed-precondition", "Verify a new SMS code to recover your account.");
       }
-      uid = chosenUid;
-    }
+      tx.create(proofRef, {
+        uid, createdAt: FieldValue.serverTimestamp(),
+        expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      });
+    });
 
     try {
       await admin.auth().updateUser(uid, { password: newPassword });
+      await admin.auth().revokeRefreshTokens(uid);
     } catch (e) {
       throw _authUpdateError(e, uid);
     }
-    console.log(`[resetPasswordViaPhone] Password reset: uid=${uid} phone=${verifiedPhone}`);
+    console.log(`[resetPasswordViaPhone] Password reset: uid=${uid}`);
 
     // The player just set their own password — any admin-visible
     // temporaryPassword on file is now stale (wrong) and must never be shown
@@ -10773,8 +10700,8 @@ exports.superAdminChangeEmail = functions
     return { ok: true };
   });
 
-// The login lock (5 wrong passwords → 15 minutes) for one account: read it,
-// or lift it. /loginAttempts is closed to every client.
+// Legacy counter maintenance for the oversight screen. Actual credential
+// throttling is managed by Firebase Authentication, not these old counters.
 exports.superAdminLoginLock = functions
   .runWith({ timeoutSeconds: 15 })
   .https.onCall(async (data, context) => {
@@ -10786,18 +10713,16 @@ exports.superAdminLoginLock = functions
     if (data && data.clear === true) {
       await ref.set({ count: 0, lockedUntil: null, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     }
-    const s = await ref.get();
-    const d = s.exists ? s.data() : {};
-    const lockedUntilMs = d.lockedUntil ? d.lockedUntil.toMillis() : 0;
     let lastSignInMs = null;
     try {
       const au = await getAuth().getUserByEmail(email);
       lastSignInMs = au.metadata.lastSignInTime ? Date.parse(au.metadata.lastSignInTime) : null;
     } catch (_) {}
     return {
-      failedAttempts: d.count || 0,
-      locked: lockedUntilMs > Date.now(),
-      lockedUntilMs: lockedUntilMs || null,
+      protectionProvider: "firebase-auth",
+      failedAttempts: 0,
+      locked: false,
+      lockedUntilMs: null,
       lastSignInMs,
     };
   });

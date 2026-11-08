@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/router/app_router.dart' show finishSignInAttempt;
+import '../../../../core/router/app_router.dart'
+    show finishSignInAttempt, appRouter;
 import '../../../../core/widgets/root_messenger.dart';
 import '../../data/auth_repository.dart';
+import '../mfa_challenge_dialog.dart';
 
 final authControllerProvider =
     NotifierProvider<AuthController, AsyncValue<void>>(() {
@@ -30,6 +32,16 @@ class AuthController extends Notifier<AsyncValue<void>> {
     return const AsyncValue.data(null);
   }
 
+  void _prepareMfa() {
+    ref.read(authRepositoryProvider).mfaChallengeHandler = (resolver) {
+      final context = appRouter.routerDelegate.navigatorKey.currentContext;
+      if (context == null) {
+        throw FirebaseAuthException(code: 'multi-factor-auth-required');
+      }
+      return resolveMfaChallenge(context, resolver);
+    };
+  }
+
   /// Refusals that arrive AFTER Firebase accepted the password: this device
   /// is locked to another one, the account is not in the gym whose code was
   /// typed, or that gym is inactive. Each signs the user straight back out —
@@ -44,8 +56,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
   /// itself, as a dialog (see _showGymMismatchDialog).
   static bool isPostAuthRejection(Object? error) =>
       error is DeviceLockedException ||
-      (error is FirebaseAuthException &&
-          error.code == 'gym-inactive');
+      (error is FirebaseAuthException && error.code == 'gym-inactive');
 
   static String postAuthRejectionMessage(BuildContext context, Object error) {
     if (error is DeviceLockedException) {
@@ -74,6 +85,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
     String password, {
     String? requiredGymId,
   }) async {
+    _prepareMfa();
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(
       () => ref
@@ -104,6 +116,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
   }
 
   Future<void> signInWithGoogle({String? requiredGymId}) async {
+    _prepareMfa();
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(
       () => ref
@@ -114,6 +127,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
   }
 
   Future<void> signInWithApple({String? requiredGymId}) async {
+    _prepareMfa();
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(
       () => ref
