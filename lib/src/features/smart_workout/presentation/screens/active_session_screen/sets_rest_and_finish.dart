@@ -446,7 +446,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
 
     // Trophies are decided by the server once the session is saved (one
     // counted workout a day, at least 15 minutes and 6 sets — see TROPHY in
-    // functions/index.js); this only plays the animation when it pays.
+    // functions/trophies.js); this only plays the animation when it pays.
     final user = ref.read(currentUserModelProvider).asData?.value;
     final saved = _savedSessionId;
     if (user != null && _completedSets > 0 && saved != null) {

@@ -7,7 +7,7 @@ import '../../../../core/localization/app_localizations.dart';
 /// reminder, «تمرّنا سوا» from both, and a together goal — never a
 /// comparison of weights or performance.
 /// buddies/{pairId} is written only by the buddy functions; each member reads
-/// it. See functions/index.js «رفيق الالتزام» for every field, and
+/// it. See functions/buddy.js «رفيق الالتزام» for every field, and
 /// functions/buddy_rules.js for the rules this file mirrors.
 ///
 /// Pure Dart besides the Firestore types; see test/unit/utils/buddy_test.dart.

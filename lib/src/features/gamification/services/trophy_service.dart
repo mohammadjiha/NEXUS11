@@ -14,7 +14,7 @@ final trophyServiceProvider = Provider<TrophyService>((ref) => TrophyService());
 /// which let a player farm them: tick a few sets, tap Finish, repeat — up to
 /// 35 a time with no daily limit. Now the Cloud Functions decide
 /// (onWorkoutSessionCreated / onNutritionDayFinished, see TROPHY in
-/// functions/index.js) and write a receipt to users/{uid}/trophyAwards/{id}.
+/// functions/trophies.js) and write a receipt to users/{uid}/trophyAwards/{id}.
 /// This waits for that receipt and plays the animation with the real amount —
 /// or plays nothing when the server decided it didn't count (a second workout
 /// the same day, a 5-minute session).

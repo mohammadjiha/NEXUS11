@@ -5,7 +5,7 @@
     "serve": "firebase emulators:start --only functions",
     "deploy": "FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase deploy --only functions",
     "logs": "firebase functions:log",
-    "test": "node --test library_moderation.test.js trial_requests.test.js admin_audit.test.js buddy_rules.test.js nexus_llm.test.js training_log.test.js food_photo.test.js gemini_config.test.js"
+    "test": "node --test *.test.js"
   },
   "engines": {
     "node": "22"

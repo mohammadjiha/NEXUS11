@@ -16,7 +16,7 @@ import 'sa_data_views.dart';
 ///    (app_router.dart, MaintenanceGate), live;
 ///  • minimum version: a forced update (ForceUpdateGate reads this before
 ///    Remote Config);
-///  • AI on/off for everyone (functions/index.js _assertAiAllowed);
+///  • AI on/off for everyone (functions/ai.js _assertAiAllowed);
 ///  • community posting on/off for everyone (firestore.rules
 ///    communityOpenFor).
 class SaAppSettingsScreen extends StatelessWidget {

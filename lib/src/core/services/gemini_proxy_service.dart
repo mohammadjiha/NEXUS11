@@ -173,7 +173,7 @@ class GeminiProxy {
   /// without redeploying functions.
   static AiServiceException _mapError(Object e) {
     if (e is FirebaseFunctionsException) {
-      // The super admin's switches (functions/index.js _assertAiAllowed).
+      // The super admin's switches (functions/ai.js _assertAiAllowed).
       if (e.message == 'AI_DISABLED_USER') {
         return AiServiceException(
           L.t('AI features are turned off on your account. Contact support.', 'ميزات الذكاء الاصطناعي موقوفة على حسابك. تواصل مع الدعم.'),

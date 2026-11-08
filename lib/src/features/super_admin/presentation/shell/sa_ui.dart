@@ -442,7 +442,7 @@ Color saRoleColor(String? role) => switch ((role ?? '').toLowerCase()) {
 // ── Push reach ───────────────────────────────────────────────────────────────
 
 /// What the server's `push.status` on a notification means, for the person
-/// who sent it (see sendFcmToUser in functions/index.js). The in-app copy is
+/// who sent it (see sendFcmToUser in functions/shared.js). The in-app copy is
 /// always delivered; this is about the notification OUTSIDE the app.
 String pushOutcomeText(String? status) => switch (status) {
       'sent' => L.t('Reached their phone as a notification ✅', 'وصل كإشعار على جواله ✅'),

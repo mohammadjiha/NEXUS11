@@ -22,7 +22,7 @@ import 'spotter_service.dart';
 /// back to it, and every few minutes while it stays open (a workout keeps it
 /// open). The server compares the first and last sighting of the visit, both
 /// stamped with SERVER time, and writes the check-in at 30 minutes
-/// (functions/index.js · onGymVisitWritten).
+/// (functions/spotter.js · onGymVisitWritten).
 ///
 /// No background location: the app never asks for "always", and nothing runs
 /// when it is closed. A player who opens the app only once in a visit is not

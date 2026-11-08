@@ -335,7 +335,7 @@ extension _CoachPlayerDetailScreenStateScheduleSessionFlow on _CoachPlayerDetail
       // mattered (the cause) was the one part it did not contain.
       final msg = switch (e.code) {
         // The Firestore document outlived its Auth account — see
-        // _authUpdateError in functions/index.js. Not something a coach can
+        // _authUpdateError in functions/shared.js. Not something a coach can
         // fix from the app, so the message says who can.
         'data-loss' =>
           L.t("This player's account is missing from sign-in, so I can't set a password for it. The admin team has to fix it — contact support.", 'حساب هذا اللاعب مفقود من نظام تسجيل الدخول، فما بقدر أعيّن له كلمة مرور. '

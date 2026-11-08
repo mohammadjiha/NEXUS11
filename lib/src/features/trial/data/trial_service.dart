@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// «طلب تجربة NEXUS» — the app's side of the trial request.
 ///
-/// Every status change is a Cloud Function call (functions/index.js →
+/// Every status change is a Cloud Function call (functions/trial.js →
 /// checkTrialPhone, submitTrialRequest, answerTrialRequest,
 /// reviewTrialRequest, startMyTrial). The app never writes trialRequests
 /// itself; firestore.rules refuses it. Reads are the requester's own request

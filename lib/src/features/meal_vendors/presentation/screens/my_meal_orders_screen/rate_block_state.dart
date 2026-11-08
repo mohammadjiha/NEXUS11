@@ -122,7 +122,7 @@ class _RateBlockState extends ConsumerState<_RateBlock> {
             'updatedAt': FieldValue.serverTimestamp(),
           });
       // The kitchen's average is NOT touched from here. onMealRated
-      // (functions/index.js) increments ratingSum and ratingCount — a player
+      // (functions/meal_orders.js) increments ratingSum and ratingCount — a player
       // has no write access to a vendor document, and granting one so the app
       // could bump a counter would let any signed-in user rewrite any
       // kitchen's name and commission rate.
