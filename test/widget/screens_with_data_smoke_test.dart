@@ -12,17 +12,13 @@ import 'package:nexus/src/features/coach/presentation/screens/coach_player_nutri
 import 'package:nexus/src/features/coach/presentation/screens/coach_set_nutrition_screen.dart';
 import 'package:nexus/src/features/coach/presentation/screens/coach_template_editor_screen.dart';
 import 'package:nexus/src/features/coach/presentation/screens/player_detail_link_screen.dart';
-import 'package:nexus/src/features/coaching/domain/models/ai_coach_report.dart';
 import 'package:nexus/src/features/coaching/presentation/screens/ai_coach_report_screen.dart';
 import 'package:nexus/src/features/coaching/presentation/screens/chat_link_screen.dart';
 import 'package:nexus/src/features/coaching/presentation/screens/human_coach_chat_screen.dart';
 import 'package:nexus/src/features/community/presentation/screens/create_post_screen.dart';
-import 'package:nexus/src/features/gym/models/exercise_model.dart';
 import 'package:nexus/src/features/gym/presentation/screens/exercise_details_screen.dart';
-import 'package:nexus/src/features/machines/models/machine_models.dart';
 import 'package:nexus/src/features/machines/presentation/machine_exercise_screen.dart';
 import 'package:nexus/src/features/machines/presentation/machine_profile_screen.dart';
-import 'package:nexus/src/features/meal_vendors/domain/models/meal_vendor_models.dart';
 import 'package:nexus/src/features/meal_vendors/presentation/screens/meal_detail_screen.dart';
 import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_menu_ai_import_screen.dart';
 import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_menu_screen.dart';
@@ -30,8 +26,6 @@ import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_offe
 import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_prep_screen.dart';
 import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_profit_screen.dart';
 import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_storefront_screen.dart';
-import 'package:nexus/src/features/nutrition/domain/models/diet_template_model.dart';
-import 'package:nexus/src/features/nutrition/domain/models/food_model.dart';
 import 'package:nexus/src/features/nutrition/presentation/screens/ai_coach_plan_screen.dart';
 import 'package:nexus/src/features/nutrition/presentation/screens/build_my_own_screen.dart';
 import 'package:nexus/src/features/nutrition/presentation/screens/coach_plan_screen.dart';
@@ -44,7 +38,6 @@ import 'package:nexus/src/features/nutrition/presentation/screens/template_overv
 import 'package:nexus/src/features/nutrition/presentation/screens/templates_screen.dart';
 import 'package:nexus/src/features/profile/presentation/screens/avatar_picker_screen.dart';
 import 'package:nexus/src/features/resources/presentation/screens/resource_detail_screen.dart';
-import 'package:nexus/src/features/smart_workout/models/routine_model.dart';
 import 'package:nexus/src/features/smart_workout/presentation/screens/exercise_selection_screen.dart';
 import 'package:nexus/src/features/smart_workout/presentation/screens/routine_overview_screen.dart';
 import 'package:nexus/src/features/spotter/spot_chat_screen.dart';
@@ -59,73 +52,9 @@ import 'package:nexus/src/features/super_admin/presentation/shell/sa_kitchen_scr
 import 'package:nexus/src/features/super_admin/presentation/shell/sa_support_screens.dart';
 import 'package:nexus/src/features/super_admin/presentation/shell/sa_trial_requests_screen.dart';
 import 'package:nexus/src/features/super_admin/presentation/shell/sa_user_screen.dart';
-import 'package:nexus/src/features/user/models/user_model.dart';
 
 import 'helpers/open_screen.dart';
-import 'helpers/test_helpers.dart';
-
-final UserModel _player = fakeUser(gymId: 'g1');
-
-final _report = AICoachReport.fromJson(const {
-  'formScore': 78,
-  'totalReps': 10,
-  'correctReps': 8,
-  'exerciseName': 'Squat',
-  'coachFeedback': 'Keep your chest up.',
-  'issues': <Object?>[],
-  'goodPoints': <Object?>[],
-});
-
-final _exercise = ExerciseModel.fromJson(const {
-  'Name': 'Squat',
-  'TargetMuscleGroup': 'Legs',
-  'ExerciseType': 'Strength',
-});
-
-const _machine = GymMachine(
-  id: 'm1',
-  typeId: 'leg_press',
-  name: 'Leg Press 2',
-  code: 'LP-02',
-  qrToken: 'token',
-  exercises: ['Leg Press'],
-);
-
-final _vendor = MealVendor.fromMap('v1', const {'name': 'Green Kitchen', 'isActive': true});
-
-final _product = VendorProduct.fromMap('p1', const {
-  'vendorId': 'v1',
-  'name': 'Chicken bowl',
-  'kind': 'meal',
-  'price': 4.5,
-  'calories': 600,
-});
-
-final _food = FoodModel.fromMap('f1', const {
-  'name': 'Rice',
-  'calories': 130,
-  'protein': 2.7,
-  'carbs': 28,
-  'fat': 0.3,
-});
-
-final _template = DietTemplateModel.fromJson(const {
-  'id': 't1',
-  'title': 'Lean bulk',
-  'goal': 'bulk',
-  'bodyType': 'mesomorph',
-  'totalCalories': 2600,
-  'numberOfMeals': 0,
-});
-
-final _routine = RoutineModel.fromJson(const {
-  'id': 'r1',
-  'category': 'Push',
-  'routineName': 'Push day',
-  'exercises': [
-    {'name': 'Bench Press', 'sets': 3, 'reps': '8-12'},
-  ],
-});
+import 'helpers/sample_models.dart';
 
 void main() {
   testWidgets('ArchivedPlayersScreen opens', (tester) async {
@@ -137,7 +66,7 @@ void main() {
   });
 
   testWidgets('PlayerAttendanceHistoryScreen opens', (tester) async {
-    await openScreen(tester, PlayerAttendanceHistoryScreen(gymId: 'g1', player: _player), role: 'owner');
+    await openScreen(tester, PlayerAttendanceHistoryScreen(gymId: 'g1', player: samplePlayer), role: 'owner');
   });
 
   testWidgets('BuddyScheduleScreen opens', (tester) async {
@@ -145,11 +74,11 @@ void main() {
   });
 
   testWidgets('CoachPlayerNutritionDetailScreen opens', (tester) async {
-    await openScreen(tester, CoachPlayerNutritionDetailScreen(player: _player), role: 'coach');
+    await openScreen(tester, CoachPlayerNutritionDetailScreen(player: samplePlayer), role: 'coach');
   });
 
   testWidgets('CoachSetNutritionScreen opens', (tester) async {
-    await openScreen(tester, CoachSetNutritionScreen(player: _player), role: 'coach');
+    await openScreen(tester, CoachSetNutritionScreen(player: samplePlayer), role: 'coach');
   });
 
   testWidgets('CoachTemplateEditorScreen opens', (tester) async {
@@ -161,7 +90,7 @@ void main() {
   });
 
   testWidgets('AICoachReportScreen opens', (tester) async {
-    await openScreen(tester, AICoachReportScreen(report: _report));
+    await openScreen(tester, AICoachReportScreen(report: sampleReport));
   });
 
   testWidgets('ChatLinkScreen opens', (tester) async {
@@ -173,23 +102,23 @@ void main() {
   });
 
   testWidgets('CreatePostScreen opens', (tester) async {
-    await openScreen(tester, CreatePostScreen(gymId: 'g1', user: _player, authorUid: 'test_uid', authorName: 'Test User'));
+    await openScreen(tester, CreatePostScreen(gymId: 'g1', user: samplePlayer, authorUid: 'test_uid', authorName: 'Test User'));
   });
 
   testWidgets('ExerciseDetailsScreen opens', (tester) async {
-    await openScreen(tester, ExerciseDetailsScreen(exercise: _exercise));
+    await openScreen(tester, ExerciseDetailsScreen(exercise: sampleExercise));
   });
 
   testWidgets('MachineExerciseScreen opens', (tester) async {
-    await openScreen(tester, const MachineExerciseScreen(machine: _machine, exercise: 'Leg Press'));
+    await openScreen(tester, const MachineExerciseScreen(machine: sampleMachine, exercise: 'Leg Press'));
   });
 
   testWidgets('MachineProfileScreen opens', (tester) async {
-    await openScreen(tester, const MachineProfileScreen(machine: _machine));
+    await openScreen(tester, const MachineProfileScreen(machine: sampleMachine));
   });
 
   testWidgets('MealDetailScreen opens', (tester) async {
-    await openScreen(tester, MealDetailScreen(product: _product, vendor: _vendor, targetCalories: 2200, onOrder: (_, _) {}));
+    await openScreen(tester, MealDetailScreen(product: sampleProduct, vendor: sampleVendor, targetCalories: 2200, onOrder: (_, _) {}));
   });
 
   testWidgets('VendorMenuScreen opens', (tester) async {
@@ -213,7 +142,7 @@ void main() {
   });
 
   testWidgets('VendorStorefrontScreen opens', (tester) async {
-    await openScreen(tester, VendorStorefrontScreen(vendor: _vendor));
+    await openScreen(tester, VendorStorefrontScreen(vendor: sampleVendor));
   });
 
   testWidgets('AiCoachPlanScreen opens', (tester) async {
@@ -241,19 +170,19 @@ void main() {
   });
 
   testWidgets('FoodDetailScreen opens', (tester) async {
-    await openScreen(tester, FoodDetailScreen(navigatorKey: GlobalKey<NavigatorState>(), food: _food));
+    await openScreen(tester, FoodDetailScreen(navigatorKey: GlobalKey<NavigatorState>(), food: sampleFood));
   });
 
   testWidgets('DailyMealPlanScreen opens', (tester) async {
-    await openScreen(tester, DailyMealPlanScreen(template: _template));
+    await openScreen(tester, DailyMealPlanScreen(template: sampleTemplate));
   });
 
   testWidgets('TemplateApplyingScreen opens', (tester) async {
-    await openScreen(tester, TemplateApplyingScreen(template: _template));
+    await openScreen(tester, TemplateApplyingScreen(template: sampleTemplate));
   });
 
   testWidgets('TemplateOverviewScreen opens', (tester) async {
-    await openScreen(tester, TemplateOverviewScreen(template: _template));
+    await openScreen(tester, TemplateOverviewScreen(template: sampleTemplate));
   });
 
   testWidgets('AvatarPickerScreen opens', (tester) async {
@@ -265,11 +194,11 @@ void main() {
   });
 
   testWidgets('ExerciseSelectionScreen opens', (tester) async {
-    await openScreen(tester, ExerciseSelectionScreen(routine: _routine, exerciseIndex: 0));
+    await openScreen(tester, ExerciseSelectionScreen(routine: sampleRoutine, exerciseIndex: 0));
   });
 
   testWidgets('RoutineOverviewScreen opens', (tester) async {
-    await openScreen(tester, RoutineOverviewScreen(routine: _routine));
+    await openScreen(tester, RoutineOverviewScreen(routine: sampleRoutine));
   });
 
   testWidgets('SpotChatScreen opens', (tester) async {

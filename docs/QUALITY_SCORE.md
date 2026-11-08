@@ -41,9 +41,10 @@ a row to the history noting it.
 | 2026-11-08 | `cf17d0e` (master after #148) | **3.4 / 10** (34.2 / 100) | First score on this rubric. Coverage 14.5%, 20 of 174 screens tested, 2 Firebase calls outside data, analyzer clean, 0 strict modes, 184 `catch (_)`, 30 files over 800 lines, `functions/index.js` 10,840 lines and untested. |
 | 2026-11-08 | phase 1 PR | **5.1 / 10** (50.6 / 100) | Every `catch (_)` now logs its error (184 → 0). 29 of 30 files over 800 lines split into part files; the one left is the generated Phosphor icon table, a single class of constants that cannot span files. |
 | 2026-11-08 | phase 2 PR | **6.4 / 10** (64.0 / 100) | `functions/index.js` split into 21 feature files plus `shared.js`; the largest is 912 lines. Every file has a `.test.js` (209 tests), so all 12,898 functions lines are in a tested file. The trigger definitions of all 114 functions are identical before and after. |
+| 2026-11-08 | phase 3 PR | **8.7 / 10** (87.2 / 100) | strict-casts, strict-inference and strict-raw-types on; the 400 issues they raised fixed with no change in behaviour. 153 of 174 screens open in a widget test (was 20), 118 standalone widgets build in one, and 25 screens open on a seeded gym. Coverage 14.5% → 35.4%. |
 
 ### What earns the next points
 
-- Coverage from 14.5% to 30%: +7.8
-- Strict analyzer modes on: +5
-- Screens with a widget test from 20 to 87 of 174: +7.7
+- Coverage from 35.4% to 60%: up to +12.3. The opening tests are done; what is left needs
+  tests that act: open the sheets and dialogs, fill the forms, and assert what they write.
+- The two Firebase calls outside the data layer: +0.3.
