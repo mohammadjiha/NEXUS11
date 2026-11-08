@@ -37,3 +37,32 @@ Future<void> openScreen(
   await tester.pumpWidget(const SizedBox());
   await tester.pump(const Duration(seconds: 5));
 }
+
+/// Shows [widget] on its own in a page (scrollable unless [scroll] is
+/// false, for a widget that fills the screen itself), the way [openScreen]
+/// shows a screen, and checks it built.
+Future<void> openWidget(
+  WidgetTester tester,
+  Widget widget, {
+  String role = 'player',
+  FakeFirebaseFirestore? db,
+  bool scroll = true,
+}) async {
+  await openScreen(
+    tester,
+    _Page(scroll: scroll, child: widget),
+    role: role,
+    db: db,
+  );
+}
+
+class _Page extends StatelessWidget {
+  const _Page({required this.scroll, required this.child});
+  final bool scroll;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: scroll ? SingleChildScrollView(child: child) : child,
+      );
+}
