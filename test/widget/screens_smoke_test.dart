@@ -3,16 +3,11 @@
 // screen that crashes on open, a missing provider or a broken layout, before
 // a person does.
 
-
-import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
-import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/src/core/widgets/app_error_screen.dart';
 import 'package:nexus/src/features/admin/presentation/screens/import_players_screen.dart';
 import 'package:nexus/src/features/admin/presentation/screens/renewals_board_screen.dart';
 import 'package:nexus/src/features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
-import 'package:nexus/src/features/auth/data/auth_repository.dart';
 import 'package:nexus/src/features/auth/presentation/screens/change_password_screen.dart';
 import 'package:nexus/src/features/auth/presentation/screens/forgot_phone_screen.dart';
 import 'package:nexus/src/features/auth/presentation/screens/terms_consent_screen.dart';
@@ -84,7 +79,6 @@ import 'package:nexus/src/features/support/support_chat.dart';
 import 'package:nexus/src/features/trial/presentation/trial_expired_screen.dart';
 import 'package:nexus/src/features/trial/presentation/trial_request_screen.dart';
 import 'package:nexus/src/features/trial/presentation/trial_status_screen.dart';
-import 'package:nexus/src/features/user/data/user_repository.dart';
 import 'package:nexus/src/features/user/presentation/screens/account_frozen_screen.dart';
 import 'package:nexus/src/features/user/presentation/screens/force_update_screen.dart';
 import 'package:nexus/src/features/user/presentation/screens/gym_inactive_screen.dart';
@@ -94,369 +88,347 @@ import 'package:nexus/src/features/wearables/presentation/screens/connect_device
 import 'package:nexus/src/features/wearables/presentation/screens/heart_rate_detail_screen.dart';
 import 'package:nexus/src/features/wearables/presentation/screens/wearables_dashboard_screen.dart';
 
-import 'helpers/test_helpers.dart';
-
-Future<void> _open(WidgetTester tester, Widget screen, {String role = 'player'}) async {
-  setPhoneViewport(tester);
-  final auth = MockFirebaseAuth(signedIn: true, mockUser: MockUser(uid: 'test_uid'));
-  await tester.pumpWidget(await makeTestApp(
-    screen,
-    authUser: auth.currentUser,
-    user: fakeUser(role: role, gymId: 'g1'),
-    extraOverrides: [
-      firestoreProvider.overrideWithValue(FakeFirebaseFirestore()),
-      firebaseAuthProvider.overrideWithValue(auth),
-    ],
-  ));
-  for (var i = 0; i < 5; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
-  }
-  expect(find.byType(screen.runtimeType), findsOneWidget);
-  // Close the screen so its timers and streams are disposed before the test
-  // ends.
-  await tester.pumpWidget(const SizedBox());
-  await tester.pump(const Duration(seconds: 5));
-}
+import 'helpers/open_screen.dart';
 
 void main() {
   testWidgets('AppErrorScreen opens', (tester) async {
-    await _open(tester, const AppErrorScreen());
+    await openScreen(tester, const AppErrorScreen());
   });
 
   testWidgets('ImportPlayersScreen opens', (tester) async {
-    await _open(tester, const ImportPlayersScreen());
+    await openScreen(tester, const ImportPlayersScreen());
   });
 
   testWidgets('RenewalsBoardScreen opens', (tester) async {
-    await _open(tester, const RenewalsBoardScreen());
+    await openScreen(tester, const RenewalsBoardScreen());
   });
 
   testWidgets('AiTrackingScreen opens', (tester) async {
-    await _open(tester, const AiTrackingScreen());
+    await openScreen(tester, const AiTrackingScreen());
   });
 
   testWidgets('ChangePasswordScreen opens', (tester) async {
-    await _open(tester, const ChangePasswordScreen());
+    await openScreen(tester, const ChangePasswordScreen());
   });
 
   testWidgets('ForgotPhoneScreen opens', (tester) async {
-    await _open(tester, const ForgotPhoneScreen());
+    await openScreen(tester, const ForgotPhoneScreen());
   });
 
   testWidgets('TermsConsentScreen opens', (tester) async {
-    await _open(tester, const TermsConsentScreen());
+    await openScreen(tester, const TermsConsentScreen());
   });
 
   testWidgets('VerifyPhone2FAScreen opens', (tester) async {
-    await _open(tester, const VerifyPhone2FAScreen());
+    await openScreen(tester, const VerifyPhone2FAScreen());
   });
 
   testWidgets('BuddyScreen opens', (tester) async {
-    await _open(tester, const BuddyScreen());
+    await openScreen(tester, const BuddyScreen());
   });
 
   testWidgets('CoachBroadcastScreen opens', (tester) async {
-    await _open(tester, const CoachBroadcastScreen());
+    await openScreen(tester, const CoachBroadcastScreen());
   });
 
   testWidgets('CoachMonitoringScreen opens', (tester) async {
-    await _open(tester, const CoachMonitoringScreen());
+    await openScreen(tester, const CoachMonitoringScreen());
   });
 
   testWidgets('CoachPlayerDetailScreen opens', (tester) async {
-    await _open(tester, const CoachPlayerDetailScreen());
+    await openScreen(tester, const CoachPlayerDetailScreen());
   });
 
   testWidgets('MembersManagementScreen opens', (tester) async {
-    await _open(tester, const MembersManagementScreen());
+    await openScreen(tester, const MembersManagementScreen());
   });
 
   testWidgets('AiCoachChatScreen opens', (tester) async {
-    await _open(tester, const AiCoachChatScreen());
+    await openScreen(tester, const AiCoachChatScreen());
   });
 
   testWidgets('AICoachLiveScreen opens', (tester) async {
-    await _open(tester, const AICoachLiveScreen());
+    await openScreen(tester, const AICoachLiveScreen());
   });
 
   testWidgets('ContactDeveloperScreen opens', (tester) async {
-    await _open(tester, const ContactDeveloperScreen());
+    await openScreen(tester, const ContactDeveloperScreen());
   });
 
   testWidgets('FeedbackScreen opens', (tester) async {
-    await _open(tester, const FeedbackScreen());
+    await openScreen(tester, const FeedbackScreen());
   });
 
   testWidgets('ExercisesScreen opens', (tester) async {
-    await _open(tester, const ExercisesScreen());
+    await openScreen(tester, const ExercisesScreen());
   });
 
   testWidgets('GymDashboardScreen opens', (tester) async {
-    await _open(tester, const GymDashboardScreen());
+    await openScreen(tester, const GymDashboardScreen());
   });
 
   testWidgets('JourneyBoardScreen opens', (tester) async {
-    await _open(tester, const JourneyBoardScreen());
+    await openScreen(tester, const JourneyBoardScreen());
   });
 
   testWidgets('MySubmissionsScreen opens', (tester) async {
-    await _open(tester, const MySubmissionsScreen());
+    await openScreen(tester, const MySubmissionsScreen());
   });
 
   testWidgets('SuggestExerciseScreen opens', (tester) async {
-    await _open(tester, const SuggestExerciseScreen());
+    await openScreen(tester, const SuggestExerciseScreen());
   });
 
   testWidgets('SuggestFoodScreen opens', (tester) async {
-    await _open(tester, const SuggestFoodScreen());
+    await openScreen(tester, const SuggestFoodScreen());
   });
 
   testWidgets('GymMachinesScreen opens', (tester) async {
-    await _open(tester, const GymMachinesScreen());
+    await openScreen(tester, const GymMachinesScreen());
   });
 
   testWidgets('MachineEditScreen opens', (tester) async {
-    await _open(tester, const MachineEditScreen());
+    await openScreen(tester, const MachineEditScreen());
   });
 
   testWidgets('MachineScanScreen opens', (tester) async {
-    await _open(tester, const MachineScanScreen());
+    await openScreen(tester, const MachineScanScreen());
   });
 
   testWidgets('SaMachineTypesScreen opens', (tester) async {
-    await _open(tester, const SaMachineTypesScreen());
+    await openScreen(tester, const SaMachineTypesScreen());
   });
 
   testWidgets('MealMarketScreen opens', (tester) async {
-    await _open(tester, const MealMarketScreen());
+    await openScreen(tester, const MealMarketScreen());
   });
 
   testWidgets('MyMealOrdersScreen opens', (tester) async {
-    await _open(tester, const MyMealOrdersScreen());
+    await openScreen(tester, const MyMealOrdersScreen());
   });
 
   testWidgets('VendorDashboardScreen opens', (tester) async {
-    await _open(tester, const VendorDashboardScreen());
+    await openScreen(tester, const VendorDashboardScreen());
   });
 
   testWidgets('VendorPhoneLoginScreen opens', (tester) async {
-    await _open(tester, const VendorPhoneLoginScreen());
+    await openScreen(tester, const VendorPhoneLoginScreen());
   });
 
   testWidgets('AIFoodScannerScreen opens', (tester) async {
-    await _open(tester, const AIFoodScannerScreen());
+    await openScreen(tester, const AIFoodScannerScreen());
   });
 
   testWidgets('BarcodeScannerScreen opens', (tester) async {
-    await _open(tester, const BarcodeScannerScreen());
+    await openScreen(tester, const BarcodeScannerScreen());
   });
 
   testWidgets('MealTrackingScreen opens', (tester) async {
-    await _open(tester, const MealTrackingScreen());
+    await openScreen(tester, const MealTrackingScreen());
   });
 
   testWidgets('SplashScreen opens', (tester) async {
-    await _open(tester, const SplashScreen());
+    await openScreen(tester, const SplashScreen());
   });
 
   testWidgets('UserGoalOnboardingScreen opens', (tester) async {
-    await _open(tester, const UserGoalOnboardingScreen());
+    await openScreen(tester, const UserGoalOnboardingScreen());
   });
 
   testWidgets('FavoritesScreen opens', (tester) async {
-    await _open(tester, const FavoritesScreen());
+    await openScreen(tester, const FavoritesScreen());
   });
 
   testWidgets('MyPlanScreen opens', (tester) async {
-    await _open(tester, const MyPlanScreen());
+    await openScreen(tester, const MyPlanScreen());
   });
 
   testWidgets('BmiDetailScreen opens', (tester) async {
-    await _open(tester, const BmiDetailScreen());
+    await openScreen(tester, const BmiDetailScreen());
   });
 
   testWidgets('CalorieDetailScreen opens', (tester) async {
-    await _open(tester, const CalorieDetailScreen());
+    await openScreen(tester, const CalorieDetailScreen());
   });
 
   testWidgets('FitnessScoreScreen opens', (tester) async {
-    await _open(tester, const FitnessScoreScreen());
+    await openScreen(tester, const FitnessScoreScreen());
   });
 
   testWidgets('StepsDetailScreen opens', (tester) async {
-    await _open(tester, const StepsDetailScreen());
+    await openScreen(tester, const StepsDetailScreen());
   });
 
   testWidgets('WaterDetailScreen opens', (tester) async {
-    await _open(tester, const WaterDetailScreen());
+    await openScreen(tester, const WaterDetailScreen());
   });
 
   testWidgets('ProfileScreen opens', (tester) async {
-    await _open(tester, const ProfileScreen());
+    await openScreen(tester, const ProfileScreen());
   });
 
   testWidgets('ProfileSettingsScreen opens', (tester) async {
-    await _open(tester, const ProfileSettingsScreen());
+    await openScreen(tester, const ProfileSettingsScreen());
   });
 
   testWidgets('MirrorHomeScreen opens', (tester) async {
-    await _open(tester, const MirrorHomeScreen());
+    await openScreen(tester, const MirrorHomeScreen());
   });
 
   testWidgets('ResourceEditorScreen opens', (tester) async {
-    await _open(tester, const ResourceEditorScreen());
+    await openScreen(tester, const ResourceEditorScreen());
   });
 
   testWidgets('ResourcesAdminScreen opens', (tester) async {
-    await _open(tester, const ResourcesAdminScreen());
+    await openScreen(tester, const ResourcesAdminScreen());
   });
 
   testWidgets('AiCoachDashboardScreen opens', (tester) async {
-    await _open(tester, const AiCoachDashboardScreen());
+    await openScreen(tester, const AiCoachDashboardScreen());
   });
 
   testWidgets('SplitSetupWizardScreen opens', (tester) async {
-    await _open(tester, const SplitSetupWizardScreen());
+    await openScreen(tester, const SplitSetupWizardScreen());
   });
 
   testWidgets('WorkoutLogScreen opens', (tester) async {
-    await _open(tester, const WorkoutLogScreen());
+    await openScreen(tester, const WorkoutLogScreen());
   });
 
   testWidgets('TrainingProfileScreen opens', (tester) async {
-    await _open(tester, const TrainingProfileScreen());
+    await openScreen(tester, const TrainingProfileScreen());
   });
 
   testWidgets('SaAiUsageScreen opens', (tester) async {
-    await _open(tester, const SaAiUsageScreen());
+    await openScreen(tester, const SaAiUsageScreen());
   });
 
   testWidgets('SaAppSettingsScreen opens', (tester) async {
-    await _open(tester, const SaAppSettingsScreen());
+    await openScreen(tester, const SaAppSettingsScreen());
   });
 
   testWidgets('SaAuditLogScreen opens', (tester) async {
-    await _open(tester, const SaAuditLogScreen());
+    await openScreen(tester, const SaAuditLogScreen());
   });
 
   testWidgets('SaChatsScreen opens', (tester) async {
-    await _open(tester, const SaChatsScreen());
+    await openScreen(tester, const SaChatsScreen());
   });
 
   testWidgets('SaCommunityScreen opens', (tester) async {
-    await _open(tester, const SaCommunityScreen());
+    await openScreen(tester, const SaCommunityScreen());
   });
 
   testWidgets('SaFinanceScreen opens', (tester) async {
-    await _open(tester, const SaFinanceScreen());
+    await openScreen(tester, const SaFinanceScreen());
   });
 
   testWidgets('SaShopOrdersScreen opens', (tester) async {
-    await _open(tester, const SaShopOrdersScreen());
+    await openScreen(tester, const SaShopOrdersScreen());
   });
 
   testWidgets('CreateGymScreen opens', (tester) async {
-    await _open(tester, const CreateGymScreen());
+    await openScreen(tester, const CreateGymScreen());
   });
 
   testWidgets('SuperAdminConsentsScreen opens', (tester) async {
-    await _open(tester, const SuperAdminConsentsScreen());
+    await openScreen(tester, const SuperAdminConsentsScreen());
   });
 
   testWidgets('SuperAdminDashboardScreen opens', (tester) async {
-    await _open(tester, const SuperAdminDashboardScreen());
+    await openScreen(tester, const SuperAdminDashboardScreen());
   });
 
   testWidgets('SuperAdminDeviceRequestsScreen opens', (tester) async {
-    await _open(tester, const SuperAdminDeviceRequestsScreen());
+    await openScreen(tester, const SuperAdminDeviceRequestsScreen());
   });
 
   testWidgets('SuperAdminFeedbackScreen opens', (tester) async {
-    await _open(tester, const SuperAdminFeedbackScreen());
+    await openScreen(tester, const SuperAdminFeedbackScreen());
   });
 
   testWidgets('SuperAdminSentMessagesScreen opens', (tester) async {
-    await _open(tester, const SuperAdminSentMessagesScreen());
+    await openScreen(tester, const SuperAdminSentMessagesScreen());
   });
 
   testWidgets('SaTemplatesScreen opens', (tester) async {
-    await _open(tester, const SaTemplatesScreen());
+    await openScreen(tester, const SaTemplatesScreen());
   });
 
   testWidgets('SaLibraryScreen opens', (tester) async {
-    await _open(tester, const SaLibraryScreen());
+    await openScreen(tester, const SaLibraryScreen());
   });
 
   testWidgets('SaKitchenReviewListScreen opens', (tester) async {
-    await _open(tester, const SaKitchenReviewListScreen());
+    await openScreen(tester, const SaKitchenReviewListScreen());
   });
 
   testWidgets('SaDisputesScreen opens', (tester) async {
-    await _open(tester, const SaDisputesScreen());
+    await openScreen(tester, const SaDisputesScreen());
   });
 
   testWidgets('SaLibrarySubmissionsScreen opens', (tester) async {
-    await _open(tester, const SaLibrarySubmissionsScreen());
+    await openScreen(tester, const SaLibrarySubmissionsScreen());
   });
 
   testWidgets('SaProRequestsScreen opens', (tester) async {
-    await _open(tester, const SaProRequestsScreen());
+    await openScreen(tester, const SaProRequestsScreen());
   });
 
   testWidgets('SaSupportInboxScreen opens', (tester) async {
-    await _open(tester, const SaSupportInboxScreen());
+    await openScreen(tester, const SaSupportInboxScreen());
   });
 
   testWidgets('SaTrialRequestsScreen opens', (tester) async {
-    await _open(tester, const SaTrialRequestsScreen());
+    await openScreen(tester, const SaTrialRequestsScreen());
   });
 
   testWidgets('SupportChatScreen opens', (tester) async {
-    await _open(tester, const SupportChatScreen());
+    await openScreen(tester, const SupportChatScreen());
   });
 
   testWidgets('TrialExpiredScreen opens', (tester) async {
-    await _open(tester, const TrialExpiredScreen());
+    await openScreen(tester, const TrialExpiredScreen());
   });
 
   testWidgets('TrialRequestScreen opens', (tester) async {
-    await _open(tester, const TrialRequestScreen());
+    await openScreen(tester, const TrialRequestScreen());
   });
 
   testWidgets('TrialStatusScreen opens', (tester) async {
-    await _open(tester, const TrialStatusScreen());
+    await openScreen(tester, const TrialStatusScreen());
   });
 
   testWidgets('AccountFrozenScreen opens', (tester) async {
-    await _open(tester, const AccountFrozenScreen());
+    await openScreen(tester, const AccountFrozenScreen());
   });
 
   testWidgets('ForceUpdateScreen opens', (tester) async {
-    await _open(tester, const ForceUpdateScreen());
+    await openScreen(tester, const ForceUpdateScreen());
   });
 
   testWidgets('GymInactiveScreen opens', (tester) async {
-    await _open(tester, const GymInactiveScreen());
+    await openScreen(tester, const GymInactiveScreen());
   });
 
   testWidgets('MaintenanceScreen opens', (tester) async {
-    await _open(tester, const MaintenanceScreen());
+    await openScreen(tester, const MaintenanceScreen());
   });
 
   testWidgets('SubscriptionExpiredScreen opens', (tester) async {
-    await _open(tester, const SubscriptionExpiredScreen());
+    await openScreen(tester, const SubscriptionExpiredScreen());
   });
 
   testWidgets('ConnectDeviceScreen opens', (tester) async {
-    await _open(tester, const ConnectDeviceScreen());
+    await openScreen(tester, const ConnectDeviceScreen());
   });
 
   testWidgets('HeartRateDetailScreen opens', (tester) async {
-    await _open(tester, const HeartRateDetailScreen());
+    await openScreen(tester, const HeartRateDetailScreen());
   });
 
   testWidgets('WearablesDashboardScreen opens', (tester) async {
-    await _open(tester, const WearablesDashboardScreen());
+    await openScreen(tester, const WearablesDashboardScreen());
   });
 
 }
