@@ -46,7 +46,7 @@ const FS = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/
 const str = (d, f) => d?.fields?.[f]?.stringValue ?? "";
 const idOf = (d) => d.name.split("/").pop();
 
-// منقول حرفياً عن functions/index.js، المنقول بدوره عن phone_utils.dart.
+// منقول حرفياً عن functions/shared.js، المنقول بدوره عن phone_utils.dart.
 function foldDigits(s) {
   let out = "";
   for (const ch of String(s || "")) {

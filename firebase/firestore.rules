@@ -1006,7 +1006,7 @@ service cloud.firestore {
         'phone2FAPending',
         'temporaryPasswordSet', 'temporaryPassword',
         // trophies / cups are NOT here any more: only the Cloud Functions
-        // award them (see TROPHY in functions/index.js).
+        // award them (see TROPHY in functions/trophies.js).
         // Community moderation (App Store 1.2): the user's own block list.
         // Self-editable — only ever contains other UIDs to hide from this
         // user's own feed; can't affect anyone else's data.
@@ -1858,7 +1858,7 @@ service cloud.firestore {
           request.resource.data.status in ['approved', 'edited', 'rejected'];
       }
 
-      // One-device lock history (functions/index.js, "One-device lock").
+      // One-device lock history (functions/device_lock.js, "One-device lock").
       // Written by the Cloud Functions only; the player, their gym's
       // admins/owners and the super admin can read it.
       match /deviceEvents/{eventId} {
@@ -2259,7 +2259,7 @@ service cloud.firestore {
 
     // Gemini per-user rate-limit counters — written only by geminiGenerate /
     // geminiChat via the Admin SDK (see _enforceGeminiRateLimit in
-    // functions/index.js), same reasoning as /loginAttempts above: exposing
+    // functions/ai.js), same reasoning as /loginAttempts above: exposing
     // this client-side would let a user read or reset their own counter.
     match /geminiRateLimits/{uid} {
       allow read, write: if false;

@@ -5,7 +5,7 @@ part of '../auth_repository.dart';
 // Thrown by [AuthRepository.signInWithEmail] instead of the raw
 // FirebaseAuthException once the account is temporarily locked out after too
 // many wrong-password attempts (enforced server-side by the checkLoginLock /
-// recordLoginResult Cloud Functions — see functions/index.js).
+// recordLoginResult Cloud Functions — see functions/login_security.js).
 class AccountLockedException implements Exception {
   final Duration remaining;
   AccountLockedException(this.remaining);

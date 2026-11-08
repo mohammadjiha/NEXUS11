@@ -26,7 +26,7 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
   String _functionError(FirebaseFunctionsException e) {
     switch (e.code) {
       // The number found an account, but that account's Auth record is gone
-      // — see _authUpdateError in functions/index.js. Distinct from
+      // — see _authUpdateError in functions/shared.js. Distinct from
       // 'not-found' below, which means the number matched nothing at all:
       // one is "we don't know you", the other is "we know you and something
       // is broken on our side". Telling the player the first when it is the

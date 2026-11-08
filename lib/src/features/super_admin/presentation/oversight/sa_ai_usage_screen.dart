@@ -10,7 +10,7 @@ import '../shell/sa_ui.dart';
 import '../shell/sa_user_screen.dart';
 import 'sa_data_views.dart';
 
-/// Who uses the AI features and how much (functions/index.js
+/// Who uses the AI features and how much (functions/oversight.js
 /// superAdminAiUsage — the counters are closed to clients), by person and by
 /// gym, with the per-person switch to stop it.
 class SaAiUsageScreen extends ConsumerStatefulWidget {

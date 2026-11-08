@@ -8,7 +8,7 @@ import '../smart_workout/data/training_repository.dart';
 /// Member journey — read side.
 ///
 /// Everything here is computed once a day on the server
-/// (functions/index.js · computeMemberJourney) and only read by the app:
+/// (functions/club360.js · computeMemberJourney) and only read by the app:
 ///  • users/{uid}/journey/current      one player's stage
 ///  • gyms/{gymId}/journey/latest      every member of the gym, today
 ///  • gyms/{gymId}/journeyDaily/{day}  counts and moves, one doc per day

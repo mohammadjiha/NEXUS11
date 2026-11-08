@@ -385,7 +385,7 @@ extension _VendorDashboardScreenStateOrderCard on _VendorDashboardScreenState {
       // No notification is written from here.
       //
       // The player's "did it arrive?" prompt is raised by onMealDelivered in
-      // functions/index.js, watching for exactly this status transition.
+      // functions/meal_orders.js, watching for exactly this status transition.
       //
       // Not a preference. firestore.rules has no clause that lets a kitchen
       // create a document under users/{uid}/notifications — every create

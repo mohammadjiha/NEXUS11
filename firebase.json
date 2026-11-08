@@ -27,7 +27,9 @@
         ".git",
         "firebase-debug.log",
         "firebase-debug.*.log",
-        "*.local"
+        "*.local",
+        "*.test.js",
+        "test_support"
       ],
       "source": "functions"
     }

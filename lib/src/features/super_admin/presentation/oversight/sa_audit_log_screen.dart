@@ -10,7 +10,7 @@ import '../shell/sa_ui.dart';
 import 'sa_data_views.dart';
 
 /// Every change staff made — written by the audit triggers
-/// (functions/index.js auditUserChanges / auditGymChanges /
+/// (functions/oversight.js auditUserChanges / auditGymChanges /
 /// auditPaymentChanges) and by the super admin's own screens (SaAudit).
 ///
 /// Opened for the whole platform, or for one person ([targetId]) or one gym
