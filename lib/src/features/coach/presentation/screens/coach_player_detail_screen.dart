@@ -50,6 +50,9 @@ part 'coach_player_detail_screen/current_player.dart';
 part 'coach_player_detail_screen/schedule_session_flow.dart';
 part 'coach_player_detail_screen/body_tab.dart';
 part 'coach_player_detail_screen/delete_payment_record.dart';
+part 'coach_player_detail_screen/coach_plan_tab/content.dart';
+part 'coach_player_detail_screen/coach_plan_tab/config_row.dart';
+part 'coach_player_detail_screen/coach_plan_tab/coach_plan_tab.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;

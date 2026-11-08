@@ -39,11 +39,10 @@ a row to the history noting it.
 | Date | Commit | Score | Notes |
 |---|---|---|---|
 | 2026-11-08 | `cf17d0e` (master after #148) | **3.4 / 10** (34.2 / 100) | First score on this rubric. Coverage 14.5%, 20 of 174 screens tested, 2 Firebase calls outside data, analyzer clean, 0 strict modes, 184 `catch (_)`, 30 files over 800 lines, `functions/index.js` 10,840 lines and untested. |
+| 2026-11-08 | phase 1 PR | **5.1 / 10** (50.6 / 100) | Every `catch (_)` now logs its error (184 → 0). 29 of 30 files over 800 lines split into part files; the one left is the generated Phosphor icon table, a single class of constants that cannot span files. |
 
 ### What earns the next points
 
 - Coverage from 14.5% to 30%: +7.8
 - `functions/index.js` split by feature, each part with a test: up to +13
-- `catch (_)` from 184 to 50: +6.7
 - Strict analyzer modes on: +5
-- Files over 800 lines from 30 to 10: +5
