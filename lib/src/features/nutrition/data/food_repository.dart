@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../domain/food_categories.dart';
 import '../domain/models/food_model.dart';
@@ -46,7 +47,8 @@ class FoodRepository {
       return snap.docs
           .map((d) => FoodModel.fromMap(d.id, d.data()))
           .toList();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'nutrition.food_repository');
       return const [];
     }
   }
@@ -89,7 +91,8 @@ class FoodRepository {
       return snap.docs
           .map((d) => FoodModel.fromMap(d.id, d.data()))
           .toList();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'nutrition.food_repository');
       return const [];
     }
   }

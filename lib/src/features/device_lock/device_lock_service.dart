@@ -1,4 +1,5 @@
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../core/services/device_id_service.dart';
 import 'data/device_lock_repository.dart';
@@ -81,7 +82,8 @@ class DeviceLockService {
       final d = await DeviceIdService.identity();
       if (d.id.isEmpty) return DeviceLockStatus.allowed;
       return DeviceLockStatus.fromMap(await _call('deviceCheckIn'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'device_lock.device_lock_service');
       return DeviceLockStatus.allowed;
     }
   }

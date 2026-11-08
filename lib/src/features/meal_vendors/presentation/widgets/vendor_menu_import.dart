@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
@@ -84,7 +85,8 @@ Future<void> importVendorMenuCsv(BuildContext context, String vendorId) async {
       AppSnackbar.success(context,
           L.t('${parsed.items.length} dishes added', 'انضاف ${parsed.items.length} صنف'));
     }
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'meal_vendors.vendor_menu_import');
     if (context.mounted) {
       AppSnackbar.error(context, L.t('Could not import', 'تعذّر الاستيراد'));
     }

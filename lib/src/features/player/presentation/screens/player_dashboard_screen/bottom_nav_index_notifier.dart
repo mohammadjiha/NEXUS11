@@ -173,7 +173,8 @@ final todaysRoutineProvider = Provider<RoutineModel?>((ref) {
       // unrelated routine (BUG-4 fix — was `routines.first`).
       try {
         return routines.firstWhere((r) => r.id == routineId);
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'player.bottom_nav_index_notifier');
         return null;
       }
     },

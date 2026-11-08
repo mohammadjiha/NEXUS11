@@ -75,7 +75,8 @@ class SuperAdminService {
 
     try {
       secondaryApp = Firebase.app(secondaryName);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'super_admin.super_admin_service');
       secondaryApp = await Firebase.initializeApp(
         name: secondaryName,
         options: Firebase.app().options,
@@ -241,7 +242,10 @@ class SuperAdminService {
       // ORIGINAL error so the super admin sees the real cause.
       try {
         await created.user.delete();
-      } catch (_) {/* leave rethrow of original error to surface */}
+      } catch (caught) {
+        logIgnoredError(caught, 'super_admin.super_admin_service');
+        /* leave rethrow of original error to surface */
+      }
       rethrow;
     } finally {
       // Always release the secondary session, success or failure.
@@ -393,7 +397,8 @@ class SuperAdminService {
             type:          type,
             superAdminUid: superAdminUid,
           );
-        } catch (_) {
+        } catch (caught) {
+          logIgnoredError(caught, 'super_admin.super_admin_service');
           failed.add(gymId);
         }
       }),

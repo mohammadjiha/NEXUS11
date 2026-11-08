@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/data/actor_stamp.dart';
 import '../../../core/services/subscription_freeze_service.dart';
@@ -158,7 +159,8 @@ class SaActions {
           .firstWhere((s) => s.data()?['push'] is Map)
           .timeout(wait);
       return (snap.data()!['push'] as Map)['status'] as String?;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'super_admin.sa_actions');
       return null;
     }
   }

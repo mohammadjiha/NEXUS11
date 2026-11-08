@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
@@ -349,7 +350,8 @@ class _SpotRequestSheetState extends ConsumerState<SpotRequestSheet> {
         zone: _zone,
       );
       setState(() => _requestId = id);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'spotter.spotter_widgets');
       setState(() => _error = L.t('Could not send. Try again.',
           'ما انبعت الطلب. جرّب كمان مرة.'));
     } finally {

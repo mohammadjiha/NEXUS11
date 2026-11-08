@@ -136,7 +136,8 @@ mixin _Notifications on _AdminRepositoryBase {
         batch.delete(d.reference);
       }
       await batch.commit();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'admin.notifications');
       // Best-effort cleanup — never block the screen on it.
     }
   }

@@ -336,7 +336,8 @@ extension _CoachPlayerDetailScreenStateCurrentPlayer on _CoachPlayerDetailScreen
       final now = DateTime.now();
       if (d.day == now.day && d.month == now.month) return 'today'.tr(context);
       return DateFormat('EEE').format(d); // Mon, Tue...
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coach.current_player');
       return '';
     }
   }

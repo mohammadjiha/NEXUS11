@@ -117,7 +117,8 @@ class _ReportsCard extends ConsumerWidget {
                           } else {
                             await repo.resolveReports(gymId, me.uid, id);
                           }
-                        } catch (_) {
+                        } catch (caught) {
+                          logIgnoredError(caught, 'machines.machine_photo');
                           if (context.mounted) {
                             AppSnackbar.error(
                                 context, L.t("Couldn't save", 'ما انحفظ'));

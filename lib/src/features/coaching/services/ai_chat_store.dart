@@ -47,7 +47,8 @@ class AiChatStore {
                       : e.value,
             },
       ];
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coaching.ai_chat_store');
       return const [];
     }
   }
@@ -66,7 +67,8 @@ class AiChatStore {
           : kept;
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_key(uid), jsonEncode(tail));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coaching.ai_chat_store');
       // A chat that can't be written down still works; it just won't be
       // there next time.
     }
@@ -85,7 +87,8 @@ class AiChatStore {
     try {
       final prefs = await SharedPreferences.getInstance();
       return prefs.getString(_toneKey(uid));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coaching.ai_chat_store');
       return null;
     }
   }

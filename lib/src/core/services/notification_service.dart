@@ -350,7 +350,8 @@ class NotificationService {
       final s = await FirebaseMessaging.instance.getNotificationSettings();
       return s.authorizationStatus == AuthorizationStatus.authorized ||
           s.authorizationStatus == AuthorizationStatus.provisional;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.notification_service');
       // Unknown is not "off": no banner on a guess.
       return true;
     }
@@ -569,7 +570,8 @@ class NotificationService {
         final snap = await ref.get().timeout(const Duration(seconds: 4));
         final d = snap.data();
         if (d != null) n = {...n, ...d};
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'core.notification_service');
         // Offline or already gone: the push's own type and route still work.
       }
       unawaited(ref.delete().then((_) {}, onError: (_) {}));
@@ -581,7 +583,8 @@ class NotificationService {
     try {
       final open = await _stillOpen(link, uid);
       return (target: open, ended: open == null, title: t, body: b);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.notification_service');
       return (target: link, ended: false, title: t, body: b);
     }
   }

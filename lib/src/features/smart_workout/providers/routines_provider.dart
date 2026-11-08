@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../data/training_repository.dart';
@@ -64,7 +65,8 @@ class RoutinesNotifier extends AsyncNotifier<List<RoutineModel>> {
         return newRoutines;
       }
       return baseRoutines;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.routines_provider');
       return baseRoutines;
     }
   }

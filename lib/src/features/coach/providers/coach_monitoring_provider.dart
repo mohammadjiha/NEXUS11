@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../profile/providers/body_metrics_provider.dart';
 import '../../smart_workout/data/training_repository.dart';
@@ -184,7 +185,8 @@ final playerRoutinesProvider = StreamProvider.family<List<RoutineModel>, String>
     final dynamic decoded = jsonDecode(jsonString);
     final List<dynamic> jsonData = decoded is Map ? decoded['routines'] : decoded;
     baseRoutines = jsonData.map((e) => RoutineModel.fromJson(e as Map<String, dynamic>)).toList();
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'coach.coach_monitoring_provider');
     baseRoutines = [];
   }
 

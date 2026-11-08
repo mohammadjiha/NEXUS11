@@ -114,7 +114,8 @@ extension _ProfileSettingsScreenGroupTitle on ProfileSettingsScreen {
     }
     try {
       await setAiTrainingShare(ref.read(trainingRepositoryProvider), uid, share);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'profile.group_title');
       if (context.mounted) {
         AppSnackbar.error(
           context,

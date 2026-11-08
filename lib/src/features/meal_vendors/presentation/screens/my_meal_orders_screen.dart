@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -815,7 +816,8 @@ class _BundleBlockState extends ConsumerState<_BundleBlock> {
         'schedule': days.map((d) => d.toMap()).toList(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.my_meal_orders_screen');
       if (mounted) AppSnackbar.error(context, L.isAr ? 'ما انحفظ التعديل' : 'Could not save');
     }
     if (mounted) setState(() => _busy = false);

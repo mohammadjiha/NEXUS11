@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../steps/step_state.dart';
 import '../steps/step_store.dart';
@@ -95,7 +96,8 @@ class HealthSyncService {
     if (!await healthService.wasLinked()) return false;
     try {
       await syncNow();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'wearables.health_sync_service');
       // Offline, or a rule refused the write — the readers are still worth
       // refreshing locally.
     }

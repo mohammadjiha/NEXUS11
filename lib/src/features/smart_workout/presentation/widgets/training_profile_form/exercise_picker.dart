@@ -230,7 +230,8 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
       await markBodyDataConfirmed(uid);
       _stamped = true;
       return true;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.exercise_picker');
       return false;
     }
   }

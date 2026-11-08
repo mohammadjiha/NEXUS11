@@ -106,7 +106,8 @@ Future<void> _confirmReport(
           'Thanks for reporting. Our team will review this within 24 hours.',
           'شكرًا لإبلاغك. سيراجع فريقنا هذا خلال 24 ساعة.')),
     ));
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'community.community_actions');
     messenger.showSnackBar(SnackBar(
       content: Text(L.t('Could not send report. Try again.',
           'تعذّر إرسال البلاغ. حاول مرة أخرى.')),
@@ -164,7 +165,8 @@ Future<void> _confirmBlockUser(
     messenger.showSnackBar(SnackBar(
       content: Text(L.t('User blocked.', 'تم حظر المستخدم.')),
     ));
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'community.community_actions');
     messenger.showSnackBar(SnackBar(
       content: Text(L.t('Could not block. Try again.',
           'تعذّر الحظر. حاول مرة أخرى.')),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -206,7 +207,8 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
         _hasMore = page.hasMore;
         _isLoadingMore = false;
       });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'nutrition.food_search_screen');
       if (!mounted || run != _searchRun) return;
       setState(() {
         _isLoadingMore = false;

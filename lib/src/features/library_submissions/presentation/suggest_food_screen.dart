@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -193,7 +194,8 @@ class _SuggestFoodScreenState extends ConsumerState<SuggestFoodScreen> {
             return f.localizedName(L.code);
           }
         }
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'library_submissions.suggest_food_screen');
         // The server's own duplicate check still runs.
       }
     }

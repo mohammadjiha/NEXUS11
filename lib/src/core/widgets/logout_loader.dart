@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import 'spinning_dumbbell.dart';
 
@@ -64,7 +65,8 @@ Future<void> runSignOutWithLoader({
 
   try {
     await signOut();
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'core.logout_loader');
     // Ignored — the auth-state redirect sends the user to /login anyway.
   } finally {
     // Remove the overlay dialog.

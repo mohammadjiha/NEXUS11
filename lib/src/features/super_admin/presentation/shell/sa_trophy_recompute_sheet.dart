@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/nexus_athletic.dart';
@@ -74,7 +75,8 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
       if (!mounted) return;
       setState(() => _busy = false);
       AppSnackbar.error(context, e.message ?? L.t('Something went wrong', 'صار خطأ'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'super_admin.sa_trophy_recompute_sheet');
       if (!mounted) return;
       setState(() => _busy = false);
       AppSnackbar.error(context, L.t('Something went wrong', 'صار خطأ'));

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -663,7 +664,8 @@ class _MealCartSheetState extends ConsumerState<MealCartSheet> {
       Navigator.of(context).pop();
       AppSnackbar.success(context, L.t('Order sent to the kitchen', 'وصل الطلب للمطبخ'));
       ref.read(mealCartProvider.notifier).clear();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.meal_cart');
       if (mounted) {
         setState(() {
           _sending = false;

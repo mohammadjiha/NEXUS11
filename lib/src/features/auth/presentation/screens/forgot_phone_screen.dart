@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -302,7 +303,8 @@ class _ForgotPhoneScreenState extends ConsumerState<ForgotPhoneScreen> {
       await _signOutOfFlow();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = _authError(e); });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'auth.forgot_phone_screen');
       await _signOutOfFlow();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = 'generic_error_retry'.tr(context); });
@@ -316,7 +318,8 @@ class _ForgotPhoneScreenState extends ConsumerState<ForgotPhoneScreen> {
       if (ref.read(authRepositoryProvider).currentUser != null) {
         await ref.read(authRepositoryProvider).endSession();
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'auth.forgot_phone_screen');
       // The router still treats the session as signed out and retries the
       // sign-out, because the flow flag is only cleared below on success.
       return;
@@ -450,7 +453,8 @@ class _ForgotPhoneScreenState extends ConsumerState<ForgotPhoneScreen> {
       _restartAfterFailedReset();
       if (!mounted) return;
       setState(() { _isLoading = false; _error = _functionError(e); });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'auth.forgot_phone_screen');
       await _signOutOfFlow();
       _restartAfterFailedReset();
       if (!mounted) return;

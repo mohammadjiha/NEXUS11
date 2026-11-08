@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -192,7 +193,8 @@ class SaMachineTypesScreen extends ConsumerWidget {
         ));
         if (context.mounted) AppSnackbar.success(context, L.t('Saved', 'انحفظ'));
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.sa_machine_types_screen');
       if (context.mounted) AppSnackbar.error(context, L.t('Not saved', 'ما انحفظ'));
     }
   }

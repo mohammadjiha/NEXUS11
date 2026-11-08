@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/services/gemini_proxy_service.dart';
 import '../../gym/models/exercise_model.dart';
@@ -144,7 +145,8 @@ class GeminiWorkoutService {
           result.days.any((d) => !d.isRest) &&
           result.routines.values.any((r) => r.exercises.isNotEmpty);
       return ok ? (plan: result, ai: true, split: split) : ruleEngine();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.gemini_workout_service');
       return ruleEngine();
     }
   }
@@ -392,7 +394,8 @@ class GeminiWorkoutService {
         jsonOnly: true,
       ).timeout(const Duration(seconds: 20));
       return parseSplit(raw, options);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.gemini_workout_service');
       return null;
     }
   }
@@ -404,7 +407,8 @@ class GeminiWorkoutService {
       final text = raw.substring(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
       final split = (jsonDecode(text) as Map)['split'];
       return options.contains(split) ? split as String : null;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.gemini_workout_service');
       return null;
     }
   }
@@ -520,7 +524,8 @@ class GeminiWorkoutService {
     dynamic decoded;
     try {
       decoded = jsonDecode(jsonStr);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.gemini_workout_service');
       return null;
     }
     final daysJson = (decoded is Map ? decoded['days'] : null);

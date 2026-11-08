@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -69,7 +70,8 @@ class _CoachSetNutritionScreenState
       } else {
         setState(() => _loaded = true);
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coach.coach_set_nutrition_screen');
       if (mounted) setState(() => _loaded = true);
     }
   }
@@ -941,7 +943,8 @@ class _MealDraft {
       if (isPm && hour != 12) hour += 12;
       if (!isPm && hour == 12) hour = 0;
       return TimeOfDay(hour: hour, minute: minute);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coach.coach_set_nutrition_screen');
       return null;
     }
   }

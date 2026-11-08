@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -114,7 +115,8 @@ class _VendorPrepScreenState extends ConsumerState<VendorPrepScreen> {
             next.id,
           );
       unawaited(HapticFeedback.mediumImpact());
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_prep_screen');
       if (mounted) AppSnackbar.error(context, L.t('Could not update', 'تعذّر التحديث'));
     }
     if (mounted) setState(() => _busy = false);
@@ -127,7 +129,8 @@ class _VendorPrepScreenState extends ConsumerState<VendorPrepScreen> {
         'updatedAt': FieldValue.serverTimestamp(),
       });
       unawaited(HapticFeedback.mediumImpact());
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_prep_screen');
       if (mounted) AppSnackbar.error(context, L.t('Could not update', 'تعذّر التحديث'));
     }
   }
@@ -135,7 +138,8 @@ class _VendorPrepScreenState extends ConsumerState<VendorPrepScreen> {
   Future<void> _print(List<MealOrder> orders, String kitchen) async {
     try {
       await printKitchenTickets(orders, kitchenName: kitchen, dayKey: _today, dueLabel: _dueLabel);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_prep_screen');
       if (mounted) AppSnackbar.error(context, L.t('Could not print', 'تعذّرت الطباعة'));
     }
   }

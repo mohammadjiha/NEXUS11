@@ -97,7 +97,8 @@ class SpotterService {
         ),
       );
       return (LocResult.inside, pos);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'spotter.spotter_service');
       return (LocResult.error, null);
     }
   }

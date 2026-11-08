@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
@@ -97,7 +98,8 @@ class _VendorProfileSheetState extends ConsumerState<_VendorProfileSheet> {
       unawaited(HapticFeedback.lightImpact());
       Navigator.pop(context);
       AppSnackbar.success(context, L.t('Saved', 'انحفظت التعديلات'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_profile_sheet');
       if (!mounted) return;
       setState(() {
         _saving = false;

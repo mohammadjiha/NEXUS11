@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 import 'package:uuid/uuid.dart';
 
@@ -473,7 +474,8 @@ class _HumanCoachChatScreenState extends ConsumerState<HumanCoachChatScreen> {
             'Thanks for reporting. Our team will review this within 24 hours.',
             'شكرًا لإبلاغك. سيراجع فريقنا هذا خلال 24 ساعة.')),
       ));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coaching.human_coach_chat_screen');
       messenger.showSnackBar(SnackBar(
         content: Text(L.t('Could not send report. Try again.',
             'تعذّر إرسال البلاغ. حاول مرة أخرى.')),

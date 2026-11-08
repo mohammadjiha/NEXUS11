@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../smart_workout/models/routine_model.dart';
 
@@ -117,7 +118,8 @@ class AiSuggestion {
     if (rawEx is Map) {
       try {
         newEx = RoutineExercise.fromJson(Map<String, dynamic>.from(rawEx));
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'ai_tracking.ai_tracking_models');
         newEx = null; // malformed AI output — drop the exercise, keep the text
       }
     }
@@ -200,7 +202,8 @@ class AiTrackingAnalysis {
         if (e is Map) {
           try {
             out.add(fromJson(Map<String, dynamic>.from(e), i));
-          } catch (_) {
+          } catch (caught) {
+            logIgnoredError(caught, 'ai_tracking.ai_tracking_models');
             // skip malformed entry instead of killing the whole analysis
           }
         }
@@ -313,7 +316,8 @@ class AiMealPlan {
         if (m is Map) {
           try {
             meals.add(AiMeal.fromJson(Map<String, dynamic>.from(m)));
-          } catch (_) {
+          } catch (caught) {
+            logIgnoredError(caught, 'ai_tracking.ai_tracking_models');
             // skip malformed meal
           }
         }
@@ -377,7 +381,8 @@ class AiPlan {
         if (value is Map<String, dynamic>) {
           try {
             out[day] = RoutineModel.fromJson(value);
-          } catch (_) {
+          } catch (caught) {
+            logIgnoredError(caught, 'ai_tracking.ai_tracking_models');
             // skip malformed day
           }
         }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -100,7 +101,8 @@ Future<void> openWhatsAppToPlayer(
         L.t('Could not open WhatsApp', 'تعذّر فتح واتساب'),
       );
     }
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'core.whatsapp_dues_button');
     if (context.mounted) {
       AppSnackbar.error(
         context,

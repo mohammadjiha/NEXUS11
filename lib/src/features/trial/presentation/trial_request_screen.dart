@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
@@ -147,7 +148,8 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
       String status = 'ok';
       try {
         status = await TrialService.checkPhone(phone);
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'trial.trial_request_screen');
         // Unreachable: the server checks again when the request is sent.
       }
       if (!mounted) return;
@@ -307,7 +309,8 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
       if (ref.read(authRepositoryProvider).currentUser != null) {
         await ref.read(authRepositoryProvider).endSession();
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'trial.trial_request_screen');
       return false;
     }
     endPhoneAuthFlow();

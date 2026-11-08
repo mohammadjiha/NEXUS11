@@ -214,7 +214,8 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
       });
       if (mounted) setState(() => _saving = false);
       return true;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_setup_wizard');
       return _fail(L.t('Could not save — check your connection', 'ما انحفظ، تأكد من الإنترنت'));
     }
   }
@@ -255,7 +256,8 @@ class _VendorSetupWizardState extends ConsumerState<VendorSetupWizard> {
         _editingAfterSubmit = false;
       });
       AppSnackbar.success(context, L.t('Sent to NEXUS for review', 'انبعت لـ NEXUS للمراجعة'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_setup_wizard');
       _fail(L.t('Could not send — try again', 'ما انبعت، جرّب كمان مرة'));
     }
   }

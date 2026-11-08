@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -74,7 +75,8 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
             byUid: me.uid,
             byName: name,
           );
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.player_health_panel');
       if (mounted) {
         AppSnackbar.show(
           context,

@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/data/actor_stamp.dart';
 import '../../../core/data/gym_limits.dart';
@@ -461,7 +462,10 @@ class CoachRepository {
         // when the commit throws.
         try {
           await userCredential.user?.delete();
-        } catch (_) {/* leave rethrow of original error to surface */}
+        } catch (caught) {
+          logIgnoredError(caught, 'coach.coach_repository');
+          /* leave rethrow of original error to surface */
+        }
         rethrow;
       }
     } finally {

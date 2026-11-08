@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -49,7 +50,8 @@ class GymTrainingScreen extends ConsumerWidget {
       present ? next.remove(id) : next.add(id);
       try {
         await repo.setAbsent(gymId, me.uid, next);
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'smart_workout.gym_training_screen');
         if (context.mounted) {
           AppSnackbar.error(
               context, L.t("Couldn't save — try again", 'ما انحفظ — جرّب كمان مرة'));
@@ -133,7 +135,8 @@ class GymTrainingScreen extends ConsumerWidget {
         if (res.isEmpty && old != null && absent.contains(old.id)) {
           await repo.setAbsent(gymId, me.uid, {...absent}..remove(old.id));
         }
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'smart_workout.gym_training_screen');
         if (context.mounted) {
           AppSnackbar.error(
               context, L.t("Couldn't save — try again", 'ما انحفظ — جرّب كمان مرة'));
@@ -209,7 +212,8 @@ class GymTrainingScreen extends ConsumerWidget {
                     'انحفظ — اللاعبين بيشوفوها أول شي لما يبدّلوه'),
           );
         }
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'smart_workout.gym_training_screen');
         if (context.mounted) {
           AppSnackbar.error(
               context, L.t("Couldn't save — try again", 'ما انحفظ — جرّب كمان مرة'));

@@ -2,6 +2,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../core/providers/locale_provider.dart';
 import '../../../core/constants/app_constants.dart';
@@ -125,7 +126,8 @@ class AICoachNotifier extends Notifier<AICoachState> {
       final jpeg =
           await Isolate.run(() => contactSheet(frames, rotationDeg: rotationDeg));
       return (jpeg: jpeg, reps: repNumbers);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coaching.ai_coach_provider');
       return null;
     }
   }

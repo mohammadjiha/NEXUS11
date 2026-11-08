@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:pedometer/pedometer.dart';
 
 import '../services/health_service.dart';
@@ -272,7 +273,8 @@ class _StepSession {
     int health;
     try {
       health = await healthService.getTodaySteps();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'wearables.step_tracker');
       return;
     }
     if (health <= 0 || _stopped) return;

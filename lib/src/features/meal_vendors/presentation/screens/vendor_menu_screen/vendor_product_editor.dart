@@ -559,7 +559,8 @@ class _VendorProductEditorState extends ConsumerState<VendorProductEditor> {
         'after': a,
         'confirmed': !_needsConfirm || _recipeConfirmed,
       });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_product_editor');
       // The dish itself is saved; a missing log line is not worth failing
       // the save over.
     }
@@ -607,7 +608,8 @@ class _VendorProductEditorState extends ConsumerState<VendorProductEditor> {
           .read(mealVendorRepositoryProvider)
           .deleteProduct(widget.existing!.id);
       if (mounted) Navigator.pop(context);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_product_editor');
       if (mounted) {
         AppSnackbar.error(context, L.t('Could not delete', 'تعذّر الحذف'));
       }

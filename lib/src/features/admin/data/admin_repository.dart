@@ -6,6 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/data/actor_stamp.dart';
 import '../../../core/data/gym_limits.dart';
@@ -228,7 +229,8 @@ abstract class _AdminRepositoryBase {
             'setAt': FieldValue.serverTimestamp(),
             'setBy': addedByUid,
           });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'admin.admin_repository');
       // Best-effort: the account and main profile already exist even if
       // this write fails; the admin can still reset the password later.
     }
@@ -260,7 +262,8 @@ abstract class _AdminRepositoryBase {
               'registeredBy': addedByUid,
               'isImport': true,
             });
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'admin.admin_repository');
         /* non-critical */
       }
     }
@@ -283,7 +286,8 @@ abstract class _AdminRepositoryBase {
             'status': 'active',
             'joinedAt': Timestamp.fromDate(now),
           });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'admin.admin_repository');
       /* non-critical — user doc already saved */
     }
 
@@ -303,7 +307,8 @@ abstract class _AdminRepositoryBase {
             'addedBy': addedByUid,
             'addedAt': Timestamp.fromDate(now),
           }, SetOptions(merge: true));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'admin.admin_repository');
       /* non-critical */
     }
 
@@ -330,7 +335,8 @@ abstract class _AdminRepositoryBase {
             'updatedAt': FieldValue.serverTimestamp(),
           }, SetOptions(merge: true));
         }
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'admin.admin_repository');
         /* non-critical */
       }
     }

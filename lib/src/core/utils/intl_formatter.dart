@@ -16,6 +16,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 abstract final class AppIntl {
   // ── Setup ──────────────────────────────────────────────────────────────────
@@ -40,7 +41,8 @@ abstract final class AppIntl {
   static String _locale(BuildContext context) {
     try {
       return Localizations.localeOf(context).toLanguageTag();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.intl_formatter');
       return 'en';
     }
   }

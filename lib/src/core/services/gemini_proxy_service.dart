@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import 'perf.dart';
 
@@ -124,7 +125,8 @@ class GeminiProxy {
           )
           .call<dynamic>()
           .then<void>((_) {}, onError: (Object _) {});
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.gemini_proxy_service');
       // FirebaseFunctions.instance throws synchronously when Firebase isn't
       // initialised (widget tests, a failed start-up). A warm-up is only a
       // nicety, so it stays silent rather than breaking the screen's initState.

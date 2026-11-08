@@ -400,7 +400,8 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     // in SharedPreferences.)
     try {
       await ref.read(authRepositoryProvider).endSession();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'auth.verify_phone_2fa_screen');
       // Still signed in: keep the 2FA flag armed so the router keeps the
       // account on this screen rather than letting it through.
       _aborting = false;

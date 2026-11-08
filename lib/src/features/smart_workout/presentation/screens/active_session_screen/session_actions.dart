@@ -337,7 +337,8 @@ extension _SessionActions on _ActiveSessionScreenState {
             'senderId': me.uid,
             'createdAt': FieldValue.serverTimestamp(),
           });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.session_actions');
       // Best-effort, like the skip ping.
     }
   }

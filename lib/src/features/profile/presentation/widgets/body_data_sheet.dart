@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -111,7 +112,8 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
       AppSnackbar.success(context, L.t('Thanks — noted', 'تمام، انسجّلت'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'profile.body_data_sheet');
       if (mounted) {
         setState(() {
           _saving = false;
@@ -166,7 +168,8 @@ class _BodyDataSheetState extends ConsumerState<BodyDataSheet> {
       if (!mounted) return;
       Navigator.of(context).pop(true);
       AppSnackbar.success(context, L.t('Saved', 'انحفظت بياناتك'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'profile.body_data_sheet');
       if (mounted) {
         setState(() {
           _saving = false;

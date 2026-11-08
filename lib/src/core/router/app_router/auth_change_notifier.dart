@@ -611,7 +611,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool _readAuthFlowPending() {
     try {
       return app_main.globalSharedPrefs.getBool(_kAuthFlowKey) ?? false;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.auth_change_notifier');
       return false;
     }
   }
@@ -668,7 +669,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
       } else {
         app_main.globalSharedPrefs.remove(_k2FAPendingKey);
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.auth_change_notifier');
       // Prefs unavailable → the in-memory flag still protects THIS session.
       // Only restart-survival is weakened, and only on this device.
     }
@@ -677,7 +679,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool _readLocal2FAPending() {
     try {
       return app_main.globalSharedPrefs.getBool(_k2FAPendingKey) ?? false;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.auth_change_notifier');
       return false;
     }
   }

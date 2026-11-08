@@ -59,7 +59,8 @@ mixin _Payments on _AdminRepositoryBase {
           for (final doc in snap.docs) {
             try {
               records.add(PaymentRecord.fromFirestore(doc, '', uid));
-            } catch (_) {
+            } catch (caught) {
+              logIgnoredError(caught, 'admin.payments');
               /* skip corrupt payment doc */
             }
           }

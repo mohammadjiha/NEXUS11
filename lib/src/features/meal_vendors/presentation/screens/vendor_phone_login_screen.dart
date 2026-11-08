@@ -140,7 +140,8 @@ class _VendorPhoneLoginScreenState extends ConsumerState<VendorPhoneLoginScreen>
         status = await ref
             .read(mealVendorRepositoryProvider)
             .checkVendorLoginPhone(phone);
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'meal_vendors.vendor_phone_login_screen');
         // Server unreachable / not deployed yet: fall back to the check
         // after sign-in below rather than blocking every kitchen.
       }
@@ -307,7 +308,8 @@ class _VendorPhoneLoginScreenState extends ConsumerState<VendorPhoneLoginScreen>
       if (ref.read(authRepositoryProvider).currentUser != null) {
         await ref.read(authRepositoryProvider).endSession();
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_phone_login_screen');
       return false;
     }
     endPhoneAuthFlow();

@@ -55,7 +55,8 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
           _checkedCount++;
         });
         }
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'admin.preview_sheet');
         if (mounted) {
           setState(() {
           _pRows[i].checked = true;
@@ -177,7 +178,10 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
             existingCount: existCount,
             failedCount:   failedCount,
           );
-        } catch (_) { /* non-critical — don't block UX */ }
+        } catch (caught) {
+          logIgnoredError(caught, 'admin.preview_sheet');
+          /* non-critical — don't block UX */
+        }
       }
 
       if (mounted) Navigator.pop(context);

@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../domain/models/food_model.dart';
 
@@ -56,7 +57,8 @@ class BarcodeFoodService {
         unawaited(_saveToMyScanned(code, food));
       }
       return food;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'nutrition.barcode_food_service');
       return null;
     }
   }
@@ -80,7 +82,8 @@ class BarcodeFoodService {
       final data = doc.data();
       if (data == null) return null;
       return FoodModel.fromMap(doc.id, data);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'nutrition.barcode_food_service');
       return null;
     }
   }

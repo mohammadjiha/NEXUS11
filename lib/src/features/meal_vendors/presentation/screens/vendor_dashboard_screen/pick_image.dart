@@ -48,7 +48,8 @@ extension _VendorDashboardScreenStatePickImage on _VendorDashboardScreenState {
       await ref
           .read(mealVendorRepositoryProvider)
           .updateVendor(vendorId, {slot == 'logo' ? 'logoUrl' : 'coverUrl': url});
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.pick_image');
       // The file is up but the document did not take the URL — so the picture
       // exists and nothing points at it. Said out loud rather than left as a
       // picture that silently never changed.
