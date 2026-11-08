@@ -392,7 +392,7 @@ extension _CoachMonitoringScreenStateTopbar on _CoachMonitoringScreenState {
               ((nutData['carbsCurrent'] as num?) ?? 0) * 4 +
               ((nutData['fatCurrent'] as num?) ?? 0) * 9)
           .round();
-      tKcal = nutData['totalCaloriesTarget'] ?? 0;
+      tKcal = nutData['totalCaloriesTarget'] as int? ?? 0;
       if (tKcal > 0) {
         nutCompletion = ((cKcal / tKcal) * 100).clamp(0, 100);
       }

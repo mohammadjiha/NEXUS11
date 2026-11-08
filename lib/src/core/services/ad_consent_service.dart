@@ -89,7 +89,7 @@ class AdConsentService {
     // Small delay: iOS silently ignores the prompt if it is requested before
     // the app is fully foregrounded, which shows up as "the dialog never
     // appeared" and leaves the app permanently non-personalized.
-    await Future.delayed(const Duration(milliseconds: 500));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
     final result =
         await AppTrackingTransparency.requestTrackingAuthorization();
     debugPrint('AdConsent: ATT result = $result');

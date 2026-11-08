@@ -14,7 +14,7 @@ class PlateCalculatorSheet extends ConsumerStatefulWidget {
   const PlateCalculatorSheet({super.key});
 
   static void show(BuildContext context) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

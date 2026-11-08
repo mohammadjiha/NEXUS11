@@ -225,7 +225,7 @@ extension _AdminMoreViewCoachCard on AdminMoreView {
     List<UserModel> allPlayers,
     String gymId,
   ) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -250,7 +250,7 @@ extension _AdminMoreViewCoachCard on AdminMoreView {
     WidgetRef ref,
     String gymId,
   ) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -270,7 +270,7 @@ extension _AdminMoreViewCoachCard on AdminMoreView {
     WidgetRef ref,
     String gymId,
   ) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

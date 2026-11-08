@@ -191,7 +191,7 @@ String _labelFor(ResourceType t, BuildContext context) => switch (t) {
 void _open(BuildContext context, ResourceItem item) {
   Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => ResourceDetailScreen(id: item.id)),
+    MaterialPageRoute<void>(builder: (_) => ResourceDetailScreen(id: item.id)),
   );
 }
 

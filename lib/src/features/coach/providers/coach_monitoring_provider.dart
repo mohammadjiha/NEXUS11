@@ -183,7 +183,7 @@ final playerRoutinesProvider = StreamProvider.family<List<RoutineModel>, String>
   try {
     final jsonString = await rootBundle.loadString('assets/data/ms_routines.json');
     final dynamic decoded = jsonDecode(jsonString);
-    final List<dynamic> jsonData = decoded is Map ? decoded['routines'] : decoded;
+    final List<dynamic> jsonData = (decoded is Map ? decoded['routines'] : decoded) as List<dynamic>;
     baseRoutines = jsonData.map((e) => RoutineModel.fromJson(e as Map<String, dynamic>)).toList();
   } catch (caught) {
     logIgnoredError(caught, 'coach.coach_monitoring_provider');

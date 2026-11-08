@@ -227,7 +227,7 @@ extension _ImportPlayersScreenStateBackfillPayments on _ImportPlayersScreenState
 
     _rebuild(() { _isParsing = true; _fileName = file.name; });
     // Yield so the loading spinner renders before heavy parsing begins
-    await Future.delayed(const Duration(milliseconds: 80));
+    await Future<void>.delayed(const Duration(milliseconds: 80));
 
     try {
       final ext = file.extension?.toLowerCase() ?? '';
@@ -612,7 +612,7 @@ extension _ImportPlayersScreenStateBackfillPayments on _ImportPlayersScreenState
     final user  = ref.read(currentUserModelProvider).asData?.value;
     if (user == null) return;
     final gymId = widget.overrideGymId ?? user.gymId ?? '';
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -627,7 +627,7 @@ extension _ImportPlayersScreenStateBackfillPayments on _ImportPlayersScreenState
   }
 
   void _showResults(List<_RowResult> results, {required String gymId, required String addedByUid}) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

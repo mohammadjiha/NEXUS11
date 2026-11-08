@@ -115,7 +115,7 @@ class _SaSupportInboxState extends ConsumerState<SaSupportInboxScreen> {
                             child: InkWell(
                               borderRadius: BorderRadius.circular(4.w),
                               onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
+                                MaterialPageRoute<void>(
                                   builder: (_) =>
                                       SaSupportChatScreen(ticketId: t['id'] as String),
                                 ),
@@ -251,7 +251,7 @@ class _SaSupportChatState extends ConsumerState<SaSupportChatScreen> {
                 label: Text(L.t('Profile', 'صفحته'), style: TextStyle(fontSize: 14.sp)),
                 onPressed: uid == null
                     ? null
-                    : () => Navigator.of(context).push(MaterialPageRoute(
+                    : () => Navigator.of(context).push(MaterialPageRoute<void>(
                         builder: (_) => SaUserScreen(uid: uid))),
               ),
             ),

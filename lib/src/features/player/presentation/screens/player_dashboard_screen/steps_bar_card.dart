@@ -26,7 +26,7 @@ class _StepsBarCard extends ConsumerWidget {
         scale: 0.98,
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const StepsDetailScreen()),
+          MaterialPageRoute<void>(builder: (_) => const StepsDetailScreen()),
         ),
         child: Container(
           padding: EdgeInsets.symmetric(

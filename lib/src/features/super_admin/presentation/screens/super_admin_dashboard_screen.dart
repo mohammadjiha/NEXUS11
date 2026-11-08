@@ -55,7 +55,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Hp.danger,
         onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CreateGymScreen()),
+          MaterialPageRoute<void>(builder: (_) => const CreateGymScreen()),
         ),
         icon: const Icon(Icons.add_rounded, color: Colors.white),
         label: Text(
@@ -137,7 +137,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
               GestureDetector(
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  MaterialPageRoute<void>(
                     builder: (_) =>
                         const SuperAdminSentMessagesScreen(),
                   ),
@@ -171,7 +171,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
               GestureDetector(
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  MaterialPageRoute<void>(
                     builder: (_) => const SuperAdminInvoicesScreen(),
                   ),
                 ),
@@ -204,7 +204,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
               GestureDetector(
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  MaterialPageRoute<void>(
                     builder: (_) => const ShopProductsScreen(),
                   ),
                 ),
@@ -244,7 +244,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
                 return GestureDetector(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    MaterialPageRoute<void>(
                       builder: (_) =>
                           const SuperAdminDeviceRequestsScreen(),
                     ),
@@ -278,7 +278,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
               GestureDetector(
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  MaterialPageRoute<void>(
                     builder: (_) => const SuperAdminFeedbackScreen(),
                   ),
                 ),
@@ -314,7 +314,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
               GestureDetector(
                 onTap: () => Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  MaterialPageRoute<void>(
                     builder: (_) => const SuperAdminConsentsScreen(),
                   ),
                 ),
@@ -456,7 +456,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (_) => SuperAdminGymDetailScreen(gym: gym),
         ),
       ),
@@ -567,7 +567,7 @@ class SuperAdminDashboardScreen extends ConsumerWidget {
   // ── Broadcast sheet ───────────────────────────────────────────────────────
 
   void _showBroadcastSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       isScrollControlled: true,

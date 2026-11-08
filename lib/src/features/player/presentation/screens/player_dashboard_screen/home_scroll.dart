@@ -263,7 +263,7 @@ extension _PlayerDashboardScreenStateHomeScroll on _PlayerDashboardScreenState {
                       // Opens the six-axis radar, which is what it always meant.
                       onTap: () => Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        MaterialPageRoute<void>(
                           builder: (_) => const FitnessScoreScreen(),
                         ),
                       ),
@@ -370,7 +370,7 @@ extension _PlayerDashboardScreenStateHomeScroll on _PlayerDashboardScreenState {
                           onAiTap: () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(
+                              MaterialPageRoute<void>(
                                 builder: (_) => const AiCoachChatScreen(),
                               ),
                             );
@@ -398,7 +398,7 @@ extension _PlayerDashboardScreenStateHomeScroll on _PlayerDashboardScreenState {
                       L.t('All metrics', 'كل المؤشرات'),
                       () => Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        MaterialPageRoute<void>(
                           builder: (_) => const FitnessScoreScreen(),
                         ),
                       ),
@@ -473,7 +473,7 @@ extension _PlayerDashboardScreenStateHomeScroll on _PlayerDashboardScreenState {
       final chatId = '${playerUid}_$coachUid';
       Navigator.push(
         context,
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (_) => HumanCoachChatScreen(
             chatId: chatId,
             participantName: liveName ?? 'coach_label'.tr(context),

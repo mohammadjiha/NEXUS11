@@ -59,7 +59,7 @@ void main() {
     test('timer increments after 1 second', () async {
       final notifier = container.read(activeSessionTimerProvider.notifier);
       notifier.start();
-      await Future.delayed(const Duration(milliseconds: 1100));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
       final value = container.read(activeSessionTimerProvider);
       expect(value, greaterThanOrEqualTo(1));
       notifier.stop();
@@ -68,10 +68,10 @@ void main() {
     test('timer pauses and does not increment while paused', () async {
       final notifier = container.read(activeSessionTimerProvider.notifier);
       notifier.start();
-      await Future.delayed(const Duration(milliseconds: 1100));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
       notifier.pause();
       final valueAtPause = container.read(activeSessionTimerProvider);
-      await Future.delayed(const Duration(milliseconds: 1100));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
       final valueAfterPause = container.read(activeSessionTimerProvider);
       expect(valueAfterPause, equals(valueAtPause));
       notifier.stop();
@@ -80,11 +80,11 @@ void main() {
     test('timer resumes incrementing after resume()', () async {
       final notifier = container.read(activeSessionTimerProvider.notifier);
       notifier.start();
-      await Future.delayed(const Duration(milliseconds: 1100));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
       notifier.pause();
       final atPause = container.read(activeSessionTimerProvider);
       notifier.resume();
-      await Future.delayed(const Duration(milliseconds: 1100));
+      await Future<void>.delayed(const Duration(milliseconds: 1100));
       final afterResume = container.read(activeSessionTimerProvider);
       expect(afterResume, greaterThan(atPause));
       notifier.stop();

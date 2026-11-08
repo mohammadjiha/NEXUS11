@@ -1,6 +1,11 @@
 part of '../coach_repository.dart';
 
-final coachRepositoryProvider = Provider((ref) => CoachRepository());
+final coachRepositoryProvider = Provider(
+  (ref) => CoachRepository(
+    firestore: ref.watch(firestoreProvider),
+    auth: ref.watch(firebaseAuthProvider),
+  ),
+);
 
 final coachMembersProvider = StreamProvider.autoDispose<List<UserModel>>((ref) {
   final user = ref.watch(currentUserModelProvider).asData?.value;

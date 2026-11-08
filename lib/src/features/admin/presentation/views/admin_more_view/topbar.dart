@@ -80,7 +80,7 @@ extension _AdminMoreViewTopbar on AdminMoreView {
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                 builder: (_) => AdminSubscriptionPlansView(gymId: gymId),
               ),
             ),
@@ -99,7 +99,7 @@ extension _AdminMoreViewTopbar on AdminMoreView {
             behavior: HitTestBehavior.opaque,
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                 builder: (_) =>
                     AdminCheckinView(gymId: gymId, adminUid: adminUid),
               ),
@@ -207,7 +207,7 @@ extension _AdminMoreViewTopbar on AdminMoreView {
 
   void _showLanguageSheet(BuildContext context, WidgetRef ref) {
     final current = ref.read(localeProvider).languageCode;
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(

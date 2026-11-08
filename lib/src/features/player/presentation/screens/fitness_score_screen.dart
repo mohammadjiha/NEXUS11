@@ -416,7 +416,7 @@ class _NotEnoughData extends StatelessWidget {
           ElevatedButton.icon(
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const ConnectDeviceScreen()),
+              MaterialPageRoute<void>(builder: (_) => const ConnectDeviceScreen()),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: Hp.orange,
@@ -477,7 +477,7 @@ class _AxisRow extends StatelessWidget {
           ? null
           : () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => target),
+              MaterialPageRoute<void>(builder: (_) => target),
             ),
       child: Padding(
         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),

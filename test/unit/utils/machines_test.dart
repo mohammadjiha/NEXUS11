@@ -120,8 +120,8 @@ void main() {
 
     test('the last time on THIS machine wins over a newer one elsewhere', () {
       final log = [
-        {'name': 'Leg Press', 'machineId': 'lp2', 'sets': []},
-        {'name': 'Leg Press', 'machineId': 'lp1', 'sets': []},
+        {'name': 'Leg Press', 'machineId': 'lp2', 'sets': <dynamic>[]},
+        {'name': 'Leg Press', 'machineId': 'lp1', 'sets': <dynamic>[]},
       ];
       final same = lastOnMachine(log, 'Leg Press', 'lp1');
       expect(same.sameMachine, isTrue);

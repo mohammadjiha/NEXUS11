@@ -478,7 +478,7 @@ extension _AiTrackingScreenStateSuggestionCard on _AiTrackingScreenState {
                             onPressed: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(
+                                MaterialPageRoute<void>(
                                   // The app's own workout screen: video,
                                   // how-to, rest timer, last week's numbers.
                                   builder: (_) => ActiveSessionScreen(

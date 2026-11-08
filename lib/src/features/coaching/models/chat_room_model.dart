@@ -28,14 +28,14 @@ class ChatRoomModel {
 
   factory ChatRoomModel.fromMap(Map<String, dynamic> map) {
     return ChatRoomModel(
-      id: map['id'] ?? '',
-      participants: List<String>.from(map['participants'] ?? []),
-      lastMessage: map['lastMessage'],
+      id: map['id'] as String? ?? '',
+      participants: List<String>.from(map['participants'] as Iterable<Object?>? ?? []),
+      lastMessage: map['lastMessage'] as String?,
       lastMessageTime: map['lastMessageTime'] != null
-          ? DateTime.tryParse(map['lastMessageTime'])
+          ? DateTime.tryParse(map['lastMessageTime'] as String)
           : null,
-      unreadCounts: Map<String, int>.from(map['unreadCounts'] ?? {}),
-      participantNames: Map<String, String>.from(map['participantNames'] ?? {}),
+      unreadCounts: Map<String, int>.from(map['unreadCounts'] as Map<dynamic, dynamic>? ?? {}),
+      participantNames: Map<String, String>.from(map['participantNames'] as Map<dynamic, dynamic>? ?? {}),
     );
   }
 }

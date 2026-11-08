@@ -280,7 +280,7 @@ class FoodModel {
   static List<T> _list<T>(dynamic raw, T Function(Map<String, dynamic>) parse) {
     if (raw is! List) return const [];
     return raw
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .map((m) => parse(Map<String, dynamic>.from(m)))
         .toList();
   }

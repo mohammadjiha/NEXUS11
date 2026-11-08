@@ -22,7 +22,7 @@ class TrophyAnimationOverlay extends StatefulWidget {
   State<TrophyAnimationOverlay> createState() => _TrophyAnimationOverlayState();
 
   static void show(BuildContext context, int amount, String reason) {
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierColor: Colors.black.withValues(alpha: 0.6),
       builder: (_) => TrophyAnimationOverlay(amount: amount, reason: reason),

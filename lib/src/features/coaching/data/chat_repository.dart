@@ -191,7 +191,7 @@ class ChatRepository {
       try {
         final cachedList = jsonDecode(cachedStr) as List<dynamic>;
         final messages = cachedList
-            .map((e) => MessageModel.fromJson(e))
+            .map((e) => MessageModel.fromJson(e as Map<String, dynamic>))
             .toList();
         messages.sort((a, b) => a.timestamp.compareTo(b.timestamp));
         yield messages;

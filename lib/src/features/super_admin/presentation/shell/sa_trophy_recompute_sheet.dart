@@ -86,7 +86,7 @@ class _SaTrophyRecomputeSheetState extends State<SaTrophyRecomputeSheet> {
   @override
   Widget build(BuildContext context) {
     final r = _result;
-    final top = (r?['top'] as List?)?.cast<Map>() ?? const <Map>[];
+    final top = (r?['top'] as List?)?.cast<Map<dynamic, dynamic>>() ?? const <Map<dynamic, dynamic>>[];
 
     return SafeArea(
       top: false,

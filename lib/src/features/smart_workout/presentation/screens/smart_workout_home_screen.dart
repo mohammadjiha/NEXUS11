@@ -434,7 +434,7 @@ class SmartWorkoutHomeScreen extends ConsumerWidget {
                           Pressable(
                             onTap: () => Navigator.push(
                               context,
-                              MaterialPageRoute(
+                              MaterialPageRoute<void>(
                                 builder: (_) => const WorkoutLogScreen(),
                               ),
                             ),

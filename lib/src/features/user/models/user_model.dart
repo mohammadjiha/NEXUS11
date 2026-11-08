@@ -490,7 +490,7 @@ class UserModel {
       bool yes(String k) => a[k] == true;
       final areas = hs['injuryAreas'];
       final moves = hs['painMovements'];
-      final list = areas is List ? areas : const [];
+      final list = areas is List ? areas : const <dynamic>[];
       final draft = yes('heart') ||
           yes('symptoms') ||
           yes('other') ||

@@ -21,11 +21,11 @@ class AICoachReport {
 
   factory AICoachReport.fromJson(Map<String, dynamic> json) {
     return AICoachReport(
-      formScore: json['formScore'] ?? 0,
-      totalReps: json['totalReps'] ?? 0,
-      correctReps: json['correctReps'] ?? 0,
-      exerciseName: json['exerciseName'] ?? 'Unknown Exercise',
-      coachFeedback: json['coachFeedback'] ?? '',
+      formScore: json['formScore'] as int? ?? 0,
+      totalReps: json['totalReps'] as int? ?? 0,
+      correctReps: json['correctReps'] as int? ?? 0,
+      exerciseName: json['exerciseName'] as String? ?? 'Unknown Exercise',
+      coachFeedback: json['coachFeedback'] as String? ?? '',
       issues: (json['issues'] as List<dynamic>?)
               ?.map((e) => CoachIssue.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -34,7 +34,7 @@ class AICoachReport {
               ?.map((e) => e.toString())
               .toList() ??
           [],
-      recommendedAlternative: json['recommendedAlternative'],
+      recommendedAlternative: json['recommendedAlternative'] as String?,
     );
   }
 }
@@ -56,10 +56,10 @@ class CoachIssue {
 
   factory CoachIssue.fromJson(Map<String, dynamic> json) {
     return CoachIssue(
-      title: json['title'] ?? '',
-      severity: json['severity'] ?? 'Warning',
-      description: json['description'] ?? '',
-      fix: json['fix'] ?? '',
+      title: json['title'] as String? ?? '',
+      severity: json['severity'] as String? ?? 'Warning',
+      description: json['description'] as String? ?? '',
+      fix: json['fix'] as String? ?? '',
       reps: (json['reps'] as List<dynamic>?)
               ?.map((e) => int.tryParse(e.toString()) ?? 0)
               .toList() ??

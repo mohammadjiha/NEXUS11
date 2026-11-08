@@ -167,7 +167,7 @@ class _CoachDetailSheetState extends ConsumerState<_CoachDetailSheet> {
   // ── Edit coach info ───────────────────────────────────────────────────────
 
   void _showEditCoach() {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

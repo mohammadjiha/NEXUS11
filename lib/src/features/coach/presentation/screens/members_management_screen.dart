@@ -307,7 +307,7 @@ class _MembersManagementScreenState
                 style: NxType.caption.copyWith(fontWeight: NxType.strong, color: Hp.goodText)),
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                 builder: (_) => CommissionHistoryScreen(
                   title: 'invoice_history_title'.tr(context),
                 ),
@@ -733,7 +733,7 @@ class _MembersManagementScreenState
   }
 
   void _showAddPlayerModal(BuildContext context, [UserModel? player]) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

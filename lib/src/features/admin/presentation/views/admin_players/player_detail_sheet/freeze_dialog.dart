@@ -31,7 +31,7 @@ extension _PlayerDetailSheetStateFreezeDialog on _PlayerDetailSheetState {
       // Show freeze dialog
       int days = 7;
       String reason = 'travel';
-      await showDialog(
+      await showDialog<bool>(
         context: context,
         builder: (ctx) {
           return StatefulBuilder(
@@ -378,7 +378,7 @@ extension _PlayerDetailSheetStateFreezeDialog on _PlayerDetailSheetState {
   // ── Edit Player (all fields) ──────────────────────────────────────────────────
 
   void _showEditPlayer(BuildContext context) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -403,7 +403,7 @@ extension _PlayerDetailSheetStateFreezeDialog on _PlayerDetailSheetState {
   /// payment, and a plan chip there started from the old start date.
   /// The same sheet the coach uses, so a renewal is the same from both.
   void _showRenewSubscription() {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       isScrollControlled: true,
@@ -417,7 +417,7 @@ extension _PlayerDetailSheetStateFreezeDialog on _PlayerDetailSheetState {
   void _showUpdateSubscription() {
     final adminUid =
         ref.read(currentUserModelProvider).asData?.value?.uid ?? '';
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

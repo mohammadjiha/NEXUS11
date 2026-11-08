@@ -170,7 +170,7 @@ final superAdminInboxCountProvider = StreamProvider.autoDispose<int>((ref) {
   final rp = db.collection('contentReports').where('status', isEqualTo: 'open');
   late StreamController<int> ctrl;
   var a = 0, b = 0;
-  StreamSubscription? s1, s2;
+  StreamSubscription<dynamic>? s1, s2;
   ctrl = StreamController<int>(
     onListen: () {
       s1 = fb.snapshots().listen((s) {

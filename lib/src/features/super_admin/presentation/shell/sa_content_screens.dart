@@ -185,7 +185,7 @@ Expanded(child: CustomScrollView(slivers: [
             for (final s in slots)
               Builder(builder: (_) {
                 final d = days[s];
-                final m = d is Map ? d : const {};
+                final m = d is Map ? d : const <dynamic, dynamic>{};
                 final n = (m['exercises'] as List?)?.length ?? 0;
                 return Padding(
                   padding: EdgeInsets.only(bottom: 0.3.h),

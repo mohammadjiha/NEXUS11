@@ -205,7 +205,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
     DateTime? subStart = r.subscriptionStart;
     DateTime? subEnd   = r.subscriptionEnd;
 
-    await showDialog(
+    await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSt) {

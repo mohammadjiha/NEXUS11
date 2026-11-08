@@ -79,7 +79,7 @@ class _FullScreenErrorState extends State<_FullScreenError> {
     bool recovered = false;
     try {
       widget.onRetry?.call();
-      await Future.delayed(const Duration(seconds: 3));
+      await Future<void>.delayed(const Duration(seconds: 3));
       recovered = true;
     } catch (caught) {
       logIgnoredError(caught, 'core.app_error_screen');

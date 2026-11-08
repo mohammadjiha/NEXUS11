@@ -80,14 +80,14 @@ class MealVendorRepository {
   /// function; [confirmName] is the name the owner typed to confirm.
   Future<void> deleteVendor(String vendorId, String confirmName) => _functions
       .httpsCallable('deleteMealVendor')
-      .call({'vendorId': vendorId, 'confirmName': confirmName});
+      .call<dynamic>({'vendorId': vendorId, 'confirmName': confirmName});
 
   /// Who [phone] belongs to before a kitchen sign-in code is sent: 'vendor'
   /// when it is a kitchen's, something else when it is not.
   Future<String> checkVendorLoginPhone(String phone) async {
     final r = await _functions
         .httpsCallable('checkVendorLoginPhone')
-        .call({'phone': phone});
+        .call<dynamic>({'phone': phone});
     return '${(r.data as Map?)?['status'] ?? 'vendor'}';
   }
 
@@ -103,7 +103,7 @@ class MealVendorRepository {
           'extractMenuDraft',
           options: HttpsCallableOptions(timeout: const Duration(seconds: 120)),
         )
-        .call({
+        .call<dynamic>({
       'text': ?text,
       'fileBase64': ?fileBase64,
       'mimeType': ?mimeType,
@@ -229,7 +229,7 @@ class MealVendorRepository {
   /// Creates a kitchen and its sign-in on the server (super admin).
   /// Returns what createMealVendor answers.
   Future<Map<String, dynamic>> createVendor(Map<String, dynamic> data) async {
-    final res = await _functions.httpsCallable('createMealVendor').call(data);
+    final res = await _functions.httpsCallable('createMealVendor').call<dynamic>(data);
     final d = res.data;
     return d is Map ? Map<String, dynamic>.from(d) : <String, dynamic>{};
   }
@@ -237,7 +237,7 @@ class MealVendorRepository {
   /// Links the phone number kitchen [vendorId] signs in with (super admin).
   Future<void> setVendorLoginPhone(String vendorId, String phone) => _functions
       .httpsCallable('setVendorLoginPhone')
-      .call({'vendorId': vendorId, 'phone': phone});
+      .call<dynamic>({'vendorId': vendorId, 'phone': phone});
 
   /// Kitchens whose status is one of [statuses], live.
   Stream<List<MealVendor>> watchVendorsByStatus(List<String> statuses) =>

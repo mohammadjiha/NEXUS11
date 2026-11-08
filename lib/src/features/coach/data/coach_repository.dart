@@ -13,6 +13,7 @@ import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../profile/data/body_data.dart';
+import '../../user/data/user_repository.dart' show firestoreProvider;
 import '../../user/models/user_model.dart';
 import '../models/payment_record.dart';
 
@@ -79,7 +80,7 @@ class CoachRepository {
     required String newPassword,
     bool temporary = true,
   }) async {
-    final result = await _functions.httpsCallable('updatePlayerPassword').call({
+    final result = await _functions.httpsCallable('updatePlayerPassword').call<dynamic>({
       'targetUid': playerUid,
       'newPassword': newPassword,
       'temporary': temporary,
@@ -113,7 +114,7 @@ class CoachRepository {
   }) async {
     final res = await _functions
         .httpsCallable('coachBroadcastToPlayers')
-        .call({'title': title, 'body': body, 'type': type});
+        .call<dynamic>({'title': title, 'body': body, 'type': type});
     final sent = (res.data as Map?)?['sent'];
     return sent is num ? sent.toInt() : 0;
   }

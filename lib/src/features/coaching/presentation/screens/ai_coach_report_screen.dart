@@ -371,7 +371,7 @@ class AICoachReportScreen extends StatelessWidget {
   }
 
   Future<void> _openSwapSheet(BuildContext context) async {
-    final result = await showModalBottomSheet(
+    final result = await showModalBottomSheet<bool>(
       useSafeArea: true,
       context: context,
       isScrollControlled: true,
@@ -381,7 +381,7 @@ class AICoachReportScreen extends StatelessWidget {
         alternativeExercise: report.recommendedAlternative!,
       ),
     );
-    if (result == true && context.mounted) {
+    if ((result ?? false) && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('feedback_saved_exercise_updated'.tr(context))),
       );
@@ -557,7 +557,7 @@ class AICoachReportScreen extends StatelessWidget {
       child: ElevatedButton.icon(
         onPressed: () => Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => AICoachLiveScreen(exerciseName: report.exerciseName)),
+          MaterialPageRoute<void>(builder: (_) => AICoachLiveScreen(exerciseName: report.exerciseName)),
         ),
         style: ElevatedButton.styleFrom(
           backgroundColor: Hp.orange,

@@ -270,7 +270,7 @@ extension _CoachPlanTabStateConfigRow on _CoachPlanTabState {
   }
 
   void _showEditSheet(BuildContext context, SplitSetupData current) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

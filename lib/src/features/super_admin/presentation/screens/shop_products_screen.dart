@@ -165,7 +165,7 @@ class _ProductRow extends StatelessWidget {
   }
 
   void _confirmDelete(BuildContext context, ShopProduct product) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Ax.surface,
@@ -192,7 +192,7 @@ class _ProductRow extends StatelessWidget {
 }
 
 void _showProductEditor(BuildContext context, {ShopProduct? existing}) {
-  showModalBottomSheet(useSafeArea: true, 
+  showModalBottomSheet<void>(useSafeArea: true, 
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,

@@ -221,7 +221,7 @@ void _showEditCommentSheet(
   Comment comment,
 ) {
   final ctrl = TextEditingController(text: comment.content);
-  showDialog(
+  showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
       backgroundColor: Colors.white,

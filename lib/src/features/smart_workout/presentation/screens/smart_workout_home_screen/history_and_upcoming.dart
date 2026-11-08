@@ -64,7 +64,7 @@ extension _HistoryAndUpcoming on SmartWorkoutHomeScreen {
           TextButton(
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const WorkoutLogScreen()),
+              MaterialPageRoute<void>(builder: (_) => const WorkoutLogScreen()),
             ),
             style: TextButton.styleFrom(foregroundColor: Hp.blueText),
             child: Text(

@@ -58,7 +58,7 @@ class _AICoachAnalyzingScreenState
       if (next.status == AICoachStateStatus.success && next.report != null) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) => AICoachReportScreen(report: next.report!),
           ),
         );

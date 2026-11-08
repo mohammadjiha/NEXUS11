@@ -73,7 +73,7 @@ class MirrorHomeScreen extends ConsumerWidget {
       ),
     ));
     if (shot == null || !context.mounted) return;
-    await Navigator.of(context).push(MaterialPageRoute(
+    await Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => MirrorSaveScreen(shot: shot),
     ));
   }
@@ -157,7 +157,7 @@ class MirrorHomeScreen extends ConsumerWidget {
         ],
         if (photos.length >= 2)
           GestureDetector(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
               builder: (_) => MirrorCompareScreen(uid: owner, photos: photos),
             )),
             child: Container(
@@ -237,7 +237,7 @@ class MirrorHomeScreen extends ConsumerWidget {
   );
 
   void _open(BuildContext context, String owner, List<MirrorPhoto> all, MirrorPhoto p) {
-    Navigator.of(context).push(MaterialPageRoute(
+    Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => _PhotoScreen(owner: owner, all: all, photo: p, canDelete: !coachView),
     ));
   }
@@ -401,7 +401,7 @@ class _PhotoScreen extends StatelessWidget {
             IconButton(
               tooltip: L.t('Compare', 'قارن'),
               icon: const AppGlyph(PhosphorIconsDuotone.columns),
-              onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute(
+              onPressed: () => Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
                 builder: (_) => MirrorCompareScreen(uid: owner, photos: all, after: photo),
               )),
             ),

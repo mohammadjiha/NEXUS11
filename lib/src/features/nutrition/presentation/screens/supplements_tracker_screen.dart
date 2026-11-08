@@ -62,7 +62,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
   }
 
   void _showAddEditSheet({SupplementItem? item}) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       isScrollControlled: true,

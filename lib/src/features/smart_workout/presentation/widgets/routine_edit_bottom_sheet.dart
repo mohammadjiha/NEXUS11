@@ -41,7 +41,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
     // The screen's context: the rebuild may first open the questionnaire,
     // and the sheet's own context is gone by the time that returns.
     final outer = context;
-    await showModalBottomSheet(useSafeArea: true, 
+    await showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -178,7 +178,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
     WidgetRef ref,
     RoutineModel routine,
   ) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
@@ -217,7 +217,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
     WidgetRef ref,
     RoutineModel routine,
   ) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -388,7 +388,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
       return dateA.compareTo(dateB);
     });
 
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -515,7 +515,7 @@ class RoutineEditBottomSheet extends StatelessWidget {
         ) ~/
         60;
 
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
         title: Text(

@@ -37,7 +37,7 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
       final prefs = await SharedPreferences.getInstance();
       final cachedStr = prefs.getString(_cacheKey(languageCode));
       if (cachedStr != null) {
-        return AICoachPlan.fromJson(jsonDecode(cachedStr));
+        return AICoachPlan.fromJson(jsonDecode(cachedStr) as Map<String, dynamic>);
       }
     } catch (e) {
       logIgnoredError(e, 'ai_coach_plan_provider.loadOrGeneratePlan');

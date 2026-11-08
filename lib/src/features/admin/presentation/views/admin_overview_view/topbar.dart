@@ -443,7 +443,7 @@ extension _AdminOverviewViewTopbar on AdminOverviewView {
   ) {
     final playerMap = {for (final p in players) p.uid: p};
 
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       isScrollControlled: true,

@@ -77,7 +77,7 @@ mixin _Maintenance on _AdminRepositoryBase {
     final callable = FirebaseFunctions.instance.httpsCallable(
       'fixGymPlayerEmails',
     );
-    final res = await callable.call(<String, dynamic>{'gymId': gymId});
+    final res = await callable.call<dynamic>(<String, dynamic>{'gymId': gymId});
     final data = res.data;
     int asInt(dynamic v) => v is int ? v : (v is num ? v.toInt() : 0);
     return {
@@ -96,7 +96,7 @@ mixin _Maintenance on _AdminRepositoryBase {
     final callable = FirebaseFunctions.instance.httpsCallable(
       'auditPlayerAccounts',
     );
-    final res = await callable.call(<String, dynamic>{
+    final res = await callable.call<dynamic>(<String, dynamic>{
       'deleteOrphans': deleteOrphans,
     });
     final d = res.data;

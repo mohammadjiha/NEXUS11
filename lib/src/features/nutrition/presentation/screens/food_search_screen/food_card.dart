@@ -161,7 +161,7 @@ extension _FoodSearchScreenStateFoodCard on _FoodSearchScreenState {
   }
 
   void _showSortBottomSheet(BuildContext context) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       backgroundColor: Colors.white,

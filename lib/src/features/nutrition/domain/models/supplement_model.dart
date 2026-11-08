@@ -45,15 +45,15 @@ class SupplementItem {
   factory SupplementItem.fromMap(Map<String, dynamic> map, String id) {
     return SupplementItem(
       id: id,
-      name: map['name'] ?? '',
-      details: map['details'] ?? '',
+      name: map['name'] as String? ?? '',
+      details: map['details'] as String? ?? '',
       timing: SupplementTiming.values.firstWhere(
         (e) => e.name == map['timing'],
         orElse: () => SupplementTiming.anytime,
       ),
-      emoji: map['emoji'] ?? '💊',
-      iconBgColor: map['iconBgColor'] ?? 0xFFE5E5EA,
-      reminderTime: map['reminderTime'],
+      emoji: map['emoji'] as String? ?? '💊',
+      iconBgColor: map['iconBgColor'] as int? ?? 0xFFE5E5EA,
+      reminderTime: map['reminderTime'] as String?,
     );
   }
 
@@ -102,7 +102,7 @@ class SupplementDailyLog {
   factory SupplementDailyLog.fromMap(Map<String, dynamic> map, String id) {
     return SupplementDailyLog(
       date: id,
-      takenIds: List<String>.from(map['takenIds'] ?? []),
+      takenIds: List<String>.from(map['takenIds'] as Iterable<Object?>? ?? []),
     );
   }
 

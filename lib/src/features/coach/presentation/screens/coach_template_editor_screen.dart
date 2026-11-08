@@ -316,7 +316,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
     return GestureDetector(
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (_) => CoachWorkoutBuilderScreen.forTemplate(
             dayName: free,
             initialRoutine: null,
@@ -370,7 +370,7 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
 
     void openEditor() => Navigator.push(
           context,
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) => CoachWorkoutBuilderScreen.forTemplate(
               dayName: slot,
               initialRoutine: routine,

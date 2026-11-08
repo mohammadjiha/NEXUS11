@@ -73,38 +73,38 @@ class ExerciseModel {
 
   factory ExerciseModel.fromJson(Map<String, dynamic> json) {
     return ExerciseModel(
-      name: json['Name'] ?? json['name'] ?? 'Unknown',
+      name: (json['Name'] ?? json['name'] ?? 'Unknown') as String,
       targetMuscleGroup:
-          json['TargetMuscleGroup'] ?? json['targetMuscleGroup'] ?? 'Unknown',
-      exerciseType: json['ExerciseType'] ?? json['exerciseType'] ?? 'None',
+          (json['TargetMuscleGroup'] ?? json['targetMuscleGroup'] ?? 'Unknown') as String,
+      exerciseType: (json['ExerciseType'] ?? json['exerciseType'] ?? 'None') as String,
       equipmentRequired:
-          json['EquipmentRequired'] ?? json['equipmentRequired'] ?? 'None',
-      mechanics: json['Mechanics'] ?? json['mechanics'] ?? 'None',
-      forceType: json['ForceType'] ?? json['forceType'] ?? 'None',
+          (json['EquipmentRequired'] ?? json['equipmentRequired'] ?? 'None') as String,
+      mechanics: (json['Mechanics'] ?? json['mechanics'] ?? 'None') as String,
+      forceType: (json['ForceType'] ?? json['forceType'] ?? 'None') as String,
       experienceLevel:
-          json['ExperienceLevel'] ?? json['experienceLevel'] ?? 'None',
+          (json['ExperienceLevel'] ?? json['experienceLevel'] ?? 'None') as String,
       secondaryMuscles:
-          json['SecondaryMuscles'] ?? json['secondaryMuscles'] ?? 'None',
-      videoLink: json['VideoLink'] ?? json['videoLink'] ?? 'None',
-      warnings: json['Warnings'] ?? json['warnings'] ?? 'None',
+          (json['SecondaryMuscles'] ?? json['secondaryMuscles'] ?? 'None') as String,
+      videoLink: (json['VideoLink'] ?? json['videoLink'] ?? 'None') as String,
+      warnings: (json['Warnings'] ?? json['warnings'] ?? 'None') as String,
       steps: json['Steps'] != null
           ? (json['Steps'] as List<dynamic>).map((e) => e.toString()).toList()
           : (json['steps'] as List<dynamic>?)
                     ?.map((e) => e.toString())
                     .toList() ??
                 [],
-      nameAr: json['NameAr'] ?? json['nameAr'],
+      nameAr: (json['NameAr'] ?? json['nameAr']) as String?,
       targetMuscleGroupAr:
-          json['TargetMuscleGroupAr'] ?? json['targetMuscleGroupAr'],
-      exerciseTypeAr: json['ExerciseTypeAr'] ?? json['exerciseTypeAr'],
+          (json['TargetMuscleGroupAr'] ?? json['targetMuscleGroupAr']) as String?,
+      exerciseTypeAr: (json['ExerciseTypeAr'] ?? json['exerciseTypeAr']) as String?,
       equipmentRequiredAr:
-          json['EquipmentRequiredAr'] ?? json['equipmentRequiredAr'],
-      mechanicsAr: json['MechanicsAr'] ?? json['mechanicsAr'],
-      forceTypeAr: json['ForceTypeAr'] ?? json['forceTypeAr'],
-      experienceLevelAr: json['ExperienceLevelAr'] ?? json['experienceLevelAr'],
+          (json['EquipmentRequiredAr'] ?? json['equipmentRequiredAr']) as String?,
+      mechanicsAr: (json['MechanicsAr'] ?? json['mechanicsAr']) as String?,
+      forceTypeAr: (json['ForceTypeAr'] ?? json['forceTypeAr']) as String?,
+      experienceLevelAr: (json['ExperienceLevelAr'] ?? json['experienceLevelAr']) as String?,
       secondaryMusclesAr:
-          json['SecondaryMusclesAr'] ?? json['secondaryMusclesAr'],
-      warningsAr: json['WarningsAr'] ?? json['warningsAr'],
+          (json['SecondaryMusclesAr'] ?? json['secondaryMusclesAr']) as String?,
+      warningsAr: (json['WarningsAr'] ?? json['warningsAr']) as String?,
       stepsAr: json['StepsAr'] != null
           ? (json['StepsAr'] as List<dynamic>).map((e) => e.toString()).toList()
           : (json['stepsAr'] as List<dynamic>?)

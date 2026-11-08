@@ -142,7 +142,7 @@ class _RequestCard extends StatelessWidget {
       padding: EdgeInsets.only(bottom: 1.2.h),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
             builder: (_) => SaTrialRequestDetailScreen(requestId: '${r['id']}'))),
         child: Container(
           decoration: Ax.card,
@@ -263,7 +263,7 @@ class _SaTrialRequestDetailScreenState
     final open = status == TrialStatus.pending || status == TrialStatus.needsInfo;
     final decision = r?['decision'] as Map?;
     final history = ((r?['history'] as List?) ?? const [])
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .toList()
         .reversed
         .toList();
@@ -396,7 +396,7 @@ class _SaTrialRequestDetailScreenState
                           status == TrialStatus.member) ...[
                         SizedBox(height: 2.h),
                         OutlinedButton.icon(
-                          onPressed: () => Navigator.of(context).push(MaterialPageRoute(
+                          onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
                               builder: (_) => SaUserScreen(uid: '${r['uid']}'))),
                           icon: const Icon(Icons.person_rounded),
                           label: Text(L.t('Open the account', 'فتح الحساب')),

@@ -292,7 +292,7 @@ extension _ExerciseDetailsScreenStateHasVideo on _ExerciseDetailsScreenState {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) => AICoachLiveScreen(exerciseName: exercise.name),
           ),
         );

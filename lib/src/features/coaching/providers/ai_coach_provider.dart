@@ -65,7 +65,7 @@ class AICoachNotifier extends Notifier<AICoachState> {
     state = state.copyWith(status: AICoachStateStatus.analyzing, progress: 0.1);
 
     try {
-      await Future.delayed(AppDurations.shortDelay);
+      await Future<void>.delayed(AppDurations.shortDelay);
       if (!track.hasMovement) {
         throw Exception('No Exercise Detected');
       }
@@ -89,7 +89,7 @@ class AICoachNotifier extends Notifier<AICoachState> {
       );
 
       state = state.copyWith(progress: 1.0);
-      await Future.delayed(AppDurations.aiStepDelay);
+      await Future<void>.delayed(AppDurations.aiStepDelay);
 
       if (report != null) {
         state = state.copyWith(status: AICoachStateStatus.success, report: report);

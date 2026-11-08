@@ -429,7 +429,7 @@ class AccountBlockLayout extends ConsumerWidget {
 
     void openCoach() => Navigator.push(
           context,
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) => HumanCoachChatScreen(
               chatId: '${playerUid}_$coachUid',
               participantName:
@@ -440,7 +440,7 @@ class AccountBlockLayout extends ConsumerWidget {
 
     void openSupport() => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const SupportChatScreen()),
+          MaterialPageRoute<void>(builder: (_) => const SupportChatScreen()),
         );
 
     final support = _contactTile(

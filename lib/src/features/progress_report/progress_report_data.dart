@@ -155,11 +155,11 @@ final progressReportProvider = FutureProvider.autoDispose
 
         var sessionVolume = 0.0;
         if (log is List) {
-          for (final ex in log.whereType<Map>()) {
+          for (final ex in log.whereType<Map<dynamic, dynamic>>()) {
             final name = (ex['name'] as String? ?? '').trim();
             final sets = ex['sets'];
             if (name.isEmpty || sets is! List) continue;
-            for (final s in sets.whereType<Map>()) {
+            for (final s in sets.whereType<Map<dynamic, dynamic>>()) {
               if (s['skipped'] == true) continue;
               final kg = _num(s['kg']);
               final reps = _num(s['reps']);

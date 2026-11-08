@@ -112,7 +112,7 @@ class _VendorMenuAiImportScreenState extends ConsumerState<VendorMenuAiImportScr
           );
       if (!mounted) return;
       setState(() {
-        for (final it in items.whereType<Map>()) {
+        for (final it in items.whereType<Map<dynamic, dynamic>>()) {
           final p = it['price'];
           _drafts.add(_Draft(
             name: '${it['name'] ?? ''}',

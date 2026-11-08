@@ -64,7 +64,7 @@ class _MessageDetailSheet extends StatelessWidget {
           ),
           SizedBox(height: 2.h),
           Text(
-            msg['title'] ?? '',
+            msg['title'] as String? ?? '',
             style: TextStyle(
                 color: Hp.ink,
                 fontSize: 19.sp,
@@ -72,7 +72,7 @@ class _MessageDetailSheet extends StatelessWidget {
           ),
           SizedBox(height: 1.5.h),
           Text(
-            msg['body'] ?? '',
+            msg['body'] as String? ?? '',
             style: TextStyle(
                 color: Hp.inkSoft, fontSize: 15.sp, height: 1.5),
           ),

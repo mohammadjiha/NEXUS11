@@ -2,7 +2,7 @@ part of '../smart_workout_home_screen.dart';
 
 extension _RoutineDetails on SmartWorkoutHomeScreen {
   void _showRoutineDetails(BuildContext context, RoutineModel routine) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

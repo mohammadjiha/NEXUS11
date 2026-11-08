@@ -104,7 +104,7 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
     final rotation =
         InputImageRotationValue.fromRawValue(camera.sensorOrientation) ??
             InputImageRotation.rotation0deg;
-    final format = InputImageFormatValue.fromRawValue(image.format.raw) ??
+    final format = InputImageFormatValue.fromRawValue(image.format.raw as int) ??
         (Platform.isAndroid
             ? InputImageFormat.nv21
             : InputImageFormat.bgra8888);

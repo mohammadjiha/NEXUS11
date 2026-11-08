@@ -113,7 +113,7 @@ extension _BottomCtaAndDetails on _SplitSetupWizardScreenState {
       );
       return;
     }
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       isScrollControlled: true,

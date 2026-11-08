@@ -43,7 +43,7 @@ final nutritionHistoryProvider = Provider<List<Map<String, dynamic>>>((ref) {
 
   try {
     return (jsonDecode(raw) as List<dynamic>)
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .map((e) => e.cast<String, dynamic>())
         .toList(growable: false);
   } catch (caught) {

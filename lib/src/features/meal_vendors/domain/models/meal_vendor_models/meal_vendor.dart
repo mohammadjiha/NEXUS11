@@ -404,7 +404,7 @@ class VendorProduct {
             .map((e) => '$e')
             .toList(),
         options: ((m['options'] as List?) ?? const [])
-            .whereType<Map>()
+            .whereType<Map<dynamic, dynamic>>()
             .map((e) => ProductOption.fromMap(Map<String, dynamic>.from(e)))
             .toList(),
         isActive: m['isActive'] != false,
@@ -559,7 +559,7 @@ class MealOrderLine {
     unitPrice: _d(m['unitPrice']),
     quantity: (m['quantity'] as num?)?.toInt() ?? 1,
     options: ((m['options'] as List?) ?? const [])
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .map((e) => ProductOption.fromMap(Map<String, dynamic>.from(e)))
         .toList(),
     note: (m['note'] ?? '') as String,

@@ -92,7 +92,7 @@ class _MachineScanScreenState extends ConsumerState<MachineScanScreen> {
         rotation:
             InputImageRotationValue.fromRawValue(camera.sensorOrientation) ??
                 InputImageRotation.rotation0deg,
-        format: InputImageFormatValue.fromRawValue(image.format.raw) ??
+        format: InputImageFormatValue.fromRawValue(image.format.raw as int) ??
             (Platform.isAndroid
                 ? InputImageFormat.nv21
                 : InputImageFormat.bgra8888),

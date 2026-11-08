@@ -54,7 +54,7 @@ class _Club360ScreenState extends ConsumerState<Club360Screen> {
   static Map<String, dynamic> _deepMap(Object? v) =>
       Map<String, dynamic>.from((v as Map?) ?? const {});
 
-  static num _n(Map m, String k) => (m[k] as num?) ?? 0;
+  static num _n(Map<dynamic, dynamic> m, String k) => (m[k] as num?) ?? 0;
 
   static String _money(num v) {
     final d = v.toDouble();

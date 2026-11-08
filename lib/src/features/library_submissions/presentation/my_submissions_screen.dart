@@ -35,7 +35,7 @@ class MySubmissionsScreen extends ConsumerWidget {
             child: _NewButton(
               icon: PhosphorIconsDuotone.barbell,
               label: L.t('Exercise', 'اقترح تمرين'),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const SuggestExerciseScreen())),
             ),
           ),
@@ -44,7 +44,7 @@ class MySubmissionsScreen extends ConsumerWidget {
             child: _NewButton(
               icon: PhosphorIconsDuotone.forkKnife,
               label: L.t('Food', 'اقترح طعام'),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => const SuggestFoodScreen())),
             ),
           ),
@@ -188,7 +188,7 @@ class MySubmissionsAction extends StatelessWidget {
   Widget build(BuildContext context) {
     return TextButton.icon(
       onPressed: () => Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const MySubmissionsScreen()),
+        MaterialPageRoute<void>(builder: (_) => const MySubmissionsScreen()),
       ),
       icon: const AppGlyph(PhosphorIconsDuotone.clockCounterClockwise, color: Colors.white),
       label: Text(

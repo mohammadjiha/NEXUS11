@@ -64,7 +64,7 @@ class GeminiProxy {
       };
       final res = await Perf.trace(
         'ai_generate',
-        () => callable.call(payload),
+        () => callable.call<dynamic>(payload),
         attributes: {'file': fileBytes != null ? 'yes' : 'no'},
       );
       return _readText(res.data);
@@ -98,7 +98,7 @@ class GeminiProxy {
         // NEXUS's own model only, never Gemini: '' when it is off or fails.
         if (ownModelOnly) 'ownModelOnly': true,
       };
-      final res = await Perf.trace('ai_chat', () => callable.call(payload));
+      final res = await Perf.trace('ai_chat', () => callable.call<dynamic>(payload));
       return _readText(res.data);
     } catch (e) {
       throw _mapError(e);
@@ -147,7 +147,7 @@ class GeminiProxy {
       options: HttpsCallableOptions(timeout: timeout),
     );
     try {
-      final res = await callable.call(data);
+      final res = await callable.call<dynamic>(data);
       // The plugin hands back Map<Object?, Object?> all the way down.
       final decoded = jsonDecode(jsonEncode(res.data));
       return decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};

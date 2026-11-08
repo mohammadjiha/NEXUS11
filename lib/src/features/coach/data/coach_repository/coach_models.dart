@@ -81,7 +81,7 @@ class CoachSentNotification {
       title: map['title'] as String? ?? '',
       body: map['body'] as String? ?? '',
       type: map['type'] as String? ?? 'feedback',
-      targetNames: List<String>.from(map['targetNames'] ?? const []),
+      targetNames: List<String>.from(map['targetNames'] as Iterable<Object?>? ?? const []),
       targetCount: (map['targetCount'] as num?)?.toInt() ?? 0,
       createdAt: _parseSafeDate(map['createdAt']) ?? DateTime.now(),
     );

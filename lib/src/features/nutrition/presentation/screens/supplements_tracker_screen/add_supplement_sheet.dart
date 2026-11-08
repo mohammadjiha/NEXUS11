@@ -60,8 +60,8 @@ DuoIcon _timingIcon(SupplementTiming t) => switch (t) {
 
 class _AddSupplementSheet extends StatefulWidget {
   final SupplementItem? initialItem;
-  final Function(SupplementItem) onSave;
-  final Function()? onDelete;
+  final void Function(SupplementItem) onSave;
+  final void Function()? onDelete;
 
   const _AddSupplementSheet({this.initialItem, required this.onSave, this.onDelete});
 

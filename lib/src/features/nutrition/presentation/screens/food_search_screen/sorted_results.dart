@@ -296,7 +296,7 @@ extension _FoodSearchScreenStateSortedResults on _FoodSearchScreenState {
     // The root navigator: this screen lives in the nutrition tab's own
     // navigator, and the form should cover the bottom bar like the scanners.
     await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) =>
             SuggestFoodScreen(initialName: _searchController.text.trim()),
       ),

@@ -64,7 +64,7 @@ class _NutritionFlowCoordinatorState extends ConsumerState<NutritionFlowCoordina
             final jsonStr = prefs.getString('nutrition_active_template_json');
             if (jsonStr != null) {
               try {
-                final template = DietTemplateModel.fromJson(jsonDecode(jsonStr));
+                final template = DietTemplateModel.fromJson(jsonDecode(jsonStr) as Map<String, dynamic>);
                 page = DailyMealPlanScreen(template: template);
               } catch (e) {
                 page = NutritionSourceSelectionScreen(navigatorKey: _navigatorKey);
@@ -96,8 +96,8 @@ class _NutritionFlowCoordinatorState extends ConsumerState<NutritionFlowCoordina
             if (args is bool) {
               forceManual = args;
             } else if (args is Map) {
-              initialStep = args['initialStep'] ?? 1;
-              forceManual = args['forceManual'] ?? false;
+              initialStep = args['initialStep'] as int? ?? 1;
+              forceManual = args['forceManual'] as bool? ?? false;
             }
             final isFromMemory = !forceManual && settings.name == _initialRoute;
             page = BuildMyOwnScreen(navigatorKey: _navigatorKey, autoLoad: isFromMemory, initialStep: initialStep);

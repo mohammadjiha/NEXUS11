@@ -314,7 +314,7 @@ extension _PlayersTab on _AdminFinanceViewState {
   // ── Add expense ───────────────────────────────────────────────────────────
 
   void _showAddExpenseSheet(String gymId, String adminUid) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -328,7 +328,7 @@ extension _PlayersTab on _AdminFinanceViewState {
   }
 
   void _showAddPaymentSheet(UserModel player, String gymId, String adminUid) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

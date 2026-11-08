@@ -23,14 +23,14 @@ class DietTemplateModel {
 
   factory DietTemplateModel.fromJson(Map<String, dynamic> json) {
     return DietTemplateModel(
-      id: json['id'] ?? '',
-      bodyType: json['bodyType'] ?? '',
-      goal: json['goal'] ?? '',
-      title: json['title'] ?? '',
-      totalCalories: json['totalCalories'] ?? 0,
+      id: json['id'] as String? ?? '',
+      bodyType: json['bodyType'] as String? ?? '',
+      goal: json['goal'] as String? ?? '',
+      title: json['title'] as String? ?? '',
+      totalCalories: json['totalCalories'] as int? ?? 0,
       waterLiters: (json['waterLiters'] as num?)?.toDouble() ?? 3.0,
-      macros: Macros.fromJson(json['macros'] ?? {}),
-      numberOfMeals: json['numberOfMeals'] ?? 0,
+      macros: Macros.fromJson(json['macros'] as Map<String, dynamic>? ?? {}),
+      numberOfMeals: json['numberOfMeals'] as int? ?? 0,
       meals: (json['meals'] as List<dynamic>?)
               ?.map((e) => DietTemplateMeal.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -68,9 +68,9 @@ class DietTemplateMeal {
 
   factory DietTemplateMeal.fromJson(Map<String, dynamic> json) {
     return DietTemplateMeal(
-      mealName: json['mealName'] ?? '',
-      calories: json['calories'] ?? 0,
-      macros: Macros.fromJson(json['macros'] ?? {}),
+      mealName: json['mealName'] as String? ?? '',
+      calories: json['calories'] as int? ?? 0,
+      macros: Macros.fromJson(json['macros'] as Map<String, dynamic>? ?? {}),
       items: (json['items'] as List<dynamic>?)
               ?.map((e) => DietTemplateItem.fromJson(e as Map<String, dynamic>))
               .toList() ??
@@ -107,8 +107,8 @@ class DietTemplateItem {
 
     return DietTemplateItem(
       name: cleanName,
-      amount: json['amount'] ?? '',
-      calories: json['calories'] ?? 0,
+      amount: json['amount'] as String? ?? '',
+      calories: json['calories'] as int? ?? 0,
     );
   }
 
@@ -136,10 +136,10 @@ class Macros {
 
   factory Macros.fromJson(Map<String, dynamic> json) {
     return Macros(
-      protein: json['protein'] ?? 0,
-      carbs: json['carbs'] ?? 0,
-      fat: json['fat'] ?? 0,
-      fiber: json['fiber'] ?? 0,
+      protein: json['protein'] as int? ?? 0,
+      carbs: json['carbs'] as int? ?? 0,
+      fat: json['fat'] as int? ?? 0,
+      fiber: json['fiber'] as int? ?? 0,
     );
   }
 
