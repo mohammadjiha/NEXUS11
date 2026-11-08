@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -247,7 +248,8 @@ class _CostSheetState extends ConsumerState<_CostSheet> {
         context,
         publishPrice ? L.t('Price published', 'انحفظ ونُشر السعر') : L.t('Costs saved', 'انحفظت التكاليف'),
       );
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_profit_screen');
       if (mounted) {
         setState(() => _saving = false);
         AppSnackbar.error(context, L.t('Could not save', 'تعذّر الحفظ'));

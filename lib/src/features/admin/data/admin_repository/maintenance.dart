@@ -60,7 +60,8 @@ mixin _Maintenance on _AdminRepositoryBase {
               'isBackfill': true,
             });
         created++;
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'admin.maintenance');
         skipped++;
       }
     }

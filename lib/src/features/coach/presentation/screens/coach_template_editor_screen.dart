@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/design/app_glyph.dart';
@@ -536,7 +537,8 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
           L.t("You can't delete the last workout. To remove the whole template, delete it from My templates.", 'ما بتقدر تحذف آخر تمرين. إذا بدك تلغي القالب كله، احذفه من قوالبي.'),
         );
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coach.coach_template_editor_screen');
       if (context.mounted) _toast(context, L.t("Delete didn't work. Try again.", 'ما زبط الحذف. جرّب كمان مرة.'));
     }
   }
@@ -599,7 +601,8 @@ class CoachTemplateEditorScreen extends ConsumerWidget {
       await ref
           .read(coachPlanRepositoryProvider)
           .renameTemplate(templateId: t.id, newName: clean);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coach.coach_template_editor_screen');
       if (context.mounted) _toast(context, L.t("Rename didn't work.", 'ما زبطت إعادة التسمية.'));
     }
   }

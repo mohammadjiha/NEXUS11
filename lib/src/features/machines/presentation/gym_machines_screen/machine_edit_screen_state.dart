@@ -131,7 +131,8 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
         maxHeight: 1280,
         imageQuality: 80,
       );
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.machine_edit_screen_state');
       if (mounted) {
         AppSnackbar.error(
             context, L.t("Couldn't open the photos", 'ما قدرنا نفتح الصور'));
@@ -149,7 +150,8 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
         _photo = url;
         _uploadingPhoto = false;
       });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.machine_edit_screen_state');
       if (!mounted) return;
       setState(() => _uploadingPhoto = false);
       AppSnackbar.error(context, L.t("Couldn't upload", 'ما انرفعت الصورة'));
@@ -258,7 +260,8 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
       if (!mounted) return;
       AppSnackbar.success(context, L.t('Saved', 'انحفظ'));
       Navigator.pop(context);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.machine_edit_screen_state');
       if (mounted) {
         setState(() => _saving = false);
         AppSnackbar.error(context, L.t("Couldn't save", 'ما انحفظ'));
@@ -298,7 +301,8 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
       setState(() => _token = t);
       AppSnackbar.success(
           context, L.t('New QR issued', 'انعمل QR جديد — اطبع الملصق'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.machine_edit_screen_state');
       if (mounted) AppSnackbar.error(context, L.t("Couldn't save", 'ما انحفظ'));
     }
   }
@@ -328,7 +332,8 @@ class _MachineEditScreenState extends ConsumerState<MachineEditScreen> {
     try {
       await ref.read(machinesRepositoryProvider).deleteMachine(gymId, id);
       if (mounted) Navigator.pop(context);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.machine_edit_screen_state');
       if (mounted) AppSnackbar.error(context, L.t("Couldn't delete", 'ما انحذف'));
     }
   }

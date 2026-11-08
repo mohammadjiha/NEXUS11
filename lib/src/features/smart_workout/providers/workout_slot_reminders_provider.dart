@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../nutrition/services/alarm_service.dart';
@@ -35,7 +36,8 @@ class WorkoutSlotRemindersNotifier extends Notifier<Map<String, DateTime>> {
       decoded.removeWhere((_, at) => _dateOnly(at).isBefore(today));
       state = decoded;
       await _save();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.workout_slot_reminders_provider');
       // A corrupt entry must not break the workout tab.
     }
   }

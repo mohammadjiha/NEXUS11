@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 /// Today's steps on iPhone, from the motion chip (CMPedometer) — see
 /// NexusStepsPlugin in ios/Runner/AppDelegate.swift.
@@ -25,7 +26,8 @@ class IosStepChannel {
     try {
       final r = await _method.invokeMethod<Object?>('todaySteps');
       return _parse(r);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'wearables.ios_step_channel');
       return null;
     }
   }

@@ -58,7 +58,8 @@ extension _CreatePostScreenStateIsPoll on _CreatePostScreenState {
         imageQuality: 80,
       );
       if (picked != null && mounted) _rebuild(() => _image = File(picked.path));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'community.is_poll');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

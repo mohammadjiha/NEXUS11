@@ -254,7 +254,8 @@ class _RouterRecoveryScreenState extends State<_RouterRecoveryScreen> {
     _bounceTimer?.cancel();
     try {
       await SessionRepository.instance.signOut();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.router_recovery_screen');
       // Ignore — the goal is to get the user out, not to report failures.
     }
     if (mounted) context.go('/login');

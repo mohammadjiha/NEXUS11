@@ -1,6 +1,7 @@
 import 'package:firebase_remote_config/firebase_remote_config.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 /// Fallback Stripe publishable key, used until Remote Config answers.
 ///
@@ -99,7 +100,8 @@ class RemoteConfigService {
   String getString(String key) {
     try {
       return _rc.getString(key);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.remote_config_service');
       return '';
     }
   }
@@ -107,7 +109,8 @@ class RemoteConfigService {
   bool getBool(String key) {
     try {
       return _rc.getBool(key);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.remote_config_service');
       return false;
     }
   }
@@ -115,7 +118,8 @@ class RemoteConfigService {
   double getDouble(String key) {
     try {
       return _rc.getDouble(key);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.remote_config_service');
       return 0.0;
     }
   }
@@ -123,7 +127,8 @@ class RemoteConfigService {
   int getInt(String key) {
     try {
       return _rc.getInt(key);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.remote_config_service');
       return 0;
     }
   }

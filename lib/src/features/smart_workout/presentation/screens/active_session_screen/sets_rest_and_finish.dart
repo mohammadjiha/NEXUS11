@@ -187,7 +187,8 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
             'senderId': me.uid,
             'createdAt': FieldValue.serverTimestamp(),
           });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.sets_rest_and_finish');
       // Best-effort: never let a failed coach ping break the workout flow.
       _coachSkipNotified.remove(exerciseIndex); // allow a later retry
     }

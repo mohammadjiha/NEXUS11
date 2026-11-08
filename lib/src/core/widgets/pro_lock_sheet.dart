@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -105,7 +106,8 @@ class _ProLockSheetState extends ConsumerState<ProLockSheet> {
           L.t('Could not open WhatsApp', 'تعذّر فتح واتساب'),
         );
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.pro_lock_sheet');
       if (mounted) {
         AppSnackbar.error(
           context,
@@ -139,7 +141,8 @@ class _ProLockSheetState extends ConsumerState<ProLockSheet> {
         context,
         L.t('Request sent', 'تم إرسال الطلب'),
       );
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.pro_lock_sheet');
       if (!mounted) return;
       setState(() => _sending = false);
       AppSnackbar.error(

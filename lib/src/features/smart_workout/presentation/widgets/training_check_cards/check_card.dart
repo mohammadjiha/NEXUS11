@@ -371,7 +371,8 @@ class _WeeklyReviewSheetState extends ConsumerState<_WeeklyReviewSheet> {
               )
             : L.t('Saved. Keep it up!', 'انحفظت. كمّل هيك!')),
       ));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.check_card');
       if (!mounted) return;
       setState(() => _saving = false);
       AppSnackbar.show(

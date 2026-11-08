@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 
 /// Records a failure the app deliberately carries on past.
 ///
-/// Use it in place of an empty `catch (_) {}` around a Firestore read or
+/// Use it in place of an empty catch block around a Firestore read or
 /// write, a network call or a sign-in step: the screen still behaves the same,
 /// but the failure reaches the debug console and Crashlytics (as non-fatal),
 /// so a bug a user hits leaves a trace instead of vanishing.
@@ -27,8 +27,9 @@ void reportSilentError(Object error, StackTrace stack, String where) {
         reason: where,
       ),
     );
-  } catch (_) {
+  } catch (caught) {
     // Reporting must never be the thing that breaks the caller.
+    debugPrint('[report_error.crashlytics] $caught');
   }
 }
 

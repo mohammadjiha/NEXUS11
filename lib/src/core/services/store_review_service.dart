@@ -1,4 +1,5 @@
 import 'package:in_app_review/in_app_review.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Handles the native "rate this app" prompt (Google Play in-app review /
@@ -42,7 +43,8 @@ class StoreReviewService {
         await _inAppReview.requestReview();
         await prefs.setInt(_kLastPromptKey, now);
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.store_review_service');
       // Never let a review prompt failure affect app startup.
     }
   }
@@ -51,7 +53,8 @@ class StoreReviewService {
   static Future<void> openStoreListing() async {
     try {
       await _inAppReview.openStoreListing();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.store_review_service');
       // ignore — nothing actionable if the store can't open.
     }
   }

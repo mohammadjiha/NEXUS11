@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
@@ -79,7 +80,8 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
       final here = LatLng(pos.latitude, pos.longitude);
       setState(() => _center = here);
       _map.move(here, 18);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'spotter.gym_location_picker_screen');
       _toast(const LocCheck(LocResult.error).message);
     }
   }

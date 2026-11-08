@@ -54,7 +54,8 @@ extension _SignupScreenStateHandleNext on _SignupScreenState {
     if (ref.read(authRepositoryProvider).currentUser != null) {
       try {
         await ref.read(authRepositoryProvider).endSession();
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'auth.handle_next');
         // Still signed in: stay on the wizard rather than leave a half-made
         // account behind on a screen that would send it home.
         _leaving = false;

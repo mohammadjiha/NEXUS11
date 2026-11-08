@@ -227,7 +227,8 @@ class _MealBundleSheetState extends ConsumerState<MealBundleSheet> {
       if (!mounted) return;
       Navigator.pop(context);
       AppSnackbar.success(context, L.t('Bundle sent to the kitchen', 'وصلت الباقة للمطبخ'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.closing_offers_strip');
       if (mounted) {
         setState(() {
           _sending = false;

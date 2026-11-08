@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import 'actor_stamp.dart';
 
@@ -137,7 +138,8 @@ Future<void> mirrorFinanceToMember(
         .collection('members')
         .doc(uid)
         .update(fields);
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'core.payment_ledger');
     // No member record, or no right to write it — the users doc stands.
   }
 }

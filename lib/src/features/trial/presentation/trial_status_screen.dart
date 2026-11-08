@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/design/app_glyph.dart';
@@ -44,7 +45,8 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
       if (mounted) AppSnackbar.success(context, L.t('Your reply reached the NEXUS team', 'وصل ردّك لفريق NEXUS'));
     } on FirebaseFunctionsException catch (e) {
       if (mounted) AppSnackbar.error(context, e.message ?? L.t("That didn't work, try again", 'ما زبط، جرّب كمان مرة'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'trial.trial_status_screen');
       if (mounted) AppSnackbar.error(context, L.t("That didn't work, try again", 'ما زبط، جرّب كمان مرة'));
     } finally {
       if (mounted) setState(() => _busy = false);

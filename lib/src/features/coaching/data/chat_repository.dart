@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
@@ -194,7 +195,8 @@ class ChatRepository {
             .toList();
         messages.sort((a, b) => a.timestamp.compareTo(b.timestamp));
         yield messages;
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'coaching.chat_repository');
         // Fallback if cache is corrupted
       }
     } else {

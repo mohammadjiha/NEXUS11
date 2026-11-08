@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -382,7 +383,8 @@ class _PlayerAttendanceHistoryScreenState
       final m = dt.minute.toString().padLeft(2, '0');
       final ampm = dt.hour >= 12 ? 'PM' : 'AM';
       return '$h:$m $ampm';
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'admin.player_attendance_history_screen');
       return '';
     }
   }

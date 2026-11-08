@@ -12,7 +12,8 @@ extension _ProfileSettingsScreenOpenUrl on ProfileSettingsScreen {
       if (!ok && context.mounted) {
         AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'profile.open_url');
       if (context.mounted) {
         AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
       }

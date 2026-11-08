@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/data/actor_stamp.dart';
 import '../../../core/data/gym_limits.dart';
@@ -18,10 +19,15 @@ import '../models/payment_record.dart';
 part 'coach_repository/coach_models.dart';
 part 'coach_repository/coach_notifications.dart';
 part 'coach_repository/coach_training_plan.dart';
+part 'coach_repository/functions.dart';
+part 'coach_repository/coach_repository_provider.dart';
+part 'coach_repository/coach_subscriptions.dart';
 
 class CoachRepository {
   final FirebaseFirestore _firestore;
+
   final FirebaseAuth _auth;
+
   final FirebaseFunctions? _functionsOverride;
 
   CoachRepository({
@@ -31,11 +37,6 @@ class CoachRepository {
   })  : _firestore = firestore ?? FirebaseFirestore.instance,
         _auth = auth ?? FirebaseAuth.instance,
         _functionsOverride = functions;
-
-  // Looked up on first use, so tests that never call a function don't need
-  // Firebase initialised.
-  FirebaseFunctions get _functions =>
-      _functionsOverride ?? FirebaseFunctions.instanceFor(region: 'us-central1');
 
   /// Sets (or replaces) the next session a coach booked with [playerUid].
   Future<void> scheduleSession({
@@ -165,52 +166,6 @@ class CoachRepository {
       members.sort((a, b) => (b.createdAt).compareTo(a.createdAt));
       return members;
     });
-  }
-
-  Future<String?> _resolveGymIdForAddPlayer(
-    Map<String, dynamic>? currentUserData,
-    String? inputGymCode,
-  ) async {
-    final fallbackGymId = (currentUserData?['gymId'] as String?)?.trim();
-    final code = inputGymCode?.trim();
-    if (code == null || code.isEmpty) return fallbackGymId;
-    if (fallbackGymId == null || fallbackGymId.isEmpty) {
-      throw Exception('Coach is not linked to a gym.');
-    }
-
-    if (code.toUpperCase().startsWith('GYM-')) {
-      final gymDoc = await _firestore.collection('gyms').doc(code).get();
-      if (!gymDoc.exists) throw Exception('Gym $code was not found.');
-      if (gymDoc.id != fallbackGymId) {
-        throw Exception('Gym code does not match your gym.');
-      }
-      final status = gymDoc.data()?['status'];
-      if (status != null && status != 'active') {
-        throw Exception('Gym $code is not active.');
-      }
-      return gymDoc.id;
-    }
-
-    final codeValue = int.tryParse(code) ?? code;
-    final query = await _firestore
-        .collection('gyms')
-        .where('gymCode', isEqualTo: codeValue)
-        .limit(1)
-        .get();
-    if (query.docs.isEmpty) {
-      throw Exception('Gym code $code was not found.');
-    }
-
-    final gymDoc = query.docs.first;
-    if (gymDoc.id != fallbackGymId) {
-      throw Exception('Gym code does not match your gym.');
-    }
-    final status = gymDoc.data()['status'];
-    if (status != null && status != 'active') {
-      throw Exception('Gym code $code is not active.');
-    }
-
-    return gymDoc.id;
   }
 
   Future<void> addPlayer(AddPlayerInput input) async {
@@ -461,7 +416,10 @@ class CoachRepository {
         // when the commit throws.
         try {
           await userCredential.user?.delete();
-        } catch (_) {/* leave rethrow of original error to surface */}
+        } catch (caught) {
+          logIgnoredError(caught, 'coach.coach_repository');
+          /* leave rethrow of original error to surface */
+        }
         rethrow;
       }
     } finally {
@@ -705,267 +663,10 @@ class CoachRepository {
     return DateTime(targetYear, targetMonth, day);
   }
 
-  int _ageFromDate(DateTime birthDate) {
-    final now = DateTime.now();
-    var age = now.year - birthDate.year;
-    if (now.month < birthDate.month ||
-        (now.month == birthDate.month && now.day < birthDate.day)) {
-      age--;
-    }
-    return age;
-  }
-
-  String _dateText(DateTime date) {
-    final month = date.month.toString().padLeft(2, '0');
-    final day = date.day.toString().padLeft(2, '0');
-    return '${date.year}-$month-$day';
-  }
-
-  Map<String, dynamic> _paymentHistoryData({
-    required AddPlayerInput input,
-    required DateTime endDate,
-    required double amountRemaining,
-    required String type,
-    required String actorUid,
-    required String gymId,
-    required String playerUid,
-    double? amountOverride,
-  }) {
-    return {
-      'type': type,
-      // gymId is what the owner's finance screen queries on — a payment
-      // without it never shows up in the gym's revenue.
-      'gymId': gymId,
-      'playerUid': playerUid,
-      'playerName':
-          '${input.firstName.trim()} ${input.lastName.trim()}'.trim(),
-      'registeredBy': actorUid,
-      'createdAt': FieldValue.serverTimestamp(),
-      'planName': input.subscriptionPlan,
-      'amount': amountOverride ?? input.amountPaid,
-      'totalAmount': input.totalAmount,
-      'discountAmount': input.discountAmount,
-      'amountRemaining': amountRemaining,
-      'paymentMethod': input.paymentMethod,
-      'paymentDate': FieldValue.serverTimestamp(),
-      'startDate': Timestamp.fromDate(input.subscriptionStart),
-      'endDate': subscriptionEndTimestamp(endDate),
-      'durationDays': endDate.difference(input.subscriptionStart).inDays,
-      'createdBy': actorUid,
-    };
-  }
-
-  // --- Finance & Subscription Methods ---
-
   Future<void> toggleAccountStatus(String uid, bool isActive) async {
     await _firestore.collection('users').doc(uid).update({
       'isActive': isActive,
       ...actorStamp(),
     });
   }
-
-  Future<void> renewSubscription({
-    required String uid,
-    required DateTime startDate,
-    required DateTime endDate,
-    required double totalAmount,
-    required double amountPaid,
-    required double amountRemaining,
-    required String planName,
-    required String paymentMethod,
-    String gymId = '',
-    String coachUid = '',
-    String playerName = '',
-  }) async {
-    final userRef = _firestore.collection('users').doc(uid);
-    final previous = (await userRef.get()).data() ?? const {};
-    // Whatever the old period still owes moves into the new one — a renewal
-    // used to set amountRemaining from the new price alone, and the old
-    // balance vanished without a trace.
-    // Saving the same renewal again (a retry, a second tap) keeps the balance
-    // it already carried instead of carrying it twice.
-    final prevStart = previous['subscriptionStart'];
-    final sameRenewal = prevStart is Timestamp &&
-        _sameDay(prevStart.toDate(), startDate) &&
-        previous.containsKey('carriedBalance');
-    final carried = sameRenewal
-        ? (previous['carriedBalance'] as num?)?.toDouble() ?? 0.0
-        : (previous['amountRemaining'] as num?)?.toDouble() ?? 0.0;
-    final newTotal = totalAmount + (carried > 0 ? carried : 0.0);
-    final remaining = amountDue(total: newTotal, paid: amountPaid);
-    final registeredBy = coachUid.isNotEmpty
-        ? coachUid
-        : (_auth.currentUser?.uid ?? '');
-    final resolvedGymId = gymId.isNotEmpty
-        ? gymId
-        : (previous['gymId'] as String? ?? '');
-
-    final batch = _firestore.batch();
-    final paymentRef = userRef.collection('payments').doc();
-
-    // SET (not increment) — renew replaces the current subscription
-    batch.update(userRef, {
-      'subscriptionPlan': planName,
-      'subscriptionStart': Timestamp.fromDate(startDate),
-      'subscriptionEnd': subscriptionEndTimestamp(endDate),
-      'totalAmount': newTotal,
-      'carriedBalance': carried > 0 ? carried : 0.0,
-      // The old period's discount doesn't apply to the new price.
-      'discountAmount': 0.0,
-      'amountPaid': amountPaid,
-      'amountRemaining': remaining,
-      // Keep the user doc's paymentMethod in sync, matching editSubscription.
-      'paymentMethod': paymentMethod,
-      'isActive': true,
-      'lastPaymentId': paymentRef.id,
-      'updatedAt': FieldValue.serverTimestamp(),
-      ...actorStamp(),
-    });
-
-    // The renewal's ledger row. With nothing paid it is a 0 JD row — kept
-    // as the record of who renewed, and left out of the finance lists.
-    batch.set(paymentRef, {
-      'type': 'renewal',
-      'planName': planName,
-      'amount': amountPaid,
-      'totalAmount': totalAmount,
-      'carriedBalance': carried > 0 ? carried : 0.0,
-      'discountAmount': 0.0,
-      'amountRemaining': remaining,
-      'paymentMethod': paymentMethod,
-      'paymentDate': FieldValue.serverTimestamp(),
-      'startDate': Timestamp.fromDate(startDate),
-      'endDate': subscriptionEndTimestamp(endDate),
-      'durationDays': endDate.difference(startDate).inDays,
-      'playerUid': uid,
-      if (playerName.isNotEmpty) 'playerName': playerName,
-      'gymId': resolvedGymId,
-      'registeredBy': registeredBy,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-
-    await batch.commit();
-    await mirrorFinanceToMember(_firestore, gymId: resolvedGymId, uid: uid);
-  }
-
-  Stream<List<PaymentRecord>> getPaymentHistory(String uid) {
-    return _firestore
-        .collection('users')
-        .doc(uid)
-        .collection('payments')
-        .orderBy('paymentDate', descending: true)
-        .snapshots()
-        .map(
-          (snapshot) => snapshot.docs
-              .map((doc) => PaymentRecord.fromMap(doc.data(), doc.id))
-              .toList(),
-        );
-  }
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
-  /// Admin/owner only (firestore.rules) — a coach can't take money back off
-  /// the books.
-  Future<void> deletePaymentRecord(String uid, String paymentId) =>
-      deletePaymentAndRebalance(_firestore, uid, paymentId);
-
-  /// Edit an existing subscription in-place (SET, not increment).
-  /// A change to the money writes one ledger row: the new money when more
-  /// was paid, otherwise an 'adjustment' (negative when the paid figure was
-  /// corrected down). Date/plan-only edits write nothing.
-  Future<void> editSubscription({
-    required String uid,
-    required DateTime startDate,
-    required DateTime endDate,
-    required double totalAmount,
-    required double amountPaid,
-    required String planName,
-    required String paymentMethod,
-    String gymId = '',
-    String coachUid = '',
-    String playerName = '',
-  }) async {
-    final userRef = _firestore.collection('users').doc(uid);
-    final data = (await userRef.get()).data() ?? const {};
-    final previousPaid = (data['amountPaid'] as num?)?.toDouble() ?? 0.0;
-    final previousTotal = (data['totalAmount'] as num?)?.toDouble() ?? 0.0;
-    final previousRemaining =
-        (data['amountRemaining'] as num?)?.toDouble() ?? 0.0;
-    final paidDelta = amountPaid - previousPaid;
-    final remaining = amountDue(
-      total: totalAmount,
-      discount: (data['discountAmount'] as num?)?.toDouble() ?? 0.0,
-      paid: amountPaid,
-    );
-    final moneyChanged = paidDelta != 0 ||
-        totalAmount != previousTotal ||
-        remaining != previousRemaining;
-    final resolvedGymId =
-        gymId.isNotEmpty ? gymId : (data['gymId'] as String? ?? '');
-
-    final batch = _firestore.batch();
-    final paymentRef = userRef.collection('payments').doc();
-
-    // 1. SET subscription fields (replace, not increment)
-    batch.update(userRef, {
-      'subscriptionPlan': planName,
-      'subscriptionStart': Timestamp.fromDate(startDate),
-      'subscriptionEnd': subscriptionEndTimestamp(endDate),
-      'totalAmount': totalAmount,
-      'amountPaid': amountPaid,
-      'amountRemaining': remaining,
-      'paymentMethod': paymentMethod,
-      'isActive': true,
-      if (moneyChanged) 'lastPaymentId': paymentRef.id,
-      'updatedAt': FieldValue.serverTimestamp(),
-      ...actorStamp(),
-    });
-
-    // 2. The ledger row for a change to the money
-    if (moneyChanged) {
-      batch.set(paymentRef, {
-        'type': paidDelta > 0 ? 'payment_update' : 'adjustment',
-        'planName': planName,
-        'amount': paidDelta,
-        'totalAmount': totalAmount,
-        'discountAmount': (data['discountAmount'] as num?)?.toDouble() ?? 0.0,
-        'amountRemaining': remaining,
-        'paymentMethod': paymentMethod,
-        'paymentDate': FieldValue.serverTimestamp(),
-        'startDate': Timestamp.fromDate(startDate),
-        'endDate': subscriptionEndTimestamp(endDate),
-        'durationDays': endDate.difference(startDate).inDays,
-        'gymId': resolvedGymId,
-        'registeredBy':
-            coachUid.isNotEmpty ? coachUid : (_auth.currentUser?.uid ?? ''),
-        'playerUid': uid,
-        if (playerName.isNotEmpty) 'playerName': playerName,
-        'createdAt': FieldValue.serverTimestamp(),
-      });
-    }
-
-    await batch.commit();
-    await mirrorFinanceToMember(_firestore, gymId: resolvedGymId, uid: uid);
-  }
 }
-
-final coachRepositoryProvider = Provider((ref) => CoachRepository());
-
-final coachMembersProvider = StreamProvider.autoDispose<List<UserModel>>((ref) {
-  final user = ref.watch(currentUserModelProvider).asData?.value;
-  if (user == null) return Stream.value([]);
-  return ref.watch(coachRepositoryProvider).getMembers(user.uid, user.gymId);
-});
-
-final coachSentNotificationsProvider =
-    StreamProvider.autoDispose<List<CoachSentNotification>>((ref) {
-      final user = ref.watch(authStateProvider).asData?.value;
-      if (user == null) return Stream.value([]);
-      return ref.watch(coachRepositoryProvider).getSentNotifications(user.uid);
-    });
-
-final coachPaymentsProvider = StreamProvider.autoDispose
-    .family<List<PaymentRecord>, String>((ref, uid) {
-      return ref.watch(coachRepositoryProvider).getPaymentHistory(uid);
-    });

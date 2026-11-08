@@ -1,6 +1,7 @@
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:uuid/uuid.dart';
 
 /// The phone, as the one-device lock knows it.
@@ -89,7 +90,8 @@ class DeviceIdService {
           platform: 'ios',
         );
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.device_id_service');
       // fall through → unknown → fail open
     }
     return DeviceIdentity.unknown;
@@ -104,7 +106,8 @@ class DeviceIdService {
       final id = seed.isNotEmpty ? seed : const Uuid().v4();
       await storage.write(key: _keychainKey, value: id);
       return id;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.device_id_service');
       // Keychain unavailable: the vendor id, as before.
       return (vendorId ?? '').trim();
     }

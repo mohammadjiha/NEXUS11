@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
 import '../../auth/data/auth_repository.dart';
@@ -235,7 +236,8 @@ final waterGoalProvider = Provider<int>((ref) {
     );
     final ml = (template.waterLiters * 1000).round();
     return ml > 0 ? ml : fallbackMl;
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'nutrition.water_repository');
     return fallbackMl;
   }
 });

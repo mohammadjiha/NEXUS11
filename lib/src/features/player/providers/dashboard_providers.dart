@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 // Came with nutritionTodayProvider when it moved out of the screen file.
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
 import '../../auth/data/auth_repository.dart';
@@ -45,7 +46,8 @@ final nutritionHistoryProvider = Provider<List<Map<String, dynamic>>>((ref) {
         .whereType<Map>()
         .map((e) => e.cast<String, dynamic>())
         .toList(growable: false);
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'player.dashboard_providers');
     // A corrupt blob reads as "no history", exactly as each of the six
     // separate try/catches did before.
     return const [];
@@ -245,7 +247,8 @@ final todaysMealsProvider = Provider<List<DashMeal>>((ref) {
           ),
         )
         .toList();
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'player.dashboard_providers');
     // A corrupt blob must not take the dashboard down with it.
     return const [];
   }
@@ -371,7 +374,8 @@ final kcalSeriesProvider = Provider.family<KcalSeries, KcalRange>((ref, range) {
       byDay[daysAgo] = kcal;
       if (daysAgo > oldestSeen) oldestSeen = daysAgo;
     }
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'player.dashboard_providers');
     return const KcalSeries(points: [], total: 0);
   }
 
@@ -476,7 +480,8 @@ final macroSeriesProvider =
       );
       if (daysAgo > oldestSeen) oldestSeen = daysAgo;
     }
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'player.dashboard_providers');
     return const [];
   }
 
@@ -624,7 +629,8 @@ final macroTotalsProvider = Provider.family<MacroTotals, KcalRange>((
         fat: ((entry['fat'] ?? 0) as num).round(),
       );
     }
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'player.dashboard_providers');
     return const MacroTotals(protein: 0, carbs: 0, fat: 0, days: 0);
   }
 
@@ -756,7 +762,8 @@ final rangeVsPreviousProvider =
       byDay[daysAgo] =
           ((entry['consumedKcal'] ?? entry['totalKcal'] ?? 0) as num).round();
     }
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'player.dashboard_providers');
     return const MetricDelta.none();
   }
 

@@ -172,7 +172,8 @@ class _MachineScanScreenState extends ConsumerState<MachineScanScreen> {
     _torch = !_torch;
     try {
       await c.setFlashMode(_torch ? FlashMode.torch : FlashMode.off);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.machine_scan_screen');
       _torch = false;
     }
     if (mounted) setState(() {});

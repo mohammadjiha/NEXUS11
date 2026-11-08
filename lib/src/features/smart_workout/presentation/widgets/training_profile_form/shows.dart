@@ -82,7 +82,8 @@ extension _TrainingProfileFormStateShows on _TrainingProfileFormState {
             previous: ref.read(healthScreenProvider).asData?.value,
           );
       widget.onChanged?.call();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.shows');
       // The next answer tries again; nothing else depends on this write.
     }
   }

@@ -41,7 +41,8 @@ class _TermsConsentScreenState extends ConsumerState<TermsConsentScreen> {
       if (!ok && mounted) {
         AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'auth.terms_consent_screen');
       if (mounted) {
         AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
       }

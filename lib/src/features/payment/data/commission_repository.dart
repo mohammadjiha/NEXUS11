@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 /// The commission's data: the payment functions, the invoices, and a gym's
 /// commissionEnabled switch.
@@ -68,7 +69,8 @@ class CommissionRepository {
     try {
       final data = (await _db.collection('gyms').doc(gymId).get()).data();
       return data?['commissionEnabled'] != false;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'payment.commission_repository');
       return true;
     }
   }

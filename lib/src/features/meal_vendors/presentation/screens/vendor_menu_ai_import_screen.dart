@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -136,7 +137,8 @@ class _VendorMenuAiImportScreenState extends ConsumerState<VendorMenuAiImportScr
           _ => L.t('Could not read the menu (${e.code})', 'ما قدرنا نقرأ المنيو (${e.code})'),
         };
       });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_menu_ai_import_screen');
       if (mounted) {
         setState(() {
           _reading = false;
@@ -174,7 +176,8 @@ class _VendorMenuAiImportScreenState extends ConsumerState<VendorMenuAiImportScr
         L.t('${keep.length} drafts saved (hidden) — complete each one to publish it',
             'انحفظت ${keep.length} مسودة (مخفية) — كمّل كل صنف عشان ينشر'),
       );
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_menu_ai_import_screen');
       if (mounted) {
         setState(() => _saving = false);
         AppSnackbar.error(context, L.t('Could not save', 'تعذّر الحفظ'));

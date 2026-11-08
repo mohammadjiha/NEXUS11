@@ -186,7 +186,8 @@ class HealthService {
     try {
       final prefs = await SharedPreferences.getInstance();
       return prefs.getBool(_kLinkedKey) ?? false;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'wearables.health_service');
       return false;
     }
   }
@@ -411,7 +412,8 @@ class HealthService {
               '${day.day.toString().padLeft(2, '0')}';
           result[key] = steps;
         }
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'wearables.health_service');
         // One unreadable day should not empty the whole chart.
       }
     }

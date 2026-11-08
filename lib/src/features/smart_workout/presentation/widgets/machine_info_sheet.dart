@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -433,7 +434,8 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
         maxHeight: 1280,
         imageQuality: 80,
       );
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.machine_info_sheet');
       if (mounted) {
         AppSnackbar.error(
           context,
@@ -453,7 +455,8 @@ class _MachineInfoEditorState extends ConsumerState<_MachineInfoEditor> {
         _photo = url;
         _uploading = false;
       });
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.machine_info_sheet');
       if (!mounted) return;
       setState(() => _uploading = false);
       AppSnackbar.error(context, L.t("Couldn't upload", 'ما انرفعت الصورة'));

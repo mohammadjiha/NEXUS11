@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/nexus_design.dart';
@@ -162,7 +163,8 @@ Future<int?> _widthOf(Uint8List bytes) async {
     frame.image.dispose();
     codec.dispose();
     return w;
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'meal_vendors.vendor_image_guide');
     return null;
   }
 }

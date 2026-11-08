@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -16,6 +17,9 @@ import 'vendor_menu_ai_import_screen.dart';
 import 'vendor_profit_screen.dart';
 
 part 'vendor_menu_screen/vendor_product_editor.dart';
+part 'vendor_menu_screen/vendor_product_editor/pick_photo.dart';
+part 'vendor_menu_screen/vendor_product_editor/edit_option.dart';
+part 'vendor_menu_screen/vendor_product_editor/vendor_menu_provider.dart';
 
 /// The kitchen's menu — what it sells, and the numbers a player will judge it
 /// on.

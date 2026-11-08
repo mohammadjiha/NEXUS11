@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -144,7 +145,8 @@ class VendorOffersScreen extends ConsumerWidget {
             onPressed: () async {
               try {
                 await ref.read(mealVendorRepositoryProvider).endOffer(o.id);
-              } catch (_) {
+              } catch (caught) {
+                logIgnoredError(caught, 'meal_vendors.vendor_offers_screen');
                 if (context.mounted) AppSnackbar.error(context, L.t('Could not stop', 'ما وقف'));
               }
             },
@@ -230,7 +232,8 @@ class _NewOfferSheetState extends ConsumerState<_NewOfferSheet> {
       if (!mounted) return;
       Navigator.pop(context);
       AppSnackbar.success(context, L.t('Offer is live', 'العرض صار شغّال'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.vendor_offers_screen');
       if (mounted) {
         setState(() {
           _saving = false;

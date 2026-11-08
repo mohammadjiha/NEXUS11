@@ -42,7 +42,8 @@ class _AllergiesSheetState extends ConsumerState<_AllergiesSheet> {
       if (!mounted) return;
       Navigator.of(context).pop();
       AppSnackbar.success(context, L.t('Saved', 'انحفظ'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'profile.allergies_sheet');
       if (!mounted) return;
       setState(() => _saving = false);
       AppSnackbar.error(context, L.t('Could not save', 'تعذّر الحفظ'));

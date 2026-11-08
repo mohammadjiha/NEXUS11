@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:sizer/sizer.dart';
 
@@ -87,7 +88,8 @@ class _AchievementCardScreenState extends ConsumerState<AchievementCardScreen> {
           ),
         ],
       ));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'achievements.achievement_card_screen');
       if (mounted) {
         AppSnackbar.error(
             context, L.t("Couldn't make the image", 'ما زبط نعمل الصورة'));

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -90,7 +91,8 @@ class _MachineExerciseEditorState
         source: ImageSource.gallery,
         maxDuration: const Duration(minutes: 5),
       );
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.machine_exercise_editor');
       if (mounted) {
         AppSnackbar.error(
           context,
@@ -131,7 +133,8 @@ class _MachineExerciseEditorState
         _progress = null;
       });
       AppSnackbar.success(context, L.t('Video uploaded', 'انرفع الفيديو'));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'machines.machine_exercise_editor');
       if (!mounted) return;
       setState(() => _progress = null);
       AppSnackbar.error(context, L.t("Couldn't upload", 'ما انرفع الفيديو'));

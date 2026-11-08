@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
@@ -43,7 +44,8 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
       await f();
       if (ok != null && mounted) AppSnackbar.success(context, ok);
       return true;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'buddy.buddy_schedule_screen');
       if (mounted) {
         AppSnackbar.error(
           context,

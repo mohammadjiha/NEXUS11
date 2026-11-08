@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -121,7 +122,8 @@ class _CycleReviewSheetState extends ConsumerState<_CycleReviewSheet> {
             : L.t('Your next block is ready.', 'دورتك الجاية جاهزة.'),
       );
       Navigator.of(context).pop();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.cycle_review_sheet');
       if (!mounted) return;
       setState(() => _saving = false);
       AppSnackbar.error(

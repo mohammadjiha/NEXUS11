@@ -19,18 +19,7 @@ part 'workout_plan_engine/safety_and_levels.dart';
 part 'workout_plan_engine/split_mapping.dart';
 part 'workout_plan_engine/training_profile.dart';
 part 'workout_plan_engine/weights.dart';
-
-/// Result of generating a workout plan: the 7-day schedule plus the generated
-/// routines (keyed by their generated id) that the schedule days point to.
-class WorkoutPlanResult {
-  final List<WorkoutDay> days;
-  final Map<String, RoutineModel> routines;
-
-  const WorkoutPlanResult({required this.days, required this.routines});
-
-  static const WorkoutPlanResult empty =
-      WorkoutPlanResult(days: <WorkoutDay>[], routines: {});
-}
+part 'workout_plan_engine/workout_plan_result.dart';
 
 /// Builds level-aware, full-coverage workout plans directly from the real
 /// exercise database (Firebase `exercises`, grouped by MuscleGroup).
@@ -792,14 +781,3 @@ class WorkoutPlanEngine {
     return routine.copyWith(exercises: newExercises);
   }
 }
-
-/// Firebase exercise database grouped by MuscleGroup, ready for the engine.
-final firebaseExerciseCatalogProvider =
-    FutureProvider<Map<String, List<ExerciseModel>>>((ref) async {
-  final groups = await ref.watch(allExercisesProvider.future);
-  final map = <String, List<ExerciseModel>>{};
-  for (final g in groups) {
-    map.putIfAbsent(g.muscleGroup, () => []).addAll(g.exercises);
-  }
-  return map;
-});

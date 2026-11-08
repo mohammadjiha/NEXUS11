@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:nexus/src/features/payment/commission_payment_dialog.dart';
 import 'package:sizer/sizer.dart';
 
@@ -49,6 +50,9 @@ part 'coach_player_detail_screen/current_player.dart';
 part 'coach_player_detail_screen/schedule_session_flow.dart';
 part 'coach_player_detail_screen/body_tab.dart';
 part 'coach_player_detail_screen/delete_payment_record.dart';
+part 'coach_player_detail_screen/coach_plan_tab/content.dart';
+part 'coach_player_detail_screen/coach_plan_tab/config_row.dart';
+part 'coach_player_detail_screen/coach_plan_tab/coach_plan_tab.dart';
 
 class CoachPlayerDetailScreen extends ConsumerStatefulWidget {
   final UserModel? player;

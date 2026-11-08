@@ -3,6 +3,7 @@
 // Single source of truth for magic numbers used across the Nexus app.
 // Import this file instead of scattering literal durations / limits everywhere.
 
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 /// The running app's version, e.g. "1.1.0".
@@ -25,7 +26,8 @@ Future<void> initAppVersion() async {
   try {
     final info = await PackageInfo.fromPlatform();
     if (info.version.trim().isNotEmpty) kAppVersion = info.version;
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'core.app_constants');
     // Keep the fallback — a missing version string must never block startup.
   }
 }

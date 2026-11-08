@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -41,7 +42,8 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
     var ok = false;
     try {
       ok = await HealthSyncService.syncNow();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'wearables.wearables_dashboard_screen');
       // Offline or refused — still re-read what is on the phone.
     }
     if (!mounted) return;

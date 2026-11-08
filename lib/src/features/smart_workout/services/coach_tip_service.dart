@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/services/gemini_proxy_service.dart';
 
@@ -29,7 +30,8 @@ final coachDaysTipProvider =
       ownModelOnly: true,
     );
     return CoachTipService.clean(reply, arabic: input.arabic);
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'smart_workout.coach_tip_service');
     return null;
   }
 });

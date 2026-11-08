@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show ProviderListenable;
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/units/weight_unit.dart';
 import '../../ai_tracking/data/ai_tracking_repository.dart';
@@ -79,7 +80,8 @@ Future<String> _section(
   try {
     final l = (await lines()).where((x) => x.trim().isNotEmpty).toList();
     return l.isEmpty ? '' : '[$title]\n${l.join('\n')}';
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'coaching.player_file');
     return '';
   }
 }

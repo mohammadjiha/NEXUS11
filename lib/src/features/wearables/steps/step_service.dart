@@ -315,7 +315,8 @@ class StepBackground {
   static Future<bool> isRunning() async {
     try {
       return await FlutterForegroundTask.isRunningService;
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'wearables.step_service');
       return false;
     }
   }

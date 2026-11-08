@@ -40,7 +40,8 @@ abstract final class Perf {
       t = FirebasePerformance.instance.newTrace(name);
       attributes.forEach(t.putAttribute);
       await t.start();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'core.perf');
       t = null;
     }
     var ok = false;

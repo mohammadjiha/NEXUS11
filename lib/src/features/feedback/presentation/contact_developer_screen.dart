@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -27,7 +28,8 @@ class ContactDeveloperScreen extends StatelessWidget {
         AppSnackbar.error(
             context, L.t('Could not open', 'تعذّر الفتح'));
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'feedback.contact_developer_screen');
       if (context.mounted) {
         AppSnackbar.error(context, L.t('Could not open', 'تعذّر الفتح'));
       }

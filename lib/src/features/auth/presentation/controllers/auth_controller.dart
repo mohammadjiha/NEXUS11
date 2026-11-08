@@ -96,7 +96,8 @@ class AuthController extends Notifier<AsyncValue<void>> {
     // and the router must not hold /login forever.
     try {
       finishSignInAttempt();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'auth.auth_controller');
       // No router in this isolate (unit tests) — nothing to release.
     }
     _surfaceRejection();

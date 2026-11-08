@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -211,7 +212,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
     _torchOn = !_torchOn;
     try {
       await c.setFlashMode(_torchOn ? FlashMode.torch : FlashMode.off);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'nutrition.barcode_scanner_screen');
       _torchOn = false;
     }
     if (mounted) setState(() {});
@@ -364,7 +366,8 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                                               .tr(sheetCtx))),
                                 );
                               }
-                            } catch (_) {
+                            } catch (caught) {
+                              logIgnoredError(caught, 'nutrition.barcode_scanner_screen');
                               if (sheetCtx.mounted) {
                                 ScaffoldMessenger.of(sheetCtx).showSnackBar(
                                   SnackBar(

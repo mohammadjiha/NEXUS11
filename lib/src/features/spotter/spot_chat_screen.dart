@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
@@ -64,7 +65,8 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     try {
       await SpotterService.send(widget.requestId, _me, text, kind: kind);
       unawaited(HapticFeedback.selectionClick());
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'spotter.spot_chat_screen');
       if (mounted) AppSnackbar.error(context, L.t('Message not sent', 'الرسالة ما انبعتت'));
     }
   }
@@ -132,7 +134,8 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     setState(() => _busy = true);
     try {
       await SpotterService.requestDone(widget.requestId, _me);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'spotter.spot_chat_screen');
       if (mounted) AppSnackbar.error(context, L.t('Try again', 'جرّب كمان مرة'));
     }
     if (mounted) setState(() => _busy = false);
@@ -143,7 +146,8 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     try {
       await SpotterService.confirmDone(widget.requestId, _me);
       unawaited(HapticFeedback.mediumImpact());
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'spotter.spot_chat_screen');
       if (mounted) AppSnackbar.error(context, L.t('Try again', 'جرّب كمان مرة'));
     }
     if (mounted) setState(() => _busy = false);
@@ -454,7 +458,8 @@ class _RatingCardState extends State<_RatingCard> {
                         await SpotterService.rate(widget.requestId,
                             forHelper: widget.forHelper, stars: _stars, tags: _tags.toList());
                         if (context.mounted) AppSnackbar.auto(context, L.t('Thanks! 🙏', 'شكراً! 🙏'));
-                      } catch (_) {
+                      } catch (caught) {
+                        logIgnoredError(caught, 'spotter.spot_chat_screen');
                         if (mounted) setState(() => _sending = false);
                       }
                     },

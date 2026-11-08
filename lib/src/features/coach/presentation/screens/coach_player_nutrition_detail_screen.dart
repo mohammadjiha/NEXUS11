@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -368,7 +369,8 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
       final now = DateTime.now();
       if (d.day == now.day && d.month == now.month) return 'today'.tr(context);
       return DateFormat('EEE').format(d);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'coach.coach_player_nutrition_detail_screen');
       return '';
     }
   }

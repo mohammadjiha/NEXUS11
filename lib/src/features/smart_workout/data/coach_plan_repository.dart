@@ -198,7 +198,8 @@ class CoachPlanRepository {
           'updatedAt': FieldValue.serverTimestamp(),
         });
         await _syncPoolSize(playerId, remaining);
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'smart_workout.coach_plan_repository');
         // Best-effort per player — one failure must not abort the rest.
       }
     }
@@ -321,7 +322,8 @@ class CoachPlanRepository {
         // against it. Editing an existing one leaves it unchanged, so this is
         // a no-op write in the common case rather than a wrong one.
         if (slots.isNotEmpty) await _syncPoolSize(playerId, slots);
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'smart_workout.coach_plan_repository');
         // Best-effort per player — one failure must not abort the rest.
       }
     }
@@ -521,7 +523,8 @@ class CoachPlanRepository {
               'senderId': coachId,
               'createdAt': FieldValue.serverTimestamp(),
             });
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'smart_workout.coach_plan_repository');
         // The plan assignment is the important write; notification delivery is
         // best-effort so a rejected notification never rolls back the plan.
       }

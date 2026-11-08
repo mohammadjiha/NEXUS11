@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_storage/firebase_storage.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 /// The progress mirror's storage: photo documents under
 /// users/{uid}/progressPhotos, the share switch at
@@ -81,7 +82,8 @@ class MirrorRepository {
     await _photos(uid).doc(id).delete();
     try {
       await _storage.ref(storagePath).delete();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'progress_mirror.mirror_repository');
       // Already deleted, or never uploaded.
     }
   }

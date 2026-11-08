@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../../nutrition/domain/models/daily_meal_tracking.dart';
@@ -123,7 +124,8 @@ class AiTrackingRepository {
           .limit(10)
           .get();
       return snap.docs.map((d) => d.data()).toList();
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'ai_tracking.ai_tracking_repository');
       return const [];
     }
   }
@@ -167,7 +169,8 @@ class AiTrackingRepository {
         if (s.timestampIso == null || s.timestampIso!.compareTo(cutoff) >= 0) {
           sessions.add(s);
         }
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'ai_tracking.ai_tracking_repository');
         // skip corrupt/legacy doc
       }
     }
@@ -226,7 +229,8 @@ class AiTrackingRepository {
       final doc = snap.docs.first;
       try {
         return AiTrackingAnalysis.fromDoc(doc.id, doc.data());
-      } catch (_) {
+      } catch (caught) {
+        logIgnoredError(caught, 'ai_tracking.ai_tracking_repository');
         return null;
       }
     });
@@ -245,7 +249,8 @@ class AiTrackingRepository {
       for (final doc in snap.docs) {
         try {
           out.add(AiTrackingAnalysis.fromDoc(doc.id, doc.data()));
-        } catch (_) {
+        } catch (caught) {
+          logIgnoredError(caught, 'ai_tracking.ai_tracking_repository');
           // skip malformed
         }
       }
@@ -259,7 +264,8 @@ class AiTrackingRepository {
     if (data == null) return null;
     try {
       return AiTrackingAnalysis.fromDoc(doc.id, data);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'ai_tracking.ai_tracking_repository');
       return null;
     }
   }

@@ -88,7 +88,8 @@ class _DeviceLockedScreenState extends ConsumerState<DeviceLockedScreen> {
         'Request sent to NEXUS. You will get a notification when it is decided.',
         'انبعت الطلب لـ NEXUS. رح يوصلك إشعار أول ما ينقبل أو ينرفض.',
       ));
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'device_lock.device_locked_screen');
       if (!mounted) return;
       _say(
         L.t('Could not send the request — check the internet and try again.',

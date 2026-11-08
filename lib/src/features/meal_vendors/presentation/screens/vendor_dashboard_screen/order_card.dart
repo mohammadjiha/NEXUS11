@@ -453,7 +453,8 @@ extension _VendorDashboardScreenStateOrderCard on _VendorDashboardScreenState {
       if (!ok && mounted) {
         AppSnackbar.error(context, L.t('Could not dial', 'تعذّر الاتصال'));
       }
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'meal_vendors.order_card');
       if (mounted) {
         AppSnackbar.error(context, L.t('Could not dial', 'تعذّر الاتصال'));
       }

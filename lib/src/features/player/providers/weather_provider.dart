@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/http.dart' as http;
+import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../auth/data/auth_repository.dart';
 import '../../spotter/spotter_service.dart';
@@ -37,14 +38,16 @@ Future<(double, double)?> _whereAmI(String? gymId) async {
           );
       return (pos.latitude, pos.longitude);
     }
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'player.weather_provider');
     // Location services off, or the platform has none: try the gym.
   }
   if (gymId == null) return null;
   try {
     final geo = await SpotterService.gymGeo(gymId);
     return geo == null ? null : (geo.lat, geo.lng);
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'player.weather_provider');
     return null;
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sizer/sizer.dart';
 
@@ -76,7 +77,8 @@ Future<void> _confirmAsIs(BuildContext context, WidgetRef ref) async {
     if (context.mounted) {
       AppSnackbar.success(context, L.t('Thanks — noted', 'تمام، انسجّلت'));
     }
-  } catch (_) {
+  } catch (caught) {
+    logIgnoredError(caught, 'smart_workout.plan_questionnaire_widgets');
     if (context.mounted) {
       AppSnackbar.show(
         context,
@@ -132,7 +134,8 @@ class _PlanQuestionnairePromptState
       final prefs = await SharedPreferences.getInstance();
       if (prefs.getBool(_key(user.uid)) ?? false) return;
       await prefs.setBool(_key(user.uid), true);
-    } catch (_) {
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.plan_questionnaire_widgets');
       return; // unsure whether it was shown: better not than twice
     }
     if (!mounted) return;
