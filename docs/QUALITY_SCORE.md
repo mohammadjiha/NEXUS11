@@ -1,0 +1,49 @@
+# NEXUS quality score
+
+One fixed rubric, so that every evaluation of the app is measured the same
+way and two scores can be compared metric by metric. The numbers come from
+`tool/quality_score.py`, never from judgement.
+
+## How to score
+
+```sh
+flutter test --coverage            # writes coverage/lcov.info
+python3 tool/quality_score.py      # runs dart analyze and reads the code
+```
+
+## The rubric (100 points)
+
+Each metric scores linearly between the value that earns **0** and the value
+that earns **full marks**, and is clamped to that range.
+
+| Metric | Weight | 0 points at | Full marks at | How it is measured |
+|---|---|---|---|---|
+| Test line coverage | 25 | ≤ 10% | ≥ 60% | `LH / LF` summed over `coverage/lcov.info` |
+| Screens with a widget test | 10 | 0% | ≥ 50% | `class …Screen extends` in `lib/` whose name appears in `test/` |
+| Firebase calls outside the data layer | 15 | ≥ 100 | 0 | lines with `Firebase*.instance` or `.collection(` in `lib/`, outside `/data/`, `/services/` and `*repository*` |
+| Analyzer issues | 10 | ≥ 50 | 0 | `dart analyze lib test` |
+| Strict analyzer modes | 5 | 0 of 3 | 3 of 3 | `strict-casts`, `strict-inference`, `strict-raw-types` set to `true` |
+| Silent `catch (_)` blocks | 10 | ≥ 200 | 0 | occurrences of `catch (_)` in `lib/` |
+| Dart files over 800 lines | 10 | ≥ 40 | 0 | files in `lib/` (generated files excluded) |
+| Largest Cloud Functions file | 5 | ≥ 8000 lines | ≤ 1500 lines | `functions/*.js` |
+| Cloud Functions lines in a tested file | 10 | 0% | ≥ 80% | lines of `functions/X.js` that have a `functions/X.test.js` |
+
+The score out of 10 is the total divided by 10.
+
+Change a weight or threshold only in this file and in the script together,
+and say so in the commit. A change makes earlier scores incomparable, so add
+a row to the history noting it.
+
+## History
+
+| Date | Commit | Score | Notes |
+|---|---|---|---|
+| 2026-11-08 | `cf17d0e` (master after #148) | **3.4 / 10** (34.2 / 100) | First score on this rubric. Coverage 14.5%, 20 of 174 screens tested, 2 Firebase calls outside data, analyzer clean, 0 strict modes, 184 `catch (_)`, 30 files over 800 lines, `functions/index.js` 10,840 lines and untested. |
+
+### What earns the next points
+
+- Coverage from 14.5% to 30%: +7.8
+- `functions/index.js` split by feature, each part with a test: up to +13
+- `catch (_)` from 184 to 50: +6.7
+- Strict analyzer modes on: +5
+- Files over 800 lines from 30 to 10: +5
