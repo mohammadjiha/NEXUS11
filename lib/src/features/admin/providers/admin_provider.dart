@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../data/admin_repository.dart';
 // currentUserModelProvider is imported via auth_repository.dart
 
 // ─── Models ─────────────────────────────────────────────────────────────────
@@ -116,13 +117,10 @@ final gymMembersStreamProvider = StreamProvider<List<GymMember>>((ref) {
   final gymId = ref.watch(currentGymIdProvider);
   if (gymId == null) return const Stream.empty();
 
-  return FirebaseFirestore.instance
-      .collection('gyms')
-      .doc(gymId)
-      .collection('members')
-      .orderBy('joinedAt', descending: true)
-      .snapshots()
-      .map((snap) => snap.docs.map((doc) => GymMember.fromMap(doc.id, doc.data())).toList());
+  return ref
+      .watch(adminRepositoryProvider)
+      .watchGymRoster(gymId, 'members', 'joinedAt')
+      .map((docs) => [for (final d in docs) GymMember.fromMap(d.id, d.data)]);
 });
 
 // ─── Invitations Stream ───────────────────────────────────────────────────────
@@ -131,13 +129,10 @@ final gymInvitationsStreamProvider = StreamProvider<List<GymInvitation>>((ref) {
   final gymId = ref.watch(currentGymIdProvider);
   if (gymId == null) return const Stream.empty();
 
-  return FirebaseFirestore.instance
-      .collection('gyms')
-      .doc(gymId)
-      .collection('memberEmails')
-      .orderBy('addedAt', descending: true)
-      .snapshots()
-      .map((snap) => snap.docs.map((doc) => GymInvitation.fromMap(doc.id, doc.data())).toList());
+  return ref
+      .watch(adminRepositoryProvider)
+      .watchGymRoster(gymId, 'memberEmails', 'addedAt')
+      .map((docs) => [for (final d in docs) GymInvitation.fromMap(d.id, d.data)]);
 });
 
 // ─── Admin Repository ─────────────────────────────────────────────────────────

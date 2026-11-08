@@ -1,6 +1,6 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/data/auth_repository.dart';
+import '../data/training_repository.dart';
 
 class PersonalRecord {
   /// All-time heaviest working weight (personal record).
@@ -65,19 +65,10 @@ class ExerciseHistoryNotifier
     final user = ref.watch(authStateProvider).asData?.value;
     if (user == null) return {};
 
-    final doc = await FirebaseFirestore.instance
-        .collection('users')
-        .doc(user.uid)
-        .collection('exerciseHistory')
-        .doc('personal_records')
-        .get();
-    final data = doc.data();
-    final records = data?['records'] as Map<String, dynamic>?;
-    if (records == null) return {};
-
+    final records =
+        await ref.read(trainingRepositoryProvider).getPersonalRecords(user.uid);
     return records.map(
-      (key, value) =>
-          MapEntry(key, PersonalRecord.fromJson(value as Map<String, dynamic>)),
+      (key, value) => MapEntry(key, PersonalRecord.fromJson(value)),
     );
   }
 
@@ -98,30 +89,16 @@ class ExerciseHistoryNotifier
       // Batched with a lastActivityLogAt bump so firestore.rules'
       // activityLogCooldownPassed() can rate-limit exerciseHistory creates
       // (see firestore.rules exerciseHistory create rule).
-      final firestore = FirebaseFirestore.instance;
-      final batch = firestore.batch();
-      batch.set(
-        firestore
-            .collection('users')
-            .doc(user.uid)
-            .collection('exerciseHistory')
-            .doc('personal_records'),
-        {
-          'userId': user.uid,
-          'records': newState.map((k, v) => MapEntry(k, v.toJson())),
-          'updatedAt': FieldValue.serverTimestamp(),
-        },
-        SetOptions(merge: true),
-      );
-      batch.set(
-        firestore.collection('users').doc(user.uid),
-        {'lastActivityLogAt': FieldValue.serverTimestamp()},
-        SetOptions(merge: true),
-      );
-      await batch.commit();
+      await _save(user.uid, newState);
       state = AsyncData(newState);
     }
   }
+
+  // Batched with a lastActivityLogAt bump so firestore.rules'
+  // activityLogCooldownPassed() can rate-limit exerciseHistory writes.
+  Future<void> _save(String uid, Map<String, PersonalRecord> records) => ref
+      .read(trainingRepositoryProvider)
+      .savePersonalRecords(uid, records.map((k, v) => MapEntry(k, v.toJson())));
 
   double getPreviousWeight(String exerciseName) {
     return state.value?[exerciseName]?.weight ?? 0.0;
@@ -161,27 +138,7 @@ class ExerciseHistoryNotifier
     final newState = Map<String, PersonalRecord>.from(currentState);
     newState[exerciseName] = record;
 
-    final firestore = FirebaseFirestore.instance;
-    final batch = firestore.batch();
-    batch.set(
-      firestore
-          .collection('users')
-          .doc(user.uid)
-          .collection('exerciseHistory')
-          .doc('personal_records'),
-      {
-        'userId': user.uid,
-        'records': newState.map((k, v) => MapEntry(k, v.toJson())),
-        'updatedAt': FieldValue.serverTimestamp(),
-      },
-      SetOptions(merge: true),
-    );
-    batch.set(
-      firestore.collection('users').doc(user.uid),
-      {'lastActivityLogAt': FieldValue.serverTimestamp()},
-      SetOptions(merge: true),
-    );
-    await batch.commit();
+    await _save(user.uid, newState);
     state = AsyncData(newState);
   }
 }

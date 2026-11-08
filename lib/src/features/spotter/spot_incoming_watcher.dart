@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sizer/sizer.dart';
@@ -10,6 +9,8 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/router/app_router.dart';
+import '../../core/utils/report_error.dart';
+import 'data/spotter_repository.dart';
 import 'spotter_service.dart';
 
 /// While the app is OPEN, a spot request for this member pops up as a box in
@@ -33,7 +34,7 @@ class SpotIncomingWatcher extends StatefulWidget {
 }
 
 class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
-  StreamSubscription<User?>? _auth;
+  StreamSubscription<String?>? _auth;
   StreamSubscription<QuerySnapshot<Map<String, dynamic>>>? _notes;
   final Set<String> _shown = {};
   bool _open = false;
@@ -41,19 +42,16 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
   @override
   void initState() {
     super.initState();
-    _auth = FirebaseAuth.instance.authStateChanges().listen((u) {
+    _auth = SpotterRepository.instance.watchUid().listen((uid) {
       _notes?.cancel();
       _notes = null;
       _shown.clear();
-      if (u == null) return;
-      _notes = FirebaseFirestore.instance
-          .collection('users')
-          .doc(u.uid)
-          .collection('notifications')
-          .where('type', isEqualTo: 'spot_request')
-          .where('read', isEqualTo: false)
-          .snapshots()
-          .listen(_onNotes, onError: (_) {});
+      if (uid == null) return;
+      _notes = SpotterRepository.instance
+          .watchUnreadSpotNotifications(uid)
+          .listen(_onNotes,
+              onError: (Object e) =>
+                  logIgnoredError(e, 'spotter.incoming.watch'));
     });
   }
 
@@ -75,7 +73,7 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
       final id = Uri.tryParse(route)?.queryParameters['id'] ?? '';
       if (id.isEmpty) continue;
       _shown.add(d.id);
-      final snap = await FirebaseFirestore.instance.collection('spotRequests').doc(id).get();
+      final snap = await SpotterRepository.instance.getRequest(id);
       if (!snap.exists) continue;
       final r = SpotRequest.fromDoc(snap);
       if (r.status != 'open' || r.expired) {
@@ -159,7 +157,7 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
     unawaited(note.delete().catchError((_) {}));
     if (accepted != true) return;
 
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = SpotterRepository.instance.currentUid;
     if (uid == null) return;
     // The helper must be in the gym — checked here, enforced by the server.
     // Every failure is shown; nothing may end silently after «أقبل».

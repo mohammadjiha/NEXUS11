@@ -113,7 +113,7 @@ extension _ProfileSettingsScreenGroupTitle on ProfileSettingsScreen {
       if (ok != true) return;
     }
     try {
-      await setAiTrainingShare(uid, share);
+      await setAiTrainingShare(ref.read(trainingRepositoryProvider), uid, share);
     } catch (_) {
       if (context.mounted) {
         AppSnackbar.error(

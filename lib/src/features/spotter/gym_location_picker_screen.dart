@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -9,6 +8,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import '../../core/widgets/app_snackbar.dart';
+import 'data/spotter_repository.dart';
 import 'spotter_service.dart';
 
 /// The gym owner places the gym on a map and draws the circle members must
@@ -166,14 +166,8 @@ class _GymLocationPickerScreenState extends State<GymLocationPickerScreen> {
     if (c == null) return;
     setState(() => _saving = true);
     try {
-      await FirebaseFirestore.instance.collection('gyms').doc(widget.gymId).set({
-        'spotGeo': {
-          'lat': c.latitude,
-          'lng': c.longitude,
-          'radius': _radius.roundToDouble(),
-          'setAt': FieldValue.serverTimestamp(),
-        },
-      }, SetOptions(merge: true));
+      await SpotterRepository.instance.setGymSpotGeo(widget.gymId,
+          lat: c.latitude, lng: c.longitude, radius: _radius.roundToDouble());
       if (!mounted) return;
       _toast(L.t('Gym location saved ✅', 'انحفظ موقع النادي ✅'));
       Navigator.of(context).pop();

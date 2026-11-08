@@ -1,5 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -11,6 +9,7 @@ import '../../core/utils/debounce.dart';
 import '../../core/widgets/pressable.dart';
 import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
+import 'data/commission_repository.dart';
 import 'invoice_pdf_generator.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -40,17 +39,11 @@ class _CommissionHistoryScreenState
   String _search = '';
 
   Stream<List<CommissionInvoice>> _stream() {
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final repo = CommissionRepository.instance;
+    final uid = repo.currentUid;
     if (uid.isEmpty) return const Stream.empty();
-    return FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('commissionInvoices')
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((s) => s.docs
-            .map((d) => CommissionInvoice.fromMap(d.id, d.data()))
-            .toList());
+    return repo.watchUserInvoices(uid).map((docs) =>
+        [for (final d in docs) CommissionInvoice.fromMap(d.id, d.data)]);
   }
 
   List<CommissionInvoice> _applyFilter(List<CommissionInvoice> all) {

@@ -1,9 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/report_error.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../machines/models/default_machine_types.dart';
 import '../../machines/models/machine_models.dart';
+import '../data/training_repository.dart';
 import 'exercise_prefs_provider.dart' show exerciseSlug;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -130,18 +132,6 @@ const int kMaxCustomEquipment = 40;
 /// Most alternatives one exercise keeps.
 const int kMaxGymAlternatives = 8;
 
-DocumentReference<Map<String, dynamic>> _equipmentDoc(String gymId) =>
-    FirebaseFirestore.instance
-        .collection('gyms')
-        .doc(gymId)
-        .collection('training')
-        .doc('equipment');
-
-CollectionReference<Map<String, dynamic>> _altCol(String gymId) =>
-    FirebaseFirestore.instance
-        .collection('gyms')
-        .doc(gymId)
-        .collection('exercise_alternatives');
 
 final _myGymIdProvider = Provider<String?>((ref) {
   final id = ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId));
@@ -157,11 +147,12 @@ final gymEquipmentProvider =
       if (gymId == null) {
         return Stream.value((absent: const <String>{}, custom: const []));
       }
-      return _equipmentDoc(gymId)
-          .snapshots()
+      return ref
+          .watch(trainingRepositoryProvider)
+          .watchGymRecord(gymId, 'training', 'equipment')
           .map((d) {
-            final list = d.data()?['absent'];
-            final custom = d.data()?['custom'];
+            final list = d?['absent'];
+            final custom = d?['custom'];
             return (
               absent: list is List
                   ? {
@@ -174,7 +165,7 @@ final gymEquipmentProvider =
                   : const <GymCustomEquipment>[],
             );
           })
-          .handleError((Object _) {});
+          .handleError((Object e) => logIgnoredError(e, 'workout.gymTraining.watch'));
     });
 
 /// What the signed-in user's gym said it doesn't have (lower case), as the
@@ -199,13 +190,14 @@ final gymAlternativesProvider = StreamProvider<Map<String, List<String>>>((
 ) {
   final gymId = ref.watch(_myGymIdProvider);
   if (gymId == null) return Stream.value(const <String, List<String>>{});
-  return _altCol(gymId)
-      .snapshots()
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchGymRecords(gymId, 'exercise_alternatives')
       .map((snap) {
         final out = <String, List<String>>{};
-        for (final d in snap.docs) {
-          final name = d.data()['name'];
-          final alts = d.data()['alternatives'];
+        for (final d in snap) {
+          final name = d.data['name'];
+          final alts = d.data['alternatives'];
           if (name is! String || alts is! List) continue;
           final list = [
             for (final a in alts)
@@ -215,29 +207,31 @@ final gymAlternativesProvider = StreamProvider<Map<String, List<String>>>((
         }
         return out;
       })
-      .handleError((Object _) {});
+      .handleError((Object e) => logIgnoredError(e, 'workout.gymTraining.watch'));
 });
 
 class GymTrainingRepository {
-  const GymTrainingRepository();
+  GymTrainingRepository(this._training);
+
+  final TrainingRepository _training;
 
   Future<void> setAbsent(String gymId, String uid, Set<String> absent) =>
-      _equipmentDoc(gymId).set({
+      _training.setGymRecord(gymId, 'training', 'equipment', merge: true, {
         'absent': absent.toList()..sort(),
         'updatedAt': FieldValue.serverTimestamp(),
         'updatedBy': uid,
-      }, SetOptions(merge: true));
+      });
 
   /// The pieces the gym added (all of them, replacing the list).
   Future<void> setCustom(
     String gymId,
     String uid,
     List<GymCustomEquipment> custom,
-  ) => _equipmentDoc(gymId).set({
+  ) => _training.setGymRecord(gymId, 'training', 'equipment', merge: true, {
     'custom': [for (final c in custom.take(kMaxCustomEquipment)) c.toJson()],
     'updatedAt': FieldValue.serverTimestamp(),
     'updatedBy': uid,
-  }, SetOptions(merge: true));
+  });
 
   /// [alternatives] empty removes the link.
   Future<void> setAlternatives(
@@ -246,9 +240,11 @@ class GymTrainingRepository {
     String name,
     List<String> alternatives,
   ) {
-    final doc = _altCol(gymId).doc(exerciseSlug(name));
-    if (alternatives.isEmpty) return doc.delete();
-    return doc.set({
+    final slug = exerciseSlug(name);
+    if (alternatives.isEmpty) {
+      return _training.deleteGymRecord(gymId, 'exercise_alternatives', slug);
+    }
+    return _training.setGymRecord(gymId, 'exercise_alternatives', slug, {
       'name': name,
       'alternatives': alternatives.take(kMaxGymAlternatives).toList(),
       'updatedAt': FieldValue.serverTimestamp(),
@@ -258,5 +254,5 @@ class GymTrainingRepository {
 }
 
 final gymTrainingRepositoryProvider = Provider<GymTrainingRepository>(
-  (_) => const GymTrainingRepository(),
+  (ref) => GymTrainingRepository(ref.watch(trainingRepositoryProvider)),
 );

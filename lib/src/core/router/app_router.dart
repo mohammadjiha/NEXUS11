@@ -73,6 +73,7 @@ import '../../features/user/presentation/screens/force_update_screen.dart';
 import '../../features/user/presentation/screens/gym_inactive_screen.dart';
 import '../../features/user/presentation/screens/maintenance_screen.dart';
 import '../../features/user/presentation/screens/subscription_expired_screen.dart';
+import '../data/session_repository.dart';
 import '../services/ad_manager.dart';
 import '../services/device_id_service.dart';
 import '../services/force_update_service.dart';

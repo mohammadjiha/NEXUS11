@@ -5,9 +5,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/utils/actor_stamp.dart';
-import '../../../core/utils/gym_limits.dart';
-import '../../../core/utils/payment_ledger.dart';
+import '../../../core/data/actor_stamp.dart';
+import '../../../core/data/gym_limits.dart';
+import '../../../core/data/payment_ledger.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../auth/data/auth_repository.dart';

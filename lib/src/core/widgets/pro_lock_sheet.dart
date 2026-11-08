@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../features/auth/data/auth_repository.dart';
+import '../../features/user/data/user_repository.dart';
 import '../design/nexus_athletic.dart';
 import '../providers/pro_features_provider.dart';
 import 'app_snackbar.dart';
@@ -120,6 +121,7 @@ class _ProLockSheetState extends ConsumerState<ProLockSheet> {
     setState(() => _sending = true);
     try {
       await requestProFeature(
+        ref.read(userRepositoryProvider),
         uid: user.uid,
         feature: widget.feature,
         gymId: user.gymId,

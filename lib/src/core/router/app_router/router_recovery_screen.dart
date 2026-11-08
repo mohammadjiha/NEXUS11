@@ -253,7 +253,7 @@ class _RouterRecoveryScreenState extends State<_RouterRecoveryScreen> {
     setState(() => _signingOut = true);
     _bounceTimer?.cancel();
     try {
-      await FirebaseAuth.instance.signOut();
+      await SessionRepository.instance.signOut();
     } catch (_) {
       // Ignore — the goal is to get the user out, not to report failures.
     }

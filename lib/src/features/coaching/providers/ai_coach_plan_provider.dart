@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../core/providers/locale_provider.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../profile/providers/body_metrics_provider.dart';
+import '../../smart_workout/data/training_repository.dart';
 import '../domain/models/ai_coach_plan.dart';
 import '../services/ai_coach_service.dart';
 
@@ -219,14 +220,9 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
       // Batched with a lastActivityLogAt bump so firestore.rules'
       // activityLogCooldownPassed() can rate-limit daily_nutrition creates
       // (see firestore.rules daily_nutrition create rule).
-      final firestore = FirebaseFirestore.instance;
-      final batch = firestore.batch();
-      batch.set(
-        firestore
-            .collection('users')
-            .doc(player.uid)
-            .collection('daily_nutrition')
-            .doc(dateStr),
+      await ref.read(trainingRepositoryProvider).saveDailyNutrition(
+        player.uid,
+        dateStr,
         {
           'date': dateStr,
           'proteinTarget': plan.protein.target,
@@ -239,16 +235,10 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
           'workoutFocus': plan.workoutFocus,
           'syncedAt': FieldValue.serverTimestamp(),
         },
-        SetOptions(merge: true),
       );
-      batch.set(
-        firestore.collection('users').doc(player.uid),
-        {'lastActivityLogAt': FieldValue.serverTimestamp()},
-        SetOptions(merge: true),
-      );
-      await batch.commit();
     } catch (e) {
-      // Handle error
+      // The plan is cached locally; the cloud copy catches up next sync.
+      logIgnoredError(e, 'ai_coach_plan.syncProgressToCloud');
     }
   }
 
@@ -275,4 +265,4 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
       logIgnoredError(e, 'ai_coach_plan_provider.saveToCache');
     }
   }
-}
+}

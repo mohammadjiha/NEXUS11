@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/shared_preferences_provider.dart';
 import '../../../core/services/reminder_defaults.dart';
+import '../../auth/data/auth_repository.dart';
 import '../../nutrition/services/alarm_service.dart';
+import '../../user/data/user_repository.dart';
 
 /// Master switch for reminders the app schedules *on the player's behalf*:
 /// meal times that came from a plan rather than from the time picker, and
@@ -46,13 +47,13 @@ class AutoRemindersNotifier extends Notifier<bool> {
   /// Local stays the source of truth for local alarms; this mirror exists so
   /// the server can honour the same decision.
   Future<void> _mirrorToFirestore(bool enabled) async {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
+    final uid = ref.read(authRepositoryProvider).currentUser?.uid;
     if (uid == null) return;
     try {
-      await FirebaseFirestore.instance.collection('users').doc(uid).set({
+      await ref.read(userRepositoryProvider).mergeUser(uid, {
         'nudgesEnabled': enabled,
         'updatedAt': FieldValue.serverTimestamp(),
-      }, SetOptions(merge: true));
+      });
     } catch (e) {
       // The local switch already applied. Worst case the server keeps sending
       // until the next successful toggle — logged, not silent.

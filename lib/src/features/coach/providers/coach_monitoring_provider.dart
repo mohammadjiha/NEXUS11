@@ -1,11 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../profile/providers/body_metrics_provider.dart';
+import '../../smart_workout/data/training_repository.dart';
 import '../../smart_workout/models/routine_model.dart';
 import '../../smart_workout/providers/coach_plan_provider.dart';
 import '../../smart_workout/providers/exercise_history_provider.dart';
@@ -13,6 +13,7 @@ import '../../smart_workout/providers/exercise_meta_provider.dart';
 import '../../smart_workout/providers/exercise_prefs_provider.dart';
 import '../../smart_workout/providers/gym_training_provider.dart';
 import '../../smart_workout/providers/health_screen_provider.dart';
+import '../../smart_workout/providers/routines_provider.dart';
 import '../../smart_workout/providers/split_setup_provider.dart';
 import '../../smart_workout/providers/weekly_review_provider.dart'
     show playerLatestWeeklyReviewProvider;
@@ -22,68 +23,30 @@ import '../../smart_workout/services/workout_plan_engine.dart';
 
 // 1. Workout History Provider for a specific player
 final playerWorkoutHistoryProvider = StreamProvider.family<List<CompletedSession>, String>((ref, playerId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('workoutHistory')
-      .orderBy('timestampIso', descending: true)
-      .snapshots()
-      .map((snapshot) {
-    // Parse each doc defensively: a single malformed/legacy workoutHistory
-    // document (missing or wrong-typed field) used to throw inside .map() and
-    // take down the ENTIRE stream, leaving the coach's monitoring screen blank
-    // instead of just skipping the bad record. Now a bad doc is dropped and
-    // the rest still render.
-    final sessions = <CompletedSession>[];
-    for (final doc in snapshot.docs) {
-      try {
-        sessions.add(CompletedSession.fromJson(doc.data()));
-      } catch (_) {
-        // skip corrupt/legacy doc
-      }
-    }
-    return sessions;
-  });
+  // Parsed defensively (parseSessions): one malformed/legacy document is
+  // dropped instead of blanking the coach's monitoring screen.
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchWorkoutHistory(playerId)
+      .map(parseSessions);
 });
 
 // 2. Body Metrics Provider for a specific player
 final playerBodyMetricsProvider = StreamProvider.family<BodyMetrics, String>((ref, playerId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('metrics')
-      .doc('body_composition')
-      .snapshots()
-      .map((snapshot) {
-    if (!snapshot.exists || snapshot.data() == null) {
-      return const BodyMetrics();
-    }
-    return BodyMetrics.fromJson(snapshot.data()!);
-  });
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchMetrics(playerId, 'body_composition')
+      .map((d) => d == null ? const BodyMetrics() : BodyMetrics.fromJson(d));
 });
 
 // 2b. Player lifting history (exercise name -> best weight) for progressive
 // overload in the coach's view of the player's plan.
 final playerExerciseHistoryProvider =
     StreamProvider.family<Map<String, double>, String>((ref, playerId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('exerciseHistory')
-      .doc('personal_records')
-      .snapshots()
-      .map((snapshot) {
-    final records = snapshot.data()?['records'];
-    final out = <String, double>{};
-    if (records is Map<String, dynamic>) {
-      records.forEach((name, value) {
-        if (value is Map<String, dynamic>) {
-          out[name] = (value['weight'] as num?)?.toDouble() ?? 0.0;
-        }
-      });
-    }
-    return out;
-  });
+  return ref.watch(trainingRepositoryProvider).watchPersonalRecords(playerId).map(
+        (records) => records.map((name, value) =>
+            MapEntry(name, (value['weight'] as num?)?.toDouble() ?? 0.0)),
+      );
 });
 
 // 2c. The player's full lifting records (best AND last session, with whether
@@ -92,24 +55,10 @@ final playerExerciseHistoryProvider =
 final playerPersonalRecordsProvider =
     StreamProvider.family<Map<String, PersonalRecord>, String>(
         (ref, playerId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('exerciseHistory')
-      .doc('personal_records')
-      .snapshots()
-      .map((snapshot) {
-    final records = snapshot.data()?['records'];
-    final out = <String, PersonalRecord>{};
-    if (records is Map<String, dynamic>) {
-      records.forEach((name, value) {
-        if (value is Map<String, dynamic>) {
-          out[name] = PersonalRecord.fromJson(value);
-        }
-      });
-    }
-    return out;
-  });
+  return ref.watch(trainingRepositoryProvider).watchPersonalRecords(playerId).map(
+        (records) => records
+            .map((name, value) => MapEntry(name, PersonalRecord.fromJson(value))),
+      );
 });
 
 /// The player's training profile exactly as their own app builds it: body
@@ -240,14 +189,11 @@ final playerRoutinesProvider = StreamProvider.family<List<RoutineModel>, String>
   }
 
   // Stream the player's modified routines from Firestore in real-time
-  yield* FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('appData')
-      .doc('modified_routines')
-      .snapshots()
+  yield* ref
+      .watch(trainingRepositoryProvider)
+      .watchAppData(playerId, 'modified_routines')
       .map((doc) {
-    final decodedMods = doc.data()?['routines'];
+    final decodedMods = doc?['routines'];
     if (decodedMods is Map<String, dynamic>) {
       final newRoutines = List<RoutineModel>.from(baseRoutines);
       for (var i = 0; i < newRoutines.length; i++) {
@@ -264,14 +210,11 @@ final playerRoutinesProvider = StreamProvider.family<List<RoutineModel>, String>
 
 // Helper: Player Split Setup
 final playerSplitSetupProvider = StreamProvider.family<SplitSetupData, String>((ref, playerId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('appData')
-      .doc('split_setup')
-      .snapshots()
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchAppData(playerId, 'split_setup')
       .map((snapshot) {
-    final data = snapshot.data()?['setupData'];
+    final data = snapshot?['setupData'];
     if (data is Map<String, dynamic>) {
       final setupData = SplitSetupData.fromJson(data);
       return setupData.planStartDate == null
@@ -329,24 +272,10 @@ final playerGeneratedPlanProvider =
 /// (id -> modified RoutineModel), read from their own Firestore doc.
 final playerRoutineModificationsProvider =
     StreamProvider.family<Map<String, RoutineModel>, String>((ref, playerId) {
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(playerId)
-      .collection('appData')
-      .doc('modified_routines')
-      .snapshots()
-      .map((doc) {
-    final decoded = doc.data()?['routines'];
-    final out = <String, RoutineModel>{};
-    if (decoded is Map<String, dynamic>) {
-      decoded.forEach((id, value) {
-        if (value is Map<String, dynamic>) {
-          out[id] = RoutineModel.fromJson(value);
-        }
-      });
-    }
-    return out;
-  });
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchAppData(playerId, 'modified_routines')
+      .map(routineModificationsFrom);
 });
 
 /// Generated routines (id -> RoutineModel) for the player's current plan, with
@@ -430,16 +359,5 @@ final playerNutritionHistoryProvider = StreamProvider.family<Map<String, dynamic
   );
   ref.onDispose(rollover.cancel);
 
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .collection('daily_nutrition')
-      .doc(dateStr)
-      .snapshots()
-      .map((snapshot) {
-    if (snapshot.exists && snapshot.data() != null) {
-      return snapshot.data() as Map<String, dynamic>;
-    }
-    return null;
-  });
+  return ref.watch(trainingRepositoryProvider).watchDailyNutrition(uid, dateStr);
 });

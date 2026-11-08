@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../core/units/weight_unit.dart';
+import 'data/spotter_repository.dart';
 
 /// Spotter Signal — «حدا يسنّدني؟».
 ///
@@ -69,6 +70,8 @@ class LocCheck {
 }
 
 class SpotterService {
+  static SpotterRepository get _repo => SpotterRepository.instance;
+
   SpotterService._();
 
   static const _prefAccepting = 'spot_accepting';
@@ -100,8 +103,7 @@ class SpotterService {
   }
 
   static Future<GymGeo?> gymGeo(String gymId) async {
-    final g = await FirebaseFirestore.instance.collection('gyms').doc(gymId).get();
-    return GymGeo.fromGym(g.data());
+    return GymGeo.fromGym(await _repo.getGym(gymId));
   }
 
   /// Is this phone inside the gym's area right now?
@@ -120,14 +122,8 @@ class SpotterService {
   static Future<LocCheck> setGymLocationHere(String gymId, double radius) async {
     final (r, pos) = await _position();
     if (pos == null) return LocCheck(r);
-    await FirebaseFirestore.instance.collection('gyms').doc(gymId).set({
-      'spotGeo': {
-        'lat': pos.latitude,
-        'lng': pos.longitude,
-        'radius': radius,
-        'setAt': FieldValue.serverTimestamp(),
-      },
-    }, SetOptions(merge: true));
+    await _repo.setGymSpotGeo(gymId,
+        lat: pos.latitude, lng: pos.longitude, radius: radius);
     return const LocCheck(LocResult.inside);
   }
 
@@ -143,12 +139,6 @@ class SpotterService {
     await p.setBool(_prefAccepting, v);
   }
 
-  static DocumentReference<Map<String, dynamic>> _presRef(String gymId, String uid) =>
-      FirebaseFirestore.instance
-          .collection('gyms')
-          .doc(gymId)
-          .collection('spotPresence')
-          .doc(uid);
 
   /// Check the location and, if inside, record presence for [hours].
   static Future<LocCheck> markPresent({
@@ -159,17 +149,15 @@ class SpotterService {
   }) async {
     final c = await checkInsideGym(gymId);
     if (!c.inside) return c;
-    await _presRef(gymId, uid).set({
-      'uid': uid,
-      'accepting': accepting,
-      'until': Timestamp.fromDate(DateTime.now().add(Duration(hours: hours))),
-      'updatedAt': FieldValue.serverTimestamp(),
-    }, SetOptions(merge: true));
+    await _repo.setPresence(gymId, uid,
+        accepting: accepting,
+        until: DateTime.now().add(Duration(hours: hours)));
     return c;
   }
 
   static Future<void> clearPresence(String gymId, String uid) =>
-      _presRef(gymId, uid).delete().catchError((_) {});
+      _repo.clearPresence(gymId, uid).catchError(
+          (Object e) => logIgnoredError(e, 'spotter.clearPresence'));
 
   /// Refresh silently when the member already opted in and the permission is
   /// already granted — never pops a permission prompt on its own.
@@ -198,8 +186,7 @@ class SpotterService {
     String helpType = 'spot',
     String zone = '',
   }) async {
-    final ref = FirebaseFirestore.instance.collection('spotRequests').doc();
-    await ref.set({
+    return _repo.createRequest({
       'requesterUid': uid,
       'requesterName': firstName,
       'gymId': gymId,
@@ -212,24 +199,18 @@ class SpotterService {
       'createdAt': FieldValue.serverTimestamp(),
       'expiresAt': Timestamp.fromDate(DateTime.now().add(requestLife)),
     });
-    return ref.id;
   }
 
-  static Future<void> cancel(String id) => FirebaseFirestore.instance
-      .collection('spotRequests')
-      .doc(id)
-      .update({'status': 'cancelled', 'closedAt': FieldValue.serverTimestamp()});
-
-  static DocumentReference<Map<String, dynamic>> _req(String id) =>
-      FirebaseFirestore.instance.collection('spotRequests').doc(id);
+  static Future<void> cancel(String id) => _repo.updateRequest(
+      id, {'status': 'cancelled', 'closedAt': FieldValue.serverTimestamp()});
 
   /// «تمت المساعدة» — either side asks; the other confirms.
-  static Future<void> requestDone(String id, String me) => _req(id).update({
+  static Future<void> requestDone(String id, String me) => _repo.updateRequest(id, {
         'doneRequestedBy': me,
         'doneRequestedAt': FieldValue.serverTimestamp(),
       });
 
-  static Future<void> confirmDone(String id, String me) => _req(id).update({
+  static Future<void> confirmDone(String id, String me) => _repo.updateRequest(id, {
         'status': 'done',
         'confirmedBy': me,
         'closedAt': FieldValue.serverTimestamp(),
@@ -241,7 +222,7 @@ class SpotterService {
     required bool forHelper,
     required int stars,
     required List<String> tags,
-  }) => _req(id).update({
+  }) => _repo.updateRequest(id, {
         forHelper ? 'ratingForHelper' : 'ratingForRequester': {
           'stars': stars.clamp(1, 5),
           'tags': tags.take(5).toList(),
@@ -249,13 +230,11 @@ class SpotterService {
         },
       });
 
-  static CollectionReference<Map<String, dynamic>> messages(String id) =>
-      _req(id).collection('messages');
 
   static Future<void> send(String id, String me, String text, {String kind = 'text'}) {
     final t = text.trim();
     if (t.isEmpty) return Future.value();
-    return messages(id).add({
+    return _repo.addMessage(id, {
       'from': me,
       'text': t.length > 500 ? t.substring(0, 500) : t,
       'kind': kind,
@@ -265,7 +244,7 @@ class SpotterService {
 
   /// Legacy one-tap verdict (1.5.0 clients). Kept so old installs still work.
   static Future<void> finishAndRate(String id, bool helped) =>
-      FirebaseFirestore.instance.collection('spotRequests').doc(id).update({
+      _repo.updateRequest(id, {
         'status': 'done',
         'rating': helped ? 'helped' : 'not_helped',
         'ratedAt': FieldValue.serverTimestamp(),
@@ -275,9 +254,7 @@ class SpotterService {
   /// Returns null on success, or a message for the helper.
   static Future<String?> accept(String id) async {
     try {
-      await FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('acceptSpotRequest')
-          .call(<String, dynamic>{'id': id});
+      await _repo.acceptRequest(id);
       return null;
     } on FirebaseFunctionsException catch (e) {
       return switch (e.message) {
@@ -289,7 +266,8 @@ class SpotterService {
             'هالطلب مش إلك.'),
         _ => L.t('Could not accept. Try again.', 'ما زبط القبول. جرّب كمان مرة.'),
       };
-    } catch (_) {
+    } catch (e, st) {
+      reportSilentError(e, st, 'spotter.accept');
       return L.t('Could not accept. Try again.', 'ما زبط القبول. جرّب كمان مرة.');
     }
   }
@@ -399,10 +377,9 @@ class SpotRequest {
 
 final spotRequestProvider =
     StreamProvider.autoDispose.family<SpotRequest?, String>((ref, id) {
-      return FirebaseFirestore.instance
-          .collection('spotRequests')
-          .doc(id)
-          .snapshots()
+      return ref
+          .watch(spotterRepositoryProvider)
+          .watchRequest(id)
           .map((d) => d.exists ? SpotRequest.fromDoc(d) : null);
     });
 
@@ -410,14 +387,10 @@ final spotRequestProvider =
 final spotPresenceProvider = StreamProvider.autoDispose
     .family<(bool, DateTime)?, (String, String)>((ref, key) {
       final (gymId, uid) = key;
-      return FirebaseFirestore.instance
-          .collection('gyms')
-          .doc(gymId)
-          .collection('spotPresence')
-          .doc(uid)
-          .snapshots()
-          .map((d) {
-            final m = d.data();
+      return ref
+          .watch(spotterRepositoryProvider)
+          .watchPresence(gymId, uid)
+          .map((m) {
             final until = (m?['until'] as Timestamp?)?.toDate();
             if (m == null || until == null || until.isBefore(DateTime.now())) {
               return null;
@@ -430,8 +403,7 @@ final spotPresenceProvider = StreamProvider.autoDispose
 typedef SpotRecord = ({int completed, double avg, int ratings, Map<String, int> tags});
 
 final spotRecordProvider = StreamProvider.autoDispose.family<SpotRecord, String>((ref, uid) {
-  return FirebaseFirestore.instance.collection('spotterStats').doc(uid).snapshots().map((d) {
-    final m = d.data() ?? const {};
+  return ref.watch(spotterRepositoryProvider).watchSpotterStats(uid).map((m) {
     final n = (m['ratingCount'] as num?)?.toInt() ?? 0;
     final sum = (m['ratingSum'] as num?)?.toDouble() ?? 0;
     return (
@@ -446,9 +418,9 @@ final spotRecordProvider = StreamProvider.autoDispose.family<SpotRecord, String>
 
 /// Every request I am part of (asked or helped), newest first.
 final mySpotRequestsProvider = StreamProvider.autoDispose.family<List<SpotRequest>, String>((ref, uid) {
-  final col = FirebaseFirestore.instance.collection('spotRequests');
-  final a = col.where('requesterUid', isEqualTo: uid).snapshots();
-  final b = col.where('acceptedBy', isEqualTo: uid).snapshots();
+  final repo = ref.watch(spotterRepositoryProvider);
+  final a = repo.watchRequestsBy('requesterUid', uid);
+  final b = repo.watchRequestsBy('acceptedBy', uid);
   List<SpotRequest> asked = const [], helped = const [];
   late final StreamController<List<SpotRequest>> out;
   StreamSubscription? sa, sb;
@@ -460,11 +432,11 @@ final mySpotRequestsProvider = StreamProvider.autoDispose.family<List<SpotReques
   out = StreamController<List<SpotRequest>>(
     onListen: () {
       sa = a.listen((q) {
-        asked = q.docs.map(SpotRequest.fromDoc).toList();
+        asked = q.map(SpotRequest.fromDoc).toList();
         emit();
       }, onError: out.addError);
       sb = b.listen((q) {
-        helped = q.docs.map(SpotRequest.fromDoc).toList();
+        helped = q.map(SpotRequest.fromDoc).toList();
         emit();
       }, onError: out.addError);
     },
@@ -511,12 +483,7 @@ String spotTagLabel(String t) => switch (t) {
 /// The helper's record: (helped, notHelped, trusted).
 final spotterStatsProvider =
     StreamProvider.autoDispose.family<(int, int, bool), String>((ref, uid) {
-      return FirebaseFirestore.instance
-          .collection('spotterStats')
-          .doc(uid)
-          .snapshots()
-          .map((d) {
-            final m = d.data() ?? const {};
+      return ref.watch(spotterRepositoryProvider).watchSpotterStats(uid).map((m) {
             return (
               (m['helped'] as num?)?.toInt() ?? 0,
               (m['notHelped'] as num?)?.toInt() ?? 0,

@@ -1,7 +1,7 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../auth/data/auth_repository.dart';
+import '../../smart_workout/data/training_repository.dart';
 
 /// One day's body snapshot, written by BodyMetricsNotifier._saveData.
 class MetricDay {
@@ -42,23 +42,20 @@ final metricHistoryProvider = StreamProvider<List<MetricDay>>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null || uid.isEmpty) return Stream.value(const []);
 
-  return FirebaseFirestore.instance
-      .collection('users')
-      .doc(uid)
-      .collection('metrics')
-      // Bounded: a year of daily entries is far more than any chart shows, and
-      // an unbounded subcollection read is exactly the kind of query that gets
-      // expensive quietly.
-      .limit(400)
-      .snapshots()
-      .map((snap) {
+  // Bounded: a year of daily entries is far more than any chart shows, and
+  // an unbounded subcollection read is exactly the kind of query that gets
+  // expensive quietly.
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchUserRecords(uid, 'metrics', limit: 400)
+      .map((docs) {
         final days = <MetricDay>[];
-        for (final doc in snap.docs) {
+        for (final doc in docs) {
           final date = DateTime.tryParse(doc.id);
           // Skips body_composition and anything else that isn't a date.
           if (date == null) continue;
 
-          final data = doc.data();
+          final data = doc.data;
           final weight = (data['weight'] as num?)?.toDouble() ?? 0;
           if (weight <= 0) continue;
 

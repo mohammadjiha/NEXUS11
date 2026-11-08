@@ -1,7 +1,7 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../auth/data/auth_repository.dart';
 import '../../user/data/user_repository.dart';
 import '../models/onboarding_model.dart';
 
@@ -38,7 +38,7 @@ class OnboardingController extends Notifier<OnboardingModel> {
   /// يحفظ gymId و role في Firestore إذا كان المستخدم مسجّل دخول
   Future<void> saveToFirestore() async {
     try {
-      final currentUser = FirebaseAuth.instance.currentUser;
+      final currentUser = ref.read(authRepositoryProvider).currentUser;
       if (currentUser == null) {
         debugPrint('Onboarding: user not logged in — data will be saved after login');
         return;

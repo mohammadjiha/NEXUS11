@@ -1,6 +1,7 @@
 import 'package:cloud_functions/cloud_functions.dart';
 
 import '../../core/services/device_id_service.dart';
+import 'data/device_lock_repository.dart';
 
 /// What the server says about this phone and the account (functions:
 /// "One-device lock").
@@ -66,11 +67,10 @@ class DeviceLockService {
   }
 
   static Future<Object?> _call(String name, [Map<String, dynamic>? extra]) async {
-    final res = await FirebaseFunctions.instance.httpsCallable(name).call({
+    return DeviceLockRepository.instance.call(name, {
       ...await _device(),
       ...?extra,
     });
-    return res.data;
   }
 
   /// Every session: binds the first phone, otherwise just reports. Fails
@@ -94,17 +94,15 @@ class DeviceLockService {
 
   /// The super admin: approve or reject [uid]'s pending request.
   static Future<void> decide(String uid, {required bool approve}) async {
-    await FirebaseFunctions.instance
-        .httpsCallable('decideDeviceRequest')
-        .call({'uid': uid, 'approve': approve});
+    await DeviceLockRepository.instance
+        .call('decideDeviceRequest', {'uid': uid, 'approve': approve});
   }
 
   /// The super admin: unbind [uid]; the next phone to open the account owns
   /// it.
   static Future<void> resetBinding(String uid) async {
-    await FirebaseFunctions.instance
-        .httpsCallable('deviceResetBinding')
-        .call({'uid': uid});
+    await DeviceLockRepository.instance
+        .call('deviceResetBinding', {'uid': uid});
   }
 
   /// A server error's code, for the screens' wording.

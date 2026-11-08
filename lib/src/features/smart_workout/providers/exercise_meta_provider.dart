@@ -1,25 +1,24 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/utils/report_error.dart';
 import '../../auth/data/auth_repository.dart';
+import '../data/training_repository.dart';
 import '../models/exercise_meta.dart';
 
 /// exerciseMeta/{id}: the coach-reviewed facts about each exercise (see
 /// [ExerciseMeta]). Everyone signed in reads it; only the super admin writes
 /// it (firestore.rules).
-CollectionReference<Map<String, dynamic>> get _col =>
-    FirebaseFirestore.instance.collection('exerciseMeta');
-
-Map<String, ExerciseMeta> _byName(QuerySnapshot<Map<String, dynamic>> q) => {
-      for (final d in q.docs)
-        if ((d.data()['name'] as String? ?? '').isNotEmpty)
-          d.data()['name'] as String: ExerciseMeta.fromJson(d.data()),
+Map<String, ExerciseMeta> _byName(List<Map<String, dynamic>> docs) => {
+      for (final d in docs)
+        if ((d['name'] as String? ?? '').isNotEmpty)
+          d['name'] as String: ExerciseMeta.fromJson(d),
     };
 
 /// Every entry, drafts included — for the review screen.
 final allExerciseMetaProvider =
     StreamProvider.autoDispose<Map<String, ExerciseMeta>>((ref) {
-  return _col.snapshots().map(_byName);
+  return ref.watch(trainingRepositoryProvider).watchExerciseMeta().map(_byName);
 });
 
 /// Only what a coach has reviewed, by library name — the only entries the
@@ -28,41 +27,34 @@ final reviewedExerciseMetaProvider =
     StreamProvider<Map<String, ExerciseMeta>>((ref) {
   final uid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid));
   if (uid == null) return Stream.value(const {});
-  return _col
-      .where('status', isEqualTo: 'reviewed')
-      .snapshots()
+  return ref
+      .watch(trainingRepositoryProvider)
+      .watchExerciseMeta(reviewedOnly: true)
       .map(_byName)
-      .handleError((Object _) {});
+      .handleError((Object e) => logIgnoredError(e, 'workout.exerciseMeta.watch'));
 });
 
 class ExerciseMetaRepository {
-  const ExerciseMetaRepository();
+  ExerciseMetaRepository(this._training);
+
+  final TrainingRepository _training;
 
   /// Saves [drafts] as drafts — never over an entry that already exists.
   Future<int> addDrafts(
     Iterable<ExerciseMeta> drafts, {
     required Set<String> existing,
   }) async {
-    var batch = FirebaseFirestore.instance.batch();
-    var inBatch = 0;
-    var added = 0;
-    for (final m in drafts) {
-      if (existing.contains(m.name)) continue;
-      batch.set(_col.doc(ExerciseMeta.idFor(m.name)), {
-        ...m.copyWith(reviewed: false).toJson(),
-        'createdAt': FieldValue.serverTimestamp(),
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-      inBatch++;
-      added++;
-      if (inBatch == 400) {
-        await batch.commit();
-        batch = FirebaseFirestore.instance.batch();
-        inBatch = 0;
-      }
-    }
-    if (inBatch > 0) await batch.commit();
-    return added;
+    final byId = <String, Map<String, dynamic>>{
+      for (final m in drafts)
+        if (!existing.contains(m.name))
+          ExerciseMeta.idFor(m.name): {
+            ...m.copyWith(reviewed: false).toJson(),
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          },
+    };
+    await _training.addExerciseMeta(byId);
+    return byId.length;
   }
 
   /// Saves the coach's edits. [approve] marks it reviewed (who and when);
@@ -73,7 +65,7 @@ class ExerciseMetaRepository {
     required String byUid,
     required String byName,
   }) {
-    return _col.doc(ExerciseMeta.idFor(m.name)).set({
+    return _training.setExerciseMeta(ExerciseMeta.idFor(m.name), merge: true, {
       ...m.copyWith(reviewed: approve).toJson(),
       'updatedAt': FieldValue.serverTimestamp(),
       if (approve) ...{
@@ -85,9 +77,10 @@ class ExerciseMetaRepository {
         'reviewedByName': FieldValue.delete(),
         'reviewedAt': FieldValue.delete(),
       },
-    }, SetOptions(merge: true));
+    });
   }
 }
 
 final exerciseMetaRepositoryProvider =
-    Provider<ExerciseMetaRepository>((_) => const ExerciseMetaRepository());
+    Provider<ExerciseMetaRepository>(
+        (ref) => ExerciseMetaRepository(ref.watch(trainingRepositoryProvider)));

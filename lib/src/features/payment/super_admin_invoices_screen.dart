@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sizer/sizer.dart';
@@ -9,6 +8,7 @@ import '../../core/design/nexus_athletic.dart';
 import '../../core/utils/debounce.dart';
 import '../../core/widgets/skeleton.dart';
 import 'commission_invoice_model.dart';
+import 'data/commission_repository.dart';
 import 'invoice_pdf_generator.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -34,13 +34,8 @@ class _SuperAdminInvoicesScreenState
   String _filter = 'all'; // 'all' | 'stripe' | 'credit'
 
   Stream<List<CommissionInvoice>> _stream() {
-    return FirebaseFirestore.instance
-        .collection('commissionInvoices')
-        .orderBy('createdAt', descending: true)
-        .snapshots()
-        .map((s) => s.docs
-            .map((d) => CommissionInvoice.fromMap(d.id, d.data()))
-            .toList());
+    return CommissionRepository.instance.watchAllInvoices().map((docs) =>
+        [for (final d in docs) CommissionInvoice.fromMap(d.id, d.data)]);
   }
 
   List<CommissionInvoice> _applyFilters(List<CommissionInvoice> all) {

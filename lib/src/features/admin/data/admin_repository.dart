@@ -7,10 +7,10 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 
+import '../../../core/data/actor_stamp.dart';
+import '../../../core/data/gym_limits.dart';
+import '../../../core/data/payment_ledger.dart';
 import '../../../core/services/subscription_freeze_service.dart';
-import '../../../core/utils/actor_stamp.dart';
-import '../../../core/utils/gym_limits.dart';
-import '../../../core/utils/payment_ledger.dart';
 import '../../../core/utils/phone_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../profile/data/body_data.dart';
@@ -567,6 +567,21 @@ class AdminRepository extends _AdminRepositoryBase
         data['uid'] = snap.id;
         return UserModel.fromMap(data);
       });
+
+  /// gyms/{gymId}/members (by joinedAt) or memberEmails (by addedAt),
+  /// newest first, live, as (id, fields).
+  Stream<List<({String id, Map<String, dynamic> data})>> watchGymRoster(
+    String gymId,
+    String collection,
+    String orderBy,
+  ) =>
+      _firestore
+          .collection('gyms')
+          .doc(gymId)
+          .collection(collection)
+          .orderBy(orderBy, descending: true)
+          .snapshots()
+          .map((s) => [for (final d in s.docs) (id: d.id, data: d.data())]);
 
   /// Every player document of [gymId], live, each with its id under 'uid'
   /// (archived and deleted ones included).

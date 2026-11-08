@@ -447,6 +447,63 @@ class UserRepository {
         ...data,
       });
 
+  CollectionReference<Map<String, dynamic>> _inbox(String uid) =>
+      _firestore.collection('users').doc(uid).collection('notifications');
+
+  /// gyms/{gymId}'s fields, live: null when it does not exist.
+  Stream<Map<String, dynamic>?> watchGymDoc(String gymId) =>
+      _firestore.collection('gyms').doc(gymId).snapshots().map((d) => d.data());
+
+  /// Asks the super admin for a PRO feature. One document per uid and
+  /// feature, so asking again updates the same request.
+  Future<void> requestProFeature({
+    required String uid,
+    required String feature,
+    String? gymId,
+    String? displayName,
+  }) =>
+      _firestore.collection('proRequests').doc('${uid}_$feature').set({
+        'uid': uid,
+        'feature': feature,
+        'gymId': gymId,
+        'displayName': displayName,
+        'status': 'pending',
+        'requestedAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+
+  /// [uid]'s latest [limit] notifications, newest first, as (id, fields).
+  Stream<List<({String id, Map<String, dynamic> data})>> watchNotifications(
+    String uid, {
+    int limit = 50,
+  }) =>
+      _inbox(uid)
+          .orderBy('createdAt', descending: true)
+          .limit(limit)
+          .snapshots()
+          .map((s) => [for (final d in s.docs) (id: d.id, data: d.data())]);
+
+  /// Marks notification [id] in [uid]'s inbox as read.
+  Future<void> markNotificationRead(String uid, String id) =>
+      _inbox(uid).doc(id).update({'read': true});
+
+  /// Deletes notification [id] from [uid]'s inbox.
+  Future<void> deleteNotification(String uid, String id) =>
+      _inbox(uid).doc(id).delete();
+
+  /// Deletes every notification in [uid]'s inbox, 400 per batch.
+  Future<void> clearNotifications(String uid) async {
+    while (true) {
+      final snap = await _inbox(uid).limit(400).get();
+      if (snap.docs.isEmpty) break;
+      final batch = _firestore.batch();
+      for (final doc in snap.docs) {
+        batch.delete(doc.reference);
+      }
+      await batch.commit();
+      if (snap.docs.length < 400) break;
+    }
+  }
+
   /// [uid]'s user document as stored, or null when there is none.
   Future<Map<String, dynamic>?> getUserDoc(String uid) async =>
       (await _firestore.collection('users').doc(uid).get()).data();
@@ -454,6 +511,14 @@ class UserRepository {
   /// Whether [uid] has a user document.
   Future<bool> userExists(String uid) async =>
       (await _firestore.collection('users').doc(uid).get()).exists;
+
+  /// Merges [fields] into [uid]'s user document, creating it if needed.
+  Future<void> mergeUser(String uid, Map<String, dynamic> fields) =>
+      _firestore.collection('users').doc(uid).set(fields, SetOptions(merge: true));
+
+  /// gyms/{gymId}'s fields, read once: null when it does not exist.
+  Future<Map<String, dynamic>?> getGymDoc(String gymId) async =>
+      (await _firestore.collection('gyms').doc(gymId).get()).data();
 
   /// Writes [fields] onto [uid]'s user document, which must exist.
   Future<void> updateUser(String uid, Map<String, dynamic> fields) =>

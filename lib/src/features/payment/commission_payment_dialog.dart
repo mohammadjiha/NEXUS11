@@ -8,24 +8,17 @@ import 'package:nexus/core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
 import 'commission_service.dart';
+import 'data/commission_repository.dart';
 
 // ─── Check if commission is enabled for a gym ────────────────────────────────
 Future<bool> _isCommissionEnabled(
   String gymId, {
   FirebaseFirestore? firestore,
-}) async {
-  if (gymId.isEmpty) return true;
-  try {
-    final db = firestore ?? FirebaseFirestore.instance;
-    final doc = await db.collection('gyms').doc(gymId).get();
-    if (!doc.exists) return true;
-    final data = doc.data();
-    // commissionEnabled defaults to true if field is absent
-    return data?['commissionEnabled'] != false;
-  } catch (_) {
-    return true; // fail open — don't block operation on network error
-  }
-}
+}) =>
+    (firestore == null
+            ? CommissionRepository.instance
+            : CommissionRepository(db: firestore))
+        .isCommissionEnabled(gymId);
 
 // ─── Single player commission dialog ─────────────────────────────────────────
 Future<bool> showCommissionPaymentDialog({
