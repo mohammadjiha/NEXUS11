@@ -1,11 +1,7 @@
 part of '../auth_repository.dart';
 
-// ── Login brute-force lockout ────────────────────────────────────────────────
-//
-// Thrown by [AuthRepository.signInWithEmail] instead of the raw
-// FirebaseAuthException once the account is temporarily locked out after too
-// many wrong-password attempts (enforced server-side by the checkLoginLock /
-// recordLoginResult Cloud Functions — see functions/login_security.js).
+// Retained for compatibility with older clients and UI error handling.
+// Credential throttling is enforced by Firebase Authentication itself.
 class AccountLockedException implements Exception {
   final Duration remaining;
   AccountLockedException(this.remaining);
@@ -24,17 +20,6 @@ class WrongCredentialsException implements Exception {
 /// the super admin to approve (see AuthRepository._enforceDeviceBinding).
 class DeviceLockedException implements Exception {
   const DeviceLockedException();
-}
-
-class _LoginLockStatus {
-  final bool locked;
-  final int attemptsRemaining;
-  final int? lockedUntilMs;
-  const _LoginLockStatus({
-    required this.locked,
-    required this.attemptsRemaining,
-    this.lockedUntilMs,
-  });
 }
 
 // Google Web Client ID — move to --dart-define or Remote Config before public release.
@@ -92,8 +77,9 @@ final currentUserFirstNameProvider = Provider<String?>((ref) {
 /// Lives here (not in admin_provider) so every feature can import it
 /// without pulling in admin-specific code.
 final currentGymIdProvider = Provider<String?>((ref) {
-  final gymId =
-      ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId))?.trim();
+  final gymId = ref
+      .watch(currentUserModelProvider.select((u) => u.asData?.value?.gymId))
+      ?.trim();
   return (gymId == null || gymId.isEmpty) ? null : gymId;
 });
 
@@ -101,7 +87,9 @@ final currentGymIdProvider = Provider<String?>((ref) {
 ///
 /// Derived from [currentUserModelProvider] — zero extra Firestore reads.
 final currentUserRoleProvider = Provider<String?>((ref) {
-  return ref.watch(currentUserModelProvider.select((u) => u.asData?.value?.role));
+  return ref.watch(
+    currentUserModelProvider.select((u) => u.asData?.value?.role),
+  );
 });
 
 /// Real-time stream of the current player's assigned coach user document.
@@ -127,11 +115,11 @@ final assignedCoachProvider = StreamProvider.autoDispose<UserModel?>((ref) {
       .doc(coachUid)
       .snapshots()
       .map((doc) {
-    if (!doc.exists || doc.data() == null) return null;
-    final data = Map<String, dynamic>.from(doc.data()!);
-    data['uid'] = doc.id;
-    return UserModel.fromMap(data);
-  });
+        if (!doc.exists || doc.data() == null) return null;
+        final data = Map<String, dynamic>.from(doc.data()!);
+        data['uid'] = doc.id;
+        return UserModel.fromMap(data);
+      });
 });
 
 /// Returns the signed-in user's initials (up to 2 chars) for avatar display.

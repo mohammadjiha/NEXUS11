@@ -62,6 +62,12 @@ class _SaAccountOversightState extends State<SaAccountOversight> {
       final last = l['lastSignInMs'] is num
           ? DateTime.fromMillisecondsSinceEpoch((l['lastSignInMs'] as num).toInt())
           : null;
+      if (l['protectionProvider'] == 'firebase-auth') {
+        return L.t(
+          'Sign-in protection is managed by Firebase Authentication. Last successful sign-in: ${saWhen(last)}',
+          'حماية محاولات الدخول مُدارة من Firebase Authentication. آخر دخول ناجح: ${saWhen(last)}',
+        );
+      }
       return [
         l['locked'] == true
             ? L.t("🔒 Locked until ${saWhen(DateTime.fromMillisecondsSinceEpoch((l['lockedUntilMs'] as num).toInt()))}", '🔒 مقفول لحد ${saWhen(DateTime.fromMillisecondsSinceEpoch((l['lockedUntilMs'] as num).toInt()))}')
@@ -111,7 +117,7 @@ class _SaAccountOversightState extends State<SaAccountOversight> {
         SaCard(children: [
           SaTile(
             icon: Icons.lock_clock_rounded,
-            title: L.t('Sign-in attempt lock', 'قفل محاولات الدخول'),
+            title: L.t('Sign-in protection', 'حماية تسجيل الدخول'),
             subtitle: lockText(),
             onTap: email.isEmpty ? null : () => _loadLock(),
             trailing: (_lock?['locked'] == true || ((_lock?['failedAttempts'] as num?) ?? 0) > 0)

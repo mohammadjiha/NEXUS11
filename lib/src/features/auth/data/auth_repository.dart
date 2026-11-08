@@ -6,6 +6,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:crypto/crypto.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
@@ -44,11 +45,50 @@ class AuthRepository {
     return !status.locked;
   }
 
+  Future<UserCredential> Function(MultiFactorResolver)? mfaChallengeHandler;
+
+  Future<UserCredential> _authenticate(
+    Future<UserCredential> Function() authenticate,
+  ) async {
+    try {
+      return await authenticate();
+    } on FirebaseAuthMultiFactorException catch (e) {
+      final handler = mfaChallengeHandler;
+      if (handler == null) rethrow;
+      return handler(e.resolver);
+    }
+  }
+
   static Future<void>? _googleInitFuture;
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
   User? get currentUser => _auth.currentUser;
+
+  /// Verify a shared-number credential without replacing the main account's
+  /// session or linking a relative's primary phone provider to this account.
+  Future<void> verifySharedPhoneCredential(
+    PhoneAuthCredential credential,
+    String expectedPhone,
+  ) async {
+    final app = await Firebase.initializeApp(
+      name: 'phone-proof-${DateTime.now().microsecondsSinceEpoch}',
+      options: _auth.app.options,
+    );
+    final proofAuth = FirebaseAuth.instanceFor(app: app);
+    try {
+      final proof = await proofAuth.signInWithCredential(credential);
+      if (proof.user?.phoneNumber != expectedPhone) {
+        throw FirebaseAuthException(code: 'invalid-verification-code');
+      }
+    } finally {
+      try {
+        await proofAuth.signOut();
+      } finally {
+        await app.delete();
+      }
+    }
+  }
 
   /// Signs this device out of Firebase only, without the device clean-up
   /// that [signOut] does (push token, Google session). For a session that
@@ -62,21 +102,22 @@ class AuthRepository {
   Future<void> verifyPhoneNumber({
     required String phoneNumber,
     int? forceResendingToken,
+    MultiFactorSession? multiFactorSession,
     Duration timeout = const Duration(seconds: 30),
     required PhoneVerificationCompleted verificationCompleted,
     required PhoneVerificationFailed verificationFailed,
     required PhoneCodeSent codeSent,
     required PhoneCodeAutoRetrievalTimeout codeAutoRetrievalTimeout,
-  }) =>
-      _auth.verifyPhoneNumber(
-        phoneNumber: phoneNumber,
-        forceResendingToken: forceResendingToken,
-        timeout: timeout,
-        verificationCompleted: verificationCompleted,
-        verificationFailed: verificationFailed,
-        codeSent: codeSent,
-        codeAutoRetrievalTimeout: codeAutoRetrievalTimeout,
-      );
+  }) => _auth.verifyPhoneNumber(
+    phoneNumber: phoneNumber,
+    multiFactorSession: multiFactorSession,
+    forceResendingToken: forceResendingToken,
+    timeout: timeout,
+    verificationCompleted: verificationCompleted,
+    verificationFailed: verificationFailed,
+    codeSent: codeSent,
+    codeAutoRetrievalTimeout: codeAutoRetrievalTimeout,
+  );
 
   /// Signs in with a credential, such as a phone code's.
   Future<UserCredential> signInWithCredential(AuthCredential credential) =>
@@ -104,28 +145,13 @@ class AuthRepository {
     String password, {
     String? requiredGymId,
   }) async {
-    final normalizedEmail = email.trim().toLowerCase();
-
-    // ── 1. Pre-flight lockout check — never even try Firebase Auth if this
-    // email is currently locked out from too many recent wrong attempts.
-    final lockStatus = await _checkLoginLock(normalizedEmail);
-    if (lockStatus.locked) {
-      final remainingMs =
-          (lockStatus.lockedUntilMs ?? 0) - DateTime.now().millisecondsSinceEpoch;
-      throw AccountLockedException(
-        Duration(milliseconds: remainingMs > 0 ? remainingMs : 0),
-      );
-    }
-
     try {
-      final credential = await _auth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
+      final credential = await _authenticate(
+        () => _auth.signInWithEmailAndPassword(
+          email: email.trim(),
+          password: password,
+        ),
       );
-
-      // Success — reset the counter. Fire-and-forget: never block a
-      // successful login on this bookkeeping call.
-      unawaited(_recordLoginResult(normalizedEmail, success: true));
 
       await _ensureCurrentUserBelongsToGym(
         credential.user,
@@ -152,15 +178,9 @@ class AuthRepository {
         'INVALID_LOGIN_CREDENTIALS',
       };
       if (wrongCredCodes.contains(e.code)) {
-        final result = await _recordLoginResult(normalizedEmail, success: false);
-        if (result.locked) {
-          final remainingMs = (result.lockedUntilMs ?? 0) -
-              DateTime.now().millisecondsSinceEpoch;
-          throw AccountLockedException(
-            Duration(milliseconds: remainingMs > 0 ? remainingMs : 0),
-          );
-        }
-        throw WrongCredentialsException(result.attemptsRemaining);
+        // Firebase Auth throttles the actual credential endpoint. A client
+        // counter cannot safely enforce an account-wide lockout.
+        throw WrongCredentialsException(0);
       }
       rethrow;
     }
@@ -249,7 +269,9 @@ class AuthRepository {
       final provider = GoogleAuthProvider()
         ..addScope('email')
         ..addScope('profile');
-      final credential = await _auth.signInWithPopup(provider);
+      final credential = await _authenticate(
+        () => _auth.signInWithPopup(provider),
+      );
       await _ensureCurrentUserBelongsToGym(
         credential.user,
         requiredGymId: requiredGymId,
@@ -282,8 +304,10 @@ class AuthRepository {
       );
     }
 
-    final credential = await _auth.signInWithCredential(
-      GoogleAuthProvider.credential(idToken: googleAuth.idToken),
+    final credential = await _authenticate(
+      () => _auth.signInWithCredential(
+        GoogleAuthProvider.credential(idToken: googleAuth.idToken),
+      ),
     );
 
     await _ensureCurrentUserBelongsToGym(
@@ -312,7 +336,9 @@ class AuthRepository {
     String? requiredGymId,
   }) async {
     if (kIsWeb) {
-      final credential = await _auth.signInWithPopup(AppleAuthProvider());
+      final credential = await _authenticate(
+        () => _auth.signInWithPopup(AppleAuthProvider()),
+      );
       await _ensureCurrentUserBelongsToGym(
         credential.user,
         requiredGymId: requiredGymId,
@@ -345,7 +371,9 @@ class AuthRepository {
       'apple.com',
     ).credential(idToken: appleCredential.identityToken, rawNonce: rawNonce);
 
-    final credential = await _auth.signInWithCredential(oauthCredential);
+    final credential = await _authenticate(
+      () => _auth.signInWithCredential(oauthCredential),
+    );
 
     await _ensureCurrentUserBelongsToGym(
       credential.user,

@@ -71,7 +71,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       }
 
       // 1. Update Firebase Auth password
-      await user.updatePassword(_newPassCtrl.text.trim());
+      await user.updatePassword(_newPassCtrl.text);
 
       // 2. Clear the temporary-password flag AND the stored plaintext value.
       // The player just set their own password, so whatever is stored here
@@ -256,7 +256,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                     if (v == null || v.trim().isEmpty) {
                       return 'field_required'.tr(context);
                     }
-                    if (v.trim() != _newPassCtrl.text.trim()) {
+                    if (v != _newPassCtrl.text) {
                       return 'passwords_do_not_match'.tr(context);
                     }
                     return null;

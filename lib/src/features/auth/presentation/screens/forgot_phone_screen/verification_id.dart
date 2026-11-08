@@ -39,7 +39,7 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
       case 'failed-precondition':
         return 'verification_session_expired'.tr(context);
       case 'invalid-argument':
-        return 'password_min_6_chars'.tr(context);
+        return 'password_min_8'.tr(context);
       case 'internal':
         return 'internal_error_contact_coach'.tr(context);
       default:
@@ -99,7 +99,7 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
         await _signInWithCredential(credential);
       },
       verificationFailed: (e) {
-        debugPrint('[ForgotPhone] verificationFailed: code=${e.code} msg=${e.message}');
+        debugPrint('[ForgotPhone] verificationFailed: code=${e.code}');
         if (!mounted) return;
         _rebuild(() { _isLoading = false; _error = _authError(e); });
       },
@@ -143,7 +143,7 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
   Future<void> _verifyOtp() async {
     final code = _otpController.text.trim();
     final vid  = _verificationId;
-    if (vid == null || code.length < 4) {
+    if (vid == null || !RegExp(r'^\d{6}$').hasMatch(code)) {
       _rebuild(() => _error = 'otp_enter_code'.tr(context));
       return;
     }
@@ -230,11 +230,11 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
   // ---------------------------------------------------------------------------
 
   Future<void> _resetPassword() async {
-    final pass    = _passwordController.text.trim();
-    final confirm = _confirmController.text.trim();
+    final pass    = _passwordController.text;
+    final confirm = _confirmController.text;
 
-    if (pass.length < 6) {
-      _rebuild(() => _error = 'password_min_6_chars'.tr(context));
+    if (pass.runes.length < 8 || pass.length > 4096) {
+      _rebuild(() => _error = 'password_min_8'.tr(context));
       return;
     }
     if (pass != confirm) {
@@ -257,32 +257,15 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
         'deviceName': device.name,
         'platform': device.platform,
       };
-      var data = _ForgotPhoneScreenState._asMap(await auth.resetPasswordViaPhone(payload));
+      final data = _ForgotPhoneScreenState._asMap(await auth.resetPasswordViaPhone(payload));
 
-      // A number shared by several accounts (a family on one line). The
-      // server refuses to guess and changes NOTHING — it answers
-      // {success: false, needsChoice: true, candidates: [...]}. This screen
-      // never read that answer: it signed out and told the user «password
-      // changed» when no password had been touched, so everybody on a shared
-      // number was locked out of a reset that claimed to have worked. Ask
-      // which account is theirs, then ask the server again for that one (it
-      // validates the choice against its own list).
-      if (data['needsChoice'] == true) {
-        final candidates = ((data['candidates'] as List?) ?? const [])
-            .map(_ForgotPhoneScreenState._asMap)
-            .where((c) => (c['uid'] as String? ?? '').isNotEmpty)
-            .toList();
+      if (data['needsEmailRecovery'] == true) {
+        await _signOutOfFlow();
+        _restartAfterFailedReset();
         if (!mounted) return;
-        final chosenUid = await _pickAccount(candidates);
-        if (chosenUid == null) {
-          // Still signed in on purpose: they can press «change» again and
-          // pick. Leaving the screen signs out (_goBack).
-          if (mounted) _rebuild(() => _isLoading = false);
-          return;
-        }
-        data = _ForgotPhoneScreenState._asMap(
-          await auth.resetPasswordViaPhone({...payload, 'chosenUid': chosenUid}),
-        );
+        _rebuild(() => _isLoading = false);
+        await _recoverByEmail();
+        return;
       }
       // Only an explicit success counts. Anything else must never reach the
       // «password changed» message below.
@@ -337,50 +320,6 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
 
   /// Which of the accounts on this shared number is theirs. Shows only what
   /// the server chose to reveal: a first name and a masked email.
-  Future<String?> _pickAccount(List<Map<String, dynamic>> candidates) {
-    return showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        title: Text(
-          L.t('Which account is yours?', 'أي حساب إلك؟'),
-          style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w900, color: Hp.ink),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              L.t(
-                'More than one account uses this phone number. Pick the one whose password you want to change.',
-                'في أكثر من حساب على هالرقم. اختار الحساب اللي بدك تغيّر كلمة مروره.',
-              ),
-              style: TextStyle(fontSize: 13.5.sp, height: 1.5, color: Hp.inkSoft),
-            ),
-            SizedBox(height: 1.5.h),
-            for (final c in candidates)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('${c['name'] ?? '—'}',
-                    style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
-                subtitle: Text('${c['emailHint'] ?? ''}',
-                    textDirection: TextDirection.ltr,
-                    style: TextStyle(fontSize: 12.5.sp, color: Hp.muted)),
-                onTap: () => Navigator.pop(ctx, c['uid'] as String),
-              ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(L.t('Cancel', 'إلغاء'),
-                style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.muted)),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ---------------------------------------------------------------------------
   // Build
   // ---------------------------------------------------------------------------
@@ -406,6 +345,10 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
         _primaryButton(
           label: 'send_otp_code'.tr(context),
           onPressed: _sendOtp,
+        ),
+        TextButton(
+          onPressed: _isLoading ? null : _recoverByEmail,
+          child: Text(L.t('Recover by email', 'استرجاع الحساب بالبريد الإلكتروني')),
         ),
       ],
     );

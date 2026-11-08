@@ -1,48 +1,6 @@
 part of '../auth_repository.dart';
 
 extension _AuthRepositoryCheckLoginLock on AuthRepository {
-  /// Calls the checkLoginLock Cloud Function. Fails OPEN (never blocks a
-  /// legitimate login attempt) if the function call itself errors out —
-  /// e.g. a cold start or transient network hiccup should never lock anyone
-  /// out of their own account.
-  Future<_LoginLockStatus> _checkLoginLock(String email) async {
-    try {
-      final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('checkLoginLock');
-      final result = await callable.call<dynamic>({'email': email});
-      final data = Map<String, dynamic>.from(result.data as Map);
-      return _LoginLockStatus(
-        locked: data['locked'] == true,
-        attemptsRemaining: (data['attemptsRemaining'] as num?)?.toInt() ?? 5,
-        lockedUntilMs: (data['lockedUntilMs'] as num?)?.toInt(),
-      );
-    } catch (e) {
-      debugPrint('checkLoginLock failed (failing open): $e');
-      return const _LoginLockStatus(locked: false, attemptsRemaining: 5);
-    }
-  }
-
-  /// Calls the recordLoginResult Cloud Function after every sign-in attempt.
-  Future<_LoginLockStatus> _recordLoginResult(
-    String email, {
-    required bool success,
-  }) async {
-    try {
-      final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
-          .httpsCallable('recordLoginResult');
-      final result = await callable.call<dynamic>({'email': email, 'success': success});
-      final data = Map<String, dynamic>.from(result.data as Map);
-      return _LoginLockStatus(
-        locked: data['locked'] == true,
-        attemptsRemaining: (data['attemptsRemaining'] as num?)?.toInt() ?? 5,
-        lockedUntilMs: (data['lockedUntilMs'] as num?)?.toInt(),
-      );
-    } catch (e) {
-      debugPrint('recordLoginResult failed (failing open): $e');
-      return const _LoginLockStatus(locked: false, attemptsRemaining: 5);
-    }
-  }
-
   Future<void> _syncFirebaseUser(
     User? user, {
     required String authProvider,
@@ -242,7 +200,8 @@ extension _AuthRepositoryCheckLoginLock on AuthRepository {
       // profile instead and is judged by _ensureEmailCanJoinGym.
       if (!gymCodeRequired) return;
       final role = profile.role?.toLowerCase();
-      final belongsToNoGym = AppRole.isSuperAdmin(role) ||
+      final belongsToNoGym =
+          AppRole.isSuperAdmin(role) ||
           role == AppRole.vendor ||
           role == 'meal_vendor' ||
           (profile.gymId?.trim() ?? '').isEmpty;

@@ -58,7 +58,7 @@ extension _LoginScreenStateClearFormError on _LoginScreenState {
         .read(authControllerProvider.notifier)
         .signIn(
           _emailController.text.trim(),
-          _passwordController.text.trim(),
+          _passwordController.text,
           requiredGymId: pendingGymId,
         );
   }

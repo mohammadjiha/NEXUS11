@@ -57,6 +57,20 @@ const as = (uid, opts = {}) => env.authenticatedContext(uid, {
 }).firestore();
 const anon = () => env.unauthenticatedContext().firestore();
 
+test("consumed recovery proofs cannot be forged, read, changed or deleted by any client", async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "usedRecoveryProofs/used"), {uid: 'p1', gymId: 'g1'});
+  });
+  for (const uid of ['p1', 'coach1', 'owner1', 'sa']) {
+    const db = as(uid);
+    await assertFails(getDoc(doc(db, 'usedRecoveryProofs/used')));
+    await assertFails(updateDoc(doc(db, 'usedRecoveryProofs/used'), {uid}));
+    await assertFails(deleteDoc(doc(db, 'usedRecoveryProofs/used')));
+    await assertFails(setDoc(doc(db, 'usedRecoveryProofs/new'), {uid, gymId: 'g1'}));
+    await assertFails(setDoc(doc(db, 'usedRecoveryProofs/new/nested/proof'), {uid, gymId: 'g1'}));
+  }
+});
+
 // ── Reading people ───────────────────────────────────────────────────────────
 
 test("a player reads their own profile and no other player's", async () => {

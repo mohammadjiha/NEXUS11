@@ -15,7 +15,7 @@ extension _SignupScreenStateHandleNext on _SignupScreenState {
           .read(signupControllerProvider.notifier)
           .createAccount(
             email: _emailController.text.trim(),
-            password: _passwordController.text.trim(),
+            password: _passwordController.text,
             firstName: _firstNameController.text.trim(),
             lastName: _lastNameController.text.trim(),
             phone: '+${_phoneController.text.trim()}',

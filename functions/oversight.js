@@ -218,8 +218,8 @@ exports.superAdminChangeEmail = functions
     return { ok: true };
   });
 
-// The login lock (5 wrong passwords → 15 minutes) for one account: read it,
-// or lift it. /loginAttempts is closed to every client.
+// Legacy counter maintenance for the oversight screen. Actual credential
+// throttling is managed by Firebase Authentication, not these old counters.
 exports.superAdminLoginLock = functions
   .runWith({ timeoutSeconds: 15 })
   .https.onCall(async (data, context) => {
@@ -231,18 +231,16 @@ exports.superAdminLoginLock = functions
     if (data && data.clear === true) {
       await ref.set({ count: 0, lockedUntil: null, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
     }
-    const s = await ref.get();
-    const d = s.exists ? s.data() : {};
-    const lockedUntilMs = d.lockedUntil ? d.lockedUntil.toMillis() : 0;
     let lastSignInMs = null;
     try {
       const au = await getAuth().getUserByEmail(email);
       lastSignInMs = au.metadata.lastSignInTime ? Date.parse(au.metadata.lastSignInTime) : null;
     } catch (_) {}
     return {
-      failedAttempts: d.count || 0,
-      locked: lockedUntilMs > Date.now(),
-      lockedUntilMs: lockedUntilMs || null,
+      protectionProvider: "firebase-auth",
+      failedAttempts: 0,
+      locked: false,
+      lockedUntilMs: null,
       lastSignInMs,
     };
   });

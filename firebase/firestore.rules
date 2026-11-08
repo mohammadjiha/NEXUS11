@@ -480,6 +480,12 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // Recovery challenges are consumed only by the Admin SDK. No client,
+    // including a privileged client, may erase a consumed proof to replay it.
+    match /usedRecoveryProofs/{proofId} {
+      allow read, write: if false;
+    }
+
     match /accountRecovery/{phoneKey} {
       // Only coaches/admins doing player management need this (phone-uniqueness
       // checks) — NOT every signed-in user, which would let anyone (including a
@@ -2640,10 +2646,10 @@ service cloud.firestore {
     // rules of their own, which is the point.
     match /{collection}/{document} {
       // Not the audit log: its history is read-only, for everyone.
-      allow read, write: if isSuperAdmin() && collection != 'adminAuditLog';
+      allow read, write: if isSuperAdmin() && !(collection in ['adminAuditLog', 'usedRecoveryProofs']);
       allow read, update, delete: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
-                         'feedback', 'supportTickets', 'users', 'accountRecovery',
+                         'feedback', 'supportTickets', 'users', 'accountRecovery', 'usedRecoveryProofs',
                          'publicProfiles',
                          // A kitchen is not a gym member, and an order holds
                          // a home address. Without these three the catch-all
@@ -2671,7 +2677,7 @@ service cloud.firestore {
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
-                         'feedback', 'supportTickets', 'users', 'accountRecovery',
+                         'feedback', 'supportTickets', 'users', 'accountRecovery', 'usedRecoveryProofs',
                          'publicProfiles',
                          // A kitchen is not a gym member, and an order holds
                          // a home address. Without these three the catch-all
@@ -2709,11 +2715,11 @@ service cloud.firestore {
     match /{collection}/{document}/{rest=**} {
       // {rest=**} also matches nothing, i.e. /adminAuditLog/{id} itself —
       // the audit log stays read-only here too.
-      allow read, write: if isSuperAdmin() && collection != 'adminAuditLog';
+      allow read, write: if isSuperAdmin() && !(collection in ['adminAuditLog', 'usedRecoveryProofs']);
       allow read, update, delete: if
         !gymOwnRuled(collection, rest) &&
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
-                         'users', 'accountRecovery', 'publicProfiles',
+                         'users', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
@@ -2735,7 +2741,7 @@ service cloud.firestore {
       allow create: if
         !gymOwnRuled(collection, rest) &&
         !(collection in ['communityPosts', 'challenges', 'coachNotifications',
-                         'users', 'accountRecovery', 'publicProfiles',
+                         'users', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
