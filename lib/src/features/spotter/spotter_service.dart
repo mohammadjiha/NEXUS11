@@ -424,7 +424,7 @@ final mySpotRequestsProvider = StreamProvider.autoDispose.family<List<SpotReques
   final b = repo.watchRequestsBy('acceptedBy', uid);
   List<SpotRequest> asked = const [], helped = const [];
   late final StreamController<List<SpotRequest>> out;
-  StreamSubscription? sa, sb;
+  StreamSubscription<dynamic>? sa, sb;
   void emit() {
     final all = {for (final r in [...asked, ...helped]) r.id: r}.values.toList()
       ..sort((x, y) => (y.createdAt ?? DateTime(0)).compareTo(x.createdAt ?? DateTime(0)));

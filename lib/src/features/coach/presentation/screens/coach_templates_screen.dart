@@ -150,7 +150,7 @@ Future<void> _createTemplate(BuildContext context, WidgetRef ref) async {
   String? newId;
   await Navigator.push(
     context,
-    MaterialPageRoute(
+    MaterialPageRoute<void>(
       builder: (_) => CoachWorkoutBuilderScreen.forTemplate(
         dayName: firstSlot,
         initialRoutine: null,
@@ -179,7 +179,7 @@ Future<void> _createTemplate(BuildContext context, WidgetRef ref) async {
   if (id == null || !context.mounted) return;
   await Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => CoachTemplateEditorScreen(templateId: id)),
+    MaterialPageRoute<void>(builder: (_) => CoachTemplateEditorScreen(templateId: id)),
   );
 }
 
@@ -299,7 +299,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
   void _editExercises() {
     Navigator.push(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => CoachTemplateEditorScreen(templateId: t.id),
       ),
     );

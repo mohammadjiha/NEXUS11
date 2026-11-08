@@ -19,9 +19,9 @@ analyzer:
 
   # Enable strict type-checking modes.
   language:
-    strict-casts: false
-    strict-inference: false
-    strict-raw-types: false
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
 
   exclude:
     - "**/*.g.dart"          # generated files (json_serializable, etc.)

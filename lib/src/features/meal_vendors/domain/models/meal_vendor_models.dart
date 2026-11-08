@@ -247,7 +247,7 @@ class MealOrder {
     note: (m['note'] ?? '') as String,
     allergies: (m['allergies'] ?? '') as String,
     lines: ((m['lines'] as List?) ?? const [])
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .map((e) => MealOrderLine.fromMap(Map<String, dynamic>.from(e)))
         .toList(),
     totalAmount: _d(m['totalAmount']),
@@ -274,7 +274,7 @@ class MealOrder {
         ((m['allergyMatches'] as List?) ?? const []).map((e) => '$e').toList(),
     offerId: (m['offerId'] ?? '') as String,
     schedule: ((m['schedule'] as List?) ?? const [])
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .map((e) => MealBundleDay.fromMap(Map<String, dynamic>.from(e)))
         .toList(),
     daysDone: ((m['daysDone'] as List?) ?? const []).map((e) => '$e').toList(),

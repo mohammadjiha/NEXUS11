@@ -115,7 +115,7 @@ class BuddyRepository {
   const BuddyRepository();
 
   Future<Object?> _call(String name, Map<String, dynamic> data) async =>
-      (await FirebaseFunctions.instance.httpsCallable(name).call(data)).data;
+      (await FirebaseFunctions.instance.httpsCallable(name).call<dynamic>(data)).data;
 
   /// [kind] 'ongoing' | 'once'; [target] sessions together a week.
   Future<void> invite(

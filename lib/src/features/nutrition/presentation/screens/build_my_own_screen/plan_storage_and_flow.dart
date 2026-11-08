@@ -12,7 +12,7 @@ extension _PlanStorageAndFlow on _BuildMyOwnScreenState {
         if (decoded['meals'] != null) {
           (decoded['meals'] as Map<String, dynamic>).forEach((key, val) {
             loadedMeals[key] = (val as List)
-                .map((e) => FoodModel.fromJson(e))
+                .map((e) => FoodModel.fromJson(e as String))
                 .toList();
           });
         }
@@ -68,12 +68,12 @@ extension _PlanStorageAndFlow on _BuildMyOwnScreenState {
   Future<void> _savePlanToPrefs() async {
     final prefs = await SharedPreferences.getInstance();
 
-    final mealsMap = {};
+    final mealsMap = <dynamic, dynamic>{};
     _meals.forEach((key, val) {
       mealsMap[key] = val.map((e) => e.toJson()).toList();
     });
 
-    final timesMap = {};
+    final timesMap = <dynamic, dynamic>{};
     _mealTimes.forEach((key, val) {
       timesMap[key] = '${val.hour}:${val.minute}';
     });
@@ -116,7 +116,7 @@ extension _PlanStorageAndFlow on _BuildMyOwnScreenState {
   /// Bottom sheet listing every active macro warning in detail, so the
   /// player understands the exact reason the "continue" button is blocked.
   void _showMacroWarningsSheet(BuildContext context, List<String> warnings) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       // Root navigator: drawn ABOVE the floating tab bar, not under it.
       useRootNavigator: true,
       context: context,
@@ -275,7 +275,7 @@ extension _PlanStorageAndFlow on _BuildMyOwnScreenState {
   }
 
   void _showFiberInfoDialog(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,

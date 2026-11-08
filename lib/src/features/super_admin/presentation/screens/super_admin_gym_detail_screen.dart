@@ -132,7 +132,7 @@ class SuperAdminGymDetailScreen extends ConsumerWidget {
                 GestureDetector(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    MaterialPageRoute<void>(
                       builder: (_) => ImportPlayersScreen(overrideGymId: gymId),
                     ),
                   ),

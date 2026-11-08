@@ -129,7 +129,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
     DateTime? subStart = row?.subscriptionStart;
     DateTime? subEnd   = row?.subscriptionEnd;
 
-    await showDialog(
+    await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSt) {

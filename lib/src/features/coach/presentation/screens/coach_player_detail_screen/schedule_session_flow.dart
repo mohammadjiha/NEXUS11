@@ -146,7 +146,7 @@ extension _CoachPlayerDetailScreenStateScheduleSessionFlow on _CoachPlayerDetail
   }
 
   void _showRenewSheet(UserModel player) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -155,7 +155,7 @@ extension _CoachPlayerDetailScreenStateScheduleSessionFlow on _CoachPlayerDetail
   }
 
   void _showEditSubSheet(UserModel player) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

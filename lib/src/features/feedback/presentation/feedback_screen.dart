@@ -143,7 +143,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                   children: [
                     // ── Live chat: for when a form is too slow ─────────────
                     GestureDetector(
-                      onTap: () => Navigator.of(context).push(MaterialPageRoute(
+                      onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
                           builder: (_) => const SupportChatScreen())),
                       child: Container(
                         padding: EdgeInsets.all(4.w),

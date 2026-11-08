@@ -225,7 +225,7 @@ extension _PlanCalculations on _BuildMyOwnScreenState {
 
   void _showAddCustomMealDialog(BuildContext context) {
     final TextEditingController nameController = TextEditingController();
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: Text(
@@ -367,7 +367,7 @@ extension _PlanCalculations on _BuildMyOwnScreenState {
       AdManager().showInterstitialIfAppropriate(currentUser);
       
       widget.navigatorKey.currentState!.pushReplacement(
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (_) => DailyMealPlanScreen(template: template),
         ),
       );

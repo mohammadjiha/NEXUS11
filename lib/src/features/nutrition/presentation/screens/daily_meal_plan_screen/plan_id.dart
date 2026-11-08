@@ -48,7 +48,7 @@ extension _DailyMealPlanScreenStatePlanId on _DailyMealPlanScreenState {
     // Save to history
     final prefs = await SharedPreferences.getInstance();
     final historyStr = prefs.getString('nutrition_history');
-    List<dynamic> history = historyStr != null ? jsonDecode(historyStr) : [];
+    List<dynamic> history = (historyStr != null ? jsonDecode(historyStr) : <dynamic>[]) as List<dynamic>;
 
     // Check if today already saved
     final existingIndex = history.indexWhere((e) => (e as Map)['date'] == _todayDateStr);
@@ -106,7 +106,7 @@ extension _DailyMealPlanScreenStatePlanId on _DailyMealPlanScreenState {
 
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (context) => const NutritionHistoryScreen()),
+        MaterialPageRoute<void>(builder: (context) => const NutritionHistoryScreen()),
       );
     }
   }

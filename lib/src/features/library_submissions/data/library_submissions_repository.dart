@@ -112,7 +112,7 @@ class LibrarySubmissionsRepository {
     String? reason,
   }) async {
     try {
-      await _fn.httpsCallable('reviewLibrarySubmission').call({
+      await _fn.httpsCallable('reviewLibrarySubmission').call<dynamic>({
         'id': id,
         'decision': approve ? 'approve' : 'reject',
         'item': ?item,

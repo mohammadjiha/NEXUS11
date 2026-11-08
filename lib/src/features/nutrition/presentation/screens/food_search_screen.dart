@@ -135,7 +135,7 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             if (!mounted) return;
             final result = await Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const AIFoodScannerScreen()),
+              MaterialPageRoute<Object?>(builder: (_) => const AIFoodScannerScreen()),
             );
             if (result != null && mounted) {
               // result is a FoodModel, which /food_detail takes as arguments.

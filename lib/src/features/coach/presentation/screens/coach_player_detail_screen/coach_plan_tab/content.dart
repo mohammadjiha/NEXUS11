@@ -406,7 +406,7 @@ extension _CoachPlanTabStateContent on _CoachPlanTabState {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) =>
                 CoachWorkoutBuilderScreen(player: widget.player, dayName: day),
           ),

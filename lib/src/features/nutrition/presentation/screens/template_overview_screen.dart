@@ -92,7 +92,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
                   
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(
+                    MaterialPageRoute<void>(
                       builder: (context) => DailyMealPlanScreen(template: template),
                     ),
                   );

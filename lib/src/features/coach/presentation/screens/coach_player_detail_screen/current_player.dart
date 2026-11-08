@@ -451,7 +451,7 @@ extension _CoachPlayerDetailScreenStateCurrentPlayer on _CoachPlayerDetailScreen
         final displayName = name.trim().isEmpty ? widget.player!.email : name.trim();
         Navigator.push(
           context,
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) => HumanCoachChatScreen(
               chatId: '${widget.player!.uid.trim()}_${coachUid.trim()}',
               participantName: displayName,
@@ -497,7 +497,7 @@ extension _CoachPlayerDetailScreenStateCurrentPlayer on _CoachPlayerDetailScreen
               if (widget.player != null) {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => CoachPlayerNutritionDetailScreen(player: widget.player!)),
+                  MaterialPageRoute<void>(builder: (_) => CoachPlayerNutritionDetailScreen(player: widget.player!)),
                 );
               }
             }),
@@ -506,14 +506,14 @@ extension _CoachPlayerDetailScreenStateCurrentPlayer on _CoachPlayerDetailScreen
             _buildQaItem(PhosphorIconsDuotone.fileText, L.t('Report', 'التقرير'), () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => ProgressReportScreen(player: player)),
+                MaterialPageRoute<void>(builder: (_) => ProgressReportScreen(player: player)),
               );
             }),
             // Only what the player chose to share — the rules enforce it.
             _buildQaItem(PhosphorIconsDuotone.camera, L.t('Mirror', 'المرآة'), () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                MaterialPageRoute<void>(
                   builder: (_) => MirrorHomeScreen(uid: player.uid, coachView: true, playerName: player.firstName),
                 ),
               );

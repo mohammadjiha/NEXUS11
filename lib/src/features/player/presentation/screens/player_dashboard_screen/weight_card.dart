@@ -28,7 +28,7 @@ class _WeightCard extends StatelessWidget {
       scale: 0.98,
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const ProfileScreen()),
+        MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
       ),
       child: Container(
         padding: EdgeInsets.all(NxSpace.md),

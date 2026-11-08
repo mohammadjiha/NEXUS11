@@ -180,7 +180,7 @@ final appRouter = GoRouter(
       // adding a player); restarting the app from scratch here is what made
       // the OTP step impossible to finish.
       WidgetsBinding.instance.addPostFrameCallback((_) async {
-        await Future.delayed(const Duration(milliseconds: 600));
+        await Future<void>.delayed(const Duration(milliseconds: 600));
         if (context.mounted) context.go(_lastGoodLocation);
       });
       // NOT an error screen — and, since onEnter, almost never reached.

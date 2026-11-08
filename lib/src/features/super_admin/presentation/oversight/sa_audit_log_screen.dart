@@ -125,9 +125,9 @@ class _SaAuditLogScreenState extends State<SaAuditLogScreen> {
 
   void _details(BuildContext context, Map<String, dynamic> d) {
     final changes = ((d['changes'] as List?) ?? const [])
-        .whereType<Map>()
+        .whereType<Map<dynamic, dynamic>>()
         .toList();
-    final details = d['details'] is Map ? d['details'] as Map : const {};
+    final details = d['details'] is Map ? d['details'] as Map : const <dynamic, dynamic>{};
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,

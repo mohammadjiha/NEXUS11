@@ -396,10 +396,10 @@ class BuddyPair {
           if (e.key is String) e.key as String: f(e.value),
     };
     DateTime? ts(Object? v) => v is Timestamp ? v.toDate() : null;
-    final cheer = m['lastCheer'] is Map ? m['lastCheer'] as Map : const {};
-    final together = m['together'] is Map ? m['together'] as Map : const {};
-    final checkIn = m['checkIn'] is Map ? m['checkIn'] as Map : const {};
-    final badge = m['badge'] is Map ? m['badge'] as Map : const {};
+    final cheer = m['lastCheer'] is Map ? m['lastCheer'] as Map : const <dynamic, dynamic>{};
+    final together = m['together'] is Map ? m['together'] as Map : const <dynamic, dynamic>{};
+    final checkIn = m['checkIn'] is Map ? m['checkIn'] as Map : const <dynamic, dynamic>{};
+    final badge = m['badge'] is Map ? m['badge'] as Map : const <dynamic, dynamic>{};
     return BuddyPair(
       id: id,
       members: [
@@ -423,7 +423,7 @@ class BuddyPair {
       lastCheerKey: '${cheer['key'] ?? ''}',
       lastCheerAt: ts(cheer['at']),
       cheersToday: mapOf(m['cheers'], (v) {
-        final c = v is Map ? v : const {};
+        final c = v is Map ? v : const <dynamic, dynamic>{};
         return ('${c['day'] ?? ''}', (c['n'] as num?)?.toInt() ?? 0);
       }),
       updatedAt: ts(m['updatedAt']),
@@ -436,7 +436,7 @@ class BuddyPair {
       availSet: mapOf(m['availSet'], (v) => v == true),
       plan: BuddyPlan.fromMap(m['plan']),
       sessions: mapOf(m['sessions'], (v) {
-        final s = v is Map ? v : const {};
+        final s = v is Map ? v : const <dynamic, dynamic>{};
         return BuddySession(
           rsvp: mapOf(s['rsvp'], (x) => '${x ?? ''}'),
           out: mapOf(s['out'], (x) => '${x ?? ''}'),
@@ -450,7 +450,7 @@ class BuddyPair {
       shareHistory: mapOf(m['shareHistory'], (v) => v == true),
       shareWorkout: mapOf(m['shareWorkout'], (v) => v == true),
       shared: mapOf(m['shared'], (v) {
-        final s = v is Map ? v : const {};
+        final s = v is Map ? v : const <dynamic, dynamic>{};
         return (
           '${s['day'] ?? ''}',
           '${s['title'] ?? ''}',

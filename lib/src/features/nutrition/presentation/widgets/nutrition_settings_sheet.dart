@@ -267,7 +267,7 @@ class NutritionSettingsSheet {
   }
 
   static void _showConfirmDelete(BuildContext context, NavigatorState navigator) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,

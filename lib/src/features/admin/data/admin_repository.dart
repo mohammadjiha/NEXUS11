@@ -536,7 +536,7 @@ class AdminRepository extends _AdminRepositoryBase
     required String newPassword,
     required bool temporary,
   }) async {
-    final result = await _functions.httpsCallable('updatePlayerPassword').call({
+    final result = await _functions.httpsCallable('updatePlayerPassword').call<dynamic>({
       'targetUid': playerUid,
       'newPassword': newPassword,
       'temporary': temporary,
@@ -549,7 +549,7 @@ class AdminRepository extends _AdminRepositoryBase
       {int days = 30}) async {
     final res = await _functions
         .httpsCallable('inactivityNudgeStats')
-        .call(<String, dynamic>{'gymId': gymId, 'days': days});
+        .call<dynamic>(<String, dynamic>{'gymId': gymId, 'days': days});
     return Map<String, dynamic>.from(res.data as Map);
   }
 
@@ -562,7 +562,7 @@ class AdminRepository extends _AdminRepositoryBase
                 options:
                     HttpsCallableOptions(timeout: const Duration(seconds: 120)),
               )
-              .call(<String, dynamic>{'gymId': gymId, 'period': period}))
+              .call<dynamic>(<String, dynamic>{'gymId': gymId, 'period': period}))
           .data;
 
   /// One player's user document, live: null once it is gone.

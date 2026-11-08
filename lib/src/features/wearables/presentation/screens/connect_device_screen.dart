@@ -73,7 +73,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
   void _openDashboard() {
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(builder: (_) => const WearablesDashboardScreen()),
+      MaterialPageRoute<void>(builder: (_) => const WearablesDashboardScreen()),
     );
   }
 

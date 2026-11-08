@@ -87,7 +87,7 @@ class _StatusPills extends ConsumerWidget {
               : _pill(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                    MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
                   ),
                   disc: _disc(_kBlue, PhosphorIconsDuotone.gauge),
                   title: weight > 0

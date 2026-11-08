@@ -29,15 +29,15 @@ class Comment {
     final data = doc.data() as Map<String, dynamic>;
     return Comment(
       id: doc.id,
-      gymId: data['gymId'] ?? '',
-      postId: data['postId'] ?? '',
-      userId: data['userId'] ?? '',
-      userName: data['userName'] ?? 'Unknown',
-      userAvatar: data['userAvatar'] ?? '',
-      content: data['content'] ?? '',
+      gymId: data['gymId'] as String? ?? '',
+      postId: data['postId'] as String? ?? '',
+      userId: data['userId'] as String? ?? '',
+      userName: data['userName'] as String? ?? 'Unknown',
+      userAvatar: data['userAvatar'] as String? ?? '',
+      content: data['content'] as String? ?? '',
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-      likesCount: data['likesCount'] ?? 0,
-      likedBy: List<String>.from(data['likedBy'] ?? []),
+      likesCount: data['likesCount'] as int? ?? 0,
+      likedBy: List<String>.from(data['likedBy'] as Iterable<Object?>? ?? []),
     );
   }
 

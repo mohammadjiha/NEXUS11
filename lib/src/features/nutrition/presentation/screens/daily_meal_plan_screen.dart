@@ -200,7 +200,7 @@ class _DailyMealPlanScreenState extends ConsumerState<DailyMealPlanScreen>
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
+                  MaterialPageRoute<void>(
                     builder: (context) => const NutritionHistoryScreen(),
                   ),
                 );

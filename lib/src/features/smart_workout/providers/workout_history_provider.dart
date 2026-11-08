@@ -186,7 +186,7 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
         .watchWorkoutHistory(uid, limit: kWorkoutHistoryWindow)
         .listen((docs) {
       state = parseSessions(docs);
-    }, onError: (e) {
+    }, onError: (Object e) {
       debugPrint('workoutHistory stream error: $e');
     });
   }

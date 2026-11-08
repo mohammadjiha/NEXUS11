@@ -53,7 +53,7 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
   Future<void> _startAnimation(BuildContext context) async {
     final stepsLength = _getSteps(context).length;
     for (int i = 0; i < stepsLength; i++) {
-      await Future.delayed(const Duration(milliseconds: 1500));
+      await Future<void>.delayed(const Duration(milliseconds: 1500));
       if (!mounted) return;
       setState(() {
         _currentStep++;
@@ -61,7 +61,7 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
     }
     
     // Finish
-    await Future.delayed(const Duration(milliseconds: 500));
+    await Future<void>.delayed(const Duration(milliseconds: 500));
     if (!mounted) return;
     setState(() {
       _isFinished = true;
@@ -195,7 +195,7 @@ class _TemplateApplyingScreenState extends State<TemplateApplyingScreen>
                     onPressed: () {
                       Navigator.pushReplacement(
                         context,
-                        MaterialPageRoute(
+                        MaterialPageRoute<void>(
                           builder: (context) => TemplateOverviewScreen(template: widget.template),
                         ),
                       );

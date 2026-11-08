@@ -184,14 +184,14 @@ extension _AdminPlayersViewStateCap on _AdminPlayersViewState {
               children: [
                 pill(PhosphorIconsDuotone.fileArrowUp, L.t('Import', 'استيراد'), () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const ImportPlayersScreen()),
+                      MaterialPageRoute<void>(builder: (_) => const ImportPlayersScreen()),
                     )),
                 SizedBox(width: 2.w),
                 pill(PhosphorIconsDuotone.archive, L.t('Archive', 'الأرشيف'), () {
                   final user = ref.read(currentUserModelProvider).asData?.value;
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    MaterialPageRoute<void>(
                       builder: (_) => ArchivedPlayersScreen(
                         gymId: gymId,
                         gymName: user?.gymId ?? L.t('Gym', 'النادي'),
@@ -202,7 +202,7 @@ extension _AdminPlayersViewStateCap on _AdminPlayersViewState {
                 SizedBox(width: 2.w),
                 pill(PhosphorIconsDuotone.receipt, L.t('Invoices', 'الفواتير'), () => Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const CommissionHistoryScreen()),
+                      MaterialPageRoute<void>(builder: (_) => const CommissionHistoryScreen()),
                     )),
               ],
             ),

@@ -172,7 +172,7 @@ class _WearablesDashboardScreenState extends ConsumerState<WearablesDashboardScr
       child: InkWell(
         onTap: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const HeartRateDetailScreen()),
+          MaterialPageRoute<void>(builder: (_) => const HeartRateDetailScreen()),
         ),
         child: Padding(
           padding: EdgeInsets.all(4.5.w),

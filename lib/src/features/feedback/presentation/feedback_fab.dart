@@ -21,7 +21,7 @@ class FeedbackFab extends StatelessWidget {
       elevation: 3,
       tooltip: 'fb_title_tooltip',
       onPressed: () => Navigator.of(context, rootNavigator: true).push(
-        MaterialPageRoute(builder: (_) => const FeedbackScreen()),
+        MaterialPageRoute<void>(builder: (_) => const FeedbackScreen()),
       ),
       child: const AppGlyph(PhosphorIconsDuotone.headset),
     );

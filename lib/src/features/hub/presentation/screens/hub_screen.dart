@@ -56,7 +56,7 @@ class HubScreen extends ConsumerWidget {
           currentUser.assignedCoachUid!.trim().isNotEmpty) {
         Navigator.push(
           context,
-          MaterialPageRoute(
+          MaterialPageRoute<void>(
             builder: (_) => HumanCoachChatScreen(
               chatId:
                   '${currentUser.uid.trim()}_${currentUser.assignedCoachUid!.trim()}',
@@ -167,7 +167,7 @@ class HubScreen extends ConsumerWidget {
                                 iconAsset: AppIcons.aiChat,
                                 onTap: () => Navigator.push(
                                   context,
-                                  MaterialPageRoute(
+                                  MaterialPageRoute<void>(
                                     builder: (_) => const AiCoachChatScreen(),
                                   ),
                                 ),
@@ -189,7 +189,7 @@ class HubScreen extends ConsumerWidget {
                           iconAsset: AppIcons.profile,
                           onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(
+                            MaterialPageRoute<void>(
                               builder: (_) => const ProfileScreen(),
                             ),
                           ),
@@ -200,7 +200,7 @@ class HubScreen extends ConsumerWidget {
                           iconAsset: AppIcons.shop,
                           onTap: () => Navigator.push(
                             context,
-                            MaterialPageRoute(
+                            MaterialPageRoute<void>(
                               builder: (_) => const NexusShopScreen(),
                             ),
                           ),
@@ -215,7 +215,7 @@ class HubScreen extends ConsumerWidget {
                                   context, TrialFeature.exerciseLibrary)
                               : Navigator.push(
                                   context,
-                                  MaterialPageRoute(
+                                  MaterialPageRoute<void>(
                                     builder: (_) => const ExercisesScreen(),
                                   ),
                                 ),

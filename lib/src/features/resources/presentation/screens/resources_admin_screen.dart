@@ -31,7 +31,7 @@ class ResourcesAdminScreen extends ConsumerWidget {
         elevation: 0,
         onPressed: () => Navigator.push(
           context,
-          MaterialPageRoute(builder: (_) => const ResourceEditorScreen()),
+          MaterialPageRoute<void>(builder: (_) => const ResourceEditorScreen()),
         ),
         icon: const AppGlyph(PhosphorIconsDuotone.plus, color: Colors.white),
         label: Text(
@@ -141,7 +141,7 @@ class ResourcesAdminScreen extends ConsumerWidget {
       behavior: HitTestBehavior.opaque,
       onTap: () => Navigator.push(
         context,
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (_) => ResourceEditorScreen(existing: item),
         ),
       ),

@@ -23,7 +23,7 @@ class _CheckoutStepState extends ConsumerState<CheckoutStep> {
 
   void _processPayment() async {
     setState(() => _isProcessing = true);
-    await Future.delayed(const Duration(seconds: 2));
+    await Future<void>.delayed(const Duration(seconds: 2));
     if (mounted) {
       setState(() => _isProcessing = false);
       widget.onNext();

@@ -88,7 +88,7 @@ class _CreateGymScreenState extends ConsumerState<CreateGymScreen> {
   void _showSuccessDialog(GymCreationResult result) {
     setState(() => _isLoading = false);
 
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (_) => AlertDialog(

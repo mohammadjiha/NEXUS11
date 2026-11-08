@@ -129,7 +129,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
           TextButton.icon(
             onPressed: () => Navigator.push(
               context,
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                 builder: (_) => GymAttendanceReportScreen(gymId: widget.gymId),
               ),
             ),
@@ -291,7 +291,7 @@ class _AdminCheckinViewState extends ConsumerState<AdminCheckinView> {
                       onCheckIn: () => _checkIn(p),
                       onTap: () => Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        MaterialPageRoute<void>(
                           builder: (_) => PlayerAttendanceHistoryScreen(
                             gymId: widget.gymId,
                             player: p,

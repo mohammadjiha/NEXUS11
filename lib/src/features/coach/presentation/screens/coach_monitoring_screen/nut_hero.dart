@@ -343,7 +343,7 @@ extension _CoachMonitoringScreenStateNutHero on _CoachMonitoringScreenState {
     String title,
     TextEditingController controller,
     String selected,
-    Function(String) onSelect, {
+    void Function(String) onSelect, {
     List<String>? opts,
   }) {
     final options =

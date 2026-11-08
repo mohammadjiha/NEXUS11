@@ -345,7 +345,7 @@ extension _AdminPlayersViewStateAssignCoachDialog on _AdminPlayersViewState {
     UserModel player,
     String gymId,
   ) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
@@ -361,7 +361,7 @@ extension _AdminPlayersViewStateAssignCoachDialog on _AdminPlayersViewState {
   // ── Add player bottom sheet ───────────────────────────────────────────────────
 
   void _showAddPlayerSheet(BuildContext context, WidgetRef ref, String gymId) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

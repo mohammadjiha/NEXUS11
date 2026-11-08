@@ -15,7 +15,7 @@ extension _FoodPickerSheets on _FoodPickerOverlayState {
     final fatCtrl = TextEditingController();
     String error = '';
 
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       useSafeArea: true,
       // Root navigator: the tab bar used to float over this form and its
@@ -235,7 +235,7 @@ extension _FoodPickerSheets on _FoodPickerOverlayState {
 
   /// Sort sheet — same three options as the main food-search screen.
   void _showSortSheet() {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       useSafeArea: true,

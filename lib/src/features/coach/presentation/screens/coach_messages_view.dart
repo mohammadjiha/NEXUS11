@@ -208,7 +208,7 @@ class CoachMessagesView extends ConsumerWidget {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
+            MaterialPageRoute<void>(
               builder: (_) => HumanCoachChatScreen(
                 chatId: chat.id,
                 participantName: name,
@@ -340,7 +340,7 @@ class CoachMessagesView extends ConsumerWidget {
   }
 
   void _showNewChatModal(BuildContext context, WidgetRef ref, String coachUid) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       isScrollControlled: true,
@@ -444,7 +444,7 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                         Navigator.pop(context); // close the sheet
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          MaterialPageRoute<void>(
                             builder: (_) => HumanCoachChatScreen(
                               chatId: '${player.uid.trim()}_${widget.coachUid.trim()}',
                               participantName: name,

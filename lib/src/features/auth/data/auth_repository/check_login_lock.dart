@@ -9,7 +9,7 @@ extension _AuthRepositoryCheckLoginLock on AuthRepository {
     try {
       final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('checkLoginLock');
-      final result = await callable.call({'email': email});
+      final result = await callable.call<dynamic>({'email': email});
       final data = Map<String, dynamic>.from(result.data as Map);
       return _LoginLockStatus(
         locked: data['locked'] == true,
@@ -30,7 +30,7 @@ extension _AuthRepositoryCheckLoginLock on AuthRepository {
     try {
       final callable = FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('recordLoginResult');
-      final result = await callable.call({'email': email, 'success': success});
+      final result = await callable.call<dynamic>({'email': email, 'success': success});
       final data = Map<String, dynamic>.from(result.data as Map);
       return _LoginLockStatus(
         locked: data['locked'] == true,

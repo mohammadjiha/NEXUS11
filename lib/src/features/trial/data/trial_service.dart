@@ -20,7 +20,7 @@ class TrialService {
 
   /// Before an SMS goes out: ok / account / limit / invalid.
   static Future<String> checkPhone(String phone) async {
-    final r = await _fn('checkTrialPhone').call({'phone': phone});
+    final r = await _fn('checkTrialPhone').call<dynamic>({'phone': phone});
     return '${(r.data as Map?)?['status'] ?? 'ok'}';
   }
 
@@ -45,7 +45,7 @@ class TrialService {
     required String goal,
     String? goalNote,
   }) async {
-    final r = await _fn('submitTrialRequest').call({
+    final r = await _fn('submitTrialRequest').call<dynamic>({
       'name': name,
       'city': city,
       'goal': goal,
@@ -56,7 +56,7 @@ class TrialService {
   }
 
   static Future<void> answer(String requestId, String answer) async {
-    await _fn('answerTrialRequest').call({
+    await _fn('answerTrialRequest').call<dynamic>({
       'requestId': requestId,
       'answer': answer,
       'fcmToken': await _pushToken(),
@@ -65,14 +65,14 @@ class TrialService {
 
   /// Super admin: approve / reject / needs_info, with what each needs.
   static Future<String> review(Map<String, dynamic> decision) async {
-    final r = await _fn('reviewTrialRequest').call(decision);
+    final r = await _fn('reviewTrialRequest').call<dynamic>(decision);
     return '${(r.data as Map?)?['status'] ?? ''}';
   }
 
   /// The first sign-in after approval starts the clock. Safe to repeat.
   static Future<void> startMyTrial() async {
     try {
-      await _fn('startMyTrial').call();
+      await _fn('startMyTrial').call<dynamic>();
     } catch (e) {
       debugPrint('TrialService: startMyTrial failed — $e');
     }

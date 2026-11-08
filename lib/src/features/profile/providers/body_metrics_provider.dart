@@ -273,7 +273,7 @@ class BodyMetricsNotifier extends AsyncNotifier<BodyMetrics> {
       final prefs = await SharedPreferences.getInstance();
       final localData = prefs.getString('local_body_metrics_${user.uid}');
       if (localData != null) {
-        cached = BodyMetrics.fromJson(jsonDecode(localData));
+        cached = BodyMetrics.fromJson(jsonDecode(localData) as Map<String, dynamic>);
       }
     } catch (e) {
       logIgnoredError(e, 'body_metrics_provider.build');

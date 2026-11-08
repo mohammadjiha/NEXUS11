@@ -572,7 +572,7 @@ class AdManager {
       // request is already in flight. It is here only to recover if the very
       // first load (fired in main.dart) failed outright.
       loadAppOpenAd();
-      await Future.delayed(const Duration(milliseconds: 250));
+      await Future<void>.delayed(const Duration(milliseconds: 250));
     }
     showAppOpenAdIfAvailable();
   }

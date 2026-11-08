@@ -23,7 +23,7 @@ class _AdminSubscriptionPlansViewState
   AdminRepository get _repo => ref.read(adminRepositoryProvider);
 
   void _showAddPlanSheet({Map<String, dynamic>? existing}) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

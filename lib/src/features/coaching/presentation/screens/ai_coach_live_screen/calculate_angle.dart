@@ -77,7 +77,7 @@ extension _AicoachLiveScreenStateCalculateAngle on _AICoachLiveScreenState {
           InputImageRotationValue.fromRawValue(camera.sensorOrientation) ??
           InputImageRotation.rotation0deg;
       final inputImageFormat =
-          InputImageFormatValue.fromRawValue(image.format.raw) ??
+          InputImageFormatValue.fromRawValue(image.format.raw as int) ??
           InputImageFormat.nv21;
 
       final inputImageData = InputImageMetadata(
@@ -164,7 +164,7 @@ extension _AicoachLiveScreenStateCalculateAngle on _AICoachLiveScreenState {
     if (!mounted) return;
     Navigator.pushReplacement(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => AICoachAnalyzingScreen(
           track: track,
           keyFrames: keyFrames,
@@ -382,7 +382,7 @@ extension _AicoachLiveScreenStateCalculateAngle on _AICoachLiveScreenState {
           label: 'form_pro_contact'.tr(context),
           onTap: () => Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (_) => const ContactDeveloperScreen()),
+            MaterialPageRoute<void>(builder: (_) => const ContactDeveloperScreen()),
           ),
         ),
       ],

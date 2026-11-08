@@ -8,7 +8,7 @@ extension _MacrosStep on _BuildMyOwnScreenState {
     int value,
     int max,
     Color color,
-    Function(double) onChanged, {
+    void Function(double) onChanged, {
     VoidCallback? onInfoTap,
   }) {
     double safeMax = max.toDouble();
@@ -106,7 +106,7 @@ extension _MacrosStep on _BuildMyOwnScreenState {
     double value,
     double max,
     Color color,
-    Function(double) onChanged,
+    void Function(double) onChanged,
   ) {
     double safeMax = max;
     if (value > safeMax) safeMax = value;

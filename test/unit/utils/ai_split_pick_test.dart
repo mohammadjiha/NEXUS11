@@ -154,7 +154,7 @@ void main() {
 
     test('nothing for a missing or broken document', () {
       expect(AiWorkoutPlan.fromFirestore(null), isNull);
-      expect(AiWorkoutPlan.fromFirestore({'days': []}), isNull);
+      expect(AiWorkoutPlan.fromFirestore({'days': <dynamic>[]}), isNull);
       expect(
         AiWorkoutPlan.fromFirestore({'signature': 's', 'days': 'oops'}),
         isNull,

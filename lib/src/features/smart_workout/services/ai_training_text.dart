@@ -20,7 +20,7 @@ class AiTrainingText {
   }) async {
     final callable =
         FirebaseFunctions.instance.httpsCallable('aiTrainingText');
-    final res = await callable.call(<String, dynamic>{
+    final res = await callable.call<dynamic>(<String, dynamic>{
       'kind': kind,
       'facts': facts,
       'lang': isAr ? 'ar' : 'en',

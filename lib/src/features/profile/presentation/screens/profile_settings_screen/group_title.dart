@@ -269,7 +269,7 @@ extension _ProfileSettingsScreenGroupTitle on ProfileSettingsScreen {
 
   Future<void> _showDailyReminderSheet(BuildContext context, WidgetRef ref) async {
     final current = ref.read(dailyReminderProvider);
-    await showModalBottomSheet(useSafeArea: true, 
+    await showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {
@@ -357,7 +357,7 @@ extension _ProfileSettingsScreenGroupTitle on ProfileSettingsScreen {
   }
 
   void _showLanguageSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.transparent,
       builder: (ctx) {

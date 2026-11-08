@@ -6,7 +6,7 @@ enum _PickerSort { none, caloriesLowToHigh, caloriesHighToLow }
 class _FoodPickerOverlay extends ConsumerStatefulWidget {
   final String targetMeal;
   final VoidCallback onClose;
-  final Function(FoodModel) onAdd;
+  final void Function(FoodModel) onAdd;
 
   const _FoodPickerOverlay({
     required this.targetMeal,
@@ -262,7 +262,7 @@ class _FoodPickerOverlayState extends ConsumerState<_FoodPickerOverlay> {
                     if (!mounted || !context.mounted) return;
                     final result = await Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      MaterialPageRoute<Object?>(
                         builder: (_) => const AIFoodScannerScreen(),
                       ),
                     );

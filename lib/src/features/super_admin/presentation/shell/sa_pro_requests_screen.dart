@@ -130,7 +130,7 @@ class _RequestCard extends StatelessWidget {
             InkWell(
               onTap: uid.isEmpty
                   ? null
-                  : () => Navigator.of(context).push(MaterialPageRoute(
+                  : () => Navigator.of(context).push(MaterialPageRoute<void>(
                       builder: (_) => SaUserScreen(uid: uid))),
               child: Row(children: [
                 Container(

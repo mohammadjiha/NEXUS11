@@ -468,7 +468,7 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
             scale: 0.98,
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const AiCoachChatScreen()),
+              MaterialPageRoute<void>(builder: (_) => const AiCoachChatScreen()),
             ),
             child: Container(
               height: 15.w,

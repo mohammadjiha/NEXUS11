@@ -70,7 +70,7 @@ class TrialLockedView extends StatelessWidget {
               SizedBox(height: 2.5.h),
               OutlinedButton.icon(
                 onPressed: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const SupportChatScreen())),
+                    MaterialPageRoute<void>(builder: (_) => const SupportChatScreen())),
                 icon: const AppGlyph(PhosphorIconsDuotone.headset),
                 label: Text(L.t('Contact NEXUS', 'تواصل مع NEXUS')),
               ),

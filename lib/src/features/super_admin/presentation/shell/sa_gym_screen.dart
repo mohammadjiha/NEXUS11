@@ -56,7 +56,7 @@ class _SaGymScreenState extends ConsumerState<SaGymScreen> {
   }
 
   void _push(Widget w) =>
-      Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => w));
 
   @override
   Widget build(BuildContext context) {

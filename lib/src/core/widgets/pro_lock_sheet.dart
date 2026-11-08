@@ -70,7 +70,7 @@ Future<void> pushIfPro(
   if (!context.mounted) return;
   await Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => builder()),
+    MaterialPageRoute<void>(builder: (_) => builder()),
   );
 }
 

@@ -153,7 +153,7 @@ class _TodayRingsCard extends ConsumerWidget {
                         sub: '${grouped(steps)} / ${grouped(goal)}',
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          MaterialPageRoute<void>(
                             builder: (_) => const StepsDetailScreen(),
                           ),
                         ),
@@ -183,7 +183,7 @@ class _TodayRingsCard extends ConsumerWidget {
                             '${L.t('ml', 'مل')}',
                         onTap: () => Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          MaterialPageRoute<void>(
                             builder: (_) => const WaterDetailScreen(),
                           ),
                         ),

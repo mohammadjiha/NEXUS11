@@ -30,7 +30,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
 
     void openProfile() => Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const ProfileScreen()),
+      MaterialPageRoute<void>(builder: (_) => const ProfileScreen()),
     );
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -311,7 +311,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
   }
 
   void _showNotificationsModal(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       backgroundColor: Colors.white,
@@ -389,7 +389,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
         ref.read(bottomNavIndexProvider.notifier).setIndex(3);
     void openDevices() => Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const ConnectDeviceScreen()),
+      MaterialPageRoute<void>(builder: (_) => const ConnectDeviceScreen()),
     );
 
     String? sleepText;

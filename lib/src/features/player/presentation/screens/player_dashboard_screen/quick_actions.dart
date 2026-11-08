@@ -10,7 +10,7 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
   /// dark glyph per white disc, and an «×» where the «+» was.
   void _showQuickActions(BuildContext context, WidgetRef ref) {
     void push(Widget page) =>
-        Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+        Navigator.push(context, MaterialPageRoute<void>(builder: (_) => page));
     final foodScanOpen = ref.read(proFeatureProvider(ProFeature.foodScan));
     final formOpen = ref.read(proFeatureProvider(ProFeature.formCheck));
 

@@ -21,7 +21,7 @@ class ExerciseVideoSheet extends ConsumerStatefulWidget {
   const ExerciseVideoSheet({super.key, required this.exerciseName});
 
   static void show(BuildContext context, String exerciseName) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

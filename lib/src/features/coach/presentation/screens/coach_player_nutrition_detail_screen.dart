@@ -54,7 +54,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
           GestureDetector(
             onTap: () => Navigator.push(
               context,
-              MaterialPageRoute(
+              MaterialPageRoute<void>(
                   builder: (_) => CoachSetNutritionScreen(player: player)),
             ),
             child: Container(
@@ -128,7 +128,7 @@ class CoachPlayerNutritionDetailScreen extends ConsumerWidget {
               ),
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => CoachSetNutritionScreen(player: player)),
+                MaterialPageRoute<void>(builder: (_) => CoachSetNutritionScreen(player: player)),
               ),
               icon: const AppGlyph(PhosphorIconsDuotone.forkKnife),
               label: Text(L.t('Create a meal plan', 'أنشئ خطة أكل'),

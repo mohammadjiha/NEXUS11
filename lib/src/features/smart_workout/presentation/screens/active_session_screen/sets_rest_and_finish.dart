@@ -22,7 +22,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
   void _showRestDurationPicker(BuildContext context) {
     final duration = _restDurations[_currentExerciseIndex] ?? 90;
     final options = [30, 60, 90, 120, 180, 240, 300];
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       backgroundColor: Colors.white,
@@ -242,7 +242,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
   }
 
   void _confirmFinish(BuildContext context) {
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
@@ -307,7 +307,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
     for (int i = 0; i < _exercises.length; i++) {
       final ex = _exercises[i];
       final sets = _exerciseSets[i]!;
-      final logSets = [];
+      final logSets = <dynamic>[];
       for (int s = 0; s < sets.length; s++) {
         final done = sets[s]['done'] == true;
         final skipped = sets[s]['skipped'] == true;

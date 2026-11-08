@@ -15,12 +15,12 @@ class MuscleGroupModel {
 
   factory MuscleGroupModel.fromJson(Map<String, dynamic> json) {
     return MuscleGroupModel(
-      muscleGroup: json['MuscleGroup'] ?? '',
-      muscleGroupAr: json['MuscleGroupAr'] ?? json['muscleGroupAr'],
-      image: json['Image'] ?? '',
+      muscleGroup: json['MuscleGroup'] as String? ?? '',
+      muscleGroupAr: (json['MuscleGroupAr'] ?? json['muscleGroupAr']) as String?,
+      image: json['Image'] as String? ?? '',
       exercises: json['Exercises'] != null
           ? (json['Exercises'] as List)
-                .map((i) => ExerciseModel.fromJson(i))
+                .map((i) => ExerciseModel.fromJson(i as Map<String, dynamic>))
                 .toList()
           : [],
     );

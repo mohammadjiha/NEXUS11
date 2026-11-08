@@ -170,7 +170,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
 
   void _openSuggest(BuildContext context) {
     Navigator.of(context).push(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => SuggestExerciseScreen(
           initialName: ref.read(searchQueryProvider).trim(),
         ),
@@ -704,7 +704,7 @@ class _ExercisesScreenState extends ConsumerState<ExercisesScreen> {
       localizeMuscleGroup(raw, locale);
 
   void _showFilterBottomSheet(BuildContext context, WidgetRef ref) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       backgroundColor: Colors.white,

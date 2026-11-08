@@ -120,7 +120,7 @@ extension _CoachSetNutritionScreenStateMacroMiniField on _CoachSetNutritionScree
   }
 
   void _pickMealIcon(int mealIdx) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(
@@ -145,7 +145,7 @@ extension _CoachSetNutritionScreenStateMacroMiniField on _CoachSetNutritionScree
   }
 
   void _pickFoodEmoji(int mealIdx, int foodIdx) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(

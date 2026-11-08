@@ -65,7 +65,7 @@ class NexusShopScreen extends ConsumerWidget {
                   ),
                   GestureDetector(
                     onTap: () => Navigator.push(context,
-                        MaterialPageRoute(builder: (_) => const MyShopOrdersScreen())),
+                        MaterialPageRoute<void>(builder: (_) => const MyShopOrdersScreen())),
                     child: Container(
                       width: 10.w,
                       height: 10.w,
@@ -148,7 +148,7 @@ class _ProductCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: () => showModalBottomSheet(useSafeArea: true, 
+      onTap: () => showModalBottomSheet<void>(useSafeArea: true, 
         context: context,
         isScrollControlled: true,
         backgroundColor: Colors.transparent,

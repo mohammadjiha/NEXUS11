@@ -42,7 +42,7 @@ mixin _Notifications on _AdminRepositoryBase {
     final callable = FirebaseFunctions.instanceFor(
       region: 'us-central1',
     ).httpsCallable('broadcastGymNotification');
-    final res = await callable.call(<String, dynamic>{
+    final res = await callable.call<dynamic>(<String, dynamic>{
       'gymId': gymId,
       'title': title,
       'body': body,

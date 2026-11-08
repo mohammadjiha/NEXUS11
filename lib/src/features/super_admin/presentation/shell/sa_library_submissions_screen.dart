@@ -33,7 +33,7 @@ class SaLibrarySubmissionsScreen extends ConsumerWidget {
             IconButton(
               tooltip: L.t('Banned words', 'الكلمات الممنوعة'),
               icon: const Icon(Icons.block_rounded, color: Colors.white),
-              onPressed: () => showModalBottomSheet(
+              onPressed: () => showModalBottomSheet<void>(
                 context: context,
                 useSafeArea: true,
                 isScrollControlled: true,
@@ -80,7 +80,7 @@ class _Card extends StatelessWidget {
       padding: EdgeInsets.only(bottom: 1.2.h),
       child: InkWell(
         borderRadius: BorderRadius.circular(4.w),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute(
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => s.isExercise
               ? SuggestExerciseScreen(review: s)
               : SuggestFoodScreen(review: s),

@@ -183,7 +183,7 @@ class CommunityScreen extends ConsumerWidget {
                   child: FloatingActionButton(
                     onPressed: () => Navigator.push(
                       context,
-                      MaterialPageRoute(
+                      MaterialPageRoute<void>(
                         builder: (_) => const ResourcesAdminScreen(),
                       ),
                     ),

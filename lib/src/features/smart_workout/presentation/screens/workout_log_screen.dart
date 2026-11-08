@@ -497,7 +497,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
   }
 
   /// One exercise inside an expanded session: its name, then its sets.
-  Widget _exerciseRow(BuildContext context, Map ex, {required bool isFirst}) {
+  Widget _exerciseRow(BuildContext context, Map<dynamic, dynamic> ex, {required bool isFirst}) {
     // The stored name is the raw library name, suffix and all, because that is
     // what the session wrote at the time. Cleaned here rather than at write
     // time so old logs read as well as new ones.
@@ -580,7 +580,7 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
   ///
   /// Skipped sets keep the same shape in grey, so a row of them still lines
   /// up with the done ones and reads as "not done" rather than as an error.
-  Widget _setTile(int number, Map st) {
+  Widget _setTile(int number, Map<dynamic, dynamic> st) {
     final skipped = st['skipped'] == true;
     final reps = st['reps']?.toString().trim() ?? '';
     final weight = double.tryParse(st['kg']?.toString() ?? '') ?? 0;

@@ -17,7 +17,7 @@ extension _MealsStep on _BuildMyOwnScreenState {
   // Tap the weight to type an exact value on the numeric keypad.
   void _editWeightDialog(String mealName, int idx, FoodModel f) {
     final ctrl = TextEditingController(text: f.grams.round().toString());
-    showDialog(
+    showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,

@@ -149,7 +149,7 @@ extension _CoachPlanScreenStateRoundButton on _CoachPlanScreenState {
             child: ElevatedButton(
               onPressed: () => Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const MealTrackingScreen()),
+                MaterialPageRoute<void>(builder: (_) => const MealTrackingScreen()),
               ),
               style: ElevatedButton.styleFrom(
                 // Was dark green. Green is the "completed" colour throughout

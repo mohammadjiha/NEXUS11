@@ -9,7 +9,7 @@ extension _PostSheets on CommunityScreen {
     final contentController = TextEditingController(text: post.content);
     String error = '';
 
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -137,7 +137,7 @@ extension _PostSheets on CommunityScreen {
     WidgetRef ref,
     Post post,
   ) {
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       useSafeArea: true,
       context: context,
       isScrollControlled: true,
@@ -168,7 +168,7 @@ extension _PostSheets on CommunityScreen {
     // two toggles do not fit above a keyboard.
     Navigator.push(
       context,
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => CreatePostScreen(
           gymId: gymId,
           user: userModel,
@@ -204,7 +204,7 @@ extension _PostSheets on CommunityScreen {
     final descriptionController = TextEditingController();
     String error = '';
 
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,

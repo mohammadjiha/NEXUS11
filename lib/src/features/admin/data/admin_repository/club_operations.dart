@@ -76,7 +76,7 @@ mixin _ClubOperations on _AdminRepositoryBase {
     final callable = FirebaseFunctions.instanceFor(
       region: 'us-central1',
     ).httpsCallable('deletePlayerAccount');
-    await callable.call(<String, dynamic>{
+    await callable.call<dynamic>(<String, dynamic>{
       'gymId': gymId,
       'playerUid': playerUid,
       'playerEmail': playerEmail,

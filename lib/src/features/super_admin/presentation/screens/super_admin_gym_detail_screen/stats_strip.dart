@@ -377,7 +377,7 @@ class _PlayerTile extends ConsumerWidget {
 
   void _showPaymentSheet(BuildContext context, WidgetRef ref, String uid,
       String displayName, double totalAmount) {
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,

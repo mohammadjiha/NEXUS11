@@ -128,7 +128,7 @@ class SpotterRepository {
   /// the reason ('taken', 'expired', 'not_in_gym', 'not_eligible').
   Future<void> acceptRequest(String id) => _functions
       .httpsCallable('acceptSpotRequest')
-      .call(<String, dynamic>{'id': id});
+      .call<dynamic>(<String, dynamic>{'id': id});
 
   // ── Chat ──────────────────────────────────────────────────────────────────
 

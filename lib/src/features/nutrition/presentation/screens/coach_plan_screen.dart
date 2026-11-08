@@ -58,7 +58,7 @@ class _CoachPlanScreenState extends ConsumerState<CoachPlanScreen> {
       final chatId = '${uid}_$coachUid';
       Navigator.push(
         context,
-        MaterialPageRoute(
+        MaterialPageRoute<void>(
           builder: (_) => HumanCoachChatScreen(
             chatId: chatId,
             participantName: coach != null

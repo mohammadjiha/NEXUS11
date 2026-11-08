@@ -92,7 +92,7 @@ class AuthRepository {
   Future<Object?> resetPasswordViaPhone(Map<String, dynamic> payload) async =>
       (await FirebaseFunctions.instanceFor(region: 'us-central1')
               .httpsCallable('resetPasswordViaPhone')
-              .call(payload))
+              .call<dynamic>(payload))
           .data;
 
   /// Emails [email] a link to set a new password.
@@ -415,7 +415,7 @@ class AuthRepository {
       try {
         await FirebaseFunctions.instanceFor(region: 'us-central1')
             .httpsCallable('syncMyAccountRecovery')
-            .call();
+            .call<dynamic>();
       } catch (e) {
         debugPrint('syncMyAccountRecovery failed (non-fatal): $e');
       }
@@ -482,7 +482,7 @@ class AuthRepository {
   Future<void> deleteMyAccount() async {
     await FirebaseFunctions.instanceFor(region: 'us-central1')
         .httpsCallable('deleteMyAccount')
-        .call();
+        .call<dynamic>();
     // The Auth account is already gone server-side; clear any local session.
     try {
       await GoogleSignIn.instance.signOut();

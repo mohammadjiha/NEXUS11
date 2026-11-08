@@ -59,7 +59,7 @@ extension _CompletedOverlay on _ActiveSessionScreenState {
 
     final isComplete = _completedSets >= _totalSets;
 
-    showDialog(
+    showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(

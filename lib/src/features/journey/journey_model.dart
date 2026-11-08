@@ -89,7 +89,7 @@ class JourneyReason {
   final String code;
   final num? n;
 
-  factory JourneyReason.fromMap(Map m) =>
+  factory JourneyReason.fromMap(Map<dynamic, dynamic> m) =>
       JourneyReason(m['code'] as String? ?? '', m['n'] as num?);
 
   /// The reason in words, for staff.
@@ -208,7 +208,7 @@ class MemberJourney {
   }
 
   static List<JourneyReason> _reasons(Object? raw) => raw is List
-      ? raw.whereType<Map>().map(JourneyReason.fromMap).toList()
+      ? raw.whereType<Map<dynamic, dynamic>>().map(JourneyReason.fromMap).toList()
       : const [];
 
   /// users/{uid}/journey/current
@@ -225,7 +225,7 @@ class MemberJourney {
   );
 
   /// One entry of gyms/{gymId}/journey/latest.members (short keys).
-  factory MemberJourney.fromSnapshotEntry(Map m) => MemberJourney(
+  factory MemberJourney.fromSnapshotEntry(Map<dynamic, dynamic> m) => MemberJourney(
     stage: journeyStageFrom(m['s'] as String?),
     reasons: _reasons(m['r']),
     next: m['n'] as String? ?? 'none',

@@ -64,7 +64,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => DailyMealPlanScreen(template: template)),
+              MaterialPageRoute<void>(builder: (_) => DailyMealPlanScreen(template: template)),
             );
           });
         }
@@ -207,7 +207,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
                       if (_selectedTemplate != null) {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          MaterialPageRoute<void>(
                             builder: (context) => TemplateApplyingScreen(
                               template: _selectedTemplate!,
                             ),
@@ -431,7 +431,7 @@ class _TemplatesScreenState extends ConsumerState<TemplatesScreen> {
     String tempBodyType = _selectedBodyType;
     String tempGoal = _selectedGoal;
 
-    showModalBottomSheet(useSafeArea: true, 
+    showModalBottomSheet<void>(useSafeArea: true, 
       context: context,
       backgroundColor: Colors.white,
       shape: RoundedRectangleBorder(

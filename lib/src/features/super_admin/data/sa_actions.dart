@@ -107,7 +107,7 @@ class SaActions {
     final pw = List.generate(10, (_) => chars[r.nextInt(chars.length)]).join();
     final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
         .httpsCallable('updatePlayerPassword')
-        .call({'targetUid': uid, 'newPassword': pw, 'temporary': true});
+        .call<dynamic>({'targetUid': uid, 'newPassword': pw, 'temporary': true});
     final email = (res.data as Map?)?['authEmail'] as String? ?? '';
     return (pw, email);
   }
@@ -124,7 +124,7 @@ class SaActions {
           'superAdminDeleteUser',
           options: HttpsCallableOptions(timeout: const Duration(seconds: 120)),
         )
-        .call(<String, dynamic>{'uid': uid});
+        .call<dynamic>(<String, dynamic>{'uid': uid});
   }
 
   /// A notification straight to one person (push via onNotificationCreated).

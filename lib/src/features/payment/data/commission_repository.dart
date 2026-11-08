@@ -37,7 +37,7 @@ class CommissionRepository {
 
   /// Calls the payment function [name] with [data]; returns its result.
   Future<Object?> call(String name, Map<String, dynamic> data) async =>
-      (await _functions.httpsCallable(name).call(data)).data;
+      (await _functions.httpsCallable(name).call<dynamic>(data)).data;
 
   static List<({String id, Map<String, dynamic> data})> _records(
           QuerySnapshot<Map<String, dynamic>> s) =>

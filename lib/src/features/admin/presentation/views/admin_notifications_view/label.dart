@@ -250,7 +250,7 @@ extension _AdminNotificationsViewStateLabel on _AdminNotificationsViewState {
                               children: [
                                 Expanded(
                                   child: Text(
-                                    doc['title'] ?? '',
+                                    doc['title'] as String? ?? '',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
@@ -268,7 +268,7 @@ extension _AdminNotificationsViewStateLabel on _AdminNotificationsViewState {
                             ),
                             SizedBox(height: 0.4.h),
                             Text(
-                              doc['body'] ?? '',
+                              doc['body'] as String? ?? '',
                               style: TextStyle(
                                   fontSize: 12.5.sp,
                                   height: 1.45,
@@ -434,7 +434,7 @@ extension _AdminNotificationsViewStateLabel on _AdminNotificationsViewState {
                       .markSuperAdminMessageRead(gymId, id);
                 }
                 // Show full message
-                showModalBottomSheet(useSafeArea: true, 
+                showModalBottomSheet<void>(useSafeArea: true, 
                   context: context,
                   backgroundColor: Colors.transparent,
                   isScrollControlled: true,
@@ -500,7 +500,7 @@ extension _AdminNotificationsViewStateLabel on _AdminNotificationsViewState {
                           ),
                           SizedBox(height: 0.7.h),
                           Text(
-                            msg['title'] ?? '',
+                            msg['title'] as String? ?? '',
                             style: TextStyle(
                               fontSize: 16.sp,
                               fontWeight: isUnread
@@ -511,7 +511,7 @@ extension _AdminNotificationsViewStateLabel on _AdminNotificationsViewState {
                           ),
                           SizedBox(height: 0.5.h),
                           Text(
-                            msg['body'] ?? '',
+                            msg['body'] as String? ?? '',
                             style: TextStyle(
                                 fontSize: 14.sp,
                                 color: Hp.muted),

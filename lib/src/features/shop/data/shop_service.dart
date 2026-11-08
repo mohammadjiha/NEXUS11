@@ -99,7 +99,7 @@ class ShopService {
     required String deliveryPhone,
   }) async {
     final callable = _functions.httpsCallable('createShopPayment');
-    final result = await callable.call({
+    final result = await callable.call<dynamic>({
       'productId': productId,
       'quantity': quantity,
       'deliveryAddress': deliveryAddress,
@@ -127,7 +127,7 @@ class ShopService {
 
   static Future<String?> verifyPayment({required String paymentIntentId}) async {
     final callable = _functions.httpsCallable('verifyShopPayment');
-    final result = await callable.call({'paymentIntentId': paymentIntentId});
+    final result = await callable.call<dynamic>({'paymentIntentId': paymentIntentId});
     final data = result.data as Map<String, dynamic>;
     if (data['verified'] != true) return null;
     return data['orderId'] as String?;
@@ -152,32 +152,32 @@ class ShopService {
 
   static Future<void> markDelivered(String orderId) async {
     final callable = _functions.httpsCallable('markShopOrderDelivered');
-    await callable.call({'orderId': orderId});
+    await callable.call<dynamic>({'orderId': orderId});
   }
 
   /// Super Admin only — flags an order as being prepared for delivery.
   static Future<void> markPreparing(String orderId) async {
     final callable = _functions.httpsCallable('markShopOrderPreparing');
-    await callable.call({'orderId': orderId});
+    await callable.call<dynamic>({'orderId': orderId});
   }
 
   /// Super Admin only — cancels an order directly (no player request
   /// needed), restores stock, and auto-refunds the Stripe charge.
   static Future<void> cancelOrder(String orderId) async {
     final callable = _functions.httpsCallable('cancelShopOrder');
-    await callable.call({'orderId': orderId});
+    await callable.call<dynamic>({'orderId': orderId});
   }
 
   /// Player only — asks to cancel their own order. Doesn't cancel or refund
   /// anything by itself; a Super Admin must approve it first.
   static Future<void> requestCancellation(String orderId) async {
     final callable = _functions.httpsCallable('requestShopOrderCancellation');
-    await callable.call({'orderId': orderId});
+    await callable.call<dynamic>({'orderId': orderId});
   }
 
   /// Super Admin only — approves or rejects a pending cancellation request.
   static Future<void> respondToCancellation(String orderId, bool approve) async {
     final callable = _functions.httpsCallable('respondShopOrderCancellation');
-    await callable.call({'orderId': orderId, 'approve': approve});
+    await callable.call<dynamic>({'orderId': orderId, 'approve': approve});
   }
 }

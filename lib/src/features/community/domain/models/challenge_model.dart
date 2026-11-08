@@ -33,17 +33,17 @@ class Challenge {
     final data = doc.data() as Map<String, dynamic>;
     return Challenge(
       id: doc.id,
-      gymId: data['gymId'] ?? '',
-      createdByUid: data['createdByUid'] ?? '',
-      createdByName: data['createdByName'] ?? 'Unknown',
-      createdByRole: data['createdByRole'],
-      title: data['title'] ?? '',
-      description: data['description'] ?? '',
+      gymId: data['gymId'] as String? ?? '',
+      createdByUid: data['createdByUid'] as String? ?? '',
+      createdByName: data['createdByName'] as String? ?? 'Unknown',
+      createdByRole: data['createdByRole'] as String?,
+      title: data['title'] as String? ?? '',
+      description: data['description'] as String? ?? '',
       createdAt: (data['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
       startDate: (data['startDate'] as Timestamp?)?.toDate(),
       endDate: (data['endDate'] as Timestamp?)?.toDate(),
-      status: data['status'] ?? 'active',
-      participantsCount: data['participantsCount'] ?? 0,
+      status: data['status'] as String? ?? 'active',
+      participantsCount: data['participantsCount'] as int? ?? 0,
     );
   }
 
