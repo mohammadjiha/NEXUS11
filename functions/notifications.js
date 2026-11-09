@@ -132,6 +132,58 @@ function _linkIds(n) {
   return out;
 }
 
+// The headline and text a notification is pushed with, or null when it has
+// neither. A notification with only a title, or only a text, is still sent:
+// what it has becomes the headline, and _pushText (shared.js) shows it as
+// the message.
+function _pushFor(n) {
+  const type = n && n.type;
+  const title = n && typeof n.title === "string" ? n.title.trim() : "";
+  const body = n && typeof n.body === "string" ? n.body.trim() : "";
+  if (!title && !body) return null;
+  // Prefix the push title with a type emoji so the alert is easy to notice
+  // at a glance. Applies to every notification (admin AND coach broadcasts).
+  const emoji = ({
+    general: "📢",
+    alert: "⚠️",
+    payment: "💰",
+    event: "🎉",
+    // Written by the super-admin web panel (nexus_admin.html → doSendMsg).
+    // It fell through to the default bell before, which was harmless but
+    // made a message from the top of the product look like any other.
+    super_admin_message: "📣",
+    info: "ℹ️",
+    // The daily nudges. Listed so they do NOT fall through to the default
+    // bell — their titles already open with their own emoji, and the
+    // prefix check below only skips when the two match, so an unlisted type
+    // would ship "🔔 💪 …" with both.
+    workout_nudge: "💪",
+    meals_nudge: "🍽️",
+    // The health check (onHealthScreenChanged).
+    health_review: "🩺",
+    health_cleared: "✅",
+  })[type] || "🔔";
+  // Skip the prefix when the title ALREADY opens with an emoji — any emoji,
+  // not just this type's.
+  //
+  // The old check was `title.startsWith(emoji)`, which only recognised an
+  // exact match with the mapped one. Every type whose title carried a
+  // DIFFERENT emoji shipped both: "🔔 💰 تذكير بالمدفوعات",
+  // "🔔 ⏰ مبلغ متأخّر", "🔔 ⏳ اشتراكك ينتهي غداً".
+  //
+  // Adding the missing types to the map above would not have fixed it.
+  // payment_reminder alone sends two different titles — 💰 when a balance
+  // is outstanding and ⏰ once it is late — and one entry per type can only
+  // ever match one of them. The map is a fallback for titles with NO emoji;
+  // it was never the right place to decide this.
+  const headline = title || body;
+  const startsWithEmoji = /^\p{Extended_Pictographic}/u.test(headline);
+  return {
+    title: startsWithEmoji ? headline : `${emoji} ${headline}`,
+    body: title ? body : "",
+  };
+}
+
 // ─── onNotificationCreated ────────────────────────────────────────────────────
 // Fires whenever a coach/admin writes a notification doc to users/{uid}/notifications.
 // Sends the FCM push to the recipient's device.
@@ -140,45 +192,16 @@ exports.onNotificationCreated = functions.firestore
   .onCreate(async (snap, context) => {
     const { userId } = context.params;
     const n = snap.data();
-    const { title, body, type, route } = n;
-    if (!title || !body) return null;
-    // Prefix the push title with a type emoji so the alert is easy to notice
-    // at a glance. Applies to every notification (admin AND coach broadcasts).
-    const emoji = ({
-      general: "📢",
-      alert: "⚠️",
-      payment: "💰",
-      event: "🎉",
-      // Written by the super-admin web panel (nexus_admin.html → doSendMsg).
-      // It fell through to the default bell before, which was harmless but
-      // made a message from the top of the product look like any other.
-      super_admin_message: "📣",
-      info: "ℹ️",
-      // The daily nudges. Listed so they do NOT fall through to the default
-      // bell — their titles already open with their own emoji, and the
-      // prefix check below only skips when the two match, so an unlisted type
-      // would ship "🔔 💪 …" with both.
-      workout_nudge: "💪",
-      meals_nudge: "🍽️",
-      // The health check (onHealthScreenChanged).
-      health_review: "🩺",
-      health_cleared: "✅",
-    })[type] || "🔔";
-    // Skip the prefix when the title ALREADY opens with an emoji — any emoji,
-    // not just this type's.
-    //
-    // The old check was `title.startsWith(emoji)`, which only recognised an
-    // exact match with the mapped one. Every type whose title carried a
-    // DIFFERENT emoji shipped both: "🔔 💰 تذكير بالمدفوعات",
-    // "🔔 ⏰ مبلغ متأخّر", "🔔 ⏳ اشتراكك ينتهي غداً".
-    //
-    // Adding the missing types to the map above would not have fixed it.
-    // payment_reminder alone sends two different titles — 💰 when a balance
-    // is outstanding and ⏰ once it is late — and one entry per type can only
-    // ever match one of them. The map is a fallback for titles with NO emoji;
-    // it was never the right place to decide this.
-    const startsWithEmoji = /^\p{Extended_Pictographic}/u.test(title.trim());
-    const pushTitle = startsWithEmoji ? title : `${emoji} ${title}`;
+    const { type, route } = n;
+    const push = _pushFor(n);
+    // Nothing to show at all. Said on the notification, like every other
+    // outcome, so the sender is not left waiting for an answer.
+    if (!push) {
+      await snap.ref
+        .update({ push: { status: "empty", at: FieldValue.serverTimestamp() } })
+        .catch(() => {});
+      return null;
+    }
     // Carry the destination, not just the kind.
     //
     // The app already handles a tapped notification end to end: it listens on
@@ -195,7 +218,7 @@ exports.onNotificationCreated = functions.firestore
     // An unknown or missing route still falls back to /dashboard, and the
     // allowlist on the client is what decides — a route named here that the
     // app does not permit goes nowhere.
-    const status = await sendFcmToUser(userId, pushTitle, body, {
+    const status = await sendFcmToUser(userId, push.title, push.body, {
       type: type || "general",
       ...(typeof route === "string" && route ? { route } : {}),
       // Which in-app notification this push is — tapping it in the shade
@@ -324,5 +347,6 @@ Object.defineProperty(exports, "_internals", {
   value: {
     topRecords,
     _linkIds,
+    _pushFor,
   },
 });

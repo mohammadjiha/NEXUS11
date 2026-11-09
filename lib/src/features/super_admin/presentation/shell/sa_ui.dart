@@ -458,6 +458,24 @@ String pushOutcomeText(String? status) => switch (status) {
         L.t('Reached them in the app. No reply from the server about the phone — check that the Cloud Functions are deployed (onNotificationCreated).', 'وصل داخل التطبيق. ما إجا رد من السيرفر عن الجوال — تأكد إن الـ Cloud Functions منشورة (onNotificationCreated).'),
     };
 
+/// What broadcastToGym answered, for the person who sent the message: how
+/// many people got it in the app, and how many of them have a phone that a
+/// notification can reach.
+String gymMessageOutcomeText(Map<String, dynamic> result) {
+  final sent = (result['sent'] as num?)?.toInt() ?? 0;
+  final reachable = (result['reachable'] as num?)?.toInt() ?? 0;
+  if (sent == 0) {
+    return L.t('Nobody to send it to in this club.', 'ما في حدا بهالنادي ينبعتله.');
+  }
+  final rest = sent - reachable;
+  return L.t(
+    'Sent to $sent in the app, and to $reachable as a phone notification ✅'
+        "${rest > 0 ? " The other $rest have notifications off: they'll see it when they open the app." : ''}",
+    'انبعتت لـ $sent داخل التطبيق، ولـ $reachable كإشعار على الجوال ✅'
+        '${rest > 0 ? ' الباقي ($rest) إشعاراتهم مش مفعّلة: بيشوفوها لما يفتحوا التطبيق.' : ''}',
+  );
+}
+
 /// Whether [user]'s phone can be reached by a notification at all: the
 /// device token the app stores on every launch (NotificationService).
 String pushReachText(Map<String, dynamic> user) {

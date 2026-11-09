@@ -119,3 +119,17 @@ test("JOD converts to USD at the fixed rate", () => {
   assert.equal(s.JOD_TO_USD, 1.41);
   assert.equal(typeof s.getStripe, "function");
 });
+
+test("a push shows a title and a text, or whichever one there is as the message", () => {
+  assert.deepEqual(s._pushText("Title", "Text"), { title: "Title", body: "Text" });
+  assert.deepEqual(s._pushText("Only a title", ""), { body: "Only a title" });
+  assert.deepEqual(s._pushText("", "  Only a text  "), { body: "Only a text" });
+  assert.deepEqual(s._pushText(undefined, null), { body: "" });
+});
+
+test("every super admin spelling that is queried for is one the role check accepts", () => {
+  for (const role of s._SUPER_ADMIN_ROLE_SPELLINGS) {
+    assert.equal(s._isSuperAdminRole(role), true, role);
+  }
+  assert.ok(s._SUPER_ADMIN_ROLE_SPELLINGS.includes("superadmin"));
+});
