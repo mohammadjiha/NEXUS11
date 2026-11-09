@@ -1,7 +1,12 @@
 import 'dart:async';
+
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:sizer/sizer.dart';
+
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/design/home_palette.dart';
+import '../../../core/widgets/otp_code_boxes.dart';
 
 /// Firebase keeps the first-factor session inside the resolver. No signed-in
 /// application session is issued until resolveSignIn accepts the SMS proof.
@@ -9,49 +14,72 @@ Future<UserCredential> resolveMfaChallenge(
   BuildContext context,
   MultiFactorResolver resolver,
 ) async {
-  final result = await showDialog<UserCredential>(
-    context: context,
-    barrierDismissible: false,
-    builder: (_) => _MfaChallenge(resolver: resolver),
-  );
+  final result = await Navigator.of(context, rootNavigator: true)
+      .push<UserCredential>(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/mfa_challenge'),
+          builder: (_) => _MfaChallengeScreen(resolver: resolver),
+        ),
+      );
   if (result == null) {
     throw FirebaseAuthException(code: 'user-cancelled');
   }
   return result;
 }
 
-class _MfaChallenge extends StatefulWidget {
-  const _MfaChallenge({required this.resolver});
+class _MfaChallengeScreen extends StatefulWidget {
+  const _MfaChallengeScreen({required this.resolver});
+
   final MultiFactorResolver resolver;
+
   @override
-  State<_MfaChallenge> createState() => _MfaChallengeState();
+  State<_MfaChallengeScreen> createState() => _MfaChallengeScreenState();
 }
 
-class _MfaChallengeState extends State<_MfaChallenge> {
+class _MfaChallengeScreenState extends State<_MfaChallengeScreen> {
   final _code = TextEditingController();
+  final _focusNode = FocusNode();
+
   String? _verificationId;
   String? _error;
+  int? _resendToken;
+  int _resendSeconds = 0;
   bool _busy = false;
   bool _resolving = false;
   bool _finished = false;
   Timer? _sendTimeout;
+  Timer? _resendTimer;
+
+  PhoneMultiFactorInfo? get _phoneInfo =>
+      widget.resolver.hints.whereType<PhoneMultiFactorInfo>().firstOrNull;
 
   @override
   void initState() {
     super.initState();
-    _send();
+    _code.addListener(_refreshCodeState);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _send();
+    });
   }
 
   @override
   void dispose() {
     _sendTimeout?.cancel();
-    _code.dispose();
+    _resendTimer?.cancel();
+    _code
+      ..removeListener(_refreshCodeState)
+      ..dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
-  Future<void> _send() async {
-    final phones = widget.resolver.hints.whereType<PhoneMultiFactorInfo>();
-    if (phones.isEmpty) {
+  void _refreshCodeState() {
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _send({bool isResend = false}) async {
+    final phone = _phoneInfo;
+    if (phone == null) {
       setState(
         () => _error = L.t(
           'Contact support to recover your second factor.',
@@ -60,34 +88,50 @@ class _MfaChallengeState extends State<_MfaChallenge> {
       );
       return;
     }
+
+    _sendTimeout?.cancel();
+    _resendTimer?.cancel();
     setState(() {
       _busy = true;
       _error = null;
+      if (isResend) {
+        _verificationId = null;
+        _code.clear();
+      }
     });
-    _sendTimeout = Timer(const Duration(seconds: 30), () {
+
+    // reCAPTCHA may need a browser round-trip on a locally installed debug
+    // APK, so do not report a network failure while that page is still open.
+    _sendTimeout = Timer(const Duration(seconds: 90), () {
       if (mounted && !_finished && _verificationId == null) {
         _failed('network-request-failed');
       }
     });
+
     try {
       await FirebaseAuth.instance.verifyPhoneNumber(
         multiFactorSession: widget.resolver.session,
-        multiFactorInfo: phones.first,
+        multiFactorInfo: phone,
+        forceResendingToken: isResend ? _resendToken : null,
+        timeout: const Duration(seconds: 60),
         verificationCompleted: _resolve,
         verificationFailed: (e) => _failed(e.code),
-        codeSent: (id, _) {
+        codeSent: (id, token) {
           _sendTimeout?.cancel();
           if (!mounted || _finished) return;
           setState(() {
             _verificationId = id;
+            _resendToken = token;
             _busy = false;
           });
+          _startResendCountdown();
+          _focusNode.requestFocus();
         },
         codeAutoRetrievalTimeout: (id) {
           _sendTimeout?.cancel();
           if (!mounted || _finished) return;
           setState(() {
-            _verificationId = id;
+            _verificationId ??= id;
             _busy = false;
           });
         },
@@ -99,16 +143,61 @@ class _MfaChallengeState extends State<_MfaChallenge> {
     }
   }
 
+  void _startResendCountdown() {
+    _resendTimer?.cancel();
+    setState(() => _resendSeconds = 30);
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      setState(() {
+        _resendSeconds--;
+        if (_resendSeconds <= 0) timer.cancel();
+      });
+    });
+  }
+
   void _failed(String code) {
     _sendTimeout?.cancel();
     if (!mounted || _finished) return;
     setState(() {
       _busy = false;
-      _error = L.t(
-        'Verification failed. Try again ($code).',
-        'تعذّر التحقق. حاول مرة ثانية ($code).',
-      );
+      _error = _errorMessage(code);
     });
+  }
+
+  String _errorMessage(String code) => switch (code) {
+    'invalid-verification-code' => L.t(
+      'The verification code is incorrect.',
+      'رمز التحقق غير صحيح.',
+    ),
+    'session-expired' => L.t(
+      'The code expired. Request a new code.',
+      'انتهت صلاحية الرمز. اطلب رمزاً جديداً.',
+    ),
+    'too-many-requests' => L.t(
+      'Too many attempts. Try again later.',
+      'محاولات كثيرة. حاول لاحقاً.',
+    ),
+    'missing-client-identifier' ||
+    'missing-recaptcha-token' ||
+    'captcha-check-failed' ||
+    'app-not-authorized' => L.t(
+      'App verification did not finish. Try again.',
+      'لم يكتمل التحقق من التطبيق. حاول مرة أخرى.',
+    ),
+    _ => L.t(
+      'Verification failed. Try again ($code).',
+      'تعذّر التحقق. حاول مرة ثانية ($code).',
+    ),
+  };
+
+  void _verifyCode() {
+    final id = _verificationId;
+    final code = _code.text.trim();
+    if (_busy || id == null || !RegExp(r'^\d{6}$').hasMatch(code)) return;
+    _resolve(PhoneAuthProvider.credential(verificationId: id, smsCode: code));
   }
 
   Future<void> _resolve(PhoneAuthCredential credential) async {
@@ -134,51 +223,208 @@ class _MfaChallengeState extends State<_MfaChallenge> {
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !_busy,
-    child: AlertDialog(
-      title: Text(L.t('Verify your sign-in', 'تأكيد تسجيل الدخول')),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            L.t(
-              'Enter the 6-digit code sent to your enrolled phone.',
-              'أدخل رمز التحقق من 6 أرقام المرسل لرقمك المسجّل.',
+  Widget build(BuildContext context) {
+    final isArabic = Localizations.localeOf(context).languageCode == 'ar';
+    final phone = _phoneInfo?.phoneNumber;
+    final hasCodeRequest = _verificationId != null;
+    final canVerify =
+        !_busy && hasCodeRequest && RegExp(r'^\d{6}$').hasMatch(_code.text);
+
+    return Directionality(
+      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+      child: Scaffold(
+        backgroundColor: Colors.white,
+        body: SafeArea(
+          child: SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                IconButton.filledTonal(
+                  onPressed: _busy ? null : () => Navigator.pop(context),
+                  icon: const Icon(Icons.arrow_back),
+                  color: Hp.ink,
+                  style: IconButton.styleFrom(backgroundColor: Hp.fill),
+                ),
+                SizedBox(height: 5.h),
+                Container(
+                  width: 18.w,
+                  height: 18.w,
+                  decoration: BoxDecoration(
+                    color: Hp.orangeBg,
+                    borderRadius: BorderRadius.circular(5.w),
+                    border: Border.all(
+                      color: Hp.orange.withValues(alpha: 0.18),
+                    ),
+                  ),
+                  alignment: Alignment.center,
+                  child: Icon(
+                    Icons.verified_user_outlined,
+                    size: 30.sp,
+                    color: Hp.orangeText,
+                  ),
+                ),
+                SizedBox(height: 3.h),
+                Text(
+                  L.t('Two-step verification', 'التحقق بخطوتين'),
+                  style: TextStyle(
+                    fontSize: 27.sp,
+                    fontWeight: FontWeight.w900,
+                    color: Hp.ink,
+                    height: 1.2,
+                  ),
+                ),
+                SizedBox(height: 1.2.h),
+                Text(
+                  hasCodeRequest
+                      ? L.t(
+                          'Enter the 6-digit code sent to ${phone ?? 'your phone'}.',
+                          'أدخل رمز التحقق من 6 أرقام المرسل إلى ${phone ?? 'رقمك المسجّل'}.',
+                        )
+                      : L.t(
+                          'Complete app verification to receive your code.',
+                          'أكمل التحقق من التطبيق لاستلام الرمز.',
+                        ),
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w500,
+                    color: Hp.muted,
+                    height: 1.6,
+                  ),
+                ),
+                SizedBox(height: 5.h),
+                if (_busy && !hasCodeRequest)
+                  Center(
+                    child: Column(
+                      children: [
+                        const CircularProgressIndicator(color: Hp.orange),
+                        SizedBox(height: 2.h),
+                        Text(
+                          L.t(
+                            'Sending verification code...',
+                            'جاري إرسال رمز التحقق...',
+                          ),
+                          style: TextStyle(color: Hp.muted, fontSize: 14.sp),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (hasCodeRequest) ...[
+                  OtpCodeBoxes(
+                    controller: _code,
+                    focusNode: _focusNode,
+                    onCompleted: (_) => _verifyCode(),
+                  ),
+                  SizedBox(height: 2.h),
+                ],
+                if (_error != null) ...[
+                  Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 4.w,
+                      vertical: 1.5.h,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Hp.dangerBg,
+                      borderRadius: BorderRadius.circular(3.w),
+                    ),
+                    child: Text(
+                      _error!,
+                      style: TextStyle(
+                        color: Hp.danger,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.sp,
+                      ),
+                    ),
+                  ),
+                  SizedBox(height: 2.h),
+                ],
+                if (hasCodeRequest)
+                  Center(
+                    child: _resendSeconds > 0
+                        ? Text(
+                            L.t(
+                              'Resend in $_resendSeconds seconds',
+                              'إعادة الإرسال خلال $_resendSeconds ثانية',
+                            ),
+                            style: TextStyle(
+                              color: Hp.muted,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 13.sp,
+                            ),
+                          )
+                        : TextButton.icon(
+                            onPressed: _busy
+                                ? null
+                                : () => _send(isResend: true),
+                            icon: const Icon(Icons.refresh),
+                            label: Text(
+                              L.t('Resend code', 'إعادة إرسال الرمز'),
+                            ),
+                          ),
+                  )
+                else if (!_busy)
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: _send,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(L.t('Try again', 'حاول مرة أخرى')),
+                    ),
+                  ),
+                SizedBox(height: 4.h),
+                if (hasCodeRequest)
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: canVerify ? _verifyCode : null,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Hp.orange,
+                        disabledBackgroundColor: Hp.fill,
+                        foregroundColor: Hp.onOrange,
+                        padding: EdgeInsets.symmetric(vertical: 2.2.h),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(99),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: _busy
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: Hp.onOrange,
+                              ),
+                            )
+                          : Text(
+                              L.t('Verify and sign in', 'تأكيد وتسجيل الدخول'),
+                              style: TextStyle(
+                                fontSize: 16.sp,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                    ),
+                  ),
+                SizedBox(height: 1.5.h),
+                Center(
+                  child: TextButton(
+                    onPressed: _busy ? null : () => Navigator.pop(context),
+                    child: Text(
+                      L.t('Cancel', 'إلغاء'),
+                      style: TextStyle(
+                        color: Hp.muted,
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          TextField(
-            controller: _code,
-            enabled: !_busy,
-            maxLength: 6,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            textDirection: TextDirection.ltr,
-          ),
-          if (_busy) const LinearProgressIndicator(),
-          if (_error != null) Text(_error!),
-        ],
+        ),
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.pop(context),
-          child: Text(L.t('Cancel', 'إلغاء')),
-        ),
-        TextButton(
-          onPressed: _busy || _verificationId == null
-              ? null
-              : () {
-                  if (!RegExp(r'^\d{6}$').hasMatch(_code.text.trim())) return;
-                  _resolve(
-                    PhoneAuthProvider.credential(
-                      verificationId: _verificationId!,
-                      smsCode: _code.text.trim(),
-                    ),
-                  );
-                },
-          child: Text(L.t('Verify', 'تأكيد')),
-        ),
-      ],
-    ),
-  );
+    );
+  }
 }
