@@ -224,9 +224,9 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
       // phone numbers", which silently breaks verification for every real
       // phone number tested from a debug build (ForgotPhoneScreen never had
       // this override and verifies real numbers fine in debug). Removed to
-      // match ForgotPhoneScreen's working behavior — debug-build testing on
-      // real devices should instead rely on an App Check debug token
-      // (Firebase Console → App Check → Manage debug tokens), not on this.
+      // match ForgotPhoneScreen's working behavior. Local Android debug APKs
+      // use Firebase's reCAPTCHA fallback, configured once during startup;
+      // release builds continue to use Play Integrity.
       await ref
           .read(authRepositoryProvider)
           .verifyPhoneNumber(

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -93,6 +94,14 @@ void main() async {
       options: DefaultFirebaseOptions.currentPlatform,
     );
 
+    // APKs launched directly from Android Studio are not installed by Google
+    // Play, so Play Integrity cannot validate their distribution. Use the
+    // supported reCAPTCHA fallback for local Android debug builds. Release
+    // builds keep Firebase's normal Play Integrity verification.
+    if (kDebugMode && Platform.isAndroid) {
+      await FirebaseAuth.instance.setSettings(forceRecaptchaFlow: true);
+    }
+
     // ── Performance monitoring ──────────────────────────────────────────────
     // Not awaited: a settings write, nothing the first frame needs.
     unawaited(Perf.init());
@@ -153,8 +162,9 @@ void main() async {
   // construction, so it must be ready before runApp.
   final sharedPrefs = await SharedPreferences.getInstance();
   // kg | lb for training weights, known before any screen asks.
-  currentWeightUnit =
-      sharedPrefs.getString('weight_unit') == 'lb' ? WeightUnit.lb : WeightUnit.kg;
+  currentWeightUnit = sharedPrefs.getString('weight_unit') == 'lb'
+      ? WeightUnit.lb
+      : WeightUnit.kg;
   globalSharedPrefs = sharedPrefs;
 
   // The channel the background step counter talks to the app through. Must
@@ -249,6 +259,7 @@ Future<void> _initDeferredServices() async {
     debugPrint('Deferred: ads failed — $e');
   }
 }
+
 class NexusApp extends ConsumerWidget {
   const NexusApp({super.key});
 
