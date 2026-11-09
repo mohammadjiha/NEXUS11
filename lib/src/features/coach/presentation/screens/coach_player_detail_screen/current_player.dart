@@ -365,7 +365,7 @@ extension _CoachPlayerDetailScreenStateCurrentPlayer on _CoachPlayerDetailScreen
               Expanded(
                 child: Text(
                   'id_member_since'.trP(context, {
-                    'id': player.uid.substring(0, 4).toUpperCase(),
+                    'id': (player.uid.length > 4 ? player.uid.substring(0, 4) : player.uid).toUpperCase(),
                     'date': DateFormat('d MMM yyyy').format(player.subscriptionStart ?? player.createdAt),
                   }),
                   style: NxType.caption.copyWith(color: Hp.onHeroMuted, fontWeight: NxType.emphasis),
