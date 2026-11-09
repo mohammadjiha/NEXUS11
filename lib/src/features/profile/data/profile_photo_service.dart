@@ -6,7 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/theme/nexus_palette.dart';
 import '../../auth/data/auth_repository.dart';
-import '../../onboarding/controllers/firebase_storage_service.dart';
+import '../../onboarding/data/firebase_storage_service.dart';
 import '../../onboarding/views/splash_screen.dart' show kBrandOrange;
 import '../providers/profile_provider.dart';
 

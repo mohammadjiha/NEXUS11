@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,6 +19,8 @@ import '../../../../core/widgets/otp_code_boxes.dart';
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
     show authRepositoryProvider, currentUserModelProvider;
+
+part 'verify_phone_2fa_screen/ask_to_leave.dart';
 
 /// REDESIGN NOTE — restyled only. The device gate, the phone lookup, the OTP
 /// send/verify/resend paths, the role routing in _finishVerification and the
@@ -85,11 +85,10 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     try {
       final token = await user.getIdTokenResult();
       if (token.signInSecondFactor != null) {
-        final result =
-            await FirebaseFunctions.instanceFor(region: 'us-central1')
-                .httpsCallable('finalizeNativeMfaEnrollment')
-                .call<Map<String, dynamic>>();
-        if (result.data['needsReauthentication'] == true) {
+        final needsReauthentication = await ref
+            .read(authRepositoryProvider)
+            .finalizeNativeMfaEnrollment();
+        if (needsReauthentication) {
           await _abortAndGoLogin();
           return;
         }
@@ -102,13 +101,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
         await _abortAndGoLogin();
         return;
       }
-      final security = await FirebaseFirestore.instance
-          .collection('config')
-          .doc('security')
-          .get();
-      final pilotUids = security.data()?['nativeMfaPilotUids'];
-      if (security.data()?['nativeMfaEnabled'] == true ||
-          (pilotUids is List && pilotUids.contains(user.uid))) {
+      if (await ref.read(authRepositoryProvider).nativeMfaRequired(user.uid)) {
         if (!user.emailVerified) {
           if (mounted) {
             setState(() {
@@ -325,9 +318,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
           displayName: 'NEXUS',
         );
         await currentUser.getIdToken(true);
-        await FirebaseFunctions.instanceFor(
-          region: 'us-central1',
-        ).httpsCallable('finalizeNativeMfaEnrollment').call<void>();
+        await ref.read(authRepositoryProvider).finalizeNativeMfaEnrollment();
         // Enrollment is not a second-factor sign-in. Obtain a new session
         // through Firebase's resolver before allowing application access.
         await _abortAndGoLogin();
@@ -417,50 +408,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   /// consequence in its own label, and confirming a choice the user just read
   /// out loud is noise.
   Future<void> _confirmAbort() async {
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(5.w)),
-        title: Text(
-          'otp_abort_title'.tr(ctx),
-          style: TextStyle(
-            fontSize: 17.sp,
-            fontWeight: FontWeight.w900,
-            color: Hp.ink,
-          ),
-        ),
-        content: Text(
-          'otp_abort_body'.tr(ctx),
-          style: TextStyle(fontSize: 14.sp, height: 1.55, color: Hp.inkSoft),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(
-              'otp_abort_stay'.tr(ctx),
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w800,
-                color: Hp.muted,
-              ),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              'otp_abort_leave'.tr(ctx),
-              style: TextStyle(
-                fontSize: 14.sp,
-                fontWeight: FontWeight.w900,
-                color: Hp.orangeText,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    if (leave ?? false) await _abortAndGoLogin();
+    if (await _askToLeave(context)) await _abortAndGoLogin();
   }
 
   bool _aborting = false;

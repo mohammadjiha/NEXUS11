@@ -66,6 +66,10 @@ class UserRepository {
 
   UserRepository(this._firestore);
 
+  /// The app-wide security switches in config/security, or null if unset.
+  Future<Map<String, dynamic>?> getSecurityConfig() async =>
+      (await _firestore.collection('config').doc('security').get()).data();
+
   CollectionReference<Map<String, dynamic>> get _users =>
       _firestore.collection('users');
 

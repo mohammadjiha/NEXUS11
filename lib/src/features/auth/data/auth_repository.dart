@@ -98,11 +98,13 @@ class AuthRepository {
     if (_auth.currentUser != null) await _auth.signOut();
   }
 
-  /// Sends an SMS code to [phoneNumber]; the callbacks are Firebase's own.
+  /// Sends an SMS code to [phoneNumber], or during a second-factor sign-in to
+  /// the enrolled [multiFactorInfo]; the callbacks are Firebase's own.
   Future<void> verifyPhoneNumber({
-    required String phoneNumber,
+    String? phoneNumber,
     int? forceResendingToken,
     MultiFactorSession? multiFactorSession,
+    PhoneMultiFactorInfo? multiFactorInfo,
     Duration timeout = const Duration(seconds: 30),
     required PhoneVerificationCompleted verificationCompleted,
     required PhoneVerificationFailed verificationFailed,
@@ -111,6 +113,7 @@ class AuthRepository {
   }) => _auth.verifyPhoneNumber(
     phoneNumber: phoneNumber,
     multiFactorSession: multiFactorSession,
+    multiFactorInfo: multiFactorInfo,
     forceResendingToken: forceResendingToken,
     timeout: timeout,
     verificationCompleted: verificationCompleted,
@@ -118,6 +121,34 @@ class AuthRepository {
     codeSent: codeSent,
     codeAutoRetrievalTimeout: codeAutoRetrievalTimeout,
   );
+
+  /// Makes local Android debug builds verify phones through reCAPTCHA.
+  ///
+  /// APKs launched from Android Studio are not installed by Google Play, so
+  /// Play Integrity cannot vouch for them. Runs before any provider exists,
+  /// hence static.
+  static Future<void> useRecaptchaVerification() =>
+      FirebaseAuth.instance.setSettings(forceRecaptchaFlow: true);
+
+  /// Whether the account [uid] must enroll a second factor: either everyone
+  /// must, or the account is in the pilot list in config/security.
+  Future<bool> nativeMfaRequired(String uid) async {
+    final security = await _userRepo.getSecurityConfig();
+    final pilotUids = security?['nativeMfaPilotUids'];
+    return security?['nativeMfaEnabled'] == true ||
+        (pilotUids is List && pilotUids.contains(uid));
+  }
+
+  /// Tells the server the account's second factor is enrolled, so it can
+  /// remove the phone sign-in that would skip it. Returns whether the
+  /// account must sign in again.
+  Future<bool> finalizeNativeMfaEnrollment() async {
+    final result = await FirebaseFunctions.instanceFor(region: 'us-central1')
+        .httpsCallable('finalizeNativeMfaEnrollment')
+        .call<dynamic>();
+    final data = result.data;
+    return data is Map && data['needsReauthentication'] == true;
+  }
 
   /// Signs in with a credential, such as a phone code's.
   Future<UserCredential> signInWithCredential(AuthCredential credential) =>
