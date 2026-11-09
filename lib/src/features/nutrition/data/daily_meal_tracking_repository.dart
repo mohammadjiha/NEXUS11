@@ -36,7 +36,17 @@ class DailyMealTrackingRepository {
   }) async {
     final date = _todayStr();
     final ref = _doc(playerUid, date);
-    final snap = await ref.get();
+    // Read from the local cache first. todayStream already listens to this
+    // document, so the cache has it, and the tick flips the moment it is
+    // tapped instead of after a server round trip (the write below is
+    // applied to the cache straight away too). Only a cache miss — first
+    // tap before the stream delivered — goes to the server.
+    DocumentSnapshot snap;
+    try {
+      snap = await ref.get(const GetOptions(source: Source.cache));
+    } on FirebaseException {
+      snap = await ref.get();
+    }
 
     List<Map<String, dynamic>> meals;
 

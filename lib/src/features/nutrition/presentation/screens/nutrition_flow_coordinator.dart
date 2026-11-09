@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nexus/src/core/widgets/skeleton.dart';
 
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/providers/shared_preferences_provider.dart';
@@ -141,7 +142,7 @@ class _AiCoachGate extends ConsumerWidget {
     // While the profile is still loading the answer is "not yet known" —
     // wait for it rather than flash the picker at someone who has it.
     if (ref.watch(currentUserModelProvider).isLoading) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: SafeArea(child: SkeletonListPage()));
     }
     if (ref.watch(proFeatureProvider(ProFeature.aiCoachPlan))) {
       return AiCoachPlanScreen(navigatorKey: navigatorKey);

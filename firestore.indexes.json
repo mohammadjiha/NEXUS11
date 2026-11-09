@@ -1,6 +1,24 @@
 {
   "indexes": [
     {
+      "_comment": "Leaderboard (trophies): community_repository _boardStream orders publicProfiles by trophies DESC and limits to 50 on the server instead of downloading the whole gym.",
+      "collectionGroup": "publicProfiles",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "gymId",    "order": "ASCENDING"  },
+        { "fieldPath": "trophies", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "_comment": "Leaderboard (strength): same as above, ordered by strengthPoints DESC.",
+      "collectionGroup": "publicProfiles",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "gymId",          "order": "ASCENDING"  },
+        { "fieldPath": "strengthPoints", "order": "DESCENDING" }
+      ]
+    },
+    {
       "_comment": "«رفيق الالتزام»: the buddy functions find a player's open pair with members array-contains uid AND status ==/in. array-contains plus another field needs a composite index.",
       "collectionGroup": "buddies",
       "queryScope": "COLLECTION",

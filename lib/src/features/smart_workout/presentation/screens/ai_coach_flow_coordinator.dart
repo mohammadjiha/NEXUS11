@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
+import 'package:nexus/src/core/widgets/skeleton.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
@@ -47,8 +48,12 @@ class AiCoachFlowCoordinator extends ConsumerWidget {
       },
       loading: () => const Scaffold(
         backgroundColor: Hp.fill,
-        body: Center(
-          child: CircularProgressIndicator(color: Hp.ink),
+        // Workout-card placeholders, shaped like the screen that is coming.
+        body: SafeArea(
+          child: Padding(
+            padding: EdgeInsets.all(16),
+            child: SkeletonWorkoutList(count: 4),
+          ),
         ),
       ),
       error: (err, stack) => Scaffold(

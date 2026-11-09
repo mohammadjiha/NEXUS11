@@ -130,13 +130,16 @@ class AiModelPlanBuilder {
   Future<List<AiPlanAsk>> missing() async {
     final uid = _ref.read(authStateProvider).asData?.value?.uid;
     if (uid == null) return const [];
-    final setup = await _ref.read(splitSetupDataProvider.future);
-    final setupDone = await _ref.read(splitSetupStatusProvider.future);
+    // Three independent reads: start them all, then wait once.
+    final setupF = _ref.read(splitSetupDataProvider.future);
+    final setupDoneF = _ref.read(splitSetupStatusProvider.future);
+    final savedF = _saved(uid);
+    await Future.wait<Object?>([setupF, setupDoneF, savedF]);
     return missingAsks(
-      setup: setup,
-      setupDone: setupDone,
+      setup: await setupF,
+      setupDone: await setupDoneF,
       profile: _ref.read(trainingProfileProvider),
-      saved: await _saved(uid),
+      saved: await savedF,
     );
   }
 
@@ -153,8 +156,11 @@ class AiModelPlanBuilder {
         await repo.saveAiPlanInputs(uid, saved.toJson());
       }
 
-      final setup = await _ref.read(splitSetupDataProvider.future);
-      final setupDone = await _ref.read(splitSetupStatusProvider.future);
+      final setupF = _ref.read(splitSetupDataProvider.future);
+      final setupDoneF = _ref.read(splitSetupStatusProvider.future);
+      await Future.wait<Object?>([setupF, setupDoneF]);
+      final setup = await setupF;
+      final setupDone = await setupDoneF;
       var profile = _ref.read(trainingProfileProvider);
       if (missingAsks(
         setup: setup,

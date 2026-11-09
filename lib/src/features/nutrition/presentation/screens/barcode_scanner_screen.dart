@@ -337,6 +337,10 @@ class _BarcodeScannerScreenState extends State<BarcodeScannerScreen> {
                             final picked = await ImagePicker().pickImage(
                               source: ImageSource.camera,
                               imageQuality: 70,
+                              // A label is readable at 1280px; the full
+                              // camera frame was several MB of base64 sent
+                              // to the AI for nothing.
+                              maxWidth: 1280,
                             );
                             if (picked == null) {
                               setSheet(() => saving = false);

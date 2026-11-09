@@ -170,7 +170,16 @@ class CommunityRepository {
         final ref = _storage.ref().child(
           'gyms/${post.gymId}/community_posts/${post.id}.jpg',
         );
-        await ref.putFile(imageFile);
+        // contentType + a long cacheControl: the file name is the post id
+        // and never changes, so a phone that has the photo can keep it
+        // instead of asking Storage again on every scroll past the post.
+        await ref.putFile(
+          imageFile,
+          SettableMetadata(
+            contentType: 'image/jpeg',
+            cacheControl: 'public, max-age=31536000, immutable',
+          ),
+        );
         imageUrl = await ref.getDownloadURL();
       }
 
@@ -211,9 +220,16 @@ class CommunityRepository {
   Future<void> deletePost(String postId) async {
     final postRef = _firestore.collection('communityPosts').doc(postId);
     try {
+      // One batched commit per 450 comments instead of one awaited round
+      // trip per comment — deleting a busy post used to take seconds.
       final comments = await postRef.collection('comments').get();
-      for (final c in comments.docs) {
-        await c.reference.delete();
+      final docs = comments.docs;
+      for (var i = 0; i < docs.length; i += 450) {
+        final batch = _firestore.batch();
+        for (final c in docs.skip(i).take(450)) {
+          batch.delete(c.reference);
+        }
+        await batch.commit();
       }
     } catch (e, st) {
       reportSilentError(e, st, 'community.deletePost.comments');
@@ -242,15 +258,14 @@ class CommunityRepository {
   Future<void> deleteComment(String postId, String commentId) async {
     final postRef = _firestore.collection('communityPosts').doc(postId);
     final commentRef = postRef.collection('comments').doc(commentId);
-    await _firestore.runTransaction((transaction) async {
-      final postSnap = await transaction.get(postRef);
-      transaction.delete(commentRef);
-      if (postSnap.exists) {
-        final post = Post.fromFirestore(postSnap);
-        final next = post.commentsCount > 0 ? post.commentsCount - 1 : 0;
-        transaction.update(postRef, {'commentsCount': next});
-      }
-    });
+    // A batch, not a transaction: transactions skip the local cache and wait
+    // for the server, so the comment stayed on screen until the round trip
+    // finished. A batch is applied to the cache at once (same reason as
+    // toggleLike below) and increment() is still atomic on the server.
+    final batch = _firestore.batch()
+      ..delete(commentRef)
+      ..update(postRef, {'commentsCount': FieldValue.increment(-1)});
+    await batch.commit();
   }
 
   /// Likes / unlikes a post — and reflects it in the UI on the next frame.
@@ -310,15 +325,14 @@ class CommunityRepository {
     final postRef = _firestore.collection('communityPosts').doc(postId);
     final commentRef = postRef.collection('comments').doc(comment.id);
 
-    await _firestore.runTransaction((transaction) async {
-      final postSnapshot = await transaction.get(postRef);
-      if (!postSnapshot.exists) return;
-
-      final post = Post.fromFirestore(postSnapshot);
-
-      transaction.set(commentRef, comment.toFirestore());
-      transaction.update(postRef, {'commentsCount': post.commentsCount + 1});
-    });
+    // A batch instead of a transaction so the new comment shows up the
+    // moment it is sent (the cache applies it immediately) rather than after
+    // a server round trip. If the post is gone the update fails and the
+    // whole batch is rejected, same as the old early return.
+    final batch = _firestore.batch()
+      ..set(commentRef, comment.toFirestore())
+      ..update(postRef, {'commentsCount': FieldValue.increment(1)});
+    await batch.commit();
   }
 
   /// Files a moderation report about user-generated content (App Store
@@ -371,10 +385,14 @@ class CommunityRepository {
     });
   }
 
-  Stream<List<Challenge>> getChallengesStream(String gymId) {
+  Stream<List<Challenge>> getChallengesStream(String gymId, {int limit = 50}) {
+    // Server-side order + limit (index challenges: gymId, createdAt DESC)
+    // instead of downloading every challenge the gym ever ran.
     return _firestore
         .collection('challenges')
         .where('gymId', isEqualTo: gymId)
+        .orderBy('createdAt', descending: true)
+        .limit(limit)
         .snapshots()
         .map((snapshot) {
           final challenges = snapshot.docs
@@ -414,11 +432,19 @@ class CommunityRepository {
   Stream<List<UserModel>> _boardStream(
     String gymId, {
     required int limit,
+    required String orderField,
     required int Function(UserModel a, UserModel b) order,
   }) {
+    // Ordered and limited on the server (indexes publicProfiles: gymId +
+    // trophies/strengthPoints DESC) so a board reads its top [limit] rows
+    // instead of the whole gym. syncPublicProfile always writes both fields
+    // as numbers, so nobody drops out of the ordered query. The client sort
+    // below still breaks ties.
     return _firestore
         .collection('publicProfiles')
         .where('gymId', isEqualTo: gymId)
+        .orderBy(orderField, descending: true)
+        .limit(limit)
         .snapshots()
         .map((snapshot) {
           final users = snapshot.docs.map((doc) {
@@ -465,6 +491,7 @@ class CommunityRepository {
     return _boardStream(
       gymId,
       limit: limit,
+      orderField: 'trophies',
       order: (a, b) {
         final cmp = b.trophies.compareTo(a.trophies);
         return cmp != 0 ? cmp : _displayName(a).compareTo(_displayName(b));
@@ -480,6 +507,7 @@ class CommunityRepository {
     return _boardStream(
       gymId,
       limit: limit,
+      orderField: 'strengthPoints',
       order: (a, b) {
         // strengthPoints first; fall back to total trophies
         final cmp = b.strengthPoints.compareTo(a.strengthPoints);

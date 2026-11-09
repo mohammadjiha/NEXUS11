@@ -12,6 +12,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
+import '../../core/widgets/skeleton.dart';
 import 'data/spotter_repository.dart';
 import 'spotter_service.dart';
 
@@ -160,7 +161,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     if (r == null) {
       return const Scaffold(
         backgroundColor: Hp.ground,
-        body: Center(child: CircularProgressIndicator(color: Hp.orange)),
+        body: SafeArea(child: SkeletonListPage(count: 6)),
       );
     }
     final me = _me;
@@ -235,21 +236,30 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
 
         // ── Messages ─────────────────────────────────────────────────────────
         Expanded(
-          child: ListView(
-            reverse: true,
-            padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
-            children: [
-              if (done && myRating == null && !_skipRating)
-                _RatingCard(
-                  requestId: r.id,
-                  forHelper: iAmRequester,
-                  otherName: otherName,
-                  onSkip: () => setState(() => _skipRating = true),
-                ),
-              for (final m in msgs.reversed) _bubble(m, me),
-              _systemLine(L.t('${r.acceptedByName ?? ''} accepted the request', '${r.acceptedByName ?? ''} قبل الطلب')),
-            ],
-          ),
+          // A builder, so only the bubbles on screen are built — a long chat
+          // used to lay out every message up front.
+          child: Builder(builder: (context) {
+            final showRating = done && myRating == null && !_skipRating;
+            final head = showRating ? 1 : 0;
+            return ListView.builder(
+              reverse: true,
+              padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 1.h),
+              itemCount: head + msgs.length + 1,
+              itemBuilder: (context, i) {
+                if (showRating && i == 0) {
+                  return _RatingCard(
+                    requestId: r.id,
+                    forHelper: iAmRequester,
+                    otherName: otherName,
+                    onSkip: () => setState(() => _skipRating = true),
+                  );
+                }
+                final k = i - head;
+                if (k < msgs.length) return _bubble(msgs[msgs.length - 1 - k], me);
+                return _systemLine(L.t('${r.acceptedByName ?? ''} accepted the request', '${r.acceptedByName ?? ''} قبل الطلب'));
+              },
+            );
+          }),
         ),
 
         // ── Composer ─────────────────────────────────────────────────────────

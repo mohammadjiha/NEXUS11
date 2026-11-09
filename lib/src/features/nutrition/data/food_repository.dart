@@ -62,12 +62,19 @@ class FoodRepository {
         .limit(limit);
     if (startAfter != null) query = query.startAfterDocument(startAfter);
 
-    final snapshot = await query.get();
+    // On the first page the user's own scanned products go on top. Both
+    // reads are independent, so they run together instead of one after the
+    // other.
+    final scannedF = startAfter == null
+        ? _myScannedMatching(null)
+        : Future.value(const <FoodModel>[]);
+    final snapshotF = query.get();
+    await Future.wait<Object?>([snapshotF, scannedF]);
+    final snapshot = await snapshotF;
     final page = FoodPage.fromSnapshot(snapshot, limit: limit);
 
-    // On the first page, surface the user's own scanned products at the top.
     if (startAfter == null) {
-      final scanned = await _myScannedMatching(null);
+      final scanned = await scannedF;
       if (scanned.isNotEmpty) {
         return FoodPage(
           foods: [...scanned, ...page.foods],
@@ -155,10 +162,15 @@ class FoodRepository {
         .limit(limit);
     if (startAfter != null) queryRef = queryRef.startAfterDocument(startAfter);
 
-    final snapshot = await queryRef.get();
-    // Include the user's own scanned products matching this query (first page).
-    final scanned =
-        startAfter == null ? await _myScannedMatching(token) : const <FoodModel>[];
+    // The main search and the user's own scanned products matching it (first
+    // page only) are independent reads — run them together.
+    final snapshotF = queryRef.get();
+    final scannedF = startAfter == null
+        ? _myScannedMatching(token)
+        : Future.value(const <FoodModel>[]);
+    await Future.wait<Object?>([snapshotF, scannedF]);
+    final snapshot = await snapshotF;
+    final scanned = await scannedF;
     final foods = snapshot.docs
         .map((doc) => FoodModel.fromMap(doc.id, doc.data()))
         .where((food) {
