@@ -132,11 +132,16 @@ class SpotterRepository {
 
   // ── Chat ──────────────────────────────────────────────────────────────────
 
-  /// Request [id]'s chat, oldest first.
+  /// How many of the most recent spot-chat messages are kept live.
+  static const int kSpotChatWindow = 200;
+
+  /// Request [id]'s chat, oldest first — the latest [kSpotChatWindow]
+  /// messages only, so a long chat never downloads its whole history.
   Stream<List<Map<String, dynamic>>> watchMessages(String id) => _requests
       .doc(id)
       .collection('messages')
       .orderBy('at')
+      .limitToLast(kSpotChatWindow)
       .snapshots()
       .map((q) => [for (final d in q.docs) d.data()]);
 

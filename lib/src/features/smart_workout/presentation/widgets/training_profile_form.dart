@@ -396,12 +396,14 @@ class _TrainingProfileFormState extends ConsumerState<TrainingProfileForm> {
               );
               if (picked == null) return;
               final repo = ref.read(exercisePrefsRepositoryProvider);
-              for (final n in picked.where((n) => !disliked.contains(n))) {
-                await repo.exclude(uid, n, reason: ExcludeReason.manual);
-              }
-              for (final n in disliked.where((n) => !picked.contains(n))) {
-                await repo.restore(uid, n);
-              }
+              // Each write is a merge on its own key, so they can all go at
+              // once instead of one round trip per exercise.
+              await Future.wait([
+                for (final n in picked.where((n) => !disliked.contains(n)))
+                  repo.exclude(uid, n, reason: ExcludeReason.manual),
+                for (final n in disliked.where((n) => !picked.contains(n)))
+                  repo.restore(uid, n),
+              ]);
               widget.onChanged?.call();
             },
             onRemove: (n) {
