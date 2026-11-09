@@ -2,11 +2,14 @@ import 'dart:async';
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/home_palette.dart';
+import '../../../core/utils/report_error.dart';
 import '../../../core/widgets/otp_code_boxes.dart';
+import '../data/auth_repository.dart' show authRepositoryProvider;
 
 /// Firebase keeps the first-factor session inside the resolver. No signed-in
 /// application session is issued until resolveSignIn accepts the SMS proof.
@@ -35,17 +38,17 @@ Future<UserCredential> resolveMfaChallenge(
   return proof.future;
 }
 
-class _MfaChallengeScreen extends StatefulWidget {
+class _MfaChallengeScreen extends ConsumerStatefulWidget {
   const _MfaChallengeScreen({required this.resolver, required this.onVerified});
 
   final MultiFactorResolver resolver;
   final ValueChanged<UserCredential> onVerified;
 
   @override
-  State<_MfaChallengeScreen> createState() => _MfaChallengeScreenState();
+  ConsumerState<_MfaChallengeScreen> createState() => _MfaChallengeScreenState();
 }
 
-class _MfaChallengeScreenState extends State<_MfaChallengeScreen> {
+class _MfaChallengeScreenState extends ConsumerState<_MfaChallengeScreen> {
   final _code = TextEditingController();
   final _focusNode = FocusNode();
 
@@ -118,7 +121,7 @@ class _MfaChallengeScreenState extends State<_MfaChallengeScreen> {
     });
 
     try {
-      await FirebaseAuth.instance.verifyPhoneNumber(
+      await ref.read(authRepositoryProvider).verifyPhoneNumber(
         multiFactorSession: widget.resolver.session,
         multiFactorInfo: phone,
         forceResendingToken: isResend ? _resendToken : null,
@@ -147,7 +150,8 @@ class _MfaChallengeScreenState extends State<_MfaChallengeScreen> {
       );
     } on FirebaseAuthException catch (e) {
       _failed(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      reportSilentError(e, st, 'auth.mfa.send');
       _failed('network-request-failed');
     }
   }
@@ -227,7 +231,8 @@ class _MfaChallengeScreenState extends State<_MfaChallengeScreen> {
       widget.onVerified(result);
     } on FirebaseAuthException catch (e) {
       _failed(e.code);
-    } catch (_) {
+    } catch (e, st) {
+      reportSilentError(e, st, 'auth.mfa.resolve');
       _failed('network-request-failed');
     } finally {
       _resolving = false;

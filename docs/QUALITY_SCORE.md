@@ -42,9 +42,12 @@ a row to the history noting it.
 | 2026-11-08 | phase 1 PR | **5.1 / 10** (50.6 / 100) | Every `catch (_)` now logs its error (184 → 0). 29 of 30 files over 800 lines split into part files; the one left is the generated Phosphor icon table, a single class of constants that cannot span files. |
 | 2026-11-08 | phase 2 PR | **6.4 / 10** (64.0 / 100) | `functions/index.js` split into 21 feature files plus `shared.js`; the largest is 912 lines. Every file has a `.test.js` (209 tests), so all 12,898 functions lines are in a tested file. The trigger definitions of all 114 functions are identical before and after. |
 | 2026-11-08 | phase 3 PR | **8.7 / 10** (87.2 / 100) | strict-casts, strict-inference and strict-raw-types on; the 400 issues they raised fixed with no change in behaviour. 153 of 174 screens open in a widget test (was 20), 118 standalone widgets build in one, and 25 screens open on a seeded gym. Coverage 14.5% → 35.4%. |
+| 2026-11-09 | `c55e8d2` (master after the auth hardening merge) | **8.6 / 10** (85.9 / 100) | The MFA and recovery work added 6 Firebase calls in screens (2 → 8), 2 `catch (_)`, and took `verify_phone_2fa_screen.dart` to 815 lines. |
+| 2026-11-09 | auth cleanup PR | **8.7 / 10** (87.5 / 100) | Every Firebase call outside the data layer moved into a repository (8 → 0), both new `catch (_)` log their error, and the 2FA screen's leave dialog moved to a part file (763 lines). Only the generated Phosphor icon table is over 800 lines. |
 
 ### What earns the next points
 
 - Coverage from 35.4% to 60%: up to +12.3. The opening tests are done; what is left needs
   tests that act: open the sheets and dialogs, fill the forms, and assert what they write.
-- The two Firebase calls outside the data layer: +0.3.
+- The Phosphor icon table, the one file over 800 lines: +0.2, only if it can be generated
+  in parts.

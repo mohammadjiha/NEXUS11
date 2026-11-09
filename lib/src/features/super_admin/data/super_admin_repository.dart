@@ -25,6 +25,11 @@ final superAdminRepositoryProvider = Provider<SuperAdminRepository>(
 ///
 /// Every path here is allowed by firestore.rules only for a super admin.
 class SuperAdminRepository {
+  /// The newest 300 comments under one community [post], unsorted.
+  static Stream<QuerySnapshot<Map<String, dynamic>>> watchPostComments(
+    DocumentReference<Map<String, dynamic>> post,
+  ) => post.collection('comments').limit(300).snapshots();
+
   SuperAdminRepository(
     this._db, {
     FirebaseFunctions? functions,

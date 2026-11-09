@@ -335,7 +335,7 @@ class _SaPostScreen extends StatelessWidget {
               ]),
               SaSectionTitle(L.t('Comments', 'التعليقات')),
               StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: ref.collection('comments').limit(300).snapshots(),
+                stream: SuperAdminRepository.watchPostComments(ref),
                 builder: (context, cs) {
                   final docs = cs.data?.docs ?? const [];
                   if (docs.isEmpty) {
