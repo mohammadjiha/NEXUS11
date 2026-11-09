@@ -136,58 +136,77 @@ class NotificationService {
   static void _watchToken() {
     _authSub?.cancel();
     _authSub = FirebaseAuth.instance.authStateChanges().listen(
-      (user) async {
-        await _tokenRefreshSub?.cancel();
-        _tokenRefreshSub = null;
-
-        // Reset both, on sign-out AND on a change of account. Without this,
-        // a session that had stored a token would leave `_tokenStored` true
-        // for whoever signed in next — and their resume retry, the thing that
-        // rescues a failed registration, would be skipped. `_uid` has to go
-        // too, or a resume after sign-out writes a token onto the previous
-        // account's document.
+      (user) {
+        // Invalidate pending attempts before starting any asynchronous work.
+        _registrationEpoch++;
+        _registrationRetry?.cancel();
+        _registrationRetry = null;
+        _registrationAttempts = 0;
         _tokenStored = false;
-        _uid = null;
-
+        _uid = user?.uid;
+        unawaited(_tokenRefreshSub?.cancel());
+        _tokenRefreshSub = null;
         if (user == null) return;
-
-        // Set BEFORE the permission check, not after it. It used to be set
-        // only once permission was granted, so a player who had said no left
-        // `_uid` null — and when they later switched notifications on in the
-        // phone's settings and came back, [_onResume] found no uid and did
-        // nothing. Their phone stayed unreachable until a full relaunch, and
-        // every push to them was skipped as "no token".
-        _uid = user.uid;
-
-        // On iOS this is what actually surfaces the OS permission sheet; on
-        // Android 13+ it surfaces POST_NOTIFICATIONS. Without a grant the
-        // token still exists but nothing is ever displayed, which is
-        // indistinguishable from "the backend never sent it".
-        final settings =
-            await FirebaseMessaging.instance.requestPermission();
-        if (settings.authorizationStatus == AuthorizationStatus.denied) {
-          debugPrint('NotificationService: notifications denied by the user');
-          // A token stored while they were still allowed would make the
-          // server report "sent" for pushes the phone will never show. Clear
-          // it, so the super admin sees the account as not reachable — which
-          // is the truth — and the player sees the banner to turn them on.
-          await _clearToken(user.uid);
-          return;
-        }
-
-        await _registerToken(user.uid);
-
-        // Rotation, mid-session. Without this the app would still be one
-        // relaunch behind every time Google reissued a token.
+        final epoch = _registrationEpoch;
+        // Listen BEFORE fetching: the first token can arrive during the APNs wait.
         _tokenRefreshSub = FirebaseMessaging.instance.onTokenRefresh.listen(
-          (t) => _writeToken(user.uid, t),
-          onError: (Object e) =>
-              debugPrint('NotificationService: onTokenRefresh failed: $e'),
+          (_) {
+            if (epoch == _registrationEpoch) {
+              _tokenStored = false;
+              unawaited(_registerIfAllowed(user.uid));
+            }
+          },
+          onError: (Object error, StackTrace stack) =>
+              reportSilentError(error, stack, 'push.tokenRefresh'),
         );
+        unawaited(_startRegistration(user.uid, epoch));
       },
-      onError: (Object e) =>
-          debugPrint('NotificationService: auth stream failed: $e'),
+      onError: (Object error, StackTrace stack) =>
+          reportSilentError(error, stack, 'push.authStream'),
     );
+  }
+
+  static int _registrationEpoch = 0;
+  static int _registrationAttempts = 0;
+  static Timer? _registrationRetry;
+
+  static Future<void> _startRegistration(String uid, int epoch) async {
+    try {
+      final settings = await FirebaseMessaging.instance.requestPermission();
+      if (epoch != _registrationEpoch) return;
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        await _clearToken(uid);
+        return;
+      }
+      await _registerToken(uid);
+    } catch (error, stack) {
+      reportSilentError(error, stack, 'push.permission');
+      if (epoch == _registrationEpoch) _scheduleRegistrationRetry(uid);
+    }
+  }
+
+  static void _scheduleRegistrationRetry(String uid) {
+    if (_uid != uid || _tokenStored || _registrationRetry != null) return;
+    const delays = [5, 15, 30, 60];
+    if (_registrationAttempts >= delays.length) {
+      if (_registrationAttempts == delays.length) {
+        _registrationAttempts++;
+        reportSilentError(
+          StateError('Push registration exhausted retries without a saved token'),
+          StackTrace.current,
+          'push.registrationExhausted',
+        );
+      }
+      return;
+    }
+    final epoch = _registrationEpoch;
+    final delay = delays[_registrationAttempts++];
+    _registrationRetry = Timer(Duration(seconds: delay), () {
+      _registrationRetry = null;
+      if (epoch == _registrationEpoch && !_tokenStored) {
+        unawaited(_registerIfAllowed(uid));
+      }
+    });
   }
 
   /// The signed-in uid, held so the resume retry below knows who to write for.
@@ -219,13 +238,14 @@ class NotificationService {
   /// APNs and returns straight away. Hence the platform guard — an Android
   /// build must not pay for an iOS wait.
   static Future<void> _registerToken(String uid) async {
+    if (_uid != uid) return;
     try {
       if (defaultTargetPlatform == TargetPlatform.iOS) {
         final apns = await _awaitApnsToken();
         if (apns == null) {
           // Not fatal, and not the end of it: the resume handler tries again.
           debugPrint('NotificationService: APNs token still absent — '
-              'deferring FCM token until resume');
+              'retrying FCM token registration');
           return;
         }
       }
@@ -235,9 +255,10 @@ class NotificationService {
         return;
       }
       await _writeToken(uid, token);
-    } catch (e) {
-      // Was previously an unhandled throw inside a stream callback.
-      debugPrint('NotificationService: token registration failed — $e');
+    } catch (error, stack) {
+      reportSilentError(error, stack, 'push.registerToken');
+    } finally {
+      _scheduleRegistrationRetry(uid);
     }
   }
 
@@ -245,7 +266,7 @@ class NotificationService {
   ///
   /// Ten tries at 500ms. The token normally lands well inside the first
   /// second; the budget is for a cold start on a slow network. Returning null
-  /// is a deferral, not a failure — [_ResumeRetry] picks it up.
+  /// schedules a bounded retry; resuming the app starts a fresh retry budget.
   static Future<String?> _awaitApnsToken() async {
     for (var i = 0; i < 10; i++) {
       final t = await FirebaseMessaging.instance.getAPNSToken();
@@ -290,15 +311,20 @@ class NotificationService {
   /// which the catch below logs and drops — exactly the right outcome: an
   /// account with no profile has nothing to notify.
   static Future<void> _writeToken(String uid, String? token) async {
-    if (token == null || token.isEmpty) return;
+    if (token == null || token.isEmpty || _uid != uid) return;
     try {
       await FirebaseFirestore.instance.collection('users').doc(uid).update({
         'fcmToken': token,
         'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
       });
+      if (_uid != uid) return;
       _tokenStored = true;
-    } catch (e) {
-      debugPrint('NotificationService: could not save FCM token: $e');
+      _registrationRetry?.cancel();
+      _registrationRetry = null;
+      _registrationAttempts = 0;
+    } catch (error, stack) {
+      reportSilentError(error, stack, 'push.saveToken');
+      _scheduleRegistrationRetry(uid);
     }
   }
 
@@ -318,6 +344,9 @@ class NotificationService {
     if (_tokenStored) return;
     final uid = _uid;
     if (uid == null) return;
+    _registrationRetry?.cancel();
+    _registrationRetry = null;
+    _registrationAttempts = 0;
     unawaited(_registerIfAllowed(uid));
   }
 
@@ -328,8 +357,9 @@ class NotificationService {
       final s = await FirebaseMessaging.instance.getNotificationSettings();
       if (s.authorizationStatus == AuthorizationStatus.denied) return;
       await _registerToken(uid);
-    } catch (e) {
-      debugPrint('NotificationService: resume check failed — $e');
+    } catch (error, stack) {
+      reportSilentError(error, stack, 'push.resume');
+      _scheduleRegistrationRetry(uid);
     }
   }
 
