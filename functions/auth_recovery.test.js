@@ -6,7 +6,7 @@ const security = require('./auth_security');
 
 // Execute the actual callable body with in-memory Auth/Firestore boundaries.
 // No Firebase project, real accounts, credentials or SMS are touched.
-function harness({owners = [{uid: 'victim', email: 'owner@example.com'}], mfa = false, failUpdate = false} = {}) {
+function harness({owners = [{uid: 'victim', email: 'owner@example.com'}], mfa = false, factorPhone = '+962790000001', failUpdate = false} = {}) {
   const source = fs.readFileSync(require.resolve('./login_security'), 'utf8');
   const start = source.indexOf('exports.resetPasswordViaPhone =');
   const end = source.indexOf('// ─── syncMyAccountRecovery', start);
@@ -36,7 +36,7 @@ function harness({owners = [{uid: 'victim', email: 'owner@example.com'}], mfa = 
     },
   };
   const auth = {
-    getUser: async () => ({multiFactor: {enrolledFactors: mfa ? [{factorId: 'phone'}] : []}}),
+    getUser: async () => ({multiFactor: {enrolledFactors: mfa ? [{factorId: 'phone', phoneNumber: factorPhone}] : []}}),
     updateUser: async (uid, data) => {
       if (failUpdate) throw new Error('Auth unavailable');
       changes.push({uid, ...data});
@@ -73,7 +73,7 @@ test('unauthenticated, linked-phone password and stale sessions cannot reset a p
 test('shared numbers cannot reset either owner, even with a chosen UID', async () => {
   const h = harness({owners: [{uid: 'a'}, {uid: 'b'}]});
   const result = await h.call({...request, chosenUid: 'b'}, caller());
-  assert.equal(result.needsEmailRecovery, true);
+  assert.equal(result.needsSupport, true);
   assert.equal(result.candidates, undefined);
   assert.equal(result.email, undefined);
   assert.equal(h.changes.length, 0);
@@ -95,9 +95,17 @@ test('a consumed SMS session cannot be replayed or used concurrently', async () 
   await assert.rejects(h.call(request, c), e => e.code === 'failed-precondition');
 });
 
-test('MFA users require independent email recovery and keep their second factor', async () => {
+test('MFA password recovery accepts the enrolled phone without changing factors or email', async () => {
   const h = harness({mfa: true});
-  assert.equal((await h.call(request, caller())).needsEmailRecovery, true);
+  assert.equal((await h.call(request, caller())).success, true);
+  assert.deepEqual(h.changes, [{uid: 'victim', password: ' secure password '}]);
+  assert.deepEqual(h.revoked, ['victim']);
+  assert.equal(h.proofs.size, 1);
+});
+
+test('MFA recovery rejects a profile phone that is not the enrolled factor', async () => {
+  const h = harness({mfa: true, factorPhone: '+962790000002'});
+  assert.equal((await h.call(request, caller())).needsSupport, true);
   assert.equal(h.changes.length, 0);
   assert.equal(h.proofs.size, 0);
 });

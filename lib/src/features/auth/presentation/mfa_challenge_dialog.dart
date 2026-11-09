@@ -12,25 +12,34 @@ import '../../../core/widgets/otp_code_boxes.dart';
 /// application session is issued until resolveSignIn accepts the SMS proof.
 Future<UserCredential> resolveMfaChallenge(
   BuildContext context,
-  MultiFactorResolver resolver,
-) async {
-  final result = await Navigator.of(context, rootNavigator: true)
-      .push<UserCredential>(
-        MaterialPageRoute(
-          settings: const RouteSettings(name: '/mfa_challenge'),
-          builder: (_) => _MfaChallengeScreen(resolver: resolver),
-        ),
-      );
-  if (result == null) {
-    throw FirebaseAuthException(code: 'user-cancelled');
-  }
-  return result;
+  MultiFactorResolver resolver, {
+  required Future<bool> signInFinished,
+}) {
+  final proof = Completer<UserCredential>();
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final route = MaterialPageRoute<void>(
+    settings: const RouteSettings(name: '/mfa_challenge'),
+    builder: (_) =>
+        _MfaChallengeScreen(resolver: resolver, onVerified: proof.complete),
+  );
+  navigator.push(route).then((_) {
+    if (!proof.isCompleted) {
+      proof.completeError(FirebaseAuthException(code: 'user-cancelled'));
+    }
+  });
+  signInFinished.then((success) {
+    // Successful navigation removes this pageless route together with the
+    // login page. Keep it covering login while profile checks are pending.
+    if (!success && route.isActive) navigator.removeRoute(route);
+  });
+  return proof.future;
 }
 
 class _MfaChallengeScreen extends StatefulWidget {
-  const _MfaChallengeScreen({required this.resolver});
+  const _MfaChallengeScreen({required this.resolver, required this.onVerified});
 
   final MultiFactorResolver resolver;
+  final ValueChanged<UserCredential> onVerified;
 
   @override
   State<_MfaChallengeScreen> createState() => _MfaChallengeScreenState();
@@ -212,7 +221,10 @@ class _MfaChallengeScreenState extends State<_MfaChallengeScreen> {
         PhoneMultiFactorGenerator.getAssertion(credential),
       );
       _finished = true;
-      if (mounted) Navigator.pop(context, result);
+      _sendTimeout?.cancel();
+      _resendTimer?.cancel();
+      _focusNode.unfocus();
+      widget.onVerified(result);
     } on FirebaseAuthException catch (e) {
       _failed(e.code);
     } catch (_) {
@@ -230,197 +242,203 @@ class _MfaChallengeScreenState extends State<_MfaChallengeScreen> {
     final canVerify =
         !_busy && hasCodeRequest && RegExp(r'^\d{6}$').hasMatch(_code.text);
 
-    return Directionality(
-      textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
-      child: Scaffold(
-        backgroundColor: Colors.white,
-        body: SafeArea(
-          child: SingleChildScrollView(
-            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-            padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                IconButton.filledTonal(
-                  onPressed: _busy ? null : () => Navigator.pop(context),
-                  icon: const Icon(Icons.arrow_back),
-                  color: Hp.ink,
-                  style: IconButton.styleFrom(backgroundColor: Hp.fill),
-                ),
-                SizedBox(height: 5.h),
-                Container(
-                  width: 18.w,
-                  height: 18.w,
-                  decoration: BoxDecoration(
-                    color: Hp.orangeBg,
-                    borderRadius: BorderRadius.circular(5.w),
-                    border: Border.all(
-                      color: Hp.orange.withValues(alpha: 0.18),
-                    ),
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(
-                    Icons.verified_user_outlined,
-                    size: 30.sp,
-                    color: Hp.orangeText,
-                  ),
-                ),
-                SizedBox(height: 3.h),
-                Text(
-                  L.t('Two-step verification', 'التحقق بخطوتين'),
-                  style: TextStyle(
-                    fontSize: 27.sp,
-                    fontWeight: FontWeight.w900,
+    return PopScope(
+      canPop: !_resolving && !_finished,
+      child: Directionality(
+        textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+        child: Scaffold(
+          backgroundColor: Colors.white,
+          body: SafeArea(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconButton.filledTonal(
+                    onPressed: _busy ? null : () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back),
                     color: Hp.ink,
-                    height: 1.2,
+                    style: IconButton.styleFrom(backgroundColor: Hp.fill),
                   ),
-                ),
-                SizedBox(height: 1.2.h),
-                Text(
-                  hasCodeRequest
-                      ? L.t(
-                          'Enter the 6-digit code sent to ${phone ?? 'your phone'}.',
-                          'أدخل رمز التحقق من 6 أرقام المرسل إلى ${phone ?? 'رقمك المسجّل'}.',
-                        )
-                      : L.t(
-                          'Complete app verification to receive your code.',
-                          'أكمل التحقق من التطبيق لاستلام الرمز.',
-                        ),
-                  style: TextStyle(
-                    fontSize: 14.sp,
-                    fontWeight: FontWeight.w500,
-                    color: Hp.muted,
-                    height: 1.6,
-                  ),
-                ),
-                SizedBox(height: 5.h),
-                if (_busy && !hasCodeRequest)
-                  Center(
-                    child: Column(
-                      children: [
-                        const CircularProgressIndicator(color: Hp.orange),
-                        SizedBox(height: 2.h),
-                        Text(
-                          L.t(
-                            'Sending verification code...',
-                            'جاري إرسال رمز التحقق...',
-                          ),
-                          style: TextStyle(color: Hp.muted, fontSize: 14.sp),
-                        ),
-                      ],
-                    ),
-                  )
-                else if (hasCodeRequest) ...[
-                  OtpCodeBoxes(
-                    controller: _code,
-                    focusNode: _focusNode,
-                    onCompleted: (_) => _verifyCode(),
-                  ),
-                  SizedBox(height: 2.h),
-                ],
-                if (_error != null) ...[
+                  SizedBox(height: 5.h),
                   Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(
-                      horizontal: 4.w,
-                      vertical: 1.5.h,
-                    ),
+                    width: 18.w,
+                    height: 18.w,
                     decoration: BoxDecoration(
-                      color: Hp.dangerBg,
-                      borderRadius: BorderRadius.circular(3.w),
-                    ),
-                    child: Text(
-                      _error!,
-                      style: TextStyle(
-                        color: Hp.danger,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 13.sp,
+                      color: Hp.orangeBg,
+                      borderRadius: BorderRadius.circular(5.w),
+                      border: Border.all(
+                        color: Hp.orange.withValues(alpha: 0.18),
                       ),
                     ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.verified_user_outlined,
+                      size: 30.sp,
+                      color: Hp.orangeText,
+                    ),
                   ),
-                  SizedBox(height: 2.h),
-                ],
-                if (hasCodeRequest)
-                  Center(
-                    child: _resendSeconds > 0
-                        ? Text(
-                            L.t(
-                              'Resend in $_resendSeconds seconds',
-                              'إعادة الإرسال خلال $_resendSeconds ثانية',
-                            ),
-                            style: TextStyle(
-                              color: Hp.muted,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 13.sp,
-                            ),
+                  SizedBox(height: 3.h),
+                  Text(
+                    L.t('Two-step verification', 'التحقق بخطوتين'),
+                    style: TextStyle(
+                      fontSize: 27.sp,
+                      fontWeight: FontWeight.w900,
+                      color: Hp.ink,
+                      height: 1.2,
+                    ),
+                  ),
+                  SizedBox(height: 1.2.h),
+                  Text(
+                    hasCodeRequest
+                        ? L.t(
+                            'Enter the 6-digit code sent to ${phone ?? 'your phone'}.',
+                            'أدخل رمز التحقق من 6 أرقام المرسل إلى ${phone ?? 'رقمك المسجّل'}.',
                           )
-                        : TextButton.icon(
-                            onPressed: _busy
-                                ? null
-                                : () => _send(isResend: true),
-                            icon: const Icon(Icons.refresh),
-                            label: Text(
-                              L.t('Resend code', 'إعادة إرسال الرمز'),
-                            ),
+                        : L.t(
+                            'Complete app verification to receive your code.',
+                            'أكمل التحقق من التطبيق لاستلام الرمز.',
                           ),
-                  )
-                else if (!_busy)
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: _send,
-                      icon: const Icon(Icons.refresh),
-                      label: Text(L.t('Try again', 'حاول مرة أخرى')),
+                    style: TextStyle(
+                      fontSize: 14.sp,
+                      fontWeight: FontWeight.w500,
+                      color: Hp.muted,
+                      height: 1.6,
                     ),
                   ),
-                SizedBox(height: 4.h),
-                if (hasCodeRequest)
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: canVerify ? _verifyCode : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Hp.orange,
-                        disabledBackgroundColor: Hp.fill,
-                        foregroundColor: Hp.onOrange,
-                        padding: EdgeInsets.symmetric(vertical: 2.2.h),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        elevation: 0,
+                  SizedBox(height: 5.h),
+                  if (_busy && !hasCodeRequest)
+                    Center(
+                      child: Column(
+                        children: [
+                          const CircularProgressIndicator(color: Hp.orange),
+                          SizedBox(height: 2.h),
+                          Text(
+                            L.t(
+                              'Sending verification code...',
+                              'جاري إرسال رمز التحقق...',
+                            ),
+                            style: TextStyle(color: Hp.muted, fontSize: 14.sp),
+                          ),
+                        ],
                       ),
-                      child: _busy
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Hp.onOrange,
+                    )
+                  else if (hasCodeRequest) ...[
+                    OtpCodeBoxes(
+                      controller: _code,
+                      focusNode: _focusNode,
+                      onCompleted: (_) => _verifyCode(),
+                    ),
+                    SizedBox(height: 2.h),
+                  ],
+                  if (_error != null) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 4.w,
+                        vertical: 1.5.h,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Hp.dangerBg,
+                        borderRadius: BorderRadius.circular(3.w),
+                      ),
+                      child: Text(
+                        _error!,
+                        style: TextStyle(
+                          color: Hp.danger,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.sp,
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: 2.h),
+                  ],
+                  if (hasCodeRequest)
+                    Center(
+                      child: _resendSeconds > 0
+                          ? Text(
+                              L.t(
+                                'Resend in $_resendSeconds seconds',
+                                'إعادة الإرسال خلال $_resendSeconds ثانية',
+                              ),
+                              style: TextStyle(
+                                color: Hp.muted,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13.sp,
                               ),
                             )
-                          : Text(
-                              L.t('Verify and sign in', 'تأكيد وتسجيل الدخول'),
-                              style: TextStyle(
-                                fontSize: 16.sp,
-                                fontWeight: FontWeight.w900,
+                          : TextButton.icon(
+                              onPressed: _busy
+                                  ? null
+                                  : () => _send(isResend: true),
+                              icon: const Icon(Icons.refresh),
+                              label: Text(
+                                L.t('Resend code', 'إعادة إرسال الرمز'),
                               ),
                             ),
+                    )
+                  else if (!_busy)
+                    Center(
+                      child: TextButton.icon(
+                        onPressed: _send,
+                        icon: const Icon(Icons.refresh),
+                        label: Text(L.t('Try again', 'حاول مرة أخرى')),
+                      ),
                     ),
-                  ),
-                SizedBox(height: 1.5.h),
-                Center(
-                  child: TextButton(
-                    onPressed: _busy ? null : () => Navigator.pop(context),
-                    child: Text(
-                      L.t('Cancel', 'إلغاء'),
-                      style: TextStyle(
-                        color: Hp.muted,
-                        fontSize: 14.sp,
-                        fontWeight: FontWeight.w700,
+                  SizedBox(height: 4.h),
+                  if (hasCodeRequest)
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton(
+                        onPressed: canVerify ? _verifyCode : null,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Hp.orange,
+                          disabledBackgroundColor: Hp.fill,
+                          foregroundColor: Hp.onOrange,
+                          padding: EdgeInsets.symmetric(vertical: 2.2.h),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(99),
+                          ),
+                          elevation: 0,
+                        ),
+                        child: _busy
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Hp.onOrange,
+                                ),
+                              )
+                            : Text(
+                                L.t(
+                                  'Verify and sign in',
+                                  'تأكيد وتسجيل الدخول',
+                                ),
+                                style: TextStyle(
+                                  fontSize: 16.sp,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                      ),
+                    ),
+                  SizedBox(height: 1.5.h),
+                  Center(
+                    child: TextButton(
+                      onPressed: _busy ? null : () => Navigator.pop(context),
+                      child: Text(
+                        L.t('Cancel', 'إلغاء'),
+                        style: TextStyle(
+                          color: Hp.muted,
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

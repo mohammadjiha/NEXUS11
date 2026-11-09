@@ -259,12 +259,17 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
       };
       final data = _ForgotPhoneScreenState._asMap(await auth.resetPasswordViaPhone(payload));
 
-      if (data['needsEmailRecovery'] == true) {
+      if (data['needsSupport'] == true || data['needsEmailRecovery'] == true) {
         await _signOutOfFlow();
         _restartAfterFailedReset();
         if (!mounted) return;
-        _rebuild(() => _isLoading = false);
-        await _recoverByEmail();
+        _rebuild(() {
+          _isLoading = false;
+          _error = L.t(
+            'We could not identify one account for recovery with this number. Contact your gym to recover your account.',
+            'تعذّر تحديد حساب واحد للاسترجاع بهذا الرقم. تواصل مع إدارة النادي لاسترجاع حسابك.',
+          );
+        });
         return;
       }
       // Only an explicit success counts. Anything else must never reach the
@@ -345,10 +350,6 @@ extension _ForgotPhoneScreenStateVerificationId on _ForgotPhoneScreenState {
         _primaryButton(
           label: 'send_otp_code'.tr(context),
           onPressed: _sendOtp,
-        ),
-        TextButton(
-          onPressed: _isLoading ? null : _recoverByEmail,
-          child: Text(L.t('Recover by email', 'استرجاع الحساب بالبريد الإلكتروني')),
         ),
       ],
     );

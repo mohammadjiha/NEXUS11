@@ -176,16 +176,18 @@ exports.resetPasswordViaPhone = functions
 
     const ownerForRecovery = recoveryOwner(owners);
     if (!ownerForRecovery) {
-      // No account list, UID or email is disclosed. The person must prove
-      // ownership independently using the standard email recovery flow.
-      return { success: false, needsEmailRecovery: true };
+      // Do not select an account from a shared number or expose its owners.
+      return { success: false, needsSupport: true };
     }
     const uid = ownerForRecovery.uid;
 
-    // Firebase MFA must never be bypassed through this weaker recovery path.
+    // SMS recovery is allowed for MFA accounts only through an enrolled
+    // phone factor. Password recovery never removes or replaces that factor.
     const authOwner = await admin.auth().getUser(uid);
-    if (authOwner.multiFactor?.enrolledFactors?.length) {
-      return { success: false, needsEmailRecovery: true };
+    const factors = authOwner.multiFactor?.enrolledFactors || [];
+    if (factors.length && !factors.some(factor =>
+      factor.factorId === "phone" && factor.phoneNumber === verifiedPhone)) {
+      return { success: false, needsSupport: true };
     }
 
     // Consume this exact phone authentication once, atomically across calls.

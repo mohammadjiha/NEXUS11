@@ -21,7 +21,6 @@ import '../../data/auth_repository.dart';
 
 part 'forgot_phone_screen/verification_id.dart';
 part 'forgot_phone_screen/step_header.dart';
-part 'forgot_phone_screen/email_recovery.dart';
 part 'forgot_phone_screen/pending_phone_verification.dart';
 
 class ForgotPhoneScreen extends ConsumerStatefulWidget {

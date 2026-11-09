@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,13 +33,17 @@ class AuthController extends Notifier<AsyncValue<void>> {
     return const AsyncValue.data(null);
   }
 
-  void _prepareMfa() {
+  void _prepareMfa(Future<bool> signInFinished) {
     ref.read(authRepositoryProvider).mfaChallengeHandler = (resolver) {
       final context = appRouter.routerDelegate.navigatorKey.currentContext;
       if (context == null) {
         throw FirebaseAuthException(code: 'multi-factor-auth-required');
       }
-      return resolveMfaChallenge(context, resolver);
+      return resolveMfaChallenge(
+        context,
+        resolver,
+        signInFinished: signInFinished,
+      );
     };
   }
 
@@ -85,7 +90,8 @@ class AuthController extends Notifier<AsyncValue<void>> {
     String password, {
     String? requiredGymId,
   }) async {
-    _prepareMfa();
+    final completion = Completer<bool>();
+    _prepareMfa(completion.future);
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(
       () => ref
@@ -112,28 +118,33 @@ class AuthController extends Notifier<AsyncValue<void>> {
       logIgnoredError(caught, 'auth.auth_controller');
       // No router in this isolate (unit tests) — nothing to release.
     }
+    completion.complete(!state.hasError);
     _surfaceRejection();
   }
 
   Future<void> signInWithGoogle({String? requiredGymId}) async {
-    _prepareMfa();
+    final completion = Completer<bool>();
+    _prepareMfa(completion.future);
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(
       () => ref
           .read(authRepositoryProvider)
           .signInWithGoogle(requiredGymId: requiredGymId),
     );
+    completion.complete(!state.hasError);
     _surfaceRejection();
   }
 
   Future<void> signInWithApple({String? requiredGymId}) async {
-    _prepareMfa();
+    final completion = Completer<bool>();
+    _prepareMfa(completion.future);
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(
       () => ref
           .read(authRepositoryProvider)
           .signInWithApple(requiredGymId: requiredGymId),
     );
+    completion.complete(!state.hasError);
     _surfaceRejection();
   }
 
