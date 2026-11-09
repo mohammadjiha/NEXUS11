@@ -50,14 +50,16 @@ Future<void> openWidget(
 }) async {
   await openScreen(
     tester,
-    _Page(scroll: scroll, child: widget),
+    TestPage(scroll: scroll, child: widget),
     role: role,
     db: db,
   );
 }
 
-class _Page extends StatelessWidget {
-  const _Page({required this.scroll, required this.child});
+/// A page holding one widget, scrollable unless [scroll] is false.
+class TestPage extends StatelessWidget {
+  /// Shows [child] in a page.
+  const TestPage({super.key, required this.scroll, required this.child});
   final bool scroll;
   final Widget child;
 

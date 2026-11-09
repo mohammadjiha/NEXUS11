@@ -44,10 +44,12 @@ a row to the history noting it.
 | 2026-11-08 | phase 3 PR | **8.7 / 10** (87.2 / 100) | strict-casts, strict-inference and strict-raw-types on; the 400 issues they raised fixed with no change in behaviour. 153 of 174 screens open in a widget test (was 20), 118 standalone widgets build in one, and 25 screens open on a seeded gym. Coverage 14.5% → 35.4%. |
 | 2026-11-09 | `c55e8d2` (master after the auth hardening merge) | **8.6 / 10** (85.9 / 100) | The MFA and recovery work added 6 Firebase calls in screens (2 → 8), 2 `catch (_)`, and took `verify_phone_2fa_screen.dart` to 815 lines. |
 | 2026-11-09 | auth cleanup PR | **8.7 / 10** (87.5 / 100) | Every Firebase call outside the data layer moved into a repository (8 → 0), both new `catch (_)` log their error, and the 2FA screen's leave dialog moved to a part file (763 lines). Only the generated Phosphor icon table is over 800 lines. |
+| 2026-11-09 | coverage PR | **9.0 / 10** (90.4 / 100) | 252 screens and widgets opened on the seeded gym and used: every control pressed, what it opens filled in and pressed, then closed. Fails on anything that cannot be drawn; found and fixed a crash in the coach's player hero when an id is under 4 characters. Coverage 35.4% → 41.3%. |
 
 ### What earns the next points
 
-- Coverage from 35.4% to 60%: up to +12.3. The opening tests are done; what is left needs
-  tests that act: open the sheets and dialogs, fill the forms, and assert what they write.
+- Coverage from 41.3% to 60%: up to +9.4. Opening and pressing are done; what is left is
+  what the controls do: tests that fill a form with real values and assert what it writes,
+  and tests for the repositories against the fakes.
 - The Phosphor icon table, the one file over 800 lines: +0.2, only if it can be generated
   in parts.
