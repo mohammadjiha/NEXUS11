@@ -26,3 +26,20 @@ test("a broadcast with nothing to say is refused", async () => {
     signedIn(), "invalid-argument");
   await refuses(mod.coachBroadcastToPlayers, { title: "t" }, signedIn(), "invalid-argument");
 });
+
+test("a gym message goes to every member, or only to the people who run it", () => {
+  const doc = (id, data) => ({ id, data: () => data });
+  const members = [
+    doc("owner", { role: "owner" }),
+    doc("admin", { role: "Admin" }),
+    doc("gymAdmin", { role: "gym_admin" }),
+    doc("coach", { role: "coach" }),
+    doc("player", { role: "player" }),
+    doc("gone", { role: "admin", isDeleted: true }),
+  ];
+  const ids = (list) => list.map((m) => m.id);
+  const t = mod._internals;
+  assert.deepEqual(ids(t._gymRecipients(members, false)),
+    ["owner", "admin", "gymAdmin", "coach", "player"]);
+  assert.deepEqual(ids(t._gymRecipients(members, true)), ["owner", "admin", "gymAdmin"]);
+});

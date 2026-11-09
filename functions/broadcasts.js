@@ -212,6 +212,17 @@ exports.coachBroadcastToPlayers = functions
 // Done here rather than in the browser for the same reasons broadcastToAllUsers
 // is: the role check cannot be bypassed, the rate gate actually holds, and the
 // fan-out finishes even if the admin closes the tab mid-send.
+// The members of one gym a broadcast goes to: everyone who is not deleted,
+// or with [management] only its owner and admins.
+function _gymRecipients(memberDocs, management) {
+  return memberDocs.filter((m) => {
+    const u = m.data() || {};
+    if (u.isDeleted === true) return false;
+    if (!management) return true;
+    return ["owner", "admin", "gym_admin"].includes(String(u.role || "").toLowerCase());
+  });
+}
+
 exports.broadcastToGym = functions
   .runWith({ timeoutSeconds: 300, memory: "512MB" })
   .https.onCall(async (data, context) => {
@@ -232,9 +243,15 @@ exports.broadcastToGym = functions
     // Absent gymId means every gym — which is what the panel's "بث لكل
     // الأندية" always claimed to do.
     const gymId = data && data.gymId ? String(data.gymId).trim() : null;
+    // Who in the gym: everyone (the default), or only the people who run it
+    // — the owner and its admins. A note about an invoice is for them, not
+    // for every player.
+    const management = data && data.audience === "management";
 
-    if (!title || !body) {
-      throw new functions.https.HttpsError("invalid-argument", "title and body required.");
+    // Either is enough: a notification with a title and no text is still
+    // sent (see _pushText in shared.js).
+    if (!title && !body) {
+      throw new functions.https.HttpsError("invalid-argument", "title or body required.");
     }
 
     // Same 60s gate as broadcastToAllUsers, and the same doc — a gym broadcast
@@ -256,11 +273,18 @@ exports.broadcastToGym = functions
     // The gym inbox copy the owner's panel reads. Written per gym, alongside
     // the per-member notifications rather than instead of them.
     const gymIds = [];
+    // Each gym's own document: its name for the inbox copy, and its owner.
+    const gymData = {};
     if (gymId) {
       gymIds.push(gymId);
+      const g = await db.collection("gyms").doc(gymId).get();
+      gymData[gymId] = g.exists ? g.data() : {};
     } else {
       const gymsSnap = await db.collection("gyms").get();
-      for (const g of gymsSnap.docs) gymIds.push(g.id);
+      for (const g of gymsSnap.docs) {
+        gymIds.push(g.id);
+        gymData[g.id] = g.data() || {};
+      }
     }
 
     let batch = db.batch();
@@ -286,6 +310,8 @@ exports.broadcastToGym = functions
         body,
         type,
         gymId: gid,
+        gymName: String(gymData[gid].name || ""),
+        audience: management ? "management" : "all",
         senderUid: context.auth.uid,
         senderRole: "super_admin",
         read: false,
@@ -297,8 +323,16 @@ exports.broadcastToGym = functions
     // collection — a where() on gymId is indexed and most sends target one gym.
     for (const gid of gymIds) {
       const members = await db.collection("users").where("gymId", "==", gid).get();
-      for (const m of members.docs) {
-        if (m.data().isDeleted === true) continue;
+      const recipients = _gymRecipients(members.docs, management);
+      // The owner on file, when their own document does not name the gym.
+      if (management) {
+        const ownerId = String(gymData[gid].ownerId || "");
+        if (ownerId && !recipients.some((m) => m.id === ownerId)) {
+          const owner = await db.collection("users").doc(ownerId).get();
+          if (owner.exists && owner.data().isDeleted !== true) recipients.push(owner);
+        }
+      }
+      for (const m of recipients) {
         await enqueue(
           db.collection("users").doc(m.id).collection("notifications").doc(),
           {
@@ -427,3 +461,8 @@ exports.broadcastToAllUsers = functions
 
     return { success: true, sentCount: sentTo, reachable };
   });
+
+// For tests only: not enumerable, so index.js does not export it.
+Object.defineProperty(exports, "_internals", {
+  value: { _gymRecipients },
+});

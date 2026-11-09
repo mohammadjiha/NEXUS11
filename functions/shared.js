@@ -60,6 +60,19 @@ function _authUpdateError(err, uid) {
   return new functions.https.HttpsError("internal", (err && err.message) || "auth-update-failed");
 }
 
+// What a push shows, from a notification's title and body.
+//
+// A notification written with a title and no text (or the other way round)
+// used to be dropped before it was sent: it appeared in the app's list and
+// never on the phone. Whichever of the two exists is now shown, as the
+// message itself, so the phone's banner always has text under the app name.
+function _pushText(title, body) {
+  const t = String(title || "").trim();
+  const b = String(body || "").trim();
+  if (t && b) return { title: t, body: b };
+  return { body: t || b };
+}
+
 // ─── Helper: send FCM push to a single user ──────────────────────────────────
 //
 // Returns what became of the push, as one word:
@@ -87,7 +100,7 @@ async function sendFcmToUser(uid, title, body, data = {}) {
   try {
     await admin.messaging().send({
       token,
-      notification: { title, body },
+      notification: _pushText(title, body),
       data: { ...data },
       android: {
         // Delivery speed. On its own this says nothing about sound.
@@ -191,6 +204,11 @@ function _sessionDate(session) {
 // recognize the real super-admin account as a super admin, and every
 // Cloud Function guarded by _assertCanManageGym then wrongly enforced the
 // "same gym" restriction on someone who is supposed to bypass it.
+// The ways the role is stored, for a query: Firestore cannot fold case.
+const _SUPER_ADMIN_ROLE_SPELLINGS = [
+  "super_admin", "superadmin", "SuperAdmin", "Super_Admin", "SUPER_ADMIN", "SUPERADMIN",
+];
+
 function _isSuperAdminRole(role) {
   const r = (role || "").toLowerCase();
   return r === "super_admin" || r === "superadmin";
@@ -294,8 +312,11 @@ async function _logCoachAction(coachUid, kind) {
 
 async function _notifySuperAdmins(docId, payload) {
   const db = getFirestore();
+  // Every spelling _isSuperAdminRole accepts. The query used to name two of
+  // them, so an account stored as "superadmin" ran the product and was told
+  // nothing.
   const snap = await db.collection("users")
-    .where("role", "in", ["super_admin", "SuperAdmin"]).get();
+    .where("role", "in", _SUPER_ADMIN_ROLE_SPELLINGS).get();
   if (snap.empty) {
     console.warn("[notifySuperAdmins] no super admin accounts found");
     return;
@@ -400,6 +421,7 @@ module.exports = {
   DEVICE_TRANSFER_WINDOW_MS,
   JOD_TO_USD,
   _PHONE_SEPARATORS,
+  _SUPER_ADMIN_ROLE_SPELLINGS,
   _ammanNow,
   _assertCanManageGym,
   _authUpdateError,
@@ -413,6 +435,7 @@ module.exports = {
   _isSuperAdminRole,
   _logCoachAction,
   _notifySuperAdmins,
+  _pushText,
   _recentDeviceTransfers,
   _sessionDate,
   _trophyDay,

@@ -34,3 +34,24 @@ test("a push carries only short string ids from the allowed list", () => {
   }), { chatId: "c1", senderId: "s1" });
   assert.deepEqual(t._linkIds(null), {});
 });
+
+test("a notification with only a title, or only a text, is still pushed", () => {
+  const t = mod._internals;
+  assert.deepEqual(t._pushFor({ title: "Gym closed tomorrow", body: "" }),
+    { title: "🔔 Gym closed tomorrow", body: "" });
+  assert.deepEqual(t._pushFor({ title: "  ", body: "Bring your card" }),
+    { title: "🔔 Bring your card", body: "" });
+  assert.equal(t._pushFor({ title: "", body: "" }), null);
+  assert.equal(t._pushFor({}), null);
+  assert.equal(t._pushFor(null), null);
+});
+
+test("the push headline gets the type's emoji unless it already opens with one", () => {
+  const t = mod._internals;
+  assert.deepEqual(t._pushFor({ title: "Hello", body: "Text", type: "info" }),
+    { title: "ℹ️ Hello", body: "Text" });
+  assert.deepEqual(t._pushFor({ title: "⏰ Late", body: "Text", type: "payment_reminder" }),
+    { title: "⏰ Late", body: "Text" });
+  assert.deepEqual(t._pushFor({ title: "From the top", body: "Text", type: "super_admin_message" }),
+    { title: "📣 From the top", body: "Text" });
+});

@@ -8,7 +8,6 @@ import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/presentation/screens/club360_screen.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
-import '../../../auth/data/auth_repository.dart';
 import '../../../spotter/gym_location_picker_screen.dart';
 import '../../data/sa_actions.dart';
 import '../../data/super_admin_repository.dart';
@@ -299,6 +298,8 @@ Expanded(child: CustomScrollView(
     final t = TextEditingController();
     final b = TextEditingController();
     var type = 'info';
+    // Who gets it: only the people who run the club, or every member.
+    var audience = 'management';
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -316,6 +317,19 @@ Expanded(child: CustomScrollView(
               ],
               onChanged: (v) => setD(() => type = v ?? 'info'),
             ),
+            DropdownButton<String>(
+              value: audience,
+              isExpanded: true,
+              items: [
+                DropdownMenuItem(
+                    value: 'management',
+                    child: Text(L.t('Owner and admins only', 'صاحب النادي والأدمن بس'))),
+                DropdownMenuItem(
+                    value: 'all',
+                    child: Text(L.t('Everyone in the club', 'كل أعضاء النادي'))),
+              ],
+              onChanged: (v) => setD(() => audience = v ?? 'management'),
+            ),
             TextField(controller: t, decoration: InputDecoration(labelText: L.t('Title', 'العنوان'))),
             TextField(
                 controller: b,
@@ -330,19 +344,24 @@ Expanded(child: CustomScrollView(
       ),
     );
     if (ok != true || t.text.trim().isEmpty) return;
-    final me = ref.read(currentUserModelProvider).asData?.value;
-    await _run(
-      () => ref.read(superAdminServiceProvider).sendMessageToGym(
-            gymId: _id,
-            gymName: g['name'] as String? ?? '',
-            ownerUid: g['ownerId'] as String? ?? '',
-            title: t.text.trim(),
-            body: b.text.trim(),
-            type: type,
-            superAdminUid: me?.uid ?? '',
-          ),
-      ok: L.t('Sent ✅', 'انبعتت ✅'),
-    );
+    // Through the broadcastToGym function, which writes the club's inbox
+    // copy and a notification for each recipient — the notification is what
+    // rings their phone. Writing from here reached the owner only, and
+    // nobody at all when the club had no owner on file.
+    try {
+      final res = await ref
+          .read(superAdminRepositoryProvider)
+          .callFunction('broadcastToGym', {
+        'gymId': _id,
+        'title': t.text.trim(),
+        'body': b.text.trim(),
+        'type': type,
+        'audience': audience,
+      });
+      if (mounted) AppSnackbar.auto(context, gymMessageOutcomeText(res));
+    } catch (e) {
+      if (mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
+    }
   }
 
   Future<void> _edit(Map<String, dynamic> g) async {
