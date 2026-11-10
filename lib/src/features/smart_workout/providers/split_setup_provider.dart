@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
 import '../../../../core/localization/app_localizations.dart';
+import '../../../core/constants/feature_flags.dart';
 import '../../../core/services/reminder_defaults.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../gym/models/exercise_model.dart';
