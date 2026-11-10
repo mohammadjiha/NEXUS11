@@ -84,7 +84,9 @@ service cloud.firestore {
 
     function canManageChat(chatId) {
       let members = get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
-      return canManageGym() && members is list && members.size() == 2 &&
+      // Owner/admin only: a coach is a participant of their own chats, and
+      // has no business clearing another coach's conversations.
+      return canAdminGym() && members is list && members.size() == 2 &&
         currentUserGymId() != '' &&
         userGymId(members[0]) == currentUserGymId() &&
         userGymId(members[1]) == currentUserGymId();

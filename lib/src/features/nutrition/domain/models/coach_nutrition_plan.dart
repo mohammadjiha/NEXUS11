@@ -182,10 +182,10 @@ Map<String, dynamic> coachMealProgress(
       if (tracking[i]['completed'] == true) plan.meals[i],
   ];
   return {
-    'proteinCurrent': eaten.fold<double>(0, (sum, m) => sum + m.totalProtein),
-    'carbsCurrent': eaten.fold<double>(0, (sum, m) => sum + m.totalCarbs),
-    'fatCurrent': eaten.fold<double>(0, (sum, m) => sum + m.totalFat),
-    'caloriesCurrent': eaten.fold<int>(0, (sum, m) => sum + m.totalCalories),
+    'proteinCurrent': eaten.fold<double>(0, (acc, m) => acc + m.totalProtein),
+    'carbsCurrent': eaten.fold<double>(0, (acc, m) => acc + m.totalCarbs),
+    'fatCurrent': eaten.fold<double>(0, (acc, m) => acc + m.totalFat),
+    'caloriesCurrent': eaten.fold<int>(0, (acc, m) => acc + m.totalCalories),
     'proteinTarget': plan.computedProtein,
     'carbsTarget': plan.computedCarbs,
     'fatTarget': plan.computedFat,
