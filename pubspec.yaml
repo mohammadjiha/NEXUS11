@@ -186,9 +186,8 @@ dependency_overrides:
 flutter_launcher_icons:
   android: true
   ios: true
-  # The brand tile: the white mark on navy (#252B5C, Hp.ink) — the same tile
-  # the app shows on the login screen and as the AI coach's avatar, and the
-  # same navy as the splash that opens right after the icon is tapped.
+  # The brand tile: the round mark (nexus_logo_circle_white.png) on navy
+  # (#252B5C, Hp.ink), the same badge the splash and every screen show.
   image_path: "assets/images/nexus_app_icon.png"
   # Android adaptive icon: navy background layer, white mark on transparency
   # as the foreground, sized inside the adaptive-icon safe zone so no launcher
@@ -210,15 +209,16 @@ flutter_launcher_icons:
 # the user sees a colour flash between them — which is exactly what a white
 # native splash handing over to an orange Flutter one produced.
 #
-# The white logo is a generated recolour of nexus_logo.png; the native splash
-# cannot tint an image the way Image.asset(color:) does, so it needs its own
-# white file.
+# The logo is the round mark (nexus_logo_circle_white.png): the N cut to a
+# circle, exactly as Android 12+ shows its splash icon, so every launch path
+# and every screen shows the same badge. Android 12 keeps the full square mark
+# because the OS cuts it to that circle itself.
 #
 # Regenerate after any change here:  dart run flutter_native_splash:create
 flutter_native_splash:
   color: "#252B5C"
-  image: assets/images/nexus_logo_white.png
-  image_dark: assets/images/nexus_logo_white.png
+  image: assets/images/nexus_logo_circle_white.png
+  image_dark: assets/images/nexus_logo_circle_white.png
   color_dark: "#252B5C"
   android_12:
     image: assets/images/nexus_logo_white.png

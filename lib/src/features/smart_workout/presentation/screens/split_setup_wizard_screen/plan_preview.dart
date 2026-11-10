@@ -362,25 +362,13 @@ extension _PlanPreview on _SplitSetupWizardScreenState {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // The app icon — its white mark on a tile in the new indigo, so
-          // the coach speaks as the app (as the AI chat's avatar does).
-          Container(
+          // The app's round mark, so the coach speaks as the app (as the AI
+          // chat's avatar does).
+          Image.asset(
+            'assets/images/nexus_logo_circle.png',
             width: 7.w,
             height: 7.w,
-            padding: EdgeInsets.all(1.6.w),
-            decoration: BoxDecoration(
-              color: Hp.orange,
-              borderRadius: BorderRadius.circular(2.w),
-            ),
-            child: Image.asset(
-              'assets/images/nexus_logo_white.png',
-              fit: BoxFit.contain,
-              errorBuilder: (_, _, _) => Image.asset(
-                'assets/images/nexus_logo.png',
-                fit: BoxFit.contain,
-                color: Colors.white,
-              ),
-            ),
+            fit: BoxFit.contain,
           ),
           SizedBox(width: 3.w),
           Expanded(

@@ -330,7 +330,7 @@ class _AchievementCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Image.asset('assets/images/nexus_logo_white.png',
+                    Image.asset('assets/images/nexus_logo_circle_white.png',
                         height: 22, errorBuilder: (_, _, _) => const Text(
                             'NEXUS',
                             style: TextStyle(

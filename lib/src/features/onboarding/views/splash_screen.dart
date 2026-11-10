@@ -103,7 +103,7 @@ class _SplashScreenState extends State<SplashScreen>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Image.asset(
-                    'assets/images/nexus_logo_white.png',
+                    'assets/images/nexus_logo_circle_white.png',
                     width: 28.w,
                     height: 28.w,
                     cacheWidth: decodePx(context, 28.w),

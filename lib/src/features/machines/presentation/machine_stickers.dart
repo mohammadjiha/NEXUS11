@@ -23,7 +23,7 @@ Future<void> printMachineStickers(
   pw.MemoryImage? logo;
   try {
     logo = pw.MemoryImage(
-      (await rootBundle.load('assets/images/nexus_logo.png'))
+      (await rootBundle.load('assets/images/nexus_logo_circle.png'))
           .buffer
           .asUint8List(),
     );

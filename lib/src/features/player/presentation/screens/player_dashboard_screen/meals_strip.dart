@@ -137,7 +137,7 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
             // The AI is the app: its colour mark on its own, the same face
             // as in the AI coach chat.
             iconOverride: Image.asset(
-              'assets/images/nexus_logo.png',
+              'assets/images/nexus_logo_circle.png',
               fit: BoxFit.contain,
               cacheWidth: decodePx(context, 12.w),
             ),
@@ -493,7 +493,7 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
                   // The app's own mark, no circle behind it: the AI coach is
                   // NEXUS itself.
                   Image.asset(
-                    'assets/images/nexus_logo.png',
+                    'assets/images/nexus_logo_circle.png',
                     width: 11.w,
                     height: 11.w,
                     fit: BoxFit.contain,
