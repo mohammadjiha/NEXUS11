@@ -287,18 +287,38 @@ String _reps(String level, String goal, bool focal,
   }
 }
 
-int _rest(String level, String goal, bool focal) {
+/// Rest between sets (seconds). Multi-joint lifts get more than isolation
+/// work: a squat or a row tires the whole body, and a short rest there costs
+/// reps on the next sets (the volume that builds the muscle), while a curl
+/// recovers quickly. Evidence: rests over ~60 s help hypertrophy a little,
+/// with no clear gain past ~90 s on average (Singer et al. 2024), but heavy
+/// compound work keeps its reps better with 2-3 min (Schoenfeld et al.
+/// 2016); heavy strength work 3-5 min (NSCA). Starting points — the player
+/// changes any exercise's rest in the session, and the session times the
+/// real rest.
+///   strength   main lift 2.5-3 min, other compound 2 min, isolation 1.5;
+///   power      main lift 2.5 min, other compound 2 min, isolation 1.5;
+///   muscle     compound 2 min, isolation 75 s;
+///   fat loss   compound 75-90 s, isolation 45 s (density, without
+///              gutting the big lifts);
+///   recomp / maintain  compound 90 s, isolation 60 s.
+int _rest(String level, String goal, bool focal, {bool isolation = false}) {
   switch (goal) {
     // Heavy and fast sets need the full recovery between them.
     case 'strength':
-      return focal ? (WorkoutPlanEngine.normalizeLevel(level) == 'beginner' ? 150 : 180) : 120;
+      if (isolation) return 90;
+      return focal
+          ? (WorkoutPlanEngine.normalizeLevel(level) == 'beginner' ? 150 : 180)
+          : 120;
     case 'power':
-      return focal ? 150 : 90;
+      if (isolation) return 90;
+      return focal ? 150 : 120;
     case 'fat_loss':
-      return 45;
-    case 'muscle_gain':
+      if (isolation) return 45;
       return focal ? 90 : 75;
+    case 'muscle_gain':
+      return isolation ? 75 : 120;
     default:
-      return WorkoutPlanEngine.normalizeLevel(level) == 'advanced' ? 60 : 75;
+      return isolation ? 60 : 90;
   }
 }

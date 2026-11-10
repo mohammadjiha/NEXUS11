@@ -19,6 +19,7 @@ class Readiness {
     required this.soreness,
     this.pain = false,
     this.painRegion = '',
+    this.illness = 0,
   });
 
   /// 0 slept well, 1 a bit short, 2 badly.
@@ -35,14 +36,36 @@ class Readiness {
   final bool pain;
   final String painRegion;
 
-  /// Normal energy is a normal day — it adds nothing; drained counts double.
-  int get score => sleep + (energy == 2 ? 2 : 0) + soreness;
+  /// Feeling ill (the "neck check" sports medicine uses — a rule of thumb,
+  /// not a diagnosis):
+  ///   0 not ill;
+  ///   1 above the neck only (runny nose, mild sore throat): training can
+  ///     go on, lighter, if the warm-up feels fine;
+  ///   2 below the neck or whole body (fever, body aches, chest congestion,
+  ///     vomiting / diarrhoea): no training today;
+  ///   3 a warning sign (chest pain, shortness of breath, fainting or
+  ///     dizziness, a racing or irregular heartbeat): stop and get medical
+  ///     care — never "train through it".
+  final int illness;
 
-  ReadinessVerdict get verdict => score >= 5
-      ? ReadinessVerdict.rest
-      : score >= 3
-          ? ReadinessVerdict.lighter
-          : ReadinessVerdict.go;
+  /// Normal energy is a normal day — it adds nothing; drained counts double;
+  /// a head cold adds one.
+  int get score =>
+      sleep + (energy == 2 ? 2 : 0) + soreness + (illness == 1 ? 1 : 0);
+
+  /// Illness below the neck or a warning sign decides on its own; the rest
+  /// is the score. A tired score never cancels the session by itself: it
+  /// offers a lighter one, and the first work set has the last word (the
+  /// session's set advice, progression_engine.dart).
+  ReadinessVerdict get verdict => illness >= 3
+      ? ReadinessVerdict.medical
+      : illness == 2
+          ? ReadinessVerdict.sick
+          : score >= 5
+              ? ReadinessVerdict.rest
+              : score >= 3
+                  ? ReadinessVerdict.lighter
+                  : ReadinessVerdict.go;
 
   Map<String, dynamic> toJson() => {
         'sleep': sleep,
@@ -50,6 +73,7 @@ class Readiness {
         'soreness': soreness,
         'pain': pain,
         if (pain) 'painRegion': painRegion,
+        if (illness > 0) 'illness': illness,
         'score': score,
       };
 }
@@ -63,6 +87,12 @@ enum ReadinessVerdict {
 
   /// Offer the lighter session — or a rest day instead.
   rest,
+
+  /// Ill below the neck: no training today, the way back eases in.
+  sick,
+
+  /// A warning sign: stop, get medical care. No session is offered.
+  medical,
 }
 
 /// Today's session, lighter: one set fewer (never under 2), one more rep in

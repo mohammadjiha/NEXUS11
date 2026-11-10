@@ -90,11 +90,39 @@ test("one session is not enough to suggest anything", () => {
   assert.equal(t._suggestFor("Squat", []), null);
 });
 
-test("three flat sessions at one weight suggest a lighter week", () => {
-  const flat = t._appearance(exLog([10, 10, 10]), null);
-  const s = t._suggestFor("Squat", [flat, flat, flat]);
+const DAY = 86400000;
+const flatAt = (daysAgo) => t._appearance(exLog([10, 10, 10]), null, true, Date.UTC(2026, 10, 30) - daysAgo * DAY);
+
+test("four flat sessions over three weeks at one weight suggest a lighter week", () => {
+  const s = t._suggestFor("Squat", [flatAt(0), flatAt(7), flatAt(14), flatAt(21)]);
   assert.equal(s.kind, "deload");
   assert.equal(s.proposed.weight, 55);
+  assert.match(s.reasonEn, /^4 sessions/);
+});
+
+test("three flat sessions, or four within a fortnight, are not a plateau yet", () => {
+  assert.equal(t._suggestFor("Squat", [flatAt(0), flatAt(7), flatAt(14)]), null);
+  assert.equal(t._suggestFor("Squat", [flatAt(0), flatAt(3), flatAt(7), flatAt(10)]), null);
+  const undated = t._appearance(exLog([10, 10, 10]), null);
+  assert.equal(t._suggestFor("Squat", [undated, undated, undated, undated]), null);
+});
+
+test("a set flagged for pain or form breakdown is never 'easy'", () => {
+  const painful = exLog([12, 12, 12]);
+  painful.sets[2].pain = true;
+  const sloppy = exLog([12, 12, 12]);
+  sloppy.sets[0].formBreak = true;
+  assert.equal(t._appearance(painful, null).easy, false);
+  assert.equal(t._appearance(sloppy, null).easy, false);
+  const ok = t._appearance(exLog([12, 12, 12]), null);
+  assert.equal(t._suggestFor("Squat", [t._appearance(painful, null), ok]), null);
+});
+
+test("weight goes up by the smallest step, and not when that step is too big a jump", () => {
+  const heavy = t._appearance(exLog([12, 12, 12], { targetWeight: 100 }), null);
+  assert.equal(t._suggestFor("Squat", [heavy, heavy]).proposed.weight, 102.5);
+  const light = t._appearance(exLog([12, 12, 12], { targetWeight: 10 }), null);
+  assert.equal(t._suggestFor("Lateral raise", [light, light]), null);
 });
 
 test("weekly set targets rise with the level", () => {

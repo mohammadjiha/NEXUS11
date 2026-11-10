@@ -38,6 +38,11 @@ String canonicalBodyGoal(String? raw) {
       g.contains('سرعة')) {
     return 'power';
   }
+  // "Gain weight" / "زيادة وزن" is a surplus goal, not fat loss.
+  if ((g.contains('gain') || g.contains('زياد') || g.contains('bulk')) &&
+      (g.contains('weight') || g.contains('وزن'))) {
+    return 'build_muscle';
+  }
   if (g.contains('fat') || g.contains('lose') || g.contains('cut') ||
       g.contains('weight') || g.contains('تنشيف') || g.contains('دهون') ||
       g.contains('وزن')) {

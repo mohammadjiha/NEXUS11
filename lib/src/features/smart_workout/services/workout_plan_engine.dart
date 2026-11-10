@@ -9,6 +9,7 @@ import '../models/exercise_meta.dart';
 import '../models/routine_model.dart';
 import '../providers/gym_training_provider.dart' show gymHasMachineFor;
 import '../providers/split_setup_provider.dart';
+import 'progression_engine.dart';
 import 'training_conditions.dart';
 
 part 'workout_plan_engine/day_volume.dart';
@@ -124,12 +125,23 @@ class WorkoutPlanEngine {
         ],
       );
 
+  /// Rest between sets the plan prescribes, in seconds — see [_rest].
+  /// [goal] is a normalized goal (TrainingProfile.normalizedGoal); [main]
+  /// is the day's main lift; [isolation] a single-joint exercise.
+  static int restSecondsFor(String level, String goal,
+          {bool main = false, bool isolation = false}) =>
+      _rest(level, goal, main, isolation: isolation);
+
   /// How many exercises fit a session of [minutes] at this level and goal:
   /// ~5 min of warm-up, then per exercise its sets × (~40 s of work + the
-  /// rest this plan prescribes) plus a minute to set up. Never fewer than 3.
+  /// rest this plan prescribes — the mean of a multi-joint lift's and an
+  /// isolation exercise's) plus a minute to set up. Never fewer than 3.
   static int exercisesForMinutes(int minutes, String level, String goal) {
     final sets = (_focalSets(level) + _normalSets(level)) / 2;
-    final perSet = 40 + _rest(level, goal, false);
+    final perSet = 40 +
+        (_rest(level, goal, false) +
+                _rest(level, goal, false, isolation: true)) /
+            2;
     final perExercise = sets * perSet / 60 + 1;
     final n = ((minutes - 5) / perExercise).round();
     return max(3, n);

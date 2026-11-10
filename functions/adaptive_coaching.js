@@ -50,7 +50,10 @@ function _exerciseSlug(name) {
 /// [trustRir] false during the player's first weeks: "how many reps were
 /// left" is a skill people learn, and early answers are mostly guesses, so
 /// the suggestions lean on reps, sets and the session rating alone until then.
-function _appearance(exLog, feedback, trustRir = true) {
+///
+/// [atMs] is when the session happened (ms since epoch, 0 when unknown); the
+/// stall rule needs the appearances to span enough calendar time.
+function _appearance(exLog, feedback, trustRir = true, atMs = 0) {
   const sets = Array.isArray(exLog.sets) ? exLog.sets : [];
   const range = _parseRepRange(exLog.targetReps);
   const done = sets.filter((x) => x && !x.skipped);
@@ -65,7 +68,12 @@ function _appearance(exLog, feedback, trustRir = true) {
   const topReps = !!range && reps.length > 0 && reps.length === done.length &&
     reps.every((r) => r >= range[1]);
   const underReps = !!range && reps.some((r) => r < range[0]);
+  // A set the player marked as painful or as form breaking down is not
+  // evidence of being ready for more — mirrors the app's ProgressionEngine.
+  const flagged = done.some((x) => x.pain === true || x.formBreak === true);
   return {
+    at: Number.isFinite(atMs) ? atMs : 0,
+    flagged,
     range,
     allDone,
     topReps,
@@ -78,7 +86,8 @@ function _appearance(exLog, feedback, trustRir = true) {
     targetSets: Number(exLog.targetSets) || sets.length || 0,
     targetReps: String(exLog.targetReps || ""),
     targetWeight: Number(exLog.targetWeight) || 0,
-    easy: allDone && topReps && !(rating !== null && rating >= 3) &&
+    easy: allDone && topReps && !flagged &&
+      !(rating !== null && rating >= 3) &&
       !(avgRir !== null && avgRir < 1),
     hard: done.length < sets.length || underReps || rating === 4 ||
       (avgRir !== null && avgRir === 0 && rating !== null && rating >= 3),
@@ -88,6 +97,10 @@ function _appearance(exLog, feedback, trustRir = true) {
 function _fmtKg(x) {
   return Number.isInteger(x) ? String(x) : x.toFixed(1);
 }
+
+const STEP_MAX_JUMP = 0.125;
+const STALL_SESSIONS = 4;
+const STALL_DAYS = 21;
 
 /// One suggestion for an exercise from its appearances (newest first), or null.
 function _suggestFor(name, apps) {
@@ -102,7 +115,11 @@ function _suggestFor(name, apps) {
       ? { ar: ` وضل معك تقريباً ${Math.round(a.avgRir)} تكرارات`, en: ` with about ${Math.round(a.avgRir)} reps left` }
       : { ar: "", en: "" };
     if (w > 0) {
-      const nw = _round25(Math.max(w * 1.05, w + 2.5));
+      // The smallest plate step, not a percentage: and when that step is too
+      // big a jump for a light weight (> 12.5%), suggest nothing — the app
+      // adds reps first in the session instead.
+      const nw = _round25(w + 2.5);
+      if ((nw - w) / w > STEP_MAX_JUMP) return null;
       return {
         kind: "weight_up",
         current: cur,
@@ -156,19 +173,25 @@ function _suggestFor(name, apps) {
     return null;
   }
 
-  if (apps.length >= 3 && w > 0) {
-    const [n, m, o] = apps;
-    const sameW = n.maxKg > 0 && n.maxKg === m.maxKg && m.maxKg === o.maxKg;
+  // A plateau needs more than three sessions: 4 appearances over at least
+  // 21 days (same as the app's ProgressionEngine.detectPlateau), all at one
+  // weight with no rep gain. Fewer is ordinary day-to-day noise.
+  if (apps.length >= STALL_SESSIONS && w > 0) {
+    const n = apps[0];
+    const o = apps[STALL_SESSIONS - 1];
+    const window = apps.slice(0, STALL_SESSIONS);
+    const sameW = n.maxKg > 0 && window.every((x) => x.maxKg === n.maxKg);
     const noGain = n.maxReps <= o.maxReps;
-    if (sameW && noGain && !n.easy && !n.hard) {
+    const spanOk = n.at > 0 && o.at > 0 && n.at - o.at >= STALL_DAYS * 86400000;
+    if (sameW && noGain && spanOk && !n.easy && !n.hard && !n.flagged) {
       const nw = _round25(w * 0.9);
       if (nw > 0 && nw < w) {
         return {
           kind: "deload",
           current: cur,
           proposed: { ...cur, weight: nw },
-          reasonAr: `3 جلسات على نفس الوزن (${_fmtKg(n.maxKg)} كغ) بدون تحسّن بالتكرار. أسبوع أخف (${_fmtKg(nw)} كغ) بيساعدك تكسر الثبات وترجع أقوى.`,
-          reasonEn: `3 sessions at the same weight (${_fmtKg(n.maxKg)} kg) with no rep gains. A lighter week (${_fmtKg(nw)} kg) helps break the plateau.`,
+          reasonAr: `${STALL_SESSIONS} جلسات على نفس الوزن (${_fmtKg(n.maxKg)} كغ) بدون تحسّن بالتكرار. أسبوع أخف (${_fmtKg(nw)} كغ) بيساعدك تكسر الثبات وترجع أقوى.`,
+          reasonEn: `${STALL_SESSIONS} sessions at the same weight (${_fmtKg(n.maxKg)} kg) with no rep gains. A lighter week (${_fmtKg(nw)} kg) helps break the plateau.`,
         };
       }
     }
@@ -268,8 +291,10 @@ exports.onWorkoutFeedback = functions.firestore
       const apps = [];
       for (const s of sessions) {
         const e = (s.exercisesLog || []).find((x) => x && x.name === exName);
-        if (e && e.targetReps !== undefined) apps.push(_appearance(e, s.feedback, trustRir));
-        if (apps.length >= 3) break;
+        if (e && e.targetReps !== undefined) {
+          apps.push(_appearance(e, s.feedback, trustRir, Date.parse(String(s.timestampIso || "")) || 0));
+        }
+        if (apps.length >= STALL_SESSIONS) break;
       }
       const sug = _suggestFor(exName, apps);
       if (!sug) continue;

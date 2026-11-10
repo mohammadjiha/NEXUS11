@@ -47,6 +47,12 @@ class TrainingProfile {
   /// weight goes up one step only after the reps are all there.
   final Map<String, ({double weight, bool reached, int reps})> last;
 
+  /// Per exercise, its logged sessions (newest first) — what «قرار الكوتش»
+  /// (progression_engine.dart) decides the next weight from: reps against
+  /// the range, reps left, form, pain, rest and machine. Empty = only [last]
+  /// is known.
+  final Map<String, List<ExerciseAppearance>> recent;
+
   /// Where the player trains: 'gym' (every exercise) or 'home' (only what
   /// [homeEquipment] allows). From the training profile in the setup.
   final String place;
@@ -117,6 +123,7 @@ class TrainingProfile {
     this.avoidPatterns = const {},
     this.avoidTokens = const {},
     this.last = const {},
+    this.recent = const {},
     this.place = 'gym',
     this.homeEquipment = const {},
     this.preferred = const {},
@@ -160,6 +167,7 @@ class TrainingProfile {
     int? comebackSetDrop,
     int? comebackRirPlus,
     Set<String>? gymAbsent,
+    Map<String, List<ExerciseAppearance>>? recent,
   }) =>
       TrainingProfile(
         goal: goal ?? this.goal,
@@ -175,6 +183,7 @@ class TrainingProfile {
         avoidPatterns: avoidPatterns,
         avoidTokens: avoidTokens,
         last: last,
+        recent: recent ?? this.recent,
         place: place ?? this.place,
         homeEquipment: homeEquipment ?? this.homeEquipment,
         preferred: preferred ?? this.preferred,
@@ -251,6 +260,10 @@ class TrainingProfile {
   /// This profile with what the player's gym doesn't have.
   TrainingProfile withGym(Set<String> absent) =>
       absent.isEmpty ? this : _copy(gymAbsent: absent);
+
+  /// This profile with the player's logged sessions per exercise.
+  TrainingProfile withRecent(Map<String, List<ExerciseAppearance>> recent) =>
+      recent.isEmpty ? this : _copy(recent: recent);
 
   /// This profile with the coach-reviewed exercise facts.
   TrainingProfile withMeta(Map<String, ExerciseMeta> meta) => _copy(meta: meta);
@@ -449,6 +462,11 @@ class TrainingProfile {
         g.contains('سرعة') ||
         g.contains('انفجار')) {
       return 'power';
+    }
+    // "Gain weight" / "زيادة وزن" is a surplus goal, not fat loss.
+    if ((g.contains('gain') || g.contains('زياد') || g.contains('bulk')) &&
+        (g.contains('weight') || g.contains('وزن'))) {
+      return 'muscle_gain';
     }
     if (g.contains('fat') ||
         g.contains('lose') ||

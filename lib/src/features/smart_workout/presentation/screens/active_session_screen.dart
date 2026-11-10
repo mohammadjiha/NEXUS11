@@ -45,6 +45,7 @@ import '../../providers/workout_history_provider.dart';
 import '../../services/ai_training_text.dart' show whyFallback;
 import '../../services/exercise_alternatives.dart';
 import '../../services/intro_week.dart';
+import '../../services/progression_engine.dart';
 import '../../services/readiness.dart';
 import '../../services/workout_plan_engine.dart';
 import '../../utils/workout_labels.dart';
@@ -66,6 +67,7 @@ part 'active_session_screen/exercise_section.dart';
 part 'active_session_screen/exercise_tools.dart';
 part 'active_session_screen/focus_panel.dart';
 part 'active_session_screen/rest_overlay.dart';
+part 'active_session_screen/coach_decision.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -109,6 +111,12 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// [setState] for the extensions in active_session_screen/: it is
   /// @protected, so only this class may call it directly.
   void _rebuild(VoidCallback fn) => setState(fn);
+
+  /// The rest each exercise's plan prescribes; 90 s when it has none.
+  static Map<int, int> _planRests(List<RoutineExercise> exercises) => {
+        for (int i = 0; i < exercises.length; i++)
+          i: exercises[i].restTime > 0 ? exercises[i].restTime : 90,
+      };
 
   int _currentExerciseIndex = 0;
 
@@ -171,8 +179,25 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   // coach only ONE notification (no flooding).
   final Set<int> _coachSkipNotified = {};
 
-  // Per-exercise rest duration in seconds. Defaults to 90 s.
+  // Per-exercise rest duration in seconds: the plan's own rest for the
+  // exercise (heavy lifts longer, isolation shorter), 90 s when it has none.
   late Map<int, int> _restDurations;
+
+  /// «قرار الكوتش» per exercise (progression_engine.dart): what the starting
+  /// weight does and why — shown under the exercise, saved with the log.
+  final Map<int, ProgressionDecision> _decisions = {};
+
+  /// In-session advice already given or turned down: an exercise index
+  /// (weight advice, once per exercise) or "exercise:set" (more rest).
+  final Set<String> _advised = {};
+
+  /// Exercises stopped or eased for pain in the set check — ticked in the
+  /// after-workout pain question.
+  final Set<String> _painStopped = {};
+
+  /// When the last set was logged, and of which exercise — the real rest.
+  DateTime? _lastSetAt;
+  int? _lastSetEx;
 
   // The set whose fate is decided by the CURRENT rest: tapping a set box (or
   // "log set") no longer marks it done immediately — it goes "pending" while
@@ -218,23 +243,34 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     }
 
     // Carry LAST week's numbers forward: pre-fill weight + reps from the last
-    // session of the same exercise, and if it hit target, suggest a small
-    // progressive bump (+2.5kg). Safe in initState.
+    // session of the same exercise, and let «قرار الكوتش» decide whether it
+    // moves (_prefillFromHistory). Safe in initState. The session log loads
+    // on its own stream: when it lands, the weights are worked out again
+    // (never over a number the player typed).
     Future.microtask(() {
-      ref.listenManual(exerciseHistoryProvider, (_, historyAsync) {
-        historyAsync.whenData((history) {
-          for (int i = 0; i < _exercises.length; i++) {
-            _prefillFromHistory(i, history);
-          }
-          if (mounted) setState(() {});
-        });
-      }, fireImmediately: true);
+      void prefillAll() {
+        final history = ref.read(exerciseHistoryProvider).asData?.value;
+        if (history == null || !mounted) return;
+        for (int i = 0; i < _exercises.length; i++) {
+          _prefillFromHistory(i, history);
+        }
+        setState(() {});
+      }
+
+      ref.listenManual(exerciseHistoryProvider, (_, _) => prefillAll(),
+          fireImmediately: true);
+      ref.listenManual(workoutHistoryProvider, (before, now) {
+        // Only the first load matters here; later changes are this
+        // session's own save.
+        if ((before == null || before.isEmpty) && now.isNotEmpty) {
+          prefillAll();
+        }
+      });
     });
 
-    // Initialize per-exercise rest durations to 90 s
-    _restDurations = {
-      for (int i = 0; i < _exercises.length; i++) i: 90,
-    };
+    // Each exercise's rest is the plan's (it was always 90 s here, whatever
+    // the plan said: a heavy squat and a curl rested the same).
+    _restDurations = _planRests(_exercises);
 
     // Initialize sets
     _exerciseSets = {};

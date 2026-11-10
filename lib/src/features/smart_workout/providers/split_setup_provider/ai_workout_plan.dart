@@ -79,6 +79,12 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     extraExcluded: cycleSwapsNow(setup),
   )
       .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {})
+      // The logged sessions per exercise: what «قرار الكوتش» weighs the
+      // next weight from (progression_engine.dart).
+      .withRecent(appearancesByName([
+        for (final s in ref.watch(workoutHistoryProvider))
+          (at: s.timestamp, log: s.exercisesLog),
+      ]))
       // «أجهزة النادي»: what the gym said it doesn't have.
       .withGym(ref.watch(gymAbsentEquipmentProvider).asData?.value ?? const {})
       .withInjury(
