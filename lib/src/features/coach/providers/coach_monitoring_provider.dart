@@ -309,9 +309,22 @@ final playerGeneratedRoutinesProvider =
 /// routines instead, so a lighter week never leaks into a coach plan.
 final playerShownRoutinesProvider =
     Provider.family<Map<String, RoutineModel>, String>((ref, playerId) {
+  final setup = ref.watch(playerSplitSetupProvider(playerId)).value;
   return deloadIfLighterWeek(
     ref.watch(playerGeneratedRoutinesProvider(playerId)),
-    ref.watch(playerSplitSetupProvider(playerId)).value?.blockAnchor,
+    setup?.blockAnchor,
+    needed: setup == null ||
+        !WorkoutPlanEngine.blockOf(setup.blockAnchor, DateTime.now()).deload ||
+        lighterWeekReasonFor(
+              setup: setup,
+              sessions:
+                  ref.watch(playerWorkoutHistoryProvider(playerId)).value ??
+                      const [],
+              latestReview:
+                  ref.watch(playerLatestWeeklyReviewProvider(playerId)).value,
+              now: DateTime.now(),
+            ) !=
+            null,
   );
 });
 

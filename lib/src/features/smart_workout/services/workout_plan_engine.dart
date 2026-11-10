@@ -125,6 +125,16 @@ class WorkoutPlanEngine {
         ],
       );
 
+  /// The lighter week when nothing calls for one (a beginner with no sign
+  /// of fatigue, pain or a plateau in the block — see lighterWeekReason):
+  /// the same sets, one more rep in reserve on each.
+  static RoutineModel easierWeekRoutine(RoutineModel r) => r.copyWith(
+        exercises: [
+          for (final x in r.exercises)
+            x.copyWith(targetRir: min(4, (x.targetRir ?? 2) + 1)),
+        ],
+      );
+
   /// Rest between sets the plan prescribes, in seconds — see [_rest].
   /// [goal] is a normalized goal (TrainingProfile.normalizedGoal); [main]
   /// is the day's main lift; [isolation] a single-joint exercise.

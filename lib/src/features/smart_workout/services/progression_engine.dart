@@ -903,3 +903,54 @@ Map<String, List<ExerciseAppearance>> appearancesByName(
   }
   return out;
 }
+
+// ── The block's lighter week ───────────────────────────────────────────────
+
+/// Why a block's lighter week (the deload) is needed.
+enum LighterWeekReason { level, sick, tired, pain, formBreak, plateau }
+
+/// Why this block ends with the full lighter week, or null when a normal
+/// week with one more rep in reserve does instead.
+///
+/// The coach guide: a lighter week is "a few days or a week, depending on
+/// the case" — a response to fatigue, not a date. A beginner still gaining
+/// every session, with nothing in the block that says otherwise, doesn't
+/// need fewer sets; intermediate and advanced players keep the planned one
+/// (their progress depends more on managing fatigue).
+///
+/// Signals inside the block (from [blockStart] to [now]): a sick day
+/// ([sick]), a tired weekly check-in ([tired]), a set flagged for pain or
+/// for form slipping, or a plateau on an exercise trained in the block.
+LighterWeekReason? lighterWeekReason({
+  required bool beginner,
+  required Iterable<({DateTime? at, List<dynamic>? log})> sessions,
+  required DateTime blockStart,
+  required DateTime now,
+  bool sick = false,
+  bool tired = false,
+}) {
+  if (!beginner) return LighterWeekReason.level;
+  if (sick) return LighterWeekReason.sick;
+  if (tired) return LighterWeekReason.tired;
+  final past = [
+    for (final s in sessions)
+      if (s.at != null && !s.at!.isAfter(now)) s,
+  ];
+  final byName = appearancesByName(past);
+  var formBreak = false;
+  for (final list in byName.values) {
+    for (final a in list) {
+      if (a.at.isBefore(blockStart)) break;
+      if (a.anyPain) return LighterWeekReason.pain;
+      if (a.anyFormBreak) formBreak = true;
+    }
+  }
+  if (formBreak) return LighterWeekReason.formBreak;
+  for (final list in byName.values) {
+    if (list.first.at.isBefore(blockStart)) continue;
+    if (ProgressionEngine.detectPlateau(list, now: now)) {
+      return LighterWeekReason.plateau;
+    }
+  }
+  return null;
+}

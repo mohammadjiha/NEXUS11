@@ -385,6 +385,21 @@ void main() {
       expect(out.map((e) => e.targetRir), [3, 4, 3]);
     });
 
+    test('the easier week: same sets, one more in reserve (not over 4)', () {
+      final r = WorkoutPlanEngine.easierWeekRoutine(RoutineModel(
+        id: 'x',
+        routineName: 'x',
+        category: 'x',
+        description: '',
+        exercises: [
+          RoutineExercise(name: 'a', sets: 4, reps: '8', targetRir: 2),
+          RoutineExercise(name: 'b', sets: 3, reps: '8', targetRir: 4),
+        ],
+      ));
+      expect(r.exercises.map((e) => e.sets), [4, 3]);
+      expect(r.exercises.map((e) => e.targetRir), [3, 4]);
+    });
+
     test('pain in the shoulder takes out what loads it', () {
       final shoulder = kPainRegions.firstWhere((r) => r.id == 'shoulder');
       expect(loadsRegion('Barbell Overhead Press', shoulder), isTrue);

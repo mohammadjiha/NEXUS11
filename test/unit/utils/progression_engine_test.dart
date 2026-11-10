@@ -423,4 +423,76 @@ void main() {
       expect(a.kind, SetAdviceKind.none);
     });
   });
+
+  group('the lighter week depends on the block, not the calendar', () {
+    final start = DateTime(2026, 10, 5);
+    final now = DateTime(2026, 11, 3); // week 5 of the block
+    // Two sessions a week, reps creeping up: a beginner still progressing.
+    List<({DateTime? at, List<dynamic>? log})> block({
+      Set<int> painAt = const {},
+      Set<int> formAt = const {},
+    }) => [
+      for (var i = 0; i < 8; i++)
+        (
+          at: start.add(Duration(days: 3 * i + (i ~/ 2))),
+          log: [
+            logOf('Bench', [8 + i ~/ 2, 8 + i ~/ 2, 8 + i ~/ 3],
+                pain: painAt.contains(i) ? {0} : const {},
+                formBreak: formAt.contains(i) ? {1} : const {}),
+          ],
+        ),
+    ];
+    LighterWeekReason? reason({
+      bool beginner = true,
+      List<({DateTime? at, List<dynamic>? log})>? sessions,
+      bool sick = false,
+      bool tired = false,
+    }) => lighterWeekReason(
+      beginner: beginner,
+      sessions: sessions ?? block(),
+      blockStart: start,
+      now: now,
+      sick: sick,
+      tired: tired,
+    );
+
+    test('a progressing beginner with no signals → no full deload', () {
+      expect(reason(), isNull);
+    });
+
+    test('intermediate and advanced keep the planned lighter week', () {
+      expect(reason(beginner: false), LighterWeekReason.level);
+    });
+
+    test('a sick day, a tired check-in, pain or form slipping → full deload',
+        () {
+      expect(reason(sick: true), LighterWeekReason.sick);
+      expect(reason(tired: true), LighterWeekReason.tired);
+      expect(reason(sessions: block(painAt: {5})), LighterWeekReason.pain);
+      expect(
+          reason(sessions: block(formAt: {6})), LighterWeekReason.formBreak);
+    });
+
+    test('pain from before the block does not count', () {
+      final before = [
+        (
+          at: start.subtract(const Duration(days: 10)),
+          log: <dynamic>[logOf('Bench', [8, 8, 8], pain: {0})],
+        ),
+        ...block(),
+      ];
+      expect(reason(sessions: before), isNull);
+    });
+
+    test('a month of the same numbers in the block → full deload', () {
+      final flat = [
+        for (var i = 0; i < 8; i++)
+          (
+            at: start.add(Duration(days: 4 * i)),
+            log: <dynamic>[logOf('Bench', [10, 10, 10])],
+          ),
+      ];
+      expect(reason(sessions: flat), LighterWeekReason.plateau);
+    });
+  });
 }
