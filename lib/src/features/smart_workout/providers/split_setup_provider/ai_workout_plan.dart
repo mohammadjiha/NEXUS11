@@ -79,6 +79,12 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
     extraExcluded: cycleSwapsNow(setup),
   )
       .withMeta(ref.watch(reviewedExerciseMetaProvider).value ?? const {})
+      // The logged sessions per exercise: what «قرار الكوتش» weighs the
+      // next weight from (progression_engine.dart).
+      .withRecent(appearancesByName([
+        for (final s in ref.watch(workoutHistoryProvider))
+          (at: s.timestamp, log: s.exercisesLog),
+      ]))
       // «أجهزة النادي»: what the gym said it doesn't have.
       .withGym(ref.watch(gymAbsentEquipmentProvider).asData?.value ?? const {})
       .withInjury(
@@ -414,23 +420,75 @@ final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
         ref.watch(splitSetupDataProvider).value?.experienceLevel ?? 'beginner',
   );
   // Every 5th week of a block is the lighter week: fewer sets everywhere,
-  // the player's own edits included.
+  // the player's own edits included — unless nothing calls for it
+  // ([lighterWeekNeededProvider]): then the same sets, more in reserve.
   final start = ref.watch(splitSetupDataProvider).value?.blockAnchor;
-  return deloadIfLighterWeek(out, start);
+  return deloadIfLighterWeek(out, start,
+      needed: ref.watch(lighterWeekNeededProvider));
 });
 
-/// [routines] as they are on a building week, or with fewer sets on every
-/// exercise when [blockAnchor] puts today in the lighter week of a block.
+/// Whether the player's lighter week (the 5th of a block) is the full one
+/// with fewer sets — see [lighterWeekReasonFor].
+final lighterWeekNeededProvider = Provider<bool>((ref) {
+  final setup = ref.watch(splitSetupDataProvider).value;
+  if (setup == null) return true;
+  final now = DateTime.now();
+  if (!WorkoutPlanEngine.blockOf(setup.blockAnchor, now).deload) return true;
+  return lighterWeekReasonFor(
+        setup: setup,
+        sessions: ref.watch(workoutHistoryProvider),
+        latestReview: ref.watch(latestWeeklyReviewProvider).value,
+        now: now,
+      ) !=
+      null;
+});
+
+/// Why [setup]'s current block ends with the full lighter week, or null
+/// when a normal week with one more rep in reserve does instead
+/// (lighterWeekReason). Shared by the player's app and the coach's view.
+LighterWeekReason? lighterWeekReasonFor({
+  required SplitSetupData setup,
+  required List<CompletedSession> sessions,
+  required WeeklyReview? latestReview,
+  required DateTime now,
+}) {
+  final a = setup.blockAnchor ?? now;
+  final block = WorkoutPlanEngine.blockOf(setup.blockAnchor, now).block;
+  final blockStart = DateTime(a.year, a.month, a.day)
+      .add(Duration(days: block * WorkoutPlanEngine.blockWeeks * 7));
+  final sickUntil = setup.sickUntil;
+  final reviewAt = latestReview?.createdAt;
+  return lighterWeekReason(
+    beginner:
+        WorkoutPlanEngine.normalizeLevel(setup.experienceLevel) == 'beginner',
+    sessions: [for (final s in sessions) (at: s.timestamp, log: s.exercisesLog)],
+    blockStart: blockStart,
+    now: now,
+    sick: sickUntil != null && !sickUntil.isBefore(blockStart),
+    tired: latestReview != null &&
+        latestReview.fatigue &&
+        reviewAt != null &&
+        !reviewAt.isBefore(blockStart),
+  );
+}
+
+/// [routines] as they are on a building week. When [blockAnchor] puts
+/// today in the lighter week of a block: fewer sets on every exercise, or —
+/// when nothing calls for it ([needed] false) — the same sets with one more
+/// rep in reserve.
 Map<String, RoutineModel> deloadIfLighterWeek(
   Map<String, RoutineModel> routines,
-  DateTime? blockAnchor,
-) {
+  DateTime? blockAnchor, {
+  bool needed = true,
+}) {
   if (!WorkoutPlanEngine.blockOf(blockAnchor, DateTime.now()).deload) {
     return routines;
   }
   return {
     for (final e in routines.entries)
-      e.key: WorkoutPlanEngine.deloadRoutine(e.value),
+      e.key: needed
+          ? WorkoutPlanEngine.deloadRoutine(e.value)
+          : WorkoutPlanEngine.easierWeekRoutine(e.value),
   };
 }
 

@@ -134,6 +134,13 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       return;
     }
     _finalizePendingSet(asDone: true);
+    // The real rest before this set (roughly: it includes the set itself),
+    // so reps gained on a much longer rest aren't read as the load getting
+    // easier.
+    final rest = _restSinceLastSet(_currentExerciseIndex);
+    _exerciseSets[_currentExerciseIndex]![setIdx]['restSec'] = rest;
+    _lastSetAt = DateTime.now();
+    _lastSetEx = _currentExerciseIndex;
     _rebuild(() {
       _editing = null;
       _pendingExerciseIndex = _currentExerciseIndex;
@@ -321,6 +328,10 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
           // plan-suggestion engine reads, so a guess is never invented.
           'rir': _rirOf(sets[s]),
           if (sets[s]['rir'] == -1) 'rirUnsure': true,
+          // The set check, and the real rest before the set.
+          if (sets[s]['pain'] == true) 'pain': true,
+          if (sets[s]['formBreak'] == true) 'formBreak': true,
+          'restSec': ?sets[s]['restSec'],
           // Skipped if explicitly skipped OR never marked done — either way the
           // coach's monitor shows it red / not-done.
           'skipped': skipped || !done,
@@ -336,6 +347,10 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
         'targetReps': ex.reps,
         'targetWeight': ex.weight,
         'targetRir': _targetRir(i),
+        // The rest the plan asked for, and what «قرار الكوتش» decided for
+        // the weight and why — the record of every change and its reason.
+        'plannedRestSec': ex.restTime,
+        if (_decisions[i] case final d?) 'decision': d.toJson(),
         // NEXUS Scan: the machine it was done on, and the plan's exercise it
         // stood in for.
         if (_machineOf[i] case final m?) ...{
@@ -429,8 +444,12 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
           if (r < top) allAtTop = false;
         }
       }
+      // A set that hurt or lost its form is not a target reached.
+      final clean = !sets.any((st) =>
+          st['done'] == true &&
+          (st['pain'] == true || st['formBreak'] == true));
       final reachedTarget =
-          doneCount == sets.length && sets.isNotEmpty && allAtTop;
+          doneCount == sets.length && sets.isNotEmpty && allAtTop && clean;
       if (workWeight > 0) lifted[ex.name] = workWeight;
       if (workWeight > 0.0 || workReps > 0) {
         exerciseHistory.recordPerformance(

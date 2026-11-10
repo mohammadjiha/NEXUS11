@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
 import 'package:nexus/src/features/gym/models/exercise_model.dart';
+import 'package:nexus/src/features/profile/data/body_data.dart';
 import 'package:nexus/src/features/smart_workout/models/injury_catalog.dart';
 import 'package:nexus/src/features/smart_workout/models/routine_model.dart';
 import 'package:nexus/src/features/smart_workout/providers/exercise_prefs_provider.dart';
@@ -345,6 +346,34 @@ void main() {
           ReadinessVerdict.rest);
     });
 
+    test('feeling ill: a head cold counts as one more point; below the neck rests',
+        () {
+      // Head cold only ("neck check"): a normal day becomes a lighter one.
+      expect(const Readiness(sleep: 1, energy: 1, soreness: 1).verdict,
+          ReadinessVerdict.go);
+      expect(
+          const Readiness(sleep: 1, energy: 1, soreness: 1, illness: 1)
+              .verdict,
+          ReadinessVerdict.lighter);
+      // Fever, chest, aches: no training, whatever the other answers say.
+      expect(
+          const Readiness(sleep: 0, energy: 0, soreness: 0, illness: 2)
+              .verdict,
+          ReadinessVerdict.sick);
+      // Warning signs (chest pain, fainting, shortness of breath): see a
+      // doctor — never a lighter workout.
+      expect(
+          const Readiness(sleep: 0, energy: 0, soreness: 0, illness: 3)
+              .verdict,
+          ReadinessVerdict.medical);
+      expect(const Readiness(sleep: 1, energy: 1, soreness: 1).toJson(),
+          isNot(contains('illness')));
+      expect(
+          const Readiness(sleep: 1, energy: 1, soreness: 1, illness: 2)
+              .toJson()['illness'],
+          2);
+    });
+
     test('the lighter session: a set fewer (not under 2), one more in reserve',
         () {
       final out = lighterSession([
@@ -356,10 +385,61 @@ void main() {
       expect(out.map((e) => e.targetRir), [3, 4, 3]);
     });
 
+    test('the easier week: same sets, one more in reserve (not over 4)', () {
+      final r = WorkoutPlanEngine.easierWeekRoutine(RoutineModel(
+        id: 'x',
+        routineName: 'x',
+        category: 'x',
+        description: '',
+        exercises: [
+          RoutineExercise(name: 'a', sets: 4, reps: '8', targetRir: 2),
+          RoutineExercise(name: 'b', sets: 3, reps: '8', targetRir: 4),
+        ],
+      ));
+      expect(r.exercises.map((e) => e.sets), [4, 3]);
+      expect(r.exercises.map((e) => e.targetRir), [3, 4]);
+    });
+
     test('pain in the shoulder takes out what loads it', () {
       final shoulder = kPainRegions.firstWhere((r) => r.id == 'shoulder');
       expect(loadsRegion('Barbell Overhead Press', shoulder), isTrue);
       expect(loadsRegion('Leg Extension', shoulder), isFalse);
+    });
+  });
+
+  group('«الهدف والراحة»', () {
+    test('"gain weight" is a surplus goal, not fat loss', () {
+      expect(const TrainingProfile(goal: 'Gain weight').normalizedGoal,
+          'muscle_gain');
+      expect(const TrainingProfile(goal: 'زيادة وزن').normalizedGoal,
+          'muscle_gain');
+      expect(const TrainingProfile(goal: 'Lose weight').normalizedGoal,
+          'fat_loss');
+      expect(const TrainingProfile(goal: 'نزول وزن').normalizedGoal,
+          'fat_loss');
+      expect(canonicalBodyGoal('Gain weight'), 'build_muscle');
+      expect(canonicalBodyGoal('زيادة الوزن'), 'build_muscle');
+      expect(canonicalBodyGoal('Lose weight'), 'lose_fat');
+    });
+
+    test('rest follows the exercise: main lifts longest, isolation shortest',
+        () {
+      int r(String goal, {bool main = false, bool iso = false}) =>
+          WorkoutPlanEngine.restSecondsFor('intermediate', goal,
+              main: main, isolation: iso);
+      expect(r('strength', main: true), 180);
+      expect(r('strength'), 120);
+      expect(r('strength', iso: true), 90);
+      expect(r('muscle_gain', main: true), 120);
+      expect(r('muscle_gain', iso: true), 75);
+      expect(r('fat_loss', main: true), 90);
+      expect(r('fat_loss', iso: true), 45);
+      expect(
+          WorkoutPlanEngine.restSecondsFor('beginner', 'strength', main: true),
+          150);
+      for (final g in ['strength', 'power', 'muscle_gain', 'fat_loss', '']) {
+        expect(r(g, iso: true), lessThan(r(g)), reason: g);
+      }
     });
   });
 

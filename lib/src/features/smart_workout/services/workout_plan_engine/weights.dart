@@ -135,6 +135,8 @@ double _weightFor(
   required TrainingProfile profile,
   String? muscle,
   String? reps,
+  int? targetRir,
+  bool isolation = false,
 }) {
   final last = profile.last[ex.name];
   final lastW = last != null && last.weight > 0 ? last.weight : 0.0;
@@ -143,6 +145,20 @@ double _weightFor(
   final c = _condition(ex.name, muscle ?? ex.targetMuscleGroup, profile,
       lastReps: last?.reps ?? 0, reps: reps);
   if (c == null) {
+    // «قرار الكوتش»: the logged sessions decide, the same way the session
+    // screen does — not one step up after any full session.
+    final recent = profile.recent[ex.name];
+    if (recent != null && recent.isNotEmpty && reps != null) {
+      final d = ProgressionEngine.decide(
+        history: recent,
+        reps: reps,
+        targetRir: targetRir ?? 2,
+        equipment: ex.equipmentRequired,
+        level: level,
+        isolation: isolation,
+      );
+      if (d.weightKg > 0) return d.weightKg;
+    }
     return _progressiveWeight(ex, history, focal,
         level: level, profile: profile);
   }

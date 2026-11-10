@@ -230,6 +230,7 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
   int _soreness = 0;
   bool _pain = false;
   String _region = '';
+  int _illness = 0;
 
   Readiness get _r => Readiness(
         sleep: _sleep,
@@ -237,6 +238,7 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
         soreness: _soreness,
         pain: _pain,
         painRegion: _region,
+        illness: _illness,
       );
 
   void _done(ReadinessChoice c) =>
@@ -245,7 +247,7 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
   /// After the last question: straight in when all is well, otherwise the
   /// suggestion.
   void _finish() {
-    if (!_pain && _r.verdict == ReadinessVerdict.go) {
+    if (!_pain && _illness == 0 && _r.verdict == ReadinessVerdict.go) {
       _done(ReadinessChoice.asPlanned);
     } else {
       setState(() => _step = 4);
@@ -297,6 +299,42 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
                 _energy = i;
                 setState(() => _step = 2);
               }),
+            // Ill is not tired: its own question, its own rules.
+            _option(PhosphorIconsDuotone.thermometer,
+                L.t('I feel ill', 'حاسس حالي مريض'), onTap: () {
+              _energy = 2;
+              setState(() => _step = 5);
+            }),
+          ],
+        );
+      case 5:
+        return _Step(
+          title: L.t('What do you have?', 'شو حاسس؟'),
+          subtitle: L.t('Pick the closest. This is not a diagnosis.',
+              'اختار الأقرب. هذا مش تشخيص.'),
+          children: [
+            _option(PhosphorIconsDuotone.virus,
+                L.t('A head cold', 'رشح خفيف'),
+                hint: L.t('Runny nose or a mild sore throat, nothing else',
+                    'سيلان أنف أو حلق خفيف بس'), onTap: () {
+              _illness = 1;
+              setState(() => _step = 2);
+            }),
+            _option(PhosphorIconsDuotone.thermometerHot,
+                L.t('Fever or body aches', 'حرارة أو وجع بالجسم'),
+                hint: L.t('Or chest congestion, vomiting or diarrhoea',
+                    'أو احتقان بالصدر، استفراغ أو إسهال'), onTap: () {
+              _illness = 2;
+              setState(() => _step = 4);
+            }),
+            _option(PhosphorIconsDuotone.heartbeat,
+                L.t('Chest pain, breathless or dizzy',
+                    'ألم صدر، ضيق نفس أو دوخة'),
+                hint: L.t('Or a racing / irregular heartbeat',
+                    'أو خفقان أو نبض مش منتظم'), onTap: () {
+              _illness = 3;
+              setState(() => _step = 4);
+            }),
           ],
         );
       case 2:
@@ -340,6 +378,29 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
         );
       default:
         final r = _r;
+        if (r.verdict == ReadinessVerdict.medical ||
+            r.verdict == ReadinessVerdict.sick) {
+          final medical = r.verdict == ReadinessVerdict.medical;
+          return _Step(
+            title: medical
+                ? L.t('No training today — get checked',
+                    'لا تمرين اليوم — لازم تنفحص')
+                : L.t('Today is for getting better', 'اليوم للتعافي'),
+            subtitle: medical
+                ? L.t(
+                    'Chest pain, shortness of breath, dizziness or an irregular heartbeat need a doctor before any exercise. If it is happening now or is severe, call emergency services.',
+                    'ألم الصدر أو ضيق النفس أو الدوخة أو عدم انتظام النبض بدهم طبيب قبل أي تمرين. إذا هلّق صاير أو قوي، اتصل بالطوارئ.',
+                  )
+                : L.t(
+                    'With a fever or whole-body symptoms, training adds stress your body needs for recovery. Rest, and come back once you have been fever-free for a day or two — the first sessions back start lighter.',
+                    'مع الحرارة أو الأعراض بكل الجسم، التمرين بيزيد الضغط على جسمك وهو بحاجة يتعافى. ارتاح، وارجع بعد يوم أو يومين بدون حرارة — وأول جلسات الرجعة بتكون أخف.',
+                  ),
+            children: [
+              _option(PhosphorIconsDuotone.bed, L.t('Rest today', 'ارتاح اليوم'),
+                  primary: true, onTap: () => _done(ReadinessChoice.rest)),
+            ],
+          );
+        }
         final lighterOffered = r.verdict != ReadinessVerdict.go;
         final where = painRegionLabel(r.painRegion);
         final lines = [
@@ -355,8 +416,8 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
                   ),
           if (lighterOffered)
             L.t(
-              'A tired day: a lighter session works better than a bad one — one set fewer, one more rep in reserve, no weight increase.',
-              'يوم تعب: حصة أخف أحسن من حصة سيئة — جولة أقل بكل تمرين، عدّة زيادة بالخزان، وبدون زيادة وزن.',
+              'A tired day: a lighter session works better than a bad one — one set fewer, one more rep in reserve, no weight increase. Or start as planned: feeling tired is not always performing worse, and if the first set is harder than it should be, the app suggests easing off.',
+              'يوم تعب: حصة أخف أحسن من حصة سيئة — جولة أقل بكل تمرين، عدّة زيادة بالخزان، وبدون زيادة وزن. أو ابدأ متل ما هي: الإحساس بالتعب مش دايماً أداء أضعف، وإذا أول جولة طلعت أصعب من المطلوب التطبيق بيقترح تخفيف.',
             ),
         ];
         return _Step(

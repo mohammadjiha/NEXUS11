@@ -16,6 +16,7 @@ import '../data/training_repository.dart';
 import '../models/injury_catalog.dart' show injuryLabel;
 import '../models/routine_model.dart';
 import '../services/gemini_workout_service.dart';
+import '../services/progression_engine.dart';
 import '../services/training_conditions.dart';
 import '../services/workout_plan_engine.dart';
 import 'coach_plan_provider.dart';

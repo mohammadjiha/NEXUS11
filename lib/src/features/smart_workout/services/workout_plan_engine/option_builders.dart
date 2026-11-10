@@ -66,10 +66,15 @@ RoutineExercise _toRoutineExercise(
     name: ex.name,
     sets: sets,
     reps: reps,
-    restTime: _rest(level, g, focal),
+    restTime: _rest(level, g, focal, isolation: isolation),
     muscleGroup: muscle ?? ex.targetMuscleGroup,
     weight: _weightFor(ex, history, focal,
-        level: level, profile: profile, muscle: muscle, reps: reps),
+        level: level,
+        profile: profile,
+        muscle: muscle,
+        reps: reps,
+        targetRir: min(4, rir),
+        isolation: isolation),
     targetRir: min(4, rir),
   );
 }

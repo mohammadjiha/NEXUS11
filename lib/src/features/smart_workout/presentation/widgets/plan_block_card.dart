@@ -104,8 +104,13 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
     final liftsNew = WorkoutPlanEngine.mainLiftsChange(pos.block, level);
 
     final weekNo = pos.week + 1;
+    // A beginner with nothing in the block calling for a lighter week keeps
+    // the sets and goes a little easier (lighterWeekReason).
+    final fullDeload = !pos.deload || ref.watch(lighterWeekNeededProvider);
     final title = pos.deload
-        ? L.t('Lighter week', 'أسبوع خفيف')
+        ? (fullDeload
+            ? L.t('Lighter week', 'أسبوع خفيف')
+            : L.t('Easier week', 'أسبوع أهدى'))
         : L.t('Block ${pos.block + 1} · week $weekNo of ${WorkoutPlanEngine.blockWeeks}',
             'الدورة ${pos.block + 1} · الأسبوع $weekNo من ${WorkoutPlanEngine.blockWeeks}');
     final blockLine = [
@@ -119,7 +124,11 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
         L.t('New main lifts this block — start light and find your weights.',
             'تمارين أساسية جديدة هالدورة — ابدأ خفيف ولاقي أوزانك.'),
     ].join(' ');
-    final sub = pos.deload
+    final sub = pos.deload && !fullDeload
+        ? L.t(
+            'Same sets this week, one more rep in reserve on each — no sign of fatigue, pain or a plateau this block, so no need to cut sets. A new block starts next week.',
+            'نفس الجولات هالأسبوع، بس خلّي تكرار زيادة بالاحتياط بكل جولة — ما في علامات تعب أو ألم أو ثبات بهالدورة، فما في داعي تنقّص جولات. الأسبوع الجاي بتبلّش دورة جديدة.')
+        : pos.deload
         ? L.t(
             'Fewer sets this week, same exercises and weights — your body catches up and comes back stronger. A new block starts next week.',
             'جولات أقل هالأسبوع بنفس التمارين والأوزان — جسمك بيتعافى وبيرجع أقوى. الأسبوع الجاي بتبلّش دورة جديدة.')

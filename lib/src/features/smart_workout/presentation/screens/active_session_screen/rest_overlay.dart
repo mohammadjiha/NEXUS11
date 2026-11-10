@@ -271,9 +271,13 @@ extension _RestOverlay on _ActiveSessionScreenState {
                           ],
                         ),
                         SizedBox(height: 2.h),
-                        if (_pendingSet != null)
-                          _restRirQuestion(_pendingSet!)
-                        else
+                        if (_pendingSet != null) ...[
+                          _restRirQuestion(_pendingSet!),
+                          // Form slipped / it hurt — and what the next
+                          // sets should do after this one.
+                          _setCheck(_pendingSet!),
+                          ?_adviceCard(),
+                        ] else
                         Text.rich(
                           TextSpan(
                             text: L.t('Great set — ', 'جولة ممتازة — '),

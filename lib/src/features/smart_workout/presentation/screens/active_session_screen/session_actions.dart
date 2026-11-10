@@ -26,6 +26,15 @@ extension _SessionActions on _ActiveSessionScreenState {
     });
     if (r.pain) unawaited(_painBeforeSession(r.painRegion));
     if (out.choice == ReadinessChoice.rest) {
+      // Ill below the neck (or a warning sign): today counts as a sick day,
+      // so the first sessions back come back lighter (training_conditions
+      // Comeback.fromSick).
+      if (r.illness >= 2) {
+        final now = DateTime.now();
+        ref
+            .read(splitSetupDataProvider.notifier)
+            .setSick(DateTime(now.year, now.month, now.day));
+      }
       context.pop();
       return;
     }
@@ -78,7 +87,8 @@ extension _SessionActions on _ActiveSessionScreenState {
           for (int i = 0; i < _exercises.length; i++)
             i: ?machines[_exercises[i].name],
         });
-      _restDurations = {for (int i = 0; i < _exercises.length; i++) i: 90};
+      _restDurations = _ActiveSessionScreenState._planRests(_exercises);
+      _decisions.clear();
       _exerciseSets = {
         for (int i = 0; i < _exercises.length; i++) i: _newSets(_exercises[i]),
       };
@@ -361,9 +371,6 @@ extension _SessionActions on _ActiveSessionScreenState {
     final rec = history[ex.name];
     final lastWeight = rec?.lastWeight ?? 0.0;
     final lastReps = rec?.lastReps ?? 0;
-    // Progressive overload: bump only when last time was fully done.
-    // The bump is one usual step in the lifter's unit: 2.5 kg or 5 lb.
-    //
     // Never done before, on the app's own plan: start from the plan's
     // cautious estimate (body weight × level × the lift) instead of 0, for
     // the player to adjust. Only for generated routines (gen_*) and Quick Log
@@ -377,12 +384,9 @@ extension _SessionActions on _ActiveSessionScreenState {
     // dumbbell 2 kg / 5 lb, a bar 2.5 kg / 5 lb.
     final equipment =
         ref.read(exerciseByNameProvider(ex.name))?.equipmentRequired ?? '';
-    final reached = rec?.lastReachedTarget ?? false;
     // The app's own plan: around an injury, back from one or from a break,
     // or in a new rep range (a strength block), the plan's own rules decide
-    // the weight — the same ones its screens show (conditionWeight). Before
-    // this, the session always went one step up after a full session, and
-    // a "no increase" or "70 %" never reached the bar.
+    // the weight — the same ones its screens show (conditionWeight).
     final condition = widget.routine.id.startsWith('gen_') && !firstTime
         ? WorkoutPlanEngine.conditionWeight(
             name: ex.name,
@@ -412,51 +416,74 @@ extension _SessionActions on _ActiveSessionScreenState {
             step: step,
           )
         : null;
+    // «قرار الكوتش» (progression_engine.dart): from the logged sessions of
+    // this exercise — reps against the range, reps left, form, pain, the
+    // real rest and the machine. It used to be one step up after any session
+    // with every set at the top, whatever the effort or pain.
+    final decision =
+        !firstTime && lastWeight > 0 ? _decide(i, equipment, step) : null;
+    if (decision != null) {
+      _decisions[i] = decision;
+    } else {
+      _decisions.remove(i);
+    }
     // The lighter session (readiness check): never more than last time.
     final light = _lightToday && !firstTime && lastWeight > 0;
+    // No log to decide from (it is still loading, or the record predates
+    // the log): last time's weight, no step up.
+    final decided = decision != null && decision.weightKg > 0
+        ? decision.weightKg
+        : lastWeight;
     final planned = firstTime
         ? (intro ? introStartWeight(ex.weight, equipment, step) : ex.weight)
-        : condition ??
-            calibrated ??
-            (reached ? lastWeight + step : lastWeight);
+        : condition ?? calibrated ?? decided;
     final suggestedWeight =
         light && planned > lastWeight ? lastWeight : planned;
     // Reps to aim for: after a weight change, the bottom of the range; at
-    // the same weight, one more than last time (up to the top).
+    // the same weight, what the decision says (one more than last time, up
+    // to the top).
     final bottom = _repsBottom(ex.reps);
     final top = _repsTop(ex.reps);
-    final weightMoved = light
-        ? suggestedWeight != lastWeight
-        : condition != null
-        ? condition != lastWeight
-        : calibrated != null
-            ? calibrated != lastWeight
-            : reached;
+    final weightMoved = (suggestedWeight - lastWeight).abs() > 0.01;
+    final fromDecision = condition == null &&
+        calibrated == null &&
+        decision?.targetReps != null;
     final targetReps = lastReps <= 0
         ? 0
         : light && !weightMoved
             ? lastReps
             : weightMoved
-            ? (bottom ?? lastReps)
-            : (top == null
-                ? lastReps
-                : (lastReps + 1 > top ? top : lastReps + 1));
-    for (var set in _exerciseSets[i]!) {
-      if (set['prevLoaded'] != true) {
-        set['prevLoaded'] = true;
-        // "prev" shows last session's actual weight × reps. Kept as numbers
-        // (kg) and drawn in the current unit, so the kg|lb switch redraws it.
-        set['prevKg'] = lastWeight;
-        set['prevReps'] = lastReps;
-        set['prev'] = lastWeight == 0.0 ? '-' : 'kg';
-        if ((set['kgCtrl'] as TextEditingController).text == '0' &&
-            suggestedWeight > 0) {
-          (set['kgCtrl'] as TextEditingController).text =
-              _unit.show(suggestedWeight);
-        }
-        if (targetReps > 0) {
-          (set['repsCtrl'] as TextEditingController).text = '$targetReps';
-        }
+                ? (bottom ?? lastReps)
+                : fromDecision
+                    ? decision!.targetReps!
+                    : (top == null
+                        ? lastReps
+                        : (lastReps + 1 > top ? top : lastReps + 1));
+    final sets = _exerciseSets[i]!;
+    for (var k = 0; k < sets.length; k++) {
+      final set = sets[k];
+      if (set['done'] == true || set['skipped'] == true) continue;
+      // The set resting right now was already performed at its numbers.
+      if (_pendingExerciseIndex == i && _pendingSetIndex == k) continue;
+      // "prev" shows last session's actual weight × reps. Kept as numbers
+      // (kg) and drawn in the current unit, so the kg|lb switch redraws it.
+      set['prevLoaded'] = true;
+      set['prevKg'] = lastWeight;
+      set['prevReps'] = lastReps;
+      set['prev'] = lastWeight == 0.0 ? '-' : 'kg';
+      // Filled again when the log arrives after the records, but never over
+      // a number the player typed.
+      final kgCtrl = set['kgCtrl'] as TextEditingController;
+      if ((kgCtrl.text == '0' || kgCtrl.text == set['autoKg']) &&
+          suggestedWeight > 0) {
+        kgCtrl.text = _unit.show(suggestedWeight);
+        set['autoKg'] = kgCtrl.text;
+      }
+      final repsCtrl = set['repsCtrl'] as TextEditingController;
+      if (targetReps > 0 &&
+          (set['autoReps'] == null || repsCtrl.text == set['autoReps'])) {
+        repsCtrl.text = '$targetReps';
+        set['autoReps'] = repsCtrl.text;
       }
     }
   }

@@ -8,8 +8,9 @@ extension _CompletedOverlay on _ActiveSessionScreenState {
     // answered) and any exercise that hurt. Sent when they leave the dialog,
     // whichever way they leave it.
     int? rating;
-    final pain = <String>{};
-    var painOpen = false;
+    // Exercises stopped for pain during the session come pre-ticked.
+    final pain = <String>{..._painStopped};
+    var painOpen = pain.isNotEmpty;
     // Where it hurt (a PainRegion id), asked only on the player's own plan.
     String? painRegion;
 
