@@ -168,6 +168,9 @@ class ChatRepository {
         .collection('chats')
         .where('participants', arrayContains: myUid)
         .orderBy('lastMessageTime', descending: true)
+        // The 100 most recent conversations — the list never needs more on
+        // one screen, and an old account no longer downloads every chat.
+        .limit(100)
         .snapshots()
         .map(
           (snapshot) => snapshot.docs

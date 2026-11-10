@@ -6,6 +6,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/widgets/app_snackbar.dart';
+import '../../core/widgets/skeleton.dart';
 import '../auth/data/auth_repository.dart';
 import 'mirror_camera_screen.dart';
 import 'mirror_compare_screen.dart';
@@ -26,7 +27,7 @@ class MirrorHomeScreen extends ConsumerWidget {
     final me = ref.watch(currentUserModelProvider).asData?.value;
     final owner = uid ?? me?.uid;
     if (owner == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator(color: Hp.orange)));
+      return const Scaffold(body: SafeArea(child: SkeletonListPage()));
     }
     final async = ref.watch(mirrorPhotosProvider((uid: owner, coachView: coachView)));
     final photos = async.asData?.value ?? const <MirrorPhoto>[];
@@ -43,7 +44,7 @@ class MirrorHomeScreen extends ConsumerWidget {
         ),
         Expanded(
           child: async.isLoading
-              ? const Center(child: CircularProgressIndicator(color: Hp.orange))
+              ? const SkeletonListPage()
               : async.hasError
                   ? Center(
                       child: Padding(

@@ -48,8 +48,12 @@ class AiCoachPlanNotifier extends AsyncNotifier<AICoachPlan?> {
   }
 
   Future<AICoachPlan?> _generatePlan() async {
-    final player = await ref.read(currentUserModelProvider.future);
-    final metrics = await ref.read(bodyMetricsProvider.future);
+    // Independent reads — run them together.
+    final playerF = ref.read(currentUserModelProvider.future);
+    final metricsF = ref.read(bodyMetricsProvider.future);
+    await Future.wait<Object?>([playerF, metricsF]);
+    final player = await playerF;
+    final metrics = await metricsF;
     
     if (player == null) {
       throw Exception('User profile not loaded.');

@@ -27,9 +27,15 @@ class MirrorImage extends StatelessWidget {
         );
       }
       if (!s.hasData) return Container(color: Hp.fill);
-      return CachedNetworkImage(
+      // Decode at the size it is drawn, not the camera's full resolution: a
+      // grid of week thumbnails used to hold every 1600px photo in memory.
+      return LayoutBuilder(builder: (context, c) {
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final w = c.maxWidth.isFinite ? (c.maxWidth * dpr).round() : null;
+        return CachedNetworkImage(
         imageUrl: s.data!,
         fit: fit,
+        memCacheWidth: w,
         placeholder: (_, _) => Container(color: Hp.fill),
         errorWidget: (_, _, _) => Container(
           color: Hp.fill,
@@ -37,6 +43,7 @@ class MirrorImage extends StatelessWidget {
           child: const AppGlyph(PhosphorIconsDuotone.imageBroken, color: Hp.faint),
         ),
       );
+      });
     },
   );
 }
