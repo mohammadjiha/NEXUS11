@@ -171,3 +171,25 @@ class CoachNutritionPlan {
     );
   }
 }
+
+
+// Shared daily totals for player tracking and coach monitoring.
+Map<String, dynamic> coachMealProgress(
+  CoachNutritionPlan plan, List<Map<String, dynamic>> tracking,
+) {
+  final eaten = <CoachMeal>[
+    for (var i = 0; i < plan.meals.length && i < tracking.length; i++)
+      if (tracking[i]['completed'] == true) plan.meals[i],
+  ];
+  return {
+    'proteinCurrent': eaten.fold<double>(0, (sum, m) => sum + m.totalProtein),
+    'carbsCurrent': eaten.fold<double>(0, (sum, m) => sum + m.totalCarbs),
+    'fatCurrent': eaten.fold<double>(0, (sum, m) => sum + m.totalFat),
+    'caloriesCurrent': eaten.fold<int>(0, (sum, m) => sum + m.totalCalories),
+    'proteinTarget': plan.computedProtein,
+    'carbsTarget': plan.computedCarbs,
+    'fatTarget': plan.computedFat,
+    'totalCaloriesTarget': plan.computedCalories,
+    'nutritionSource': 'coach',
+  };
+}

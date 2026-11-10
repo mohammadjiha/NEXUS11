@@ -252,12 +252,38 @@ exports.onCoachSessionWritten = functions.firestore
     return null;
   });
 
+function nutritionPlanChanged(before, after) {
+  const {isDeepStrictEqual} = require("node:util");
+  const fields = ["meals", "coachNote", "totalCalories", "protein", "carbs", "fat"];
+  return fields.some(key => !isDeepStrictEqual(before[key], after[key]));
+}
+
 // A coach saved a player's nutrition plan.
 exports.onCoachNutritionWritten = functions.firestore
   .document("users/{uid}/coachNutritionPlan/current")
-  .onWrite(async (change) => {
+  .onWrite(async (change, context) => {
     if (!change.after.exists) return null;
     const a = change.after.data() || {};
+    const b = change.before.exists ? change.before.data() || {} : {};
+    if (!nutritionPlanChanged(b, a)) return null;
+    const id = require("node:crypto").createHash("sha256")
+      .update(context.eventId).digest("hex");
+    const ref = getFirestore().collection("users").doc(context.params.uid)
+      .collection("notifications").doc(`nutrition_plan_${id}`);
+    try {
+      await ref.create({
+        title: "🍽️ تم تحديث خطتك الغذائية",
+        body: "الكوتش حدّث خطتك الغذائية. افتح التطبيق لمراجعة الوجبات.",
+        type: "nutrition_plan_updated",
+        route: "/dashboard?tab=nutrition",
+        senderId: a.coachUid || "",
+        read: false,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+    } catch (error) {
+      if (error.code === 6 || error.code === "already-exists") return null;
+      throw error;
+    }
     await _logCoachAction(a.coachUid, "nutritionEdits");
     return null;
   });
@@ -612,6 +638,7 @@ exports.club360Stats = functions
 // For tests only: not enumerable, so index.js does not export it.
 Object.defineProperty(exports, "_internals", {
   value: {
+    nutritionPlanChanged,
     JOURNEY_NEW_DAYS,
     JOURNEY_REGULAR_MIN_28,
     JOURNEY_LAPSED_EXPIRED_DAYS,

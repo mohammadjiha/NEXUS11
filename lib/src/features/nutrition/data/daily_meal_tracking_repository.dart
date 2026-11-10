@@ -1,10 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../domain/models/coach_nutrition_plan.dart';
 import '../domain/models/daily_meal_tracking.dart';
 
 class DailyMealTrackingRepository {
-  final _db = FirebaseFirestore.instance;
+  final FirebaseFirestore _db;
+  DailyMealTrackingRepository({FirebaseFirestore? firestore})
+      : _db = firestore ?? FirebaseFirestore.instance;
 
   DocumentReference _doc(String playerUid, String date) => _db
       .collection('users')
@@ -35,77 +38,55 @@ class DailyMealTrackingRepository {
     required List<String> mealNames, // from the coach plan
   }) async {
     final date = _todayStr();
-    final ref = _doc(playerUid, date);
-    final snap = await ref.get();
-
-    List<Map<String, dynamic>> meals;
-
-    if (snap.exists) {
-      final data = snap.data() as Map<String, dynamic>?;
-      final raw = data?['coachMealTracking'] as List?;
-      if (raw != null && raw.length == mealNames.length) {
-        // Same count: keep each row's completion state but ALWAYS re-sync the
-        // meal name from the CURRENT coach plan. Rows used to be reused with
-        // their stored names, so a same-count rename by the coach left the
-        // player's (and coach's) tracking showing the old names all day.
-        meals = List.generate(raw.length, (i) {
-          final old = Map<String, dynamic>.from(raw[i] as Map);
-          return <String, dynamic>{
-            'mealName': mealNames[i],
-            'completed': old['completed'] as bool? ?? false,
-            'completedAt': old['completedAt'],
-          };
-        });
-      } else {
-        // Re-init if lengths differ (plan changed)
-        meals = mealNames
-            .map((n) => <String, dynamic>{
-                  'mealName': n,
-                  'completed': false,
-                  'completedAt': null,
-                })
-            .toList();
+    final dayRef = _doc(playerUid, date);
+    final planRef = _db.collection('users').doc(playerUid)
+        .collection('coachNutritionPlan').doc('current');
+    await _db.runTransaction((tx) async {
+      final day = await tx.get(dayRef);
+      final planSnap = await tx.get(planRef);
+      if (!planSnap.exists) throw StateError('Nutrition plan is unavailable');
+      final planData = planSnap.data()!;
+      final plan = CoachNutritionPlan.fromMap(planData);
+      if (mealIdx < 0 || mealIdx >= plan.meals.length ||
+          mealNames.length != plan.meals.length ||
+          List.generate(plan.meals.length, (i) => plan.meals[i].name)
+              .asMap().entries.any((e) => mealNames[e.key] != e.value)) {
+        throw StateError('Nutrition plan changed; reopen the plan');
       }
-    } else {
-      meals = mealNames
-          .map((n) => <String, dynamic>{
-                'mealName': n,
-                'completed': false,
-                'completedAt': null,
-              })
-          .toList();
-    }
-
-    if (mealIdx < meals.length) {
-      final current = meals[mealIdx]['completed'] as bool? ?? false;
-      meals[mealIdx] = {
-        'mealName': meals[mealIdx]['mealName'],
-        'completed': !current,
-        'completedAt': !current ? Timestamp.now() : null,
-      };
-    }
-
-    // Batched with a lastActivityLogAt bump on the user doc so
-    // firestore.rules' activityLogCooldownPassed() can rate-limit repeated
-    // daily_nutrition doc creates (see firestore.rules daily_nutrition
-    // create rule). Harmless to include on every toggle, not just the first
-    // one of the day — it's a no-op for the "update" path (existing doc) and
-    // only matters the moment a brand-new date doc gets created.
-    final batch = _db.batch();
-    batch.set(
-      ref,
-      {
+      final data = (day.data() as Map<String, dynamic>?) ?? {};
+      final raw = data['coachMealTracking'];
+      final samePlan = data['coachPlanUpdatedAt'] == planData['updatedAt'] ||
+          (!data.containsKey('coachPlanUpdatedAt') && raw is List &&
+           raw.length == plan.meals.length &&
+           raw.asMap().entries.every((e) => e.value is Map &&
+               (e.value as Map)['mealName'] == plan.meals[e.key].name));
+      final meals = List.generate(plan.meals.length, (i) {
+        final old = samePlan && raw is List && i < raw.length && raw[i] is Map
+            ? Map<String, dynamic>.from(raw[i] as Map) : <String, dynamic>{};
+        return <String, dynamic>{
+          'mealName': plan.meals[i].name,
+          'completed': old['completed'] == true,
+          'completedAt': old['completedAt'],
+        };
+      });
+      final completed = meals[mealIdx]['completed'] != true;
+      meals[mealIdx]['completed'] = completed;
+      meals[mealIdx]['completedAt'] = completed ? Timestamp.now() : null;
+      final progress = <String, dynamic>{
         'coachMealTracking': meals,
+        'coachPlanUpdatedAt': planData['updatedAt'],
         'trackingUpdatedAt': FieldValue.serverTimestamp(),
-      },
-      SetOptions(merge: true),
-    );
-    batch.set(
-      _db.collection('users').doc(playerUid),
-      {'lastActivityLogAt': FieldValue.serverTimestamp()},
-      SetOptions(merge: true),
-    );
-    await batch.commit();
+        ...coachMealProgress(plan, meals),
+      };
+      if (day.exists) {
+        tx.update(dayRef, progress);
+      } else {
+        tx.set(dayRef, progress);
+      }
+      tx.update(_db.collection('users').doc(playerUid), {
+        'lastActivityLogAt': FieldValue.serverTimestamp(),
+      });
+    });
   }
 
   // ── Coach: last 7 days for a player ────────────────────────────────────────

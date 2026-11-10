@@ -40,6 +40,7 @@ import '../../../core/localization/app_localizations.dart';
 import '../constants/app_constants.dart';
 import '../router/app_router.dart';
 import 'notification_links.dart';
+import 'push_device_registry.dart';
 
 // ── Background handler (must be top-level / @pragma) ─────────────────────────
 //
@@ -144,6 +145,7 @@ class NotificationService {
         _registrationAttempts = 0;
         _tokenStored = false;
         _uid = user?.uid;
+        PushDeviceRegistry.startSession(_uid);
         unawaited(_tokenRefreshSub?.cancel());
         _tokenRefreshSub = null;
         if (user == null) return;
@@ -313,10 +315,8 @@ class NotificationService {
   static Future<void> _writeToken(String uid, String? token) async {
     if (token == null || token.isEmpty || _uid != uid) return;
     try {
-      await FirebaseFirestore.instance.collection('users').doc(uid).update({
-        'fcmToken': token,
-        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-      });
+      final saved = await PushDeviceRegistry.save(uid, token);
+      if (!saved) return;
       if (_uid != uid) return;
       _tokenStored = true;
       _registrationRetry?.cancel();
@@ -356,6 +356,7 @@ class NotificationService {
     try {
       final s = await FirebaseMessaging.instance.getNotificationSettings();
       if (s.authorizationStatus == AuthorizationStatus.denied) return;
+      if (_uid != uid) return;
       await _registerToken(uid);
     } catch (error, stack) {
       reportSilentError(error, stack, 'push.resume');
@@ -365,12 +366,9 @@ class NotificationService {
 
   static Future<void> _clearToken(String uid) async {
     try {
-      await FirebaseFirestore.instance.collection('users').doc(uid).update({
-        'fcmToken': FieldValue.delete(),
-        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-      });
-    } catch (e) {
-      debugPrint('NotificationService: could not clear FCM token: $e');
+      await PushDeviceRegistry.removeCurrent(uid, endingSession: false);
+    } catch (error, stack) {
+      reportSilentError(error, stack, 'push.removeCurrent');
     }
   }
 
@@ -397,7 +395,10 @@ class NotificationService {
       return;
     }
     final uid = _uid;
-    if (uid != null) await _registerToken(uid);
+    if (uid != null) {
+      PushDeviceRegistry.startSession(uid);
+      await _registerToken(uid);
+    }
   }
 
   /// Shows a local notification banner from app code (no FCM involved) —

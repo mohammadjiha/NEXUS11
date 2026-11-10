@@ -254,14 +254,18 @@ class _MealTrackCard extends ConsumerWidget {
                 ),
                 // ── Check button ───────────────────────────────────────
                 GestureDetector(
-                  onTap: () {
-                    ref
-                        .read(dailyMealTrackingRepositoryProvider)
-                        .toggleMeal(
-                          playerUid: playerUid,
-                          mealIdx: mealIdx,
-                          mealNames: mealNames,
-                        );
+                  onTap: () async {
+                    try {
+                      await ref.read(dailyMealTrackingRepositoryProvider).toggleMeal(
+                        playerUid: playerUid, mealIdx: mealIdx, mealNames: mealNames,
+                      );
+                    } catch (_) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text(
+                          'تعذّر تحديث الوجبة. افتح الخطة مجدداً وحاول مرة ثانية.')),
+                      );
+                    }
                   },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 200),

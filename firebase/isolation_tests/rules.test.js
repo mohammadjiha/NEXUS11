@@ -229,3 +229,79 @@ test("a locked player's coach still reaches their data", async () => {
   await assertSucceeds(getDoc(doc(as("coach1"), "users/p1/metrics/m1")));
   await assertFails(getDoc(doc(as("coach2"), "users/p1/metrics/m1")));
 });
+
+test("chat outsiders cannot self-add or remove real participants", async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), "chats/coach1_p1"), {participants: ["coach1", "p1"]});
+    await setDoc(doc(c.firestore(), "chats/coach1_p1/messages/m"), {senderId: "p1", text: "private"});
+  });
+  await assertFails(updateDoc(doc(as("p2"), "chats/coach1_p1"), {participants: ["p2", "p1"]}));
+  await assertFails(getDoc(doc(as("p2"), "chats/coach1_p1/messages/m")));
+  await assertFails(updateDoc(doc(as("p1"), "chats/coach1_p1"), {participants: ["p1", "p2"]}));
+  await assertSucceeds(updateDoc(doc(as("p1"), "chats/coach1_p1"), {participants: ["p1", "coach1"], unreadCounts: {p1: 0}}));
+});
+
+test("staff deletion is restricted to the conversation's gym", async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), "chats/coach1_p1"), {participants: ["coach1", "p1"]});
+    await setDoc(doc(c.firestore(), "chats/coach1_p1/messages/m"), {senderId: "p1"});
+  });
+  await assertFails(deleteDoc(doc(as("coach2"), "chats/coach1_p1/messages/m")));
+  await assertFails(deleteDoc(doc(as("owner2"), "chats/coach1_p1")));
+  await assertSucceeds(deleteDoc(doc(as("owner1"), "chats/coach1_p1/messages/m")));
+});
+
+test("new chat accepts same-gym staff and accepted buddies only", async () => {
+  await assertSucceeds(setDoc(doc(as("p1"), "chats/coach1_p1"), {participants: ["coach1", "p1"]}));
+  await assertFails(setDoc(doc(as("p1"), "chats/coach2_p1"), {participants: ["coach2", "p1"]}));
+  await assertFails(setDoc(doc(as("p1"), "chats/p1_p1b"), {participants: ["p1", "p1b"]}));
+  await env.withSecurityRulesDisabled(c => setDoc(doc(c.firestore(), "buddies/p1_p1b"),
+    {members: ["p1", "p1b"], status: "active"}));
+  await assertSucceeds(setDoc(doc(as("p1"), "chats/p1_p1b"), {participants: ["p1", "p1b"]}));
+});
+
+test("push devices are private, validated and independent", async () => {
+  const {serverTimestamp} = require("firebase/firestore");
+  const a = "a".repeat(32), b = "b".repeat(32);
+  const data = () => ({token: "device-token", platform: "ios", updatedAt: serverTimestamp()});
+  await assertSucceeds(setDoc(doc(as("p1"), `users/p1/pushDevices/${a}`), data()));
+  await assertSucceeds(setDoc(doc(as("p1"), `users/p1/pushDevices/${b}`), data()));
+  await assertFails(getDoc(doc(as("p2"), `users/p1/pushDevices/${a}`)));
+  await assertFails(setDoc(doc(as("p2"), `users/p1/pushDevices/${a}`), data()));
+  await assertFails(updateDoc(doc(as("p1"), `users/p1/pushDevices/${a}`), {token: 12}));
+  await assertSucceeds(deleteDoc(doc(as("p1"), `users/p1/pushDevices/${a}`)));
+  const remaining = await assertSucceeds(getDoc(doc(as("p1"), `users/p1/pushDevices/${b}`)));
+  require("node:assert/strict").equal(remaining.exists(), true);
+});
+
+test("gymId catch-all cannot override private chat rules", async () => {
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), "chats/coach1_p1"), {participants: ["coach1", "p1"], gymId: "g1"});
+    await setDoc(doc(c.firestore(), "chats/coach1_p1/messages/m"), {senderId: "p1", gymId: "g1"});
+  });
+  await assertFails(getDoc(doc(as("p1b"), "chats/coach1_p1")));
+  await assertFails(getDoc(doc(as("p1b"), "chats/coach1_p1/messages/m")));
+  await assertFails(updateDoc(doc(as("p1b"), "chats/coach1_p1"), {participants: ["p1b", "p1"]}));
+  await assertFails(setDoc(doc(as("p1"), "chats/arbitrary"), {participants: ["p1", "p2"], gymId: "g1"}));
+  await assertFails(updateDoc(doc(as("p1"), "chats/coach1_p1"), {lastMessageAt: null}));
+});
+
+test("first chat message and notification commit together; reply and receipts work", async () => {
+  const {writeBatch, serverTimestamp} = require("firebase/firestore");
+  const db = as("p1");
+  const batch = writeBatch(db);
+  batch.set(doc(db, "chats/coach1_p1"), {
+    id: "coach1_p1", participants: ["p1", "coach1"],
+    lastMessage: "Hello", lastMessageTime: new Date().toISOString(),
+    lastMessageAt: serverTimestamp(), unreadCounts: {coach1: 1},
+  });
+  batch.set(doc(db, "chats/coach1_p1/messages/m"), {senderId: "p1", text: "Hello"});
+  batch.set(doc(db, "users/coach1/notifications/chat"), {
+    type: "chat", chatId: "coach1_p1", senderId: "p1", title: "Hi", body: "Hello",
+  });
+  await assertSucceeds(batch.commit());
+  await assertSucceeds(getDoc(doc(as("coach1"), "chats/coach1_p1/messages/m")));
+  await assertSucceeds(updateDoc(doc(as("coach1"), "chats/coach1_p1"), {
+    participants: ["coach1", "p1"], unreadCounts: {coach1: 0},
+  }));
+});

@@ -133,14 +133,18 @@ extension _CoachPlanScreenStateMealsSection on _CoachPlanScreenState {
                   // opaque: the tick was an 8.w circle with no padding around
                   // it, well under a comfortable tap target.
                   behavior: HitTestBehavior.opaque,
-                  onTap: () {
-                    ref
-                        .read(dailyMealTrackingRepositoryProvider)
-                        .toggleMeal(
-                          playerUid: playerUid,
-                          mealIdx: mealIdx,
-                          mealNames: mealNames,
-                        );
+                  onTap: () async {
+                    try {
+                      await ref.read(dailyMealTrackingRepositoryProvider).toggleMeal(
+                        playerUid: playerUid, mealIdx: mealIdx, mealNames: mealNames,
+                      );
+                    } catch (_) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text(
+                          'تعذّر تحديث الوجبة. افتح الخطة مجدداً وحاول مرة ثانية.')),
+                      );
+                    }
                   },
                   child: Padding(
                     padding: EdgeInsets.all(1.5.w),
