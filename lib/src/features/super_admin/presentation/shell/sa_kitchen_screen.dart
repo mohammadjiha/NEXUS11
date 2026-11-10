@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
@@ -589,7 +591,7 @@ Expanded(child: CustomScrollView(
           .deleteVendor(_vid, c.text.trim());
       if (!mounted) return;
       AppSnackbar.auto(context, L.t('Kitchen deleted', 'انحذف المطبخ'));
-      Navigator.of(context).maybePop();
+      unawaited(Navigator.of(context).maybePop());
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
       AppSnackbar.auto(

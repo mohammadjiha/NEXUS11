@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
@@ -116,10 +118,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
                   ),
                 );
             if (result != null && mounted) {
-              widget.navigatorKey.currentState!.pushNamed(
+              unawaited(widget.navigatorKey.currentState!.pushNamed(
                 '/food_detail',
                 arguments: result,
-              );
+              ));
             }
             // A null result just means cancelled. "Scanned but not in the
             // database" is reported by the scanner itself.
@@ -139,10 +141,10 @@ class _FoodSearchScreenState extends ConsumerState<FoodSearchScreen> {
             );
             if (result != null && mounted) {
               // result is a FoodModel, which /food_detail takes as arguments.
-              widget.navigatorKey.currentState!.pushNamed(
+              unawaited(widget.navigatorKey.currentState!.pushNamed(
                 '/food_detail',
                 arguments: result,
-              );
+              ));
             }
           }),
           SizedBox(width: 4.w),

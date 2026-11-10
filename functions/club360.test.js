@@ -115,3 +115,11 @@ test("club stats need a signed-in caller and a gym", async () => {
   await refuses(mod.club360Stats, {}, {}, "unauthenticated");
   await refuses(mod.club360Stats, {}, signedIn(), "invalid-argument");
 });
+
+test("nutrition notification ignores timestamps but detects meal/note changes", () => {
+  const original = {meals: [{name: "Lunch", foods: [{name: "Rice", calories: 300}]}], coachNote: "Drink water"};
+  assert.equal(t.nutritionPlanChanged(original, {...original, updatedAt: 123}), false);
+  assert.equal(t.nutritionPlanChanged(original, {...original, coachNote: "New note"}), true);
+  assert.equal(t.nutritionPlanChanged({}, original), true);
+  assert.equal(t.nutritionPlanChanged(original, {...original, meals: []}), true);
+});

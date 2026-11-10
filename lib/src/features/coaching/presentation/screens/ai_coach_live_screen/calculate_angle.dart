@@ -162,7 +162,7 @@ extension _AicoachLiveScreenStateCalculateAngle on _AICoachLiveScreenState {
     });
 
     if (!mounted) return;
-    Navigator.pushReplacement(
+    unawaited(Navigator.pushReplacement(
       context,
       MaterialPageRoute<void>(
         builder: (_) => AICoachAnalyzingScreen(
@@ -174,7 +174,7 @@ extension _AicoachLiveScreenStateCalculateAngle on _AICoachLiveScreenState {
               : _detectedExercise,
         ),
       ),
-    );
+    ));
   }
 
   Future<void> _flipCamera() async {

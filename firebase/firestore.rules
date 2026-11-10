@@ -60,10 +60,43 @@ service cloud.firestore {
         get(/databases/$(database)/documents/buddies/$(chatId)).data.status == 'active';
     }
 
+    function chatStaff(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role
+        in ['coach', 'admin', 'owner', 'super_admin', 'SuperAdmin'];
+    }
+
+    function validChatPair(chatId, members) {
+      return members is list && members.size() == 2 &&
+        members[0] is string && members[1] is string &&
+        members[0] != members[1] &&
+        (chatId == members[0] + '_' + members[1] ||
+         chatId == members[1] + '_' + members[0]) &&
+        (
+          (userGymId(members[0]) is string &&
+           userGymId(members[0]) != '' &&
+           userGymId(members[0]) == userGymId(members[1]) &&
+           (chatStaff(members[0]) || chatStaff(members[1]))) ||
+          (exists(/databases/$(database)/documents/buddies/$(chatId)) &&
+           get(/databases/$(database)/documents/buddies/$(chatId)).data.status == 'active' &&
+           get(/databases/$(database)/documents/buddies/$(chatId)).data.members.toSet() == members.toSet())
+        );
+    }
+
+    function canManageChat(chatId) {
+      let members = get(/databases/$(database)/documents/chats/$(chatId)).data.participants;
+      // Owner/admin only: a coach is a participant of their own chats, and
+      // has no business clearing another coach's conversations.
+      return canAdminGym() && members is list && members.size() == 2 &&
+        currentUserGymId() != '' &&
+        userGymId(members[0]) == currentUserGymId() &&
+        userGymId(members[1]) == currentUserGymId();
+    }
+
     function chatNotificationAllowed(userId) {
       return signedIn() &&
         request.resource.data.type == 'chat' &&
         request.resource.data.chatId is string &&
+        buddyChatOpen(request.resource.data.chatId) &&
         request.resource.data.senderId == request.auth.uid &&
         request.auth.uid in
           getAfter(/databases/$(database)/documents/chats/$(request.resource.data.chatId)).data.participants &&
@@ -1811,6 +1844,20 @@ service cloud.firestore {
         allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
       }
 
+      // One registration per app installation. Tokens are private to the owner.
+      match /pushDevices/{installationId} {
+        allow read, delete: if signedIn() && request.auth.uid == userId;
+        allow create, update: if signedIn() && request.auth.uid == userId &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          installationId.matches('^[a-f0-9]{32}$') &&
+          request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt']) &&
+          request.resource.data.token is string &&
+          request.resource.data.token.size() > 0 &&
+          request.resource.data.token.size() <= 4096 &&
+          request.resource.data.platform in ['ios', 'android', 'other'] &&
+          request.resource.data.updatedAt == request.time;
+      }
+
       match /notifications/{notificationId} {
         allow read, write: if isSuperAdmin();
         // See accountUsable() above — blocked while suspended/frozen/expired.
@@ -2438,16 +2485,24 @@ service cloud.firestore {
     match /chats/{chatId} {
       allow read, write: if isSuperAdmin();
       allow read: if signedIn() && request.auth.uid in resource.data.participants;
-      allow create: if signedIn() && request.auth.uid in request.resource.data.participants;
+      allow create: if signedIn() &&
+        request.auth.uid in request.resource.data.participants &&
+        validChatPair(chatId, request.resource.data.participants);
       allow update: if signedIn() &&
-        (
-          request.auth.uid in resource.data.participants ||
-          request.auth.uid in request.resource.data.participants
-        );
+        request.auth.uid in resource.data.participants &&
+        request.resource.data.participants is list &&
+        request.resource.data.participants.size() == resource.data.participants.size() &&
+        request.resource.data.participants.toSet() == resource.data.participants.toSet() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+          ['id', 'participants', 'lastMessage', 'lastMessageTime', 'lastMessageAt',
+           'participantNames', 'unreadCounts']) &&
+        (!request.resource.data.diff(resource.data).affectedKeys()
+           .hasAny(['lastMessage', 'lastMessageTime', 'lastMessageAt']) ||
+         request.resource.data.lastMessageAt == request.time);
       // Any participant may delete the whole conversation (to free storage);
       // gym staff who manage this participant's gym can also clean it up.
       allow delete: if signedIn() &&
-        (request.auth.uid in resource.data.participants || canManageGym());
+        (request.auth.uid in resource.data.participants || canManageChat(chatId));
 
       match /messages/{messageId} {
         allow read, write: if isSuperAdmin();
@@ -2468,7 +2523,7 @@ service cloud.firestore {
         // reads the parent chat doc's participants — still authorized during a
         // bulk clear because the chat doc is deleted last.
         allow update: if false;
-        allow delete: if chatParticipant(chatId) || canManageGym();
+        allow delete: if chatParticipant(chatId) || canManageChat(chatId);
       }
     }
 
@@ -2648,7 +2703,7 @@ service cloud.firestore {
       // Not the audit log: its history is read-only, for everyone.
       allow read, write: if isSuperAdmin() && !(collection in ['adminAuditLog', 'usedRecoveryProofs']);
       allow read, update, delete: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications',
+        !(collection in ['chats', 'communityPosts', 'challenges', 'coachNotifications',
                          'feedback', 'supportTickets', 'users', 'accountRecovery', 'usedRecoveryProofs',
                          'publicProfiles',
                          // A kitchen is not a gym member, and an order holds
@@ -2676,7 +2731,7 @@ service cloud.firestore {
                          'adminAuditLog']) &&
         isSameGym(resource.data.gymId);
       allow create: if
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications',
+        !(collection in ['chats', 'communityPosts', 'challenges', 'coachNotifications',
                          'feedback', 'supportTickets', 'users', 'accountRecovery', 'usedRecoveryProofs',
                          'publicProfiles',
                          // A kitchen is not a gym member, and an order holds
@@ -2718,7 +2773,7 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin() && !(collection in ['adminAuditLog', 'usedRecoveryProofs']);
       allow read, update, delete: if
         !gymOwnRuled(collection, rest) &&
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications',
+        !(collection in ['chats', 'communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
@@ -2740,7 +2795,7 @@ service cloud.firestore {
         isSameGym(resource.data.gymId);
       allow create: if
         !gymOwnRuled(collection, rest) &&
-        !(collection in ['communityPosts', 'challenges', 'coachNotifications',
+        !(collection in ['chats', 'communityPosts', 'challenges', 'coachNotifications',
                          'users', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',

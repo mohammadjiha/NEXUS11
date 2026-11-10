@@ -89,16 +89,10 @@ function _pushText(title, body) {
 // phone stayed silent. onNotificationCreated now stores this word on the
 // notification, so the sender can be told the truth.
 async function sendFcmToUser(uid, title, body, data = {}) {
-  const db = getFirestore();
-  const userSnap = await db.collection("users").doc(uid).get();
-  if (!userSnap.exists) return "no_user";
-  const token = userSnap.data().fcmToken;
-  if (!token) {
-    console.warn(`[FCM] uid=${uid} has no fcmToken — nothing sent`);
-    return "no_token";
-  }
-  try {
-    await admin.messaging().send({
+  const {deliverPush} = require("./push_delivery");
+  const ref = getFirestore().collection("users").doc(uid);
+  const status = await deliverPush(ref, async token => {
+    return admin.messaging().send({
       token,
       notification: _pushText(title, body),
       data: { ...data },
@@ -135,48 +129,9 @@ async function sendFcmToUser(uid, title, body, data = {}) {
         payload: { aps: { sound: "default", badge: 1 } },
       },
     });
-    // Logged on success too. Without this line a delivered push and a push
-    // that was never attempted looked identical in the log — both silent —
-    // and "did it go out?" could not be answered from the console.
-    console.log(`[FCM] sent to uid=${uid} type=${data.type || "-"}`);
-    return "sent";
-  } catch (e) {
-    // A token that FCM rejects as unregistered is DEAD — the app was
-    // uninstalled, its data cleared, or the token rotated while the device was
-    // offline. Leaving it in place means every future send to this user fails
-    // the same way, forever, in a log nobody reads.
-    //
-    // Deleting it is also what lets the app heal itself: the client rewrites
-    // the field on its next launch (see NotificationService._watchToken), so a
-    // reinstalled app starts receiving again instead of staying silently
-    // broken against a corpse of a token.
-    const dead =
-      e.code === "messaging/registration-token-not-registered" ||
-      e.code === "messaging/invalid-registration-token" ||
-      e.code === "messaging/invalid-argument";
-
-    if (dead) {
-      console.warn(`[FCM] uid=${uid} token is dead (${e.code}) — clearing it`);
-      await db
-        .collection("users")
-        .doc(uid)
-        .update({ fcmToken: FieldValue.delete() })
-        .catch(() => {});
-      return "token_dead";
-    } else if (e.code === "messaging/third-party-auth-error") {
-      // FCM accepted the message but Apple refused it: the project has no
-      // (or a wrong) APNs authentication key. Every iPhone fails this way at
-      // once, while Android keeps working — so it is named here outright.
-      console.error(
-        `[FCM] APNs rejected the push for uid=${uid} — upload the APNs ` +
-        `Auth Key (.p8) in Firebase → Project settings → Cloud Messaging.`
-      );
-      return "apns_key";
-    } else {
-      console.warn(`[FCM] Failed to send to uid=${uid}: ${e.code} ${e.message}`);
-    }
-    return "failed";
-  }
+  }, () => FieldValue.delete());
+  console.log(`[FCM] uid=${uid} type=${data.type || "-"} status=${status}`);
+  return status;
 }
 
 /// Asia/Amman day key and the Saturday that starts its week.

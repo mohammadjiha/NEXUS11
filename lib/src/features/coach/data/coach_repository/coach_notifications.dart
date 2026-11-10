@@ -12,7 +12,7 @@ extension CoachRepositoryNotifications on CoachRepository {
     String type = 'general',
   }) async {
     final currentUser = _auth.currentUser;
-    if (currentUser == null) return;
+    if (currentUser == null) throw StateError('Not signed in');
 
     final batch = _firestore.batch();
 

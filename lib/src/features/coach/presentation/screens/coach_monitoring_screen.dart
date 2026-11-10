@@ -13,6 +13,7 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/utils/intl_formatter.dart';
+import '../../../../core/utils/report_error.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../profile/providers/body_metrics_provider.dart';
@@ -21,6 +22,7 @@ import '../../../smart_workout/providers/coach_plan_provider.dart';
 import '../../../smart_workout/providers/split_setup_provider.dart';
 import '../../../smart_workout/providers/workout_history_provider.dart';
 import '../../../user/models/user_model.dart';
+import '../../data/coach_repository.dart';
 import '../../providers/coach_monitoring_provider.dart';
 
 part 'coach_monitoring_screen/topbar.dart';
@@ -40,6 +42,7 @@ class CoachMonitoringScreen extends ConsumerStatefulWidget {
 
 class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
   int _currentTab = 0;
+  final Set<TextEditingController> _sendingFeedback = {};
 
   String _fbTypeSelected = '💬 General';
 

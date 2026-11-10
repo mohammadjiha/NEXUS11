@@ -388,11 +388,14 @@ extension _CoachMonitoringScreenStateTopbar on _CoachMonitoringScreenState {
     int tKcal = 0;
     double nutCompletion = 0;
     if (nutData != null) {
-      cKcal = (((nutData['proteinCurrent'] as num?) ?? 0) * 4 +
-              ((nutData['carbsCurrent'] as num?) ?? 0) * 4 +
-              ((nutData['fatCurrent'] as num?) ?? 0) * 9)
-          .round();
-      tKcal = nutData['totalCaloriesTarget'] as int? ?? 0;
+      // Same numbers as the nutrition tab: the saved calorie total first,
+      // macros 4/4/9 only for older days that never saved it.
+      cKcal = (nutData['caloriesCurrent'] as num?)?.round() ??
+          (((nutData['proteinCurrent'] as num?) ?? 0) * 4 +
+                  ((nutData['carbsCurrent'] as num?) ?? 0) * 4 +
+                  ((nutData['fatCurrent'] as num?) ?? 0) * 9)
+              .round();
+      tKcal = (nutData['totalCaloriesTarget'] as num?)?.round() ?? 0;
       if (tKcal > 0) {
         nutCompletion = ((cKcal / tKcal) * 100).clamp(0, 100);
       }

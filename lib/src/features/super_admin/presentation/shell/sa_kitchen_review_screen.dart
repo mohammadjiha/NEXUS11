@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
@@ -156,7 +158,7 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
       });
       if (!mounted) return;
       AppSnackbar.auto(context, L.t('Kitchen activated ✅ — it now shows in the market', 'انفعّل المطبخ ✅ — صار ظاهر بالسوق'));
-      Navigator.of(context).maybePop();
+      unawaited(Navigator.of(context).maybePop());
     } catch (e) {
       if (mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     }
@@ -191,7 +193,7 @@ class _SaKitchenReviewScreenState extends ConsumerState<SaKitchenReviewScreen> {
       });
       if (!mounted) return;
       AppSnackbar.auto(context, L.t('Sent back to the kitchen for changes', 'رجع للمطبخ للتعديل'));
-      Navigator.of(context).maybePop();
+      unawaited(Navigator.of(context).maybePop());
     } catch (e) {
       if (mounted) AppSnackbar.auto(context, L.t("Didn't work: $e", 'ما زبط: $e'));
     }

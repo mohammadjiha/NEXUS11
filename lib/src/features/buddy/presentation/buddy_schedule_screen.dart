@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
@@ -399,7 +401,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
                             () => _repo.proposePlan(p.id, plan),
                             ok: L.t('Sent to $other', 'انبعت لـ $other'),
                           );
-                          if (ok && mounted) Navigator.of(context).maybePop();
+                          if (ok && mounted) unawaited(Navigator.of(context).maybePop());
                         },
                   style: FilledButton.styleFrom(
                     backgroundColor: Hp.orange,
@@ -455,7 +457,7 @@ class _BuddyScheduleScreenState extends ConsumerState<BuddyScheduleScreen> {
                   ? null
                   : () async {
                       final ok = await _run(() => _repo.clearPlan(p.id));
-                      if (ok && mounted) Navigator.of(context).maybePop();
+                      if (ok && mounted) unawaited(Navigator.of(context).maybePop());
                     },
               child: Text(
                 L.t('No fixed time for now', 'بدون موعد ثابت هلّق'),

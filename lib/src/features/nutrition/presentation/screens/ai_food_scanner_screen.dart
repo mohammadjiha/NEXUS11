@@ -70,7 +70,7 @@ class _AIFoodScannerScreenState extends ConsumerState<AIFoodScannerScreen> {
       // site can be added without one and this cannot be bypassed.
       if (!ref.read(proFeatureProvider(ProFeature.foodScan))) {
         await ProLockSheet.show(context, ProFeature.foodScan);
-        if (mounted) Navigator.of(context).maybePop();
+        if (mounted) unawaited(Navigator.of(context).maybePop());
         return;
       }
       if (!mounted) return;

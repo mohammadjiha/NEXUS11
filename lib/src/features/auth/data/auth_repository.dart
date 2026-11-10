@@ -13,6 +13,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
+import '../../../core/services/push_device_registry.dart';
 import '../../../core/utils/role_utils.dart';
 import '../../device_lock/device_lock_service.dart';
 import '../../user/data/user_repository.dart';
@@ -517,7 +518,7 @@ class AuthRepository {
     try {
       final user = _auth.currentUser;
       if (user != null) {
-        await _userRepo.updateFcmToken(user.uid, null);
+        await PushDeviceRegistry.removeCurrent(user.uid);
       }
       await GoogleSignIn.instance.signOut();
     } catch (e, st) {

@@ -366,11 +366,11 @@ extension _PlanCalculations on _BuildMyOwnScreenState {
       final currentUser = ref.read(currentUserModelProvider).asData?.value;
       AdManager().showInterstitialIfAppropriate(currentUser);
       
-      widget.navigatorKey.currentState!.pushReplacement(
+      unawaited(widget.navigatorKey.currentState!.pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => DailyMealPlanScreen(template: template),
         ),
-      );
+      ));
     }
   }
 

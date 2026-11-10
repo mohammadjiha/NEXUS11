@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -76,7 +78,7 @@ class _AiTrackingScreenState extends ConsumerState<AiTrackingScreen> {
     if (_locked) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
         await ProLockSheet.show(context, ProFeature.formCheck);
-        if (mounted) Navigator.of(context).maybePop();
+        if (mounted) unawaited(Navigator.of(context).maybePop());
       });
       return;
     }

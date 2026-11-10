@@ -518,14 +518,15 @@ extension _CoachMonitoringScreenStateWorkoutDayScroller on _CoachMonitoringScree
   ) {
     return nutritionAsync.when(
       data: (nutData) {
-        int cP = nutData?['proteinCurrent'] as int? ?? 0;
-        int tP = nutData?['proteinTarget'] as int? ?? 0;
-        int cC = nutData?['carbsCurrent'] as int? ?? 0;
-        int tC = nutData?['carbsTarget'] as int? ?? 0;
-        int cF = nutData?['fatCurrent'] as int? ?? 0;
-        int tF = nutData?['fatTarget'] as int? ?? 0;
-        int cKcal = (cP * 4) + (cC * 4) + (cF * 9);
-        int tKcal = nutData?['totalCaloriesTarget'] as int? ?? 0;
+        int cP = (nutData?['proteinCurrent'] as num?)?.round() ?? 0;
+        int tP = (nutData?['proteinTarget'] as num?)?.round() ?? 0;
+        int cC = (nutData?['carbsCurrent'] as num?)?.round() ?? 0;
+        int tC = (nutData?['carbsTarget'] as num?)?.round() ?? 0;
+        int cF = (nutData?['fatCurrent'] as num?)?.round() ?? 0;
+        int tF = (nutData?['fatTarget'] as num?)?.round() ?? 0;
+        int cKcal = (nutData?['caloriesCurrent'] as num?)?.round() ??
+            (cP * 4) + (cC * 4) + (cF * 9);
+        int tKcal = (nutData?['totalCaloriesTarget'] as num?)?.round() ?? 0;
 
         double pPct = tP > 0 ? (cP / tP) * 100 : 0;
         double cPct = tC > 0 ? (cC / tC) * 100 : 0;
@@ -534,7 +535,8 @@ extension _CoachMonitoringScreenStateWorkoutDayScroller on _CoachMonitoringScree
 
         return Column(
           children: [
-            _buildNutHero(cKcal, tKcal, cP, cC, cF, context),
+            _buildNutHero(cKcal, tKcal, cP, cC, cF, context,
+              waterMl: (nutData?['waterMl'] as num?)?.toDouble() ?? 0),
             _buildCard(
               title: 'plan_vs_eaten'.tr(context),
               icon: '📊',

@@ -161,7 +161,7 @@ class _SpotChatScreenState extends ConsumerState<SpotChatScreen> {
     if (r == null) {
       return const Scaffold(
         backgroundColor: Hp.ground,
-        body: SafeArea(child: SkeletonListPage(count: 6)),
+        body: SafeArea(child: SkeletonListPage()),
       );
     }
     final me = _me;

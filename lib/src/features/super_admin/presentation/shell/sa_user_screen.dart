@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -766,6 +768,6 @@ Expanded(child: ListView(
     );
     if (ok != true || !context.mounted) return;
     await _run(context, () => SaActions.deleteAccount(uid), ok: L.t('Account deleted', 'انحذف الحساب'));
-    if (context.mounted) Navigator.of(context).maybePop();
+    if (context.mounted) unawaited(Navigator.of(context).maybePop());
   }
 }

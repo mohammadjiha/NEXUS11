@@ -1,7 +1,7 @@
 part of '../coach_monitoring_screen.dart';
 
 extension _CoachMonitoringScreenStateNutHero on _CoachMonitoringScreenState {
-  Widget _buildNutHero(int cKcal, int tKcal, int cP, int cC, int cF, BuildContext context) {
+  Widget _buildNutHero(int cKcal, int tKcal, int cP, int cC, int cF, BuildContext context, {double waterMl = 0}) {
     int pct = tKcal > 0 ? ((cKcal / tKcal) * 100).clamp(0, 100).toInt() : 0;
     return Container(
       margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 2.h),
@@ -111,7 +111,7 @@ extension _CoachMonitoringScreenStateNutHero on _CoachMonitoringScreenState {
                 ),
                 _buildHeroStatDivider(),
                 _buildHeroStat(
-                  '0L',
+                  '${(waterMl / 1000).toStringAsFixed(1)}L',
                   'water_upper'.tr(context),
                   valColor: const Color(0xFF5BA8FF),
                 ),
@@ -434,13 +434,29 @@ extension _CoachMonitoringScreenStateNutHero on _CoachMonitoringScreenState {
           ),
           SizedBox(height: 1.5.h),
           GestureDetector(
-            onTap: () {
-              if (controller.text.isEmpty) {
+            onTap: _sendingFeedback.contains(controller) ? null : () async {
+              final text = controller.text.trim();
+              if (text.isEmpty) {
                 _showToast('please_write_message_first'.tr(context));
                 return;
               }
-              _showToast('feedback_sent_to'.trP(context, {'name': _displayName(player)}));
-              controller.clear();
+              _rebuild(() => _sendingFeedback.add(controller));
+              try {
+                await ref.read(coachRepositoryProvider).sendAlert(
+                  player.uid, selected, text, type: 'feedback',
+                );
+                if (!mounted) return;
+                if (controller.text.trim() == text) controller.clear();
+                _showToast('feedback_sent_to'.trP(context, {'name': _displayName(player)}));
+              } catch (error, stack) {
+                reportSilentError(error, stack, 'coach.monitoring.sendFeedback');
+                if (mounted) {
+                  _showToast(L.t('Could not send. Your message is kept; try again.',
+                      'تعذّر الإرسال. رسالتك محفوظة بالخانة؛ حاول مرة ثانية.'));
+                }
+              } finally {
+                if (mounted) _rebuild(() => _sendingFeedback.remove(controller));
+              }
             },
             child: Container(
               width: double.infinity,

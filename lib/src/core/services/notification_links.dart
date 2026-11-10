@@ -157,6 +157,7 @@ String? notificationLink(
     case 'workout_nudge':
     case 'streak_milestone':
       return dashboard('workout');
+    case 'nutrition_plan_updated':
     case 'meals_nudge':
       return dashboard('nutrition');
     case 'pr_achievement':

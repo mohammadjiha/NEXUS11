@@ -454,7 +454,7 @@ class SaDocScreen extends StatelessWidget {
                         gymId: '${data['gymId'] ?? ''}',
                       ));
                     }, ok: L.t('Deleted ✅', 'انحذف ✅'));
-                    if (ok && context.mounted) Navigator.of(context).maybePop();
+                    if (ok && context.mounted) unawaited(Navigator.of(context).maybePop());
                   },
                 ),
               ],

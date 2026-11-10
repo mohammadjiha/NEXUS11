@@ -329,7 +329,7 @@ class _SaPostScreen extends StatelessWidget {
                           targetLabel: label,
                           gymId: '${d['gymId'] ?? ''}'));
                     }, ok: L.t('Deleted ✅', 'انحذف ✅'));
-                    if (ok && context.mounted) Navigator.of(context).maybePop();
+                    if (ok && context.mounted) unawaited(Navigator.of(context).maybePop());
                   },
                 ),
               ]),
