@@ -240,10 +240,10 @@ extension _PlanStorageAndFlow on _BuildMyOwnScreenState {
       _rebuild(() {
         _currentStep--;
       });
-      _pageController.previousPage(
+      unawaited(_pageController.previousPage(
         duration: AppDurations.standard,
         curve: Curves.easeInOut,
-      );
+      ));
     } else {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('nutrition_last_flow_path');

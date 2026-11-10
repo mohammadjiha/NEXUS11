@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -90,12 +91,12 @@ class TemplateOverviewScreen extends ConsumerWidget {
                   final currentUser = ref.read(currentUserModelProvider).asData?.value;
                   AdManager().showInterstitialIfAppropriate(currentUser);
                   
-                  Navigator.pushReplacement(
+                  unawaited(Navigator.pushReplacement(
                     context,
                     MaterialPageRoute<void>(
                       builder: (context) => DailyMealPlanScreen(template: template),
                     ),
-                  );
+                  ));
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Ax.orange,

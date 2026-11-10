@@ -271,7 +271,7 @@ extension _MealDetailScreenStateNoteField on _MealDetailScreenState {
                     options: _chosen,
                     note: _note.text.trim(),
                   );
-                  if (added && context.mounted) Navigator.of(context).maybePop();
+                  if (added && context.mounted) unawaited(Navigator.of(context).maybePop());
                 },
                 child: Container(
                   height: 6.h,

@@ -104,10 +104,10 @@ extension _DailyMealPlanScreenStatePlanId on _DailyMealPlanScreenState {
             ));
       }
 
-      Navigator.push(
+      unawaited(Navigator.push(
         context,
         MaterialPageRoute<void>(builder: (context) => const NutritionHistoryScreen()),
-      );
+      ));
     }
   }
 

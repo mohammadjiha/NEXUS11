@@ -12,8 +12,8 @@ import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/services/gemini_proxy_service.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../../core/widgets/app_snackbar.dart';
-import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../player/presentation/screens/player_dashboard_screen.dart'
     show bottomNavIndexProvider, todaysRoutineProvider;
@@ -107,7 +107,7 @@ class _AiCoachChatScreenState extends ConsumerState<AiCoachChatScreen> {
       appBar: _buildAppBar(),
       body: _isInitializing
           // Chat-shaped placeholder rows instead of a lone spinner.
-          ? const SkeletonListPage(count: 6)
+          ? const SkeletonListPage()
           : _error.isNotEmpty
           ? Center(
               child: Padding(

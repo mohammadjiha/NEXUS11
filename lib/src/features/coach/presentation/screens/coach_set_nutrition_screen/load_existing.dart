@@ -107,13 +107,13 @@ extension _CoachSetNutritionScreenStateLoadExisting on _CoachSetNutritionScreenS
           ),
         );
         // Replace current route with nutrition detail screen
-        Navigator.pushReplacement(
+        unawaited(Navigator.pushReplacement(
           context,
           MaterialPageRoute<void>(
             builder: (_) =>
                 CoachPlayerNutritionDetailScreen(player: widget.player),
           ),
-        );
+        ));
       }
     } catch (e) {
       if (mounted) {
