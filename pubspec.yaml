@@ -186,9 +186,8 @@ dependency_overrides:
 flutter_launcher_icons:
   android: true
   ios: true
-  # The brand tile: the white mark on navy (#252B5C, Hp.ink) — the same tile
-  # the app shows on the login screen and as the AI coach's avatar, and the
-  # same navy as the splash that opens right after the icon is tapped.
+  # The brand tile: the round mark (nexus_logo_circle_white.png) on navy
+  # (#252B5C, Hp.ink), the same badge the splash and every screen show.
   image_path: "assets/images/nexus_app_icon.png"
   # Android adaptive icon: navy background layer, white mark on transparency
   # as the foreground, sized inside the adaptive-icon safe zone so no launcher
