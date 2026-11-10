@@ -315,16 +315,19 @@ final playerShownRoutinesProvider =
     setup?.blockAnchor,
     needed: setup == null ||
         !WorkoutPlanEngine.blockOf(setup.blockAnchor, DateTime.now()).deload ||
-        lighterWeekReasonFor(
-              setup: setup,
-              sessions:
-                  ref.watch(playerWorkoutHistoryProvider(playerId)).value ??
-                      const [],
-              latestReview:
-                  ref.watch(playerLatestWeeklyReviewProvider(playerId)).value,
-              now: DateTime.now(),
-            ) !=
-            null,
+        lighterWeekNeeded(
+          setup: setup,
+          reason: lighterWeekReasonFor(
+            setup: setup,
+            sessions:
+                ref.watch(playerWorkoutHistoryProvider(playerId)).value ??
+                    const [],
+            latestReview:
+                ref.watch(playerLatestWeeklyReviewProvider(playerId)).value,
+            now: DateTime.now(),
+          ),
+          now: DateTime.now(),
+        ),
   );
 });
 

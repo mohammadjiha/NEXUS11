@@ -106,7 +106,24 @@ void main() {
         logOf('Bench', [12, 12, 12], rir: [0, 0, 0]),
       ]);
       expect(d.action, ProgressionAction.maintainWeight);
-      expect(d.reasons, contains(Why.effortTooHigh));
+      expect(d.reasons, contains(Why.hardestSet));
+    });
+
+    test('RIR 4 / 2 / 0 averages 2, but the last set was to failure → hold '
+        '(T04)', () {
+      final d = decide([
+        logOf('Bench', [12, 12, 12], rir: [4, 2, 0]),
+      ]);
+      expect(d.action, ProgressionAction.maintainWeight);
+      expect(d.reasons, contains(Why.hardestSet));
+      expect(d.increases, isFalse);
+    });
+
+    test('RIR 3 / 2 / 1 against a target of 2 → still an increase', () {
+      final d = decide([
+        logOf('Bench', [12, 12, 12], rir: [3, 2, 1]),
+      ]);
+      expect(d.action, ProgressionAction.increaseWeight);
     });
 
     test('12/12/12 once without RIR → confirm once more', () {
@@ -135,6 +152,29 @@ void main() {
       expect(d.action, ProgressionAction.requestAssessment);
       expect(d.weightKg, lessThanOrEqualTo(40));
       expect(d.countsAsProgress, isFalse);
+    });
+
+    test('pain stays on record until a pain-free session (T05)', () {
+      // Stopped for pain before any set: nothing lifted, the pain counts.
+      final stopped = {
+        ...logOf('Bench', [0, 0, 0], skipped: {0, 1, 2}),
+        'painCheck': 'worse',
+      };
+      var d = decide([logOf('Bench', [12, 12, 12], rir: [2, 2, 2]), stopped]);
+      expect(d.action, ProgressionAction.requestAssessment);
+      expect(d.weightKg, 40);
+      // Still a little pain when asked → still no increase.
+      d = decide([
+        logOf('Bench', [10, 10, 10], pain: {1}),
+        {...logOf('Bench', [12, 12, 12], rir: [2, 2, 2]), 'painCheck': 'mild'},
+      ]);
+      expect(d.action, ProgressionAction.requestAssessment);
+      // No pain when asked and a full session → progression resumes.
+      d = decide([
+        logOf('Bench', [10, 10, 10], pain: {1}),
+        {...logOf('Bench', [12, 12, 12], rir: [2, 2, 2]), 'painCheck': 'none'},
+      ]);
+      expect(d.action, ProgressionAction.increaseWeight);
     });
 
     test('reps complete but form slipped → no increase (scenario 12)', () {
@@ -212,14 +252,57 @@ void main() {
       expect(d.reasons, contains(Why.missedOnce));
     });
 
-    test('two sessions short → about 10 % lighter on the bar\'s steps', () {
+    test('two sessions a little short at 60 kg → about 5 %, 57.5 (T03)', () {
       final d = decide([
-        logOf('Bench', [9, 7, 6], kg: 60),
-        logOf('Bench', [8, 7, 6], kg: 60),
+        logOf('Bench', [9, 7, 7], kg: 60),
+        logOf('Bench', [8, 7, 7], kg: 60),
       ]);
       expect(d.action, ProgressionAction.decreaseWeight);
-      expect(d.weightKg, 52.5);
+      expect(d.weightKg, 57.5);
       expect(d.reasons, contains(Why.missedTwice));
+    });
+
+    test('the cut is never more than about 10 %, always at least one step',
+        () {
+      // Far short in one session (best set 2+ under the range).
+      double cut(double kg, String eq, {String level = 'intermediate'}) =>
+          decide(
+            [logOf('Bench', [5, 4, 3], kg: kg)],
+            equipment: eq,
+            level: level,
+          ).weightKg;
+      // 20 kg on a 5 kg stack: even one step is 25 % → same weight, fewer
+      // reps for now.
+      final light = decide(
+        [logOf('Bench', [5, 4, 3], kg: 20)],
+        equipment: 'Machine',
+      );
+      expect(light.action, ProgressionAction.decreaseReps);
+      expect(light.weightKg, 20);
+      expect(cut(20, 'Barbell'), 17.5); // 2.5 step = 12.5 %
+      expect(cut(40, 'Barbell'), 37.5); // not 35 (12.5 %)
+      expect(cut(60, 'Barbell'), 55);
+      expect(cut(100, 'Barbell'), 90); // 5 kg steps at 100 kg+
+      expect(cut(100, 'Barbell', level: 'advanced'), 90);
+      // A smaller step where it exists.
+      final d = ProgressionEngine.decide(
+        history: hist([logOf('Bench', [5, 4, 3], kg: 20)]),
+        reps: '8-12',
+        targetRir: 2,
+        equipment: 'Machine',
+        step: 1,
+        now: day0.add(const Duration(days: 2)),
+      );
+      expect(d.weightKg, 18);
+    });
+
+    test('short only because the rests were cut short → same weight', () {
+      final d = decide([
+        logOf('Bench', [9, 7, 7], kg: 60, rest: [null, 50, 45]),
+        logOf('Bench', [8, 7, 7], kg: 60, rest: [null, 50, 45]),
+      ]);
+      expect(d.action, ProgressionAction.maintainWeight);
+      expect(d.reasons, contains(Why.shortRests));
     });
 
     test('far short in one session → one step lighter at least', () {
@@ -246,7 +329,8 @@ void main() {
       expect(d.reasons, contains(Why.jumpTooBig));
     });
 
-    test('lateral raise after the extra reps → the weight goes up', () {
+    test('lateral raise after the extra reps: 7 kg is still +40 % → hold, '
+        'with options (T02)', () {
       final d = decide(
         [
           logOf('Bench', [17, 17, 17], kg: 5, target: '12-15', rir: [2, 2, 2]),
@@ -255,8 +339,44 @@ void main() {
         equipment: 'Dumbbell',
         isolation: true,
       );
+      expect(d.action, ProgressionAction.maintainWeight);
+      expect(d.weightKg, 5);
+      expect(d.reasons, contains(Why.noSmallStep));
+      expect(d.reasonAr, contains('كيبل'));
+    });
+
+    test('only 5 and 7 kg in the gym: 12/12/12 then 14/14/14 never jumps',
+        () {
+      ProgressionDecision at(List<int> reps) => ProgressionEngine.decide(
+        history: hist([
+          logOf('Bench', reps, kg: 5, target: '10-12', rir: [2, 2, 2]),
+        ]),
+        reps: '10-12',
+        targetRir: 2,
+        equipment: 'Dumbbell',
+        isolation: true,
+        availableKg: const [5, 7],
+        now: day0.add(const Duration(days: 2)),
+      );
+      expect(at([12, 12, 12]).action, ProgressionAction.increaseReps);
+      expect(at([14, 14, 14]).action, ProgressionAction.maintainWeight);
+      expect(at([14, 14, 14]).weightKg, 5);
+    });
+
+    test('a smaller real weight → that one, not the default step', () {
+      final d = ProgressionEngine.decide(
+        history: hist([
+          logOf('Bench', [12, 12, 12], kg: 10, target: '10-12', rir: [2, 2, 2]),
+        ]),
+        reps: '10-12',
+        targetRir: 2,
+        equipment: 'Dumbbell',
+        isolation: true,
+        availableKg: const [10, 11, 12],
+        now: day0.add(const Duration(days: 2)),
+      );
       expect(d.action, ProgressionAction.increaseWeight);
-      expect(d.weightKg, 7);
+      expect(d.weightKg, 11);
     });
 
     test('steps differ by equipment', () {
@@ -460,8 +580,18 @@ void main() {
       expect(reason(), isNull);
     });
 
-    test('intermediate and advanced keep the planned lighter week', () {
-      expect(reason(beginner: false), LighterWeekReason.level);
+    test('intermediate / advanced, improving, nothing wrong → no full deload '
+        '(T08)', () {
+      // 8 sessions in the block, the reps creeping up at the same weight.
+      expect(reason(beginner: false), isNull);
+    });
+
+    test('intermediate / advanced with too little in the block → the planned '
+        'lighter week', () {
+      expect(
+        reason(beginner: false, sessions: block().sublist(0, 3)),
+        LighterWeekReason.notEnoughData,
+      );
     });
 
     test('a sick day, a tired check-in, pain or form slipping → full deload',
@@ -493,6 +623,75 @@ void main() {
           ),
       ];
       expect(reason(sessions: flat), LighterWeekReason.plateau);
+    });
+  });
+
+  group('first-set calibration (T01, item 07)', () {
+    SetAdvice first(double kg, int reps, int rir) => adviseNextSet(
+      kg: kg,
+      reps: reps,
+      rir: rir,
+      repsTarget: '8-12',
+      targetRir: 2,
+      step: 2.5,
+      firstSet: true,
+      calibrating: true,
+    );
+
+    test('same estimate, different first sets → different working weights',
+        () {
+      // Two players the plan started at 40 kg from the same body data.
+      final strong = first(40, 12, 4);
+      final weaker = first(40, 6, 0);
+      expect(strong.kind, SetAdviceKind.increase);
+      expect(weaker.kind, SetAdviceKind.decrease);
+      expect(strong.weightKg, greaterThan(40));
+      expect(weaker.weightKg, lessThan(40));
+      expect(strong.ar, contains('ثقة منخفضة'));
+    });
+
+    test('a first set on target → nothing to change', () {
+      expect(first(40, 8, 2).kind, SetAdviceKind.none);
+    });
+
+    test('never more than the intro week\'s bounds from one set', () {
+      final a = first(40, 20, 5);
+      expect(a.weightKg, lessThanOrEqualTo(40 * 1.3));
+    });
+
+    test('coming back: the first set calibrates, never above the weight '
+        'before the break (T09)', () {
+      // 80 kg before; the comeback starts at 68 kg.
+      SetAdvice back(int reps, int rir) => adviseNextSet(
+        kg: 67.5,
+        reps: reps,
+        rir: rir,
+        repsTarget: '8-12',
+        targetRir: 2,
+        step: 2.5,
+        firstSet: true,
+        calibrating: true,
+        capKg: 80,
+      );
+      final good = back(12, 4);
+      final poor = back(7, 0);
+      expect(good.kind, SetAdviceKind.increase);
+      expect(good.weightKg, lessThanOrEqualTo(80));
+      expect(poor.kind, SetAdviceKind.decrease);
+      expect(good.weightKg, isNot(poor.weightKg));
+    });
+
+    test('not calibrating → the usual one-step rule', () {
+      final a = adviseNextSet(
+        kg: 40,
+        reps: 12,
+        rir: 5,
+        repsTarget: '8-12',
+        targetRir: 2,
+        step: 2.5,
+        firstSet: true,
+      );
+      expect(a.weightKg, 42.5);
     });
   });
 }

@@ -312,6 +312,7 @@ extension _ExerciseSection on _ActiveSessionScreenState {
                     ),
                   ),
                   ?_decisionNote(),
+                  ?_warmUpNote(),
                   if (_relieved.contains(_currentExerciseIndex)) ...[
                     SizedBox(height: 0.6.h),
                     _statChip(

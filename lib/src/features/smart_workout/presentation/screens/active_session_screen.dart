@@ -47,6 +47,7 @@ import '../../services/exercise_alternatives.dart';
 import '../../services/intro_week.dart';
 import '../../services/progression_engine.dart';
 import '../../services/readiness.dart';
+import '../../services/warm_up.dart';
 import '../../services/workout_plan_engine.dart';
 import '../../utils/workout_labels.dart';
 import '../widgets/ai_text_sheet.dart';
@@ -194,6 +195,14 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// Exercises stopped or eased for pain in the set check — ticked in the
   /// after-workout pain question.
   final Set<String> _painStopped = {};
+
+  /// The pain follow-up answer per exercise index, after a session with pain
+  /// on it: 'none' | 'mild' | 'worse' (saved as the log's painCheck).
+  final Map<int, String> _painCheck = {};
+
+  /// The warm-up card per exercise index: 'done' | 'skipped' once answered
+  /// (saved as the log's warmUp — never counted as work sets).
+  final Map<int, String> _warmUp = {};
 
   /// When the last set was logged, and of which exercise — the real rest.
   DateTime? _lastSetAt;

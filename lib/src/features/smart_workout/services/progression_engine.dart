@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'intro_week.dart' show calibratedWeight;
+
 /// «قرار الكوتش» — the one place that decides what an exercise's load does
 /// next, from what the player actually did, the way a coach following them
 /// session after session would.
@@ -81,6 +83,7 @@ class ExerciseAppearance {
     this.targetWeight = 0,
     this.machineId,
     this.plannedRestSec,
+    this.painCheck,
   });
 
   final DateTime at;
@@ -96,6 +99,11 @@ class ExerciseAppearance {
   /// different records — a stack's 50 kg is not another stack's 50 kg.
   final String? machineId;
   final int? plannedRestSec;
+
+  /// The answer to «المرة الماضية حسّيت بألم هون — كيف هلق؟» at the start of
+  /// this exercise, after a session with pain on it: 'none' | 'mild' |
+  /// 'worse'; null when it wasn't asked.
+  final String? painCheck;
 
   /// The working sets: performed, with reps. Sets with impossible numbers
   /// (negative, > 500 kg, > 100 reps) were dropped when parsing.
@@ -134,7 +142,33 @@ class ExerciseAppearance {
     return working.any((s) => s.reps < b);
   }
 
-  bool get anyPain => sets.any((s) => s.pain);
+  /// Pain on a set, or pain still there when asked before the first set.
+  bool get anyPain =>
+      sets.any((s) => s.pain) || painCheck == 'mild' || painCheck == 'worse';
+
+  /// The hardest set by reps left (the lowest answered RIR); null when none
+  /// was answered. An average can hide a last set ground out to failure.
+  int? get minRir {
+    int? m;
+    for (final s in working) {
+      final r = s.rir;
+      if (r != null && r >= 0 && (m == null || r < m)) m = r;
+    }
+    return m;
+  }
+
+  /// The rests were much shorter than planned: reps lost that way don't
+  /// say the weight is too heavy.
+  bool get shortRests {
+    final planned = plannedRestSec;
+    if (planned == null || planned < 60) return false;
+    final rests = [
+      for (final s in working)
+        if (s.restSec != null && s.restSec! > 0) s.restSec!,
+    ]..sort();
+    if (rests.length < 2) return false;
+    return rests[rests.length ~/ 2] < planned * 0.6;
+  }
   bool get anyFormBreak => sets.any((s) => s.formBreak);
 
   /// Mean of the answered reps-in-reserve; null when none was answered.
@@ -212,6 +246,10 @@ class ExerciseAppearance {
       targetWeight: _num(raw['targetWeight']) ?? 0,
       machineId: raw['machineId'] is String ? raw['machineId'] as String : null,
       plannedRestSec: _num(raw['plannedRestSec'])?.round(),
+      painCheck: switch (raw['painCheck']) {
+        'none' || 'mild' || 'worse' => raw['painCheck'] as String,
+        _ => null,
+      },
     );
   }
 
@@ -236,7 +274,9 @@ List<ExerciseAppearance> appearancesOf(
     for (final e in s.log ?? const []) {
       if (e is! Map || e['name'] != name) continue;
       final a = ExerciseAppearance.fromLog(e, at);
-      if (a != null && a.working.isNotEmpty) out.add(a);
+      // An exercise stopped for pain before any set counts too: the pain
+      // must not vanish from the record because nothing was lifted.
+      if (a != null && (a.working.isNotEmpty || a.anyPain)) out.add(a);
     }
   }
   out.sort((a, b) => b.at.compareTo(a.at));
@@ -293,6 +333,9 @@ abstract final class Why {
   static const plateau = 'plateau';
   static const longGap = 'long_gap';
   static const machineChanged = 'machine_changed';
+  static const hardestSet = 'hardest_set';
+  static const noSmallStep = 'no_small_step';
+  static const shortRests = 'short_rests';
 }
 
 class ProgressionDecision {
@@ -390,8 +433,8 @@ double smallestStep(
   }
 }
 
-double _floorTo(double kg, double step) =>
-    step <= 0 ? kg : (kg / step + 1e-9).floor() * step;
+double _ceilTo(double kg, double step) =>
+    step <= 0 ? kg : (kg / step - 1e-9).ceil() * step;
 
 /// The largest jump (share of the current weight) one step may be before
 /// the progression goes through more reps first. A light isolation lift
@@ -422,6 +465,7 @@ abstract final class ProgressionEngine {
     String level = 'beginner',
     bool isolation = false,
     double? step,
+    List<double>? availableKg,
     DateTime? now,
     double Function(double kg)? toUnit,
     String unitAr = 'كغ',
@@ -443,7 +487,12 @@ abstract final class ProgressionEngine {
       );
     }
     final last = history.first;
-    final w = last.workWeight;
+    // Stopped for pain before any set: the weight is the last one lifted.
+    final w = last.workWeight > 0
+        ? last.workWeight
+        : history
+              .firstWhere((a) => a.workWeight > 0, orElse: () => last)
+              .workWeight;
     final bottom = repsBottom(reps) ?? last.bottom;
     final top = repsTop(reps) ?? last.top;
     final s =
@@ -570,21 +619,61 @@ abstract final class ProgressionEngine {
           prev != null &&
           (prev.anyUnderBottom || !prev.allDone) &&
           (prev.workWeight - w).abs() < 0.01;
+      // Rests much shorter than planned explain a miss better than the
+      // weight does: same weight, full rest first.
+      if (last.shortRests && !severe) {
+        return d(
+          ProgressionAction.maintainWeight,
+          w,
+          const [Why.shortRests],
+          DecisionConfidence.medium,
+          'التكرارات نقصت، بس الراحة بين الجولات كانت أقصر بكثير من المخطط. نفس الوزن، وخذ الراحة كاملة الجلسة الجاية قبل ما نحكم.',
+          'Reps fell short, but the rests were much shorter than planned. Same weight; take the full rest next time before judging it.',
+          targetReps: bottom,
+          recheckAr: 'إذا نقصت كمان على الراحة الكاملة، بنخفف.',
+          recheckEn: 'If short again on full rest, it comes down.',
+        );
+      }
+      if ((prevShort || severe) && w > 0 && s / w > kMaxJumpCompound) {
+        // Even one step down is a big cut (a 5 kg stack plate on 20 kg is
+        // 25 %): same weight, a lower rep target for now.
+        final reps = max(1, min(best, (bottom ?? best) - 1));
+        return d(
+          ProgressionAction.decreaseReps,
+          w,
+          [prevShort ? Why.missedTwice : Why.missedBadly, Why.noSmallStep],
+          DecisionConfidence.medium,
+          'التكرارات نقصت على ${u(w)} $unitAr، بس أصغر تخفيف (${u(s)} $unitAr) = ${(s / w * 100).round()}٪، كثير. نفس الوزن بهدف $reps تكرار مؤقتاً، أو خفف بخطوة أصغر إذا الجهاز فيه.',
+          'Reps fell short at ${u(w)} $unitEn, but the smallest cut (${u(s)} $unitEn) is ${(s / w * 100).round()}%, too much. Same weight aiming for $reps reps for now, or a smaller step if the machine has one.',
+          targetReps: reps,
+          recheckAr: 'لما توصل لأسفل المدى بكل الجولات بنرجع للخطة.',
+          recheckEn: 'Back to the plan once every set reaches the range.',
+        );
+      }
       if ((prevShort || severe) && w > 0) {
-        // About 10 % lighter, at least one step, on the equipment's steps.
-        final nw = min(w - s, _floorTo(w * 0.9, s));
+        // How much lighter: a repeated small miss about 5 %, a large miss
+        // (well under the range, or half the sets lost) about 10 % — never
+        // more than that, on the equipment's real steps, and always at
+        // least one step. Pain and illness don't come here (they stop or
+        // hold, they don't cut by a percentage).
+        final pct = severe ? 0.10 : 0.05;
+        final nw = min(w - s, _ceilTo(w * (1 - pct), s));
         final target = nw <= 0 ? w : nw;
+        final drop = ((w - target) / w * 100).round();
+        final rirKnown = last.avgRir != null;
         return d(
           ProgressionAction.decreaseWeight,
           target,
           [prevShort ? Why.missedTwice : Why.missedBadly],
-          prevShort ? DecisionConfidence.high : DecisionConfidence.medium,
-          prevShort
-              ? 'جلستين ورا بعض ما اكتملت التكرارات على ${u(w)} $unitAr. منخففها لـ ${u(target)} $unitAr لتكمّل كل الجولات بأداء سليم، وبعدها منرجع نطلع.'
-              : 'التكرارات كانت أقل بكثير من المطلوب على ${u(w)} $unitAr. منخففها لـ ${u(target)} $unitAr هالمرة.',
-          prevShort
-              ? 'Two sessions in a row short of the reps at ${u(w)} $unitEn. Down to ${u(target)} $unitEn so every set is done with good form, then back up.'
-              : 'Reps fell well short at ${u(w)} $unitEn. ${u(target)} $unitEn this time.',
+          prevShort && rirKnown
+              ? DecisionConfidence.high
+              : DecisionConfidence.medium,
+          prevShort && !severe
+              ? 'جلستين ورا بعض نقصت التكرارات شوي على ${u(w)} $unitAr. تخفيف بسيط لـ ${u(target)} $unitAr (حوالي $drop٪) لتكمّل كل الجولات بأداء سليم، وبعدها منرجع نطلع.'
+              : 'التكرارات كانت أقل بكثير من المطلوب على ${u(w)} $unitAr. منخففها لـ ${u(target)} $unitAr (حوالي $drop٪)، مش أكثر.',
+          prevShort && !severe
+              ? 'Two sessions in a row a little short at ${u(w)} $unitEn. A small cut to ${u(target)} $unitEn (about $drop%) so every set is done with good form, then back up.'
+              : 'Reps fell well short at ${u(w)} $unitEn. Down to ${u(target)} $unitEn (about $drop%), no more.',
           targetReps: bottom,
           recheckAr: 'لما تخلص كل الجولات بالمدى المطلوب بنرجع نزيد.',
           recheckEn: 'Back up once every set lands in the range.',
@@ -616,6 +705,23 @@ abstract final class ProgressionEngine {
           targetReps: top,
           recheckAr: 'نفس الأداء على الراحة المعتادة = زيادة.',
           recheckEn: 'The same on the usual rest = an increase.',
+        );
+      }
+      // The hardest set, not the average: 4 / 2 / 0 left averages 2, yet
+      // the last set was ground out to failure.
+      final hardest = last.minRir;
+      if (hardest != null && targetRir >= 2 && hardest <= targetRir - 2) {
+        return d(
+          ProgressionAction.maintainWeight,
+          w,
+          const [Why.hardestSet],
+          DecisionConfidence.high,
+          'خلّصت التكرارات، بس في جولة ما ضل فيها غير $hardest عدّة (الهدف $targetRir). المعدّل ما بيكفي لوحده: نثبّت الوزن لحد ما كل الجولات تيجي على الجهد المطلوب.',
+          'Every rep done, but one set had only $hardest left (target $targetRir). The average is not enough: same weight until every set lands at the target effort.',
+          targetReps: top,
+          recheckAr: 'لما ولا جولة تنزل تحت ${targetRir - 1} = زيادة.',
+          recheckEn: 'When no set drops under ${targetRir - 1} left = an increase.',
+          progress: true,
         );
       }
       if (avg != null && avg < targetRir - 1) {
@@ -668,34 +774,70 @@ abstract final class ProgressionEngine {
           progress: true,
         );
       }
-      final jump = s / w;
+      // The next weight that really exists: the gym's own weights when
+      // known, else the smallest step.
+      double? nextKg;
+      if (availableKg != null && availableKg.isNotEmpty) {
+        final above = [
+          for (final k in availableKg)
+            if (k > w + 0.01) k,
+        ]..sort();
+        nextKg = above.isEmpty ? null : above.first;
+      } else {
+        nextKg = w + s;
+      }
+      final stepUp = nextKg == null ? double.infinity : nextKg - w;
+      final jump = stepUp / w;
       final maxJump = isolation ? kMaxJumpIsolation : kMaxJumpCompound;
+      if (jump > maxJump && last.minReps >= top + 2) {
+        // The extra reps are done and the next weight is still too big a
+        // jump: the reps don't make it safe. Hold, and say what would
+        // make progress possible. The app never proposes the jump by
+        // itself; the player or coach can still type it in.
+        return d(
+          ProgressionAction.maintainWeight,
+          w,
+          [why, Why.noSmallStep],
+          DecisionConfidence.medium,
+          nextKg == null
+              ? 'وصلت ${top + 2} تكرار وما في وزن أثقل متاح. خيارات: نطاق تكرارات أعلى، نزول أبطأ، أو تمرين بديل بتقدر تزيد فيه شوي شوي (كيبل).'
+              : 'وصلت ${top + 2} تكرار، بس الوزن الجاي المتاح (${u(nextKg)} $unitAr) زيادة ${(jump * 100).round()}٪، أكبر من الحد الآمن (${(maxJump * 100).round()}٪). منثبّت الوزن. خيارات: وزن أصغر إذا متوفر، نزول أبطأ، أو تمرين بديل بتقدر تزيد فيه شوي شوي (كيبل).',
+          nextKg == null
+              ? 'You reached ${top + 2} reps and there is no heavier weight. Options: a higher rep range, slower lowering, or an alternative that loads in small steps (cable).'
+              : 'You reached ${top + 2} reps, but the next available weight (${u(nextKg)} $unitEn) is a ${(jump * 100).round()}% jump, above the safe limit (${(maxJump * 100).round()}%). Holding the weight. Options: a smaller weight if there is one, slower lowering, or an alternative that loads in small steps (cable).',
+          targetReps: top + 2,
+          recheckAr: 'إذا لقيت وزن أصغر أو بدّلت التمرين، بنرجع نحسب.',
+          recheckEn: 'With a smaller weight or another exercise, it is worked out again.',
+          progress: true,
+        );
+      }
       if (jump > maxJump && last.minReps < top + 2) {
         return d(
           ProgressionAction.increaseReps,
           w,
           [why, Why.jumpTooBig],
           DecisionConfidence.high,
-          'أصغر زيادة متاحة (${u(s)} $unitAr) هي ${(jump * 100).round()}٪ من وزنك، قفزة كبيرة. منزيد التكرارات أول (لـ ${top + 2}) وبعدها الوزن.',
-          'The smallest step (${u(s)} $unitEn) is ${(jump * 100).round()}% of the weight, a big jump. Reps first (to ${top + 2}), then the weight.',
+          'أصغر زيادة متاحة هي ${(min(jump, 9.99) * 100).round()}٪ من وزنك، قفزة كبيرة. منزيد التكرارات أول (لـ ${top + 2}) وبعدها منشوف إذا في وزن مناسب.',
+          'The smallest available step is ${(min(jump, 9.99) * 100).round()}% of the weight, a big jump. Reps first (to ${top + 2}), then we see if a suitable weight exists.',
           targetReps: min(top + 2, last.minReps + 1),
-          recheckAr: 'لما توصل ${top + 2} بكل الجولات = زيادة الوزن.',
-          recheckEn: 'At ${top + 2} on every set = the weight goes up.',
+          recheckAr: 'لما توصل ${top + 2} بكل الجولات بنراجع الوزن.',
+          recheckEn: 'At ${top + 2} on every set the weight is looked at again.',
           progress: true,
         );
       }
-      final nw = w + s;
+      final nw = nextKg!;
+      final sUp = nw - w;
       return d(
         ProgressionAction.increaseWeight,
         nw,
         [why],
         avg != null ? DecisionConfidence.high : DecisionConfidence.medium,
         avg != null
-            ? 'خلّصت كل الجولات بأعلى التكرار ($top) وضل معك تقريباً ${avg.round()} عدّة، يعني الجهد مناسب. جرّب ${u(nw)} $unitAr (+${u(s)})، والتكرارات بترجع تنزل لـ ${bottom ?? top} وتطلع من جديد.'
-            : 'جلستين ورا بعض خلّصت كل الجولات بأعلى التكرار ($top). جرّب ${u(nw)} $unitAr (+${u(s)})، والتكرارات بترجع تنزل لـ ${bottom ?? top} وتطلع من جديد.',
+            ? 'خلّصت كل الجولات بأعلى التكرار ($top) وضل معك تقريباً ${avg.round()} عدّة، يعني الجهد مناسب. جرّب ${u(nw)} $unitAr (+${u(sUp)})، والتكرارات بترجع تنزل لـ ${bottom ?? top} وتطلع من جديد.'
+            : 'جلستين ورا بعض خلّصت كل الجولات بأعلى التكرار ($top). جرّب ${u(nw)} $unitAr (+${u(sUp)})، والتكرارات بترجع تنزل لـ ${bottom ?? top} وتطلع من جديد.',
         avg != null
-            ? 'Every set at the top of the range ($top) with about ${avg.round()} left: the effort fits. Try ${u(nw)} $unitEn (+${u(s)}); reps drop to ${bottom ?? top} and climb again.'
-            : 'Two sessions in a row at the top of the range ($top). Try ${u(nw)} $unitEn (+${u(s)}); reps drop to ${bottom ?? top} and climb again.',
+            ? 'Every set at the top of the range ($top) with about ${avg.round()} left: the effort fits. Try ${u(nw)} $unitEn (+${u(sUp)}); reps drop to ${bottom ?? top} and climb again.'
+            : 'Two sessions in a row at the top of the range ($top). Try ${u(nw)} $unitEn (+${u(sUp)}); reps drop to ${bottom ?? top} and climb again.',
         targetReps: bottom ?? top,
         recheckAr:
             'إذا الوزن الجديد نزّل التكرارات تحت ${bottom ?? top}، منرجع للوزن السابق.',
@@ -810,6 +952,8 @@ SetAdvice adviseNextSet({
   bool pain = false,
   bool formBreak = false,
   bool lastSet = false,
+  bool calibrating = false,
+  double? capKg,
   double Function(double kg)? toUnit,
   String unitAr = 'كغ',
   String unitEn = 'kg',
@@ -836,6 +980,42 @@ SetAdvice adviseNextSet({
       ar: 'الأداء تراجع: خفف لـ ${u(nw)} $unitAr للجولات الجاية وركّز على المدى والتحكّم.',
       en: 'Form slipped: ${u(nw)} $unitEn for the next sets, full range and control.',
     );
+  }
+  // No history on this exercise (or the first session back): the first
+  // work set is the calibration — what the player really did sets the
+  // weight, not the estimate from body weight and level.
+  if (calibrating && firstSet && rir != null) {
+    final want = firstSetWorkWeight(
+      kg: kg,
+      reps: reps,
+      rir: rir,
+      repsTarget: repsTarget,
+      targetRir: targetRir,
+      step: s,
+    );
+    // Coming back: never above what was lifted before the break, from one
+    // set — the rest of the way back is the following sessions'.
+    final capped = want != null && capKg != null && capKg > 0 && want > capKg
+        ? max(kg, capKg)
+        : want;
+    if (capped != null && capped > kg) {
+      final want = capped;
+      return SetAdvice(
+        SetAdviceKind.increase,
+        weightKg: want,
+        ar: 'جولة معايرة: من ${u(kg)} $unitAr × $reps وضل معك $rir، وزن العمل الأنسب تقريباً ${u(want)} $unitAr. تقدير من جولة وحدة (ثقة منخفضة)، فإذا حسّيته ثقيل ارجع.',
+        en: 'Calibration set: from ${u(kg)} $unitEn × $reps with $rir left, the working weight is about ${u(want)} $unitEn. An estimate from one set (low confidence); if it feels heavy, go back.',
+      );
+    }
+    if (want != null && want < kg) {
+      return SetAdvice(
+        SetAdviceKind.decrease,
+        weightKg: want,
+        ar: 'جولة معايرة: ${u(kg)} $unitAr × $reps وضل معك $rir أصعب من الهدف. وزن العمل الأنسب تقريباً ${u(want)} $unitAr.',
+        en: 'Calibration set: ${u(kg)} $unitEn × $reps with $rir left is harder than the target. The working weight is about ${u(want)} $unitEn.',
+      );
+    }
+    return SetAdvice.none;
   }
   if (bottom != null && reps < bottom) {
     if (rir == null || rir <= 0) {
@@ -876,6 +1056,34 @@ SetAdvice adviseNextSet({
   return SetAdvice.none;
 }
 
+/// The working weight a first set of [kg] × [reps] with [rir] left points
+/// to, for the bottom of [repsTarget] at [targetRir] left — or null when it
+/// is within a step of [kg]. The same estimate the intro week uses between
+/// sessions (intro_week.dart calibratedWeight: RIR-adjusted Epley, bounded,
+/// rounded down to the step), so the two never disagree.
+double? firstSetWorkWeight({
+  required double kg,
+  required int reps,
+  required int rir,
+  required String repsTarget,
+  required int targetRir,
+  required double step,
+}) {
+  if (kg <= 0 || reps <= 0 || step <= 0) return null;
+  final target = repsBottom(repsTarget) ?? repsTop(repsTarget);
+  if (target == null) return null;
+  final want = calibratedWeight(
+    weight: kg,
+    reps: reps,
+    rir: rir,
+    targetReps: target,
+    targetRir: targetRir,
+    step: step,
+  );
+  if ((want - kg).abs() < step - 1e-9 || want <= 0) return null;
+  return want;
+}
+
 String _kg(double v) =>
     v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
@@ -893,7 +1101,7 @@ Map<String, List<ExerciseAppearance>> appearancesByName(
       final name = e['name'];
       if (name is! String || name.isEmpty) continue;
       final a = ExerciseAppearance.fromLog(e, at);
-      if (a != null && a.working.isNotEmpty) {
+      if (a != null && (a.working.isNotEmpty || a.anyPain)) {
         (out[name] ??= []).add(a);
       }
     }
@@ -907,20 +1115,38 @@ Map<String, List<ExerciseAppearance>> appearancesByName(
 // ── The block's lighter week ───────────────────────────────────────────────
 
 /// Why a block's lighter week (the deload) is needed.
-enum LighterWeekReason { level, sick, tired, pain, formBreak, plateau }
+enum LighterWeekReason {
+  /// Not enough in this block to say it is going well (intermediate and
+  /// advanced: fewer than [kBlockEvidenceSessions] sessions, or no lift
+  /// moved up) — the planned lighter week stays.
+  notEnoughData,
+  sick,
+  tired,
+  pain,
+  formBreak,
+  plateau,
+}
+
+/// Intermediate / advanced: sessions in the block needed before "it is
+/// going well" can be said.
+const int kBlockEvidenceSessions = 4;
 
 /// Why this block ends with the full lighter week, or null when a normal
 /// week with one more rep in reserve does instead.
 ///
 /// The coach guide: a lighter week is "a few days or a week, depending on
-/// the case" — a response to fatigue, not a date. A beginner still gaining
-/// every session, with nothing in the block that says otherwise, doesn't
-/// need fewer sets; intermediate and advanced players keep the planned one
-/// (their progress depends more on managing fatigue).
-///
-/// Signals inside the block (from [blockStart] to [now]): a sick day
-/// ([sick]), a tired weekly check-in ([tired]), a set flagged for pain or
-/// for form slipping, or a plateau on an exercise trained in the block.
+/// the case" — a response to fatigue, not a date. The 5th week is the
+/// review point for everyone; the sets are cut only when something in the
+/// block calls for it:
+///   * a sick day ([sick]), a tired weekly check-in ([tired]), a set
+///     flagged for pain or for form slipping, or a plateau on an exercise
+///     trained in the block → the lighter week;
+///   * otherwise a beginner (still gaining every session) → a normal week;
+///   * otherwise intermediate / advanced → a normal week only with positive
+///     evidence: at least [kBlockEvidenceSessions] sessions in the block and
+///     a lift whose estimated strength went up; without it, the planned
+///     lighter week ([LighterWeekReason.notEnoughData]).
+/// The player can still choose either way (SplitSetupData.keepGoingBlock).
 LighterWeekReason? lighterWeekReason({
   required bool beginner,
   required Iterable<({DateTime? at, List<dynamic>? log})> sessions,
@@ -929,7 +1155,6 @@ LighterWeekReason? lighterWeekReason({
   bool sick = false,
   bool tired = false,
 }) {
-  if (!beginner) return LighterWeekReason.level;
   if (sick) return LighterWeekReason.sick;
   if (tired) return LighterWeekReason.tired;
   final past = [
@@ -952,5 +1177,28 @@ LighterWeekReason? lighterWeekReason({
       return LighterWeekReason.plateau;
     }
   }
-  return null;
+  if (beginner) return null;
+  final inBlock = {
+    for (final s in past)
+      if (!s.at!.isBefore(blockStart))
+        DateTime(s.at!.year, s.at!.month, s.at!.day),
+  };
+  if (inBlock.length < kBlockEvidenceSessions) {
+    return LighterWeekReason.notEnoughData;
+  }
+  // A lift that moved up inside the block, beyond day-to-day noise.
+  for (final list in byName.values) {
+    final block = [
+      for (final a in list)
+        if (!a.at.isBefore(blockStart) && a.bestE1rm > 0) a,
+    ];
+    if (block.length < 2) continue;
+    final newest = block.first;
+    final oldest = block.last;
+    if (newest.machineId == oldest.machineId &&
+        newest.bestE1rm > oldest.bestE1rm * (1 + kNoiseBand)) {
+      return null;
+    }
+  }
+  return LighterWeekReason.notEnoughData;
 }

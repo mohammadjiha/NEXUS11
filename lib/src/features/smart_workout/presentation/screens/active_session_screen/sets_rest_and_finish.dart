@@ -351,6 +351,10 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
         // the weight and why — the record of every change and its reason.
         'plannedRestSec': ex.restTime,
         if (_decisions[i] case final d?) 'decision': d.toJson(),
+        'painCheck': ?_painCheck[i],
+        // The warm-up ramp: done or skipped. Not sets — volume, the coach's
+        // set count and the progression read only 'sets'.
+        'warmUp': ?_warmUp[i],
         // NEXUS Scan: the machine it was done on, and the plan's exercise it
         // stood in for.
         if (_machineOf[i] case final m?) ...{

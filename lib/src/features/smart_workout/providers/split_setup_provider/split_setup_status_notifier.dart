@@ -226,6 +226,10 @@ class SplitSetupData {
   final String levelBefore;
   final int levelDownBlock;
 
+  /// The block whose lighter week the player chose to train through as
+  /// usual («بكمّل عادي»); -1 = none.
+  final int keepGoingBlock;
+
   /// Temporary situations, each until its day (inclusive):
   ///   sick     — no training; the days after it come back lighter;
   ///   travel   — the plan uses what is at hand ([travelKit], like home);
@@ -328,6 +332,7 @@ class SplitSetupData {
     this.levelDownDismissedAt,
     this.levelBefore = '',
     this.levelDownBlock = -1,
+    this.keepGoingBlock = -1,
     this.sickUntil,
     this.comebackFrom,
     this.comebackReason = '',
@@ -375,6 +380,7 @@ class SplitSetupData {
     DateTime? levelDownDismissedAt,
     String? levelBefore,
     int? levelDownBlock,
+    int? keepGoingBlock,
     DateTime? sickUntil,
     bool clearSick = false,
     DateTime? comebackFrom,
@@ -424,6 +430,7 @@ class SplitSetupData {
       levelDownDismissedAt: levelDownDismissedAt ?? this.levelDownDismissedAt,
       levelBefore: levelBefore ?? this.levelBefore,
       levelDownBlock: levelDownBlock ?? this.levelDownBlock,
+      keepGoingBlock: keepGoingBlock ?? this.keepGoingBlock,
       sickUntil: clearSick ? null : (sickUntil ?? this.sickUntil),
       comebackFrom: comebackFrom ?? this.comebackFrom,
       comebackReason: comebackReason ?? this.comebackReason,
@@ -472,6 +479,7 @@ class SplitSetupData {
       'levelDownDismissedAt': levelDownDismissedAt?.toIso8601String(),
       'levelBefore': levelBefore,
       'levelDownBlock': levelDownBlock,
+      'keepGoingBlock': keepGoingBlock,
       'sickUntil': sickUntil?.toIso8601String(),
       'comebackFrom': comebackFrom?.toIso8601String(),
       'comebackReason': comebackReason,
@@ -550,6 +558,7 @@ class SplitSetupData {
       levelBefore:
           json['levelBefore'] is String ? json['levelBefore'] as String : '',
       levelDownBlock: (json['levelDownBlock'] as num?)?.toInt() ?? -1,
+      keepGoingBlock: (json['keepGoingBlock'] as num?)?.toInt() ?? -1,
       sickUntil: _date(json['sickUntil']),
       comebackFrom: _date(json['comebackFrom']),
       comebackReason: json['comebackReason'] is String

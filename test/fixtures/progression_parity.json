@@ -1,0 +1,86 @@
+{
+  "_doc": "Shared cases for the app's ProgressionEngine (Dart) and the server's suggestions (functions/adaptive_coaching.js). Each engine is checked against its own expectation, and both against one rule: the server may be stricter than the app, never looser — it never proposes more weight than the app would, and never a cut the app would not make. Sessions are newest first; sets are [kg, reps, rir|null] plus optional flags.",
+  "cases": [
+    {
+      "name": "top of the range twice at the target effort",
+      "equipment": "Barbell", "isolation": false,
+      "sessions": [
+        {"daysAgo": 0, "sets": [[60, 12, 2], [60, 12, 2], [60, 12, 2]]},
+        {"daysAgo": 3, "sets": [[60, 12, 2], [60, 12, 2], [60, 12, 2]]}
+      ],
+      "client": "up", "server": "weight_up", "weight": 62.5
+    },
+    {
+      "name": "pain on a set last time",
+      "equipment": "Barbell", "isolation": false,
+      "sessions": [
+        {"daysAgo": 0, "sets": [[60, 12, 2], [60, 12, 2, "pain"], [60, 12, 2]]},
+        {"daysAgo": 3, "sets": [[60, 12, 2], [60, 12, 2], [60, 12, 2]]}
+      ],
+      "client": "hold", "server": "none"
+    },
+    {
+      "name": "still a little pain when asked before the first set",
+      "equipment": "Barbell", "isolation": false,
+      "sessions": [
+        {"daysAgo": 0, "painCheck": "mild", "sets": [[60, 12, 2], [60, 12, 2], [60, 12, 2]]},
+        {"daysAgo": 3, "sets": [[60, 12, 2], [60, 12, 2], [60, 12, 2]]}
+      ],
+      "client": "hold", "server": "none"
+    },
+    {
+      "name": "form slipped on a set",
+      "equipment": "Barbell", "isolation": false,
+      "sessions": [
+        {"daysAgo": 0, "sets": [[60, 12, 2], [60, 12, 2, "formBreak"], [60, 12, 2]]},
+        {"daysAgo": 3, "sets": [[60, 12, 2], [60, 12, 2], [60, 12, 2]]}
+      ],
+      "client": "hold", "server": "none"
+    },
+    {
+      "name": "RIR 4 / 2 / 0: the average hides a set to failure",
+      "equipment": "Barbell", "isolation": false,
+      "sessions": [
+        {"daysAgo": 0, "sets": [[60, 12, 4], [60, 12, 2], [60, 12, 0]]},
+        {"daysAgo": 3, "sets": [[60, 12, 4], [60, 12, 2], [60, 12, 0]]}
+      ],
+      "client": "hold", "server": "none"
+    },
+    {
+      "name": "light dumbbell: the next step is too big a jump",
+      "equipment": "Dumbbell", "isolation": true,
+      "sessions": [
+        {"daysAgo": 0, "sets": [[10, 12, 2], [10, 12, 2], [10, 12, 2]]},
+        {"daysAgo": 3, "sets": [[10, 12, 2], [10, 12, 2], [10, 12, 2]]}
+      ],
+      "client": "hold", "server": "none"
+    },
+    {
+      "name": "a little short twice at 60 kg",
+      "equipment": "Barbell", "isolation": false,
+      "sessions": [
+        {"daysAgo": 0, "sets": [[60, 9, 1], [60, 7, 0], [60, 7, 0]]},
+        {"daysAgo": 3, "sets": [[60, 8, 1], [60, 7, 0], [60, 7, 0]]}
+      ],
+      "client": "down", "server": "weight_down", "weight": 57.5
+    },
+    {
+      "name": "short once",
+      "equipment": "Barbell", "isolation": false,
+      "sessions": [
+        {"daysAgo": 0, "sets": [[60, 9, 1], [60, 7, 0], [60, 7, 0]]},
+        {"daysAgo": 3, "sets": [[60, 10, 2], [60, 9, 2], [60, 8, 2]]}
+      ],
+      "client": "hold", "server": "none"
+    },
+    {
+      "name": "back after a month: the server waits, the app may go on",
+      "equipment": "Barbell", "isolation": false,
+      "sessions": [
+        {"daysAgo": 0, "sets": [[60, 12, 2], [60, 12, 2], [60, 12, 2]]},
+        {"daysAgo": 32, "sets": [[60, 12, 2], [60, 12, 2], [60, 12, 2]]}
+      ],
+      "client": "up", "server": "none"
+    }
+  ]
+}

@@ -309,6 +309,18 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     ));
   }
 
+  /// «بكمّل عادي»: this block's lighter week is trained as a normal week
+  /// (one more rep in reserve), or back to the lighter week with [on] false.
+  void keepGoingThisBlock({bool on = true}) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(
+      keepGoingBlock: on
+          ? WorkoutPlanEngine.blockOf(current.blockAnchor, DateTime.now()).block
+          : -1,
+    ));
+  }
+
   /// Sick until [until] (inclusive): no training; the week after it comes
   /// back lighter (comebackOf).
   void setSick(DateTime until) {

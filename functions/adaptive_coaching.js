@@ -70,7 +70,16 @@ function _appearance(exLog, feedback, trustRir = true, atMs = 0) {
   const underReps = !!range && reps.some((r) => r < range[0]);
   // A set the player marked as painful or as form breaking down is not
   // evidence of being ready for more — mirrors the app's ProgressionEngine.
-  const flagged = done.some((x) => x.pain === true || x.formBreak === true);
+  // "Still a little pain" (or worse) when asked before the first set counts
+  // the same way.
+  const flagged = done.some((x) => x.pain === true || x.formBreak === true) ||
+    exLog.painCheck === "mild" || exLog.painCheck === "worse";
+  // The hardest set, not the average: 4 / 2 / 0 averages 2 with the last
+  // set ground out to failure (the app's Why.hardestSet).
+  const minRir = rirs.length ? Math.min(...rirs) : null;
+  const targetRir = Number.isFinite(Number(exLog.targetRir)) && exLog.targetRir !== null &&
+    exLog.targetRir !== undefined ? Number(exLog.targetRir) : 2;
+  const hardestSet = minRir !== null && targetRir >= 2 && minRir <= targetRir - 2;
   return {
     at: Number.isFinite(atMs) ? atMs : 0,
     flagged,
@@ -80,13 +89,14 @@ function _appearance(exLog, feedback, trustRir = true, atMs = 0) {
     underReps,
     anySkipped: done.length < sets.length,
     avgRir,
+    minRir,
     rating,
     maxKg: kgs.length ? Math.max(...kgs) : 0,
     maxReps: reps.length ? Math.max(...reps) : 0,
     targetSets: Number(exLog.targetSets) || sets.length || 0,
     targetReps: String(exLog.targetReps || ""),
     targetWeight: Number(exLog.targetWeight) || 0,
-    easy: allDone && topReps && !flagged &&
+    easy: allDone && topReps && !flagged && !hardestSet &&
       !(rating !== null && rating >= 3) &&
       !(avgRir !== null && avgRir < 1),
     hard: done.length < sets.length || underReps || rating === 4 ||
@@ -98,7 +108,13 @@ function _fmtKg(x) {
   return Number.isInteger(x) ? String(x) : x.toFixed(1);
 }
 
+const STEP = 2.5;
 const STEP_MAX_JUMP = 0.125;
+const LONG_GAP_DAYS = 28;
+
+function _ceil25(x) {
+  return Math.ceil(x / STEP - 1e-9) * STEP;
+}
 const STALL_SESSIONS = 4;
 const STALL_DAYS = 21;
 
@@ -114,6 +130,12 @@ function _suggestFor(name, apps) {
     const rirNote = a.avgRir !== null && a.avgRir >= 2
       ? { ar: ` وضل معك تقريباً ${Math.round(a.avgRir)} تكرارات`, en: ` with about ${Math.round(a.avgRir)} reps left` }
       : { ar: "", en: "" };
+    // Back after a month or more: the app recalibrates from the first sets;
+    // no plan change on the strength of the first session back.
+    if (apps[0].at > 0 && apps[1].at > 0 &&
+        apps[0].at - apps[1].at >= LONG_GAP_DAYS * 86400000) {
+      return null;
+    }
     if (w > 0) {
       // The smallest plate step, not a percentage: and when that step is too
       // big a jump for a light weight (> 12.5%), suggest nothing — the app
@@ -146,8 +168,11 @@ function _suggestFor(name, apps) {
       : a.anySkipped
         ? { ar: "ما قدرت تكمّل كل الجولات", en: "sets were left unfinished" }
         : { ar: "التكرارات كانت أقل من المطلوب", en: "reps fell short of the range" };
-    if (w > 0) {
-      const nw = _round25(w * 0.9);
+    // About 5 % lighter on 2.5 kg steps, at least one step — the app's
+    // repeated-miss cut. When even one step is more than 12.5 % (a light
+    // weight), lower the reps instead.
+    if (w > 0 && STEP / w <= STEP_MAX_JUMP) {
+      const nw = Math.min(w - STEP, _ceil25(w * 0.95));
       if (nw > 0 && nw < w) {
         return {
           kind: "weight_down",

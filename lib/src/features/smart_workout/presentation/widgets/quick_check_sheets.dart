@@ -419,6 +419,12 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
               'A tired day: a lighter session works better than a bad one — one set fewer, one more rep in reserve, no weight increase. Or start as planned: feeling tired is not always performing worse, and if the first set is harder than it should be, the app suggests easing off.',
               'يوم تعب: حصة أخف أحسن من حصة سيئة — جولة أقل بكل تمرين، عدّة زيادة بالخزان، وبدون زيادة وزن. أو ابدأ متل ما هي: الإحساس بالتعب مش دايماً أداء أضعف، وإذا أول جولة طلعت أصعب من المطلوب التطبيق بيقترح تخفيف.',
             ),
+          // A head cold can be passed on: the gym is shared.
+          if (_illness == 1)
+            L.t(
+              'If it could be contagious, think of the others at the gym: wipe the equipment, or train at home today.',
+              'إذا ممكن يكون معدي، فكّر بالناس بالنادي: امسح الأجهزة بعدك، أو تمرّن بالبيت اليوم.',
+            ),
         ];
         return _Step(
           title: r.pain

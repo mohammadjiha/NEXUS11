@@ -8,6 +8,7 @@ import '../../../../core/design/nexus_athletic.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../services/progression_engine.dart' show LighterWeekReason;
 import '../../services/training_conditions.dart';
 import '../../services/workout_plan_engine.dart';
 import 'temporary_modes_sheet.dart';
@@ -104,9 +105,30 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
     final liftsNew = WorkoutPlanEngine.mainLiftsChange(pos.block, level);
 
     final weekNo = pos.week + 1;
-    // A beginner with nothing in the block calling for a lighter week keeps
-    // the sets and goes a little easier (lighterWeekReason).
+    // The 5th week is the review point: the sets are cut only when the
+    // block calls for it (lighterWeekReason), and the player can choose
+    // either way.
     final fullDeload = !pos.deload || ref.watch(lighterWeekNeededProvider);
+    final why = pos.deload ? ref.watch(lighterWeekReasonProvider) : null;
+    final keptGoing = pos.deload && setup.keepGoingBlock == pos.block;
+    final whyLine = switch (why) {
+      LighterWeekReason.sick => L.t('Why: a sick day this block.',
+          'السبب: يوم مرض بهالدورة.'),
+      LighterWeekReason.tired => L.t('Why: your weekly check-in said tired.',
+          'السبب: المراجعة الأسبوعية قالت إنك تعبان.'),
+      LighterWeekReason.pain => L.t('Why: pain on a set this block.',
+          'السبب: ألم بجولة بهالدورة.'),
+      LighterWeekReason.formBreak => L.t(
+          'Why: form slipped on sets this block.',
+          'السبب: الأداء تراجع بجولات بهالدورة.'),
+      LighterWeekReason.plateau => L.t(
+          'Why: a lift stopped moving this block.',
+          'السبب: تمرين وقف تقدّمه بهالدورة.'),
+      LighterWeekReason.notEnoughData => L.t(
+          'Why: not enough in this block yet to say it is going well.',
+          'السبب: ما في بيانات كفاية بهالدورة لنقول إنها ماشية منيح.'),
+      null => '',
+    };
     final title = pos.deload
         ? (fullDeload
             ? L.t('Lighter week', 'أسبوع خفيف')
@@ -126,8 +148,12 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
     ].join(' ');
     final sub = pos.deload && !fullDeload
         ? L.t(
-            'Same sets this week, one more rep in reserve on each — no sign of fatigue, pain or a plateau this block, so no need to cut sets. A new block starts next week.',
-            'نفس الجولات هالأسبوع، بس خلّي تكرار زيادة بالاحتياط بكل جولة — ما في علامات تعب أو ألم أو ثبات بهالدورة، فما في داعي تنقّص جولات. الأسبوع الجاي بتبلّش دورة جديدة.')
+            keptGoing
+                ? 'You chose to train as usual this week, one more rep in reserve on each set. A new block starts next week.'
+                : 'Same sets this week, one more rep in reserve on each — no sign of fatigue, pain or a plateau this block, so no need to cut sets. A new block starts next week.',
+            keptGoing
+                ? 'اخترت تكمّل عادي هالأسبوع، مع تكرار زيادة بالاحتياط بكل جولة. الأسبوع الجاي بتبلّش دورة جديدة.'
+                : 'نفس الجولات هالأسبوع، بس خلّي تكرار زيادة بالاحتياط بكل جولة — ما في علامات تعب أو ألم أو ثبات بهالدورة، فما في داعي تنقّص جولات. الأسبوع الجاي بتبلّش دورة جديدة.')
         : pos.deload
         ? L.t(
             'Fewer sets this week, same exercises and weights — your body catches up and comes back stronger. A new block starts next week.',
@@ -217,6 +243,39 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
               height: 1.4,
             ),
           ),
+          if (pos.deload && fullDeload && whyLine.isNotEmpty) ...[
+            SizedBox(height: 0.6.h),
+            Text(
+              whyLine,
+              style: TextStyle(
+                fontSize: 12.5.sp,
+                fontWeight: FontWeight.w800,
+                color: Ax.inkSoft,
+                height: 1.4,
+              ),
+            ),
+          ],
+          // Not offered after pain or a sick day: those are reasons to ease
+          // off, not preferences.
+          if (pos.deload &&
+              ((fullDeload &&
+                      why != LighterWeekReason.pain &&
+                      why != LighterWeekReason.sick) ||
+                  keptGoing))
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => ref
+                    .read(splitSetupDataProvider.notifier)
+                    .keepGoingThisBlock(on: !keptGoing),
+                child: Text(
+                  keptGoing
+                      ? L.t('Back to the lighter week', 'رجّعني للأسبوع الخفيف')
+                      : L.t('I feel good — train as usual this week',
+                          'حاسس حالي منيح — بكمّل عادي هالأسبوع'),
+                ),
+              ),
+            ),
           if (blockLine.isNotEmpty && !pos.deload) ...[
             SizedBox(height: 0.6.h),
             Text(

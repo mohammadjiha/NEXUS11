@@ -427,21 +427,49 @@ final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
       needed: ref.watch(lighterWeekNeededProvider));
 });
 
-/// Whether the player's lighter week (the 5th of a block) is the full one
-/// with fewer sets — see [lighterWeekReasonFor].
+/// Why the player's lighter week (the 5th of a block) is the full one with
+/// fewer sets, or null when a normal week (one more rep in reserve) does —
+/// see [lighterWeekReasonFor]. Null outside the lighter week too.
+final lighterWeekReasonProvider = Provider<LighterWeekReason?>((ref) {
+  final setup = ref.watch(splitSetupDataProvider).value;
+  if (setup == null) return null;
+  final now = DateTime.now();
+  if (!WorkoutPlanEngine.blockOf(setup.blockAnchor, now).deload) return null;
+  return lighterWeekReasonFor(
+    setup: setup,
+    sessions: ref.watch(workoutHistoryProvider),
+    latestReview: ref.watch(latestWeeklyReviewProvider).value,
+    now: now,
+  );
+});
+
+/// Whether the player's lighter week is the full one: a reason for it, and
+/// the player didn't choose to keep going this block.
 final lighterWeekNeededProvider = Provider<bool>((ref) {
   final setup = ref.watch(splitSetupDataProvider).value;
   if (setup == null) return true;
   final now = DateTime.now();
-  if (!WorkoutPlanEngine.blockOf(setup.blockAnchor, now).deload) return true;
-  return lighterWeekReasonFor(
-        setup: setup,
-        sessions: ref.watch(workoutHistoryProvider),
-        latestReview: ref.watch(latestWeeklyReviewProvider).value,
-        now: now,
-      ) !=
-      null;
+  final pos = WorkoutPlanEngine.blockOf(setup.blockAnchor, now);
+  if (!pos.deload) return true;
+  return lighterWeekNeeded(
+    setup: setup,
+    reason: ref.watch(lighterWeekReasonProvider),
+    now: now,
+  );
 });
+
+/// [reason] for the lighter week stands unless the player chose to keep
+/// going this block — then never, whatever the reason (their call; the
+/// card says why it was suggested).
+bool lighterWeekNeeded({
+  required SplitSetupData setup,
+  required LighterWeekReason? reason,
+  required DateTime now,
+}) {
+  final block = WorkoutPlanEngine.blockOf(setup.blockAnchor, now).block;
+  if (setup.keepGoingBlock == block) return false;
+  return reason != null;
+}
 
 /// Why [setup]'s current block ends with the full lighter week, or null
 /// when a normal week with one more rep in reserve does instead
