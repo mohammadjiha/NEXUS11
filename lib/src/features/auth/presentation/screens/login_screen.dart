@@ -265,7 +265,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Center(
                   // The colour mark on its own, no tile behind it.
                   child: Image.asset(
-                    'assets/images/nexus_logo.png',
+                    'assets/images/nexus_logo_circle.png',
                     width: 22.w,
                     height: 22.w,
                     cacheWidth: decodePx(context, 22.w),

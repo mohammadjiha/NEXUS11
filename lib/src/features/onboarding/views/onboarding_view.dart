@@ -208,12 +208,12 @@ class _OnboardingViewState extends State<OnboardingView> {
                   // The welcome page carries the logo above its wordmark.
                   if (_isWelcome) ...[
                     Image.asset(
-                      'assets/images/nexus_logo_white.png',
+                      'assets/images/nexus_logo_circle_white.png',
                       width: 18.w,
                       height: 18.w,
                       cacheWidth: decodePx(context, 18.w),
-                      // White, as on the splash screen and the app icon.
-                      color: Colors.white,
+                      // The round mark, as on the splash screen. No tint: a
+                      // colour would flatten its two tones into one.
                       errorBuilder: (_, _, _) => AppGlyph(
                         PhosphorIconsDuotone.barbell,
                         size: 14.w,

@@ -48,7 +48,7 @@ Future<void> shareProgressReportPdf({
   final regular = pw.Font.ttf(await rootBundle.load('assets/fonts/Tajawal-Regular.ttf'));
   final bold = pw.Font.ttf(await rootBundle.load('assets/fonts/Tajawal-Bold.ttf'));
   final logo = pw.MemoryImage(
-    (await rootBundle.load('assets/images/nexus_logo_white.png')).buffer.asUint8List(),
+    (await rootBundle.load('assets/images/nexus_logo_circle_white.png')).buffer.asUint8List(),
   );
 
   final doc = pw.Document(

@@ -353,7 +353,7 @@ extension _AiCoachChatScreenStateAppBar on _AiCoachChatScreenState {
   // The coach's face: the app's colour mark on its own, no tile.
   Widget _aiLogo(BuildContext context, double size) {
     return Image.asset(
-      'assets/images/nexus_logo.png',
+      'assets/images/nexus_logo_circle.png',
       width: size,
       height: size,
       fit: BoxFit.contain,
