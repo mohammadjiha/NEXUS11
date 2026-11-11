@@ -105,15 +105,21 @@ class TrainingRepository {
 
   /// Saves a session and bumps lastWorkoutLogAt in the same batch, which is
   /// what firestore.rules rate-limits on. Returns the session's id.
-  Future<String> addWorkoutSession(String uid, TrainingDoc session) async {
-    final sessionRef = _history(uid).doc();
+  Future<String> addWorkoutSession(
+    String uid,
+    TrainingDoc session, {
+    String? id,
+  }) async {
+    final sessionRef = _history(uid).doc(id);
     final batch = _db.batch()
       ..set(sessionRef, {
         ...session,
         'userId': uid,
         'createdAt': FieldValue.serverTimestamp(),
         'updatedAt': FieldValue.serverTimestamp(),
-      })
+        // A given id is the session's own: saved again, it is merged into
+        // the same document, so feedback written since is kept.
+      }, SetOptions(merge: id != null))
       ..set(_user(uid), {'lastWorkoutLogAt': FieldValue.serverTimestamp()},
           SetOptions(merge: true));
     await batch.commit();

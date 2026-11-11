@@ -93,7 +93,9 @@ double _startingWeight(
 
 /// What a condition does to [name]'s weight, or null when none applies
 /// (the usual double progression then):
-///   back after an injury healed (TrainingProfile.isReturning) → 70 %;
+///   back after an injury healed and assessed (TrainingProfile.isReturning)
+///     → its start (TrainingProfile.returnFactor: the specialist's, entered
+///     by the coach, or the 70 % estimate), held;
 ///   back after a break (TrainingProfile.comingBack) → its factor;
 ///     (the lower of the two when both)
 ///   a muscle around a current injury → the same weight, no step up;
@@ -110,7 +112,7 @@ double _startingWeight(
   var factor = 1.0;
   var hold = false;
   if (profile.isReturning(name)) {
-    factor = 0.7;
+    factor = profile.returnFactor;
     hold = true;
   }
   if (profile.comingBack) {

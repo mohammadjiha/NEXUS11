@@ -38,6 +38,7 @@ import '../../providers/exercise_media_provider.dart';
 import '../../providers/exercise_meta_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/gym_training_provider.dart';
+import '../../providers/health_screen_provider.dart';
 import '../../providers/intro_week_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
@@ -47,6 +48,9 @@ import '../../services/exercise_alternatives.dart';
 import '../../services/intro_week.dart';
 import '../../services/progression_engine.dart';
 import '../../services/readiness.dart';
+import '../../services/return_guide.dart';
+import '../../services/session_draft.dart';
+import '../../services/warm_up.dart';
 import '../../services/workout_plan_engine.dart';
 import '../../utils/workout_labels.dart';
 import '../widgets/ai_text_sheet.dart';
@@ -68,6 +72,7 @@ part 'active_session_screen/exercise_tools.dart';
 part 'active_session_screen/focus_panel.dart';
 part 'active_session_screen/rest_overlay.dart';
 part 'active_session_screen/coach_decision.dart';
+part 'active_session_screen/session_draft_io.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -174,6 +179,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   // recommends.
   ActiveSessionTimerNotifier? _sessionTimer;
 
+  /// The session's identity and timing (session_draft.dart): the id it is
+  /// saved under, kept through a restore so it is never saved twice; when it
+  /// first started; and the times it was away (background or closed).
+  late String _sessionId = SessionDraft.newSessionId(_startedAt);
+  DateTime _startedAt = DateTime.now();
+  List<Map<String, String>> _pauses = const [];
+  DateTime? _awaySince;
+  String? _draftOwner;
+
   // Exercise indices for which the coach has already been pinged about a skip
   // this session — so skipping several sets of the same exercise sends the
   // coach only ONE notification (no flooding).
@@ -194,6 +208,18 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// Exercises stopped or eased for pain in the set check — ticked in the
   /// after-workout pain question.
   final Set<String> _painStopped = {};
+
+  /// The pain follow-up answer per exercise index, after a session with pain
+  /// on it: 'none' | 'mild' | 'worse' (saved as the log's painCheck).
+  final Map<int, String> _painCheck = {};
+
+  /// The warm-up card per exercise index: 'done' | 'skipped' once answered
+  /// (saved as the log's warmUp — never counted as work sets).
+  final Map<int, String> _warmUp = {};
+
+  /// Today's readiness answer, summarised for the session log:
+  /// {verdict, choice}. Null when not asked (or skipped).
+  Map<String, dynamic>? _readinessLog;
 
   /// When the last set was logged, and of which exercise — the real rest.
   DateTime? _lastSetAt;
@@ -279,7 +305,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     }
 
     if (!widget.isViewOnly && !widget.practice) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _askReadiness());
+      // The sets already logged in this routine, if the app was closed
+      // mid-session (session_draft.dart), then today's readiness — asked
+      // once a day per routine, so a restored session isn't asked again.
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _restoreDraft();
+        if (mounted) unawaited(_askReadiness());
+      });
     }
     if (widget.practice) {
       // The coach mark holds every touch but the set's, scrolling too: bring
@@ -322,8 +354,16 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
+      // The app may not come back (killed in the background): keep the sets.
+      _awaySince ??= DateTime.now();
+      _saveDraft();
       ref.read(activeSessionTimerProvider.notifier).pause();
     } else if (state == AppLifecycleState.resumed) {
+      // The time away is a pause, kept apart from the session's own time.
+      if (_awaySince case final from?) {
+        _awaySince = null;
+        _pauses = SessionDraft.withPause(_pauses, from, DateTime.now());
+      }
       ref.read(activeSessionTimerProvider.notifier).resume();
     }
   }

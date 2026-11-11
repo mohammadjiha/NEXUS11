@@ -114,6 +114,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       sets[setIdx]['done'] = asDone;
       sets[setIdx]['skipped'] = !asDone;
     });
+    _saveDraft();
     if (!asDone) {
       unawaited(
         _notifyCoachOfSkip(exIdx, _exercises[exIdx].name),
@@ -148,6 +149,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       // Re-attempting a previously skipped set clears its red while pending.
       _exerciseSets[_currentExerciseIndex]![setIdx]['skipped'] = false;
     });
+    _saveDraft();
     _startRestTimer();
   }
 
@@ -304,6 +306,10 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
   void _finishSession(BuildContext context) {
     if (_sessionFinished || widget.practice) return;
     _sessionFinished = true;
+    // Saved below under the session's own id (made when it started and kept
+    // through any restore, so it can't be saved twice; Firestore keeps it
+    // offline and sends it once): the on-device draft is no longer needed.
+    unawaited(SessionDraft.clear(_draftUid, widget.routine.id));
     // A set still waiting on its rest decision was physically performed —
     // count it as done rather than dropping it.
     _finalizePendingSet(asDone: true);
@@ -351,6 +357,10 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
         // the weight and why — the record of every change and its reason.
         'plannedRestSec': ex.restTime,
         if (_decisions[i] case final d?) 'decision': d.toJson(),
+        'painCheck': ?_painCheck[i],
+        // The warm-up ramp: done or skipped. Not sets — volume, the coach's
+        // set count and the progression read only 'sets'.
+        'warmUp': ?_warmUp[i],
         // NEXUS Scan: the machine it was done on, and the plan's exercise it
         // stood in for.
         if (_machineOf[i] case final m?) ...{
@@ -389,6 +399,16 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       source: widget.source == 'coach' || widget.routine.id.startsWith('coach_')
           ? 'coach'
           : 'self',
+      readiness: _readinessLog,
+      // When it really started, the time spent in it, and the time away
+      // (app in the background or closed) — kept apart, never added up.
+      startedAtIso: _startedAt.toIso8601String(),
+      activeSec: ref.read(activeSessionTimerProvider),
+      pausedSec: SessionDraft.awaySec(_pauses),
+      // The own plan's version: which plan this session was trained on.
+      planVersion: _isCoachSession
+          ? null
+          : ref.read(splitSetupDataProvider).value?.planVersion,
     );
     // «بطاقة إنجاز»: what this session reached — read before it is saved
     // and before the records below move on.
@@ -400,7 +420,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       for (final e in (ref.read(exerciseHistoryProvider).value ?? const {}).entries)
         e.key: e.value.weight,
     };
-    _savedSessionId = ref.read(workoutHistoryProvider.notifier).addSession(session);
+    _savedSessionId = ref.read(workoutHistoryProvider.notifier).addSession(session, id: _sessionId);
     if (widget.aiTrackingDay case final day?) _saveAiTrackingSession(day, session);
     final lifted = <String, double>{};
 

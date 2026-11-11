@@ -311,7 +311,10 @@ extension _ExerciseSection on _ActiveSessionScreenState {
                       color: Hp.muted,
                     ),
                   ),
+                  ?_returnBlockedNote(),
                   ?_decisionNote(),
+                  ?_returnNote(),
+                  ?_warmUpNote(),
                   if (_relieved.contains(_currentExerciseIndex)) ...[
                     SizedBox(height: 0.6.h),
                     _statChip(
@@ -381,7 +384,11 @@ extension _ExerciseSection on _ActiveSessionScreenState {
         SizedBox(width: 2.w),
         Expanded(
           child: Text(
-            '${L.t('Weight', 'الوزن')} · ${_unitWord()}',
+            // Dumbbells: one hand's weight, as the plan's start weights are
+            // (workout_plan_engine/weights.dart) — never the pair's total.
+            _perHand()
+                ? '${L.t('Weight', 'الوزن')} · ${_unitWord()} ${L.t('each hand', 'لكل إيد')}'
+                : '${L.t('Weight', 'الوزن')} · ${_unitWord()}',
             textAlign: TextAlign.center,
             style: style,
           ),
@@ -395,6 +402,16 @@ extension _ExerciseSection on _ActiveSessionScreenState {
         SizedBox(width: 10.w),
       ],
     );
+  }
+
+  /// The current exercise is done with a pair of dumbbells.
+  bool _perHand() {
+    if (_currentExerciseIndex >= _exercises.length) return false;
+    final eq = ref
+            .read(exerciseByNameProvider(_exercises[_currentExerciseIndex].name))
+            ?.equipmentRequired ??
+        '';
+    return eq.trim().toLowerCase() == 'dumbbell';
   }
 
   String _unitWord() =>

@@ -106,6 +106,9 @@ class WorkoutDay {
 }
 
 // A simple provider to hold the wizard state in memory
+/// How many plan changes [SplitSetupData.planChanges] keeps.
+const kPlanChangesKept = 20;
+
 class SplitSetupData {
   final int daysPerWeek;
   final String splitType;
@@ -226,6 +229,29 @@ class SplitSetupData {
   final String levelBefore;
   final int levelDownBlock;
 
+  /// The block whose lighter week the player chose to train through as
+  /// usual («بكمّل عادي»); -1 = none.
+  final int keepGoingBlock;
+
+  /// The block extended for weeks that didn't count (block_progress.dart):
+  /// which block, how many weeks so far, and the calendar week last looked
+  /// at (never looked at twice). -1 / 0 / null = none.
+  final int blockExtendedBlock;
+  final int blockExtensions;
+  final DateTime? blockCheckedWeek;
+
+  /// The plan's change log, newest last (at most [kPlanChangesKept]):
+  /// {v, at, notes} — each profile edit that changed the plan, what it
+  /// changed (plan_explainer planChangeNotes) and when. [planVersion] is the
+  /// newest v; every logged session carries the version it was trained on.
+  /// The history itself is never touched by a change.
+  final List<Map<String, dynamic>> planChanges;
+
+  /// The plan's current version: 0 before any recorded change.
+  int get planVersion => planChanges.isEmpty
+      ? 0
+      : ((planChanges.last['v'] as num?)?.toInt() ?? planChanges.length);
+
   /// Temporary situations, each until its day (inclusive):
   ///   sick     — no training; the days after it come back lighter;
   ///   travel   — the plan uses what is at hand ([travelKit], like home);
@@ -328,6 +354,11 @@ class SplitSetupData {
     this.levelDownDismissedAt,
     this.levelBefore = '',
     this.levelDownBlock = -1,
+    this.keepGoingBlock = -1,
+    this.blockExtendedBlock = -1,
+    this.blockExtensions = 0,
+    this.blockCheckedWeek,
+    this.planChanges = const [],
     this.sickUntil,
     this.comebackFrom,
     this.comebackReason = '',
@@ -375,6 +406,11 @@ class SplitSetupData {
     DateTime? levelDownDismissedAt,
     String? levelBefore,
     int? levelDownBlock,
+    int? keepGoingBlock,
+    int? blockExtendedBlock,
+    int? blockExtensions,
+    DateTime? blockCheckedWeek,
+    List<Map<String, dynamic>>? planChanges,
     DateTime? sickUntil,
     bool clearSick = false,
     DateTime? comebackFrom,
@@ -424,6 +460,11 @@ class SplitSetupData {
       levelDownDismissedAt: levelDownDismissedAt ?? this.levelDownDismissedAt,
       levelBefore: levelBefore ?? this.levelBefore,
       levelDownBlock: levelDownBlock ?? this.levelDownBlock,
+      keepGoingBlock: keepGoingBlock ?? this.keepGoingBlock,
+      blockExtendedBlock: blockExtendedBlock ?? this.blockExtendedBlock,
+      blockExtensions: blockExtensions ?? this.blockExtensions,
+      blockCheckedWeek: blockCheckedWeek ?? this.blockCheckedWeek,
+      planChanges: planChanges ?? this.planChanges,
       sickUntil: clearSick ? null : (sickUntil ?? this.sickUntil),
       comebackFrom: comebackFrom ?? this.comebackFrom,
       comebackReason: comebackReason ?? this.comebackReason,
@@ -472,6 +513,11 @@ class SplitSetupData {
       'levelDownDismissedAt': levelDownDismissedAt?.toIso8601String(),
       'levelBefore': levelBefore,
       'levelDownBlock': levelDownBlock,
+      'keepGoingBlock': keepGoingBlock,
+      'blockExtendedBlock': blockExtendedBlock,
+      'blockExtensions': blockExtensions,
+      'blockCheckedWeek': ?blockCheckedWeek?.toIso8601String(),
+      if (planChanges.isNotEmpty) 'planChanges': planChanges,
       'sickUntil': sickUntil?.toIso8601String(),
       'comebackFrom': comebackFrom?.toIso8601String(),
       'comebackReason': comebackReason,
@@ -550,6 +596,18 @@ class SplitSetupData {
       levelBefore:
           json['levelBefore'] is String ? json['levelBefore'] as String : '',
       levelDownBlock: (json['levelDownBlock'] as num?)?.toInt() ?? -1,
+      keepGoingBlock: (json['keepGoingBlock'] as num?)?.toInt() ?? -1,
+      blockExtendedBlock:
+          (json['blockExtendedBlock'] as num?)?.toInt() ?? -1,
+      blockExtensions: (json['blockExtensions'] as num?)?.toInt() ?? 0,
+      blockCheckedWeek: json['blockCheckedWeek'] is String
+          ? DateTime.tryParse(json['blockCheckedWeek'] as String)
+          : null,
+      planChanges: [
+        if (json['planChanges'] is List)
+          for (final c in json['planChanges'] as List)
+            if (c is Map) Map<String, dynamic>.from(c),
+      ],
       sickUntil: _date(json['sickUntil']),
       comebackFrom: _date(json['comebackFrom']),
       comebackReason: json['comebackReason'] is String

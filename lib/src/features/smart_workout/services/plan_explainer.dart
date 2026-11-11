@@ -362,8 +362,8 @@ List<String> planChangeNotes(PlanInputs before, PlanInputs after) {
   }
   if (healed.isNotEmpty) {
     out.add(L.t(
-      'Healed: ${_join([for (final i in healed) before.injuryLabels[i] ?? i])} — its movements come back gradually (70 % for two weeks).',
-      'طابت: ${_join([for (final i in healed) before.injuryLabels[i] ?? i])} — حركاتها بترجع بالتدريج (70% لأسبوعين).',
+      'Healed: ${_join([for (final i in healed) before.injuryLabels[i] ?? i])} — its movements come back gradually once a specialist has checked it (a lighter start, no increase for two weeks).',
+      'طابت: ${_join([for (final i in healed) before.injuryLabels[i] ?? i])} — حركاتها بترجع بالتدريج بعد فحص مختص (بداية أخف، وبلا زيادة لأسبوعين).',
     ));
   }
   if (!_sameSet(before.painMovements, after.painMovements)) {

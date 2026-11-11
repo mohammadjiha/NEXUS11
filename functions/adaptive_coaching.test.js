@@ -80,7 +80,7 @@ test("two hard sessions suggest less weight", () => {
   const hard = t._appearance(exLog([10, 7, 6]), null);
   const s = t._suggestFor("Squat", [hard, hard]);
   assert.equal(s.kind, "weight_down");
-  assert.equal(s.proposed.weight, 55);
+  assert.equal(s.proposed.weight, 57.5, "about 5 %, on 2.5 kg steps — never more than 10 %");
   assert.match(s.reasonEn, /reps fell short/);
 });
 
@@ -181,3 +181,34 @@ test("injuries are listed by their Arabic names", () => {
     assert.ok(["chest", "back", "shoulders", "legs", "arms"].includes(area));
   }
 });
+
+// ── One decision in the app and on the server ──────────────────────────────
+// test/fixtures/progression_parity.json is read by the app's tests too
+// (test/unit/utils/progression_parity_test.dart).
+const parity = require("../test/fixtures/progression_parity.json");
+const DAY_MS = 86400000;
+
+function parityApps(c) {
+  const base = Date.UTC(2026, 10, 2);
+  return c.sessions.map((s) => t._appearance({
+    targetSets: s.sets.length,
+    targetReps: "8-12",
+    targetRir: 2,
+    targetWeight: s.sets[0][0],
+    ...(s.painCheck ? { painCheck: s.painCheck } : {}),
+    sets: s.sets.map(([kg, reps, rir, flag]) => ({
+      kg, reps, rir, ...(flag ? { [flag]: true } : {}),
+    })),
+  }, null, true, base - s.daysAgo * DAY_MS));
+}
+
+for (const c of parity.cases) {
+  test(`parity: ${c.name}`, () => {
+    const sug = t._suggestFor("Exercise", parityApps(c));
+    assert.equal(sug ? sug.kind : "none", c.server);
+    if (c.weight !== undefined && sug) assert.equal(sug.proposed.weight, c.weight);
+    // Never looser than the app.
+    if (sug && sug.kind === "weight_up") assert.equal(c.client, "up");
+    if (sug && sug.kind === "weight_down") assert.equal(c.client, "down");
+  });
+}

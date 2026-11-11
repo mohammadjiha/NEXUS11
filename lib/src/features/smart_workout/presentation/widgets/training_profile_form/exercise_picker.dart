@@ -260,6 +260,9 @@ class _TrainingProfileScreenState extends ConsumerState<TrainingProfileScreen> {
     }
     // Say what the edit does to the plan — specifically, not "saved".
     final notes = planChangeNotes(_before, _inputs());
+    // A new plan version, with what changed: the sessions logged from now on
+    // say which version they were trained on, and the history stays as it is.
+    ref.read(splitSetupDataProvider.notifier).recordPlanChange(notes);
     final nav = Navigator.of(context);
     final rootCtx = nav.context;
     nav.pop(true);

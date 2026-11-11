@@ -42,9 +42,23 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
   // weeks; an injury is until the player says it has healed).
   final health = ref.watch(healthScreenProvider).asData?.value;
   final injury = injuryPlanOf(health);
+  // A healed injury coming back (return_guide.dart): not assessed, or
+  // hurting again since → its movements stay out, no load suggested; the
+  // specialist's ruled-out movements stay out too.
+  final comingBack = ref.watch(injuryReturnProvider);
   final returning = returningPlanOf(health);
-  final avoidPatterns = {...prefs.avoidPatterns(now), ...injury.patterns};
-  final avoidTokens = {...prefs.avoidTokens(now), ...injury.tokens};
+  final avoidPatterns = {
+    ...prefs.avoidPatterns(now),
+    ...injury.patterns,
+    if (comingBack.blocksLoad) ...returning.patterns,
+    ...comingBack.avoid.patterns,
+  };
+  final avoidTokens = {
+    ...prefs.avoidTokens(now),
+    ...injury.tokens,
+    if (comingBack.blocksLoad) ...returning.tokens,
+    ...comingBack.avoid.tokens,
+  };
   final setup = ref.watch(splitSetupDataProvider).value;
   final base = metrics != null
       ? TrainingProfile.fromMetrics(metrics,
@@ -90,8 +104,11 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
       .withInjury(
         cautionMuscles: injury.cautionMuscles,
         rehabNames: injury.rehabNames,
-        returnPatterns: returning.patterns,
-        returnTokens: returning.tokens,
+        returnPatterns:
+            comingBack.blocksLoad ? const <String>{} : returning.patterns,
+        returnTokens:
+            comingBack.blocksLoad ? const <String>{} : returning.tokens,
+        returnFactor: comingBack.startFactor,
       )
       .withComeback(comeback == null
           ? null
@@ -427,21 +444,49 @@ final generatedRoutinesProvider = Provider<Map<String, RoutineModel>>((ref) {
       needed: ref.watch(lighterWeekNeededProvider));
 });
 
-/// Whether the player's lighter week (the 5th of a block) is the full one
-/// with fewer sets — see [lighterWeekReasonFor].
+/// Why the player's lighter week (the 5th of a block) is the full one with
+/// fewer sets, or null when a normal week (one more rep in reserve) does —
+/// see [lighterWeekReasonFor]. Null outside the lighter week too.
+final lighterWeekReasonProvider = Provider<LighterWeekReason?>((ref) {
+  final setup = ref.watch(splitSetupDataProvider).value;
+  if (setup == null) return null;
+  final now = DateTime.now();
+  if (!WorkoutPlanEngine.blockOf(setup.blockAnchor, now).deload) return null;
+  return lighterWeekReasonFor(
+    setup: setup,
+    sessions: ref.watch(workoutHistoryProvider),
+    latestReview: ref.watch(latestWeeklyReviewProvider).value,
+    now: now,
+  );
+});
+
+/// Whether the player's lighter week is the full one: a reason for it, and
+/// the player didn't choose to keep going this block.
 final lighterWeekNeededProvider = Provider<bool>((ref) {
   final setup = ref.watch(splitSetupDataProvider).value;
   if (setup == null) return true;
   final now = DateTime.now();
-  if (!WorkoutPlanEngine.blockOf(setup.blockAnchor, now).deload) return true;
-  return lighterWeekReasonFor(
-        setup: setup,
-        sessions: ref.watch(workoutHistoryProvider),
-        latestReview: ref.watch(latestWeeklyReviewProvider).value,
-        now: now,
-      ) !=
-      null;
+  final pos = WorkoutPlanEngine.blockOf(setup.blockAnchor, now);
+  if (!pos.deload) return true;
+  return lighterWeekNeeded(
+    setup: setup,
+    reason: ref.watch(lighterWeekReasonProvider),
+    now: now,
+  );
 });
+
+/// [reason] for the lighter week stands unless the player chose to keep
+/// going this block — then never, whatever the reason (their call; the
+/// card says why it was suggested).
+bool lighterWeekNeeded({
+  required SplitSetupData setup,
+  required LighterWeekReason? reason,
+  required DateTime now,
+}) {
+  final block = WorkoutPlanEngine.blockOf(setup.blockAnchor, now).block;
+  if (setup.keepGoingBlock == block) return false;
+  return reason != null;
+}
 
 /// Why [setup]'s current block ends with the full lighter week, or null
 /// when a normal week with one more rep in reserve does instead

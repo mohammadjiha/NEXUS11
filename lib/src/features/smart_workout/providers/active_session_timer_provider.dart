@@ -30,6 +30,13 @@ class ActiveSessionTimerNotifier extends Notifier<int> {
     _isPaused = false;
   }
 
+  /// Carries on from [seconds] already spent: a session put back from its
+  /// draft keeps its own active time, and the hours it was closed don't
+  /// count.
+  void seed(int seconds) {
+    if (seconds > state) state = seconds;
+  }
+
   void stop() {
     _timer?.cancel();
     state = 0;

@@ -12,12 +12,14 @@ import '../../../coach/providers/coach_monitoring_provider.dart'
     show
         playerComebackProvider,
         playerSplitSetupProvider,
-        playerTrainingProfileProvider;
+        playerTrainingProfileProvider,
+        playerWorkoutHistoryProvider;
 import '../../models/injury_catalog.dart';
 import '../../providers/cycle_review_provider.dart';
 import '../../providers/exercise_prefs_provider.dart';
 import '../../providers/health_screen_provider.dart';
 import '../../providers/weekly_review_provider.dart';
+import '../../services/return_guide.dart';
 import '../../services/workout_plan_engine.dart';
 import 'plan_suggestions_panel.dart' show muscleLabel;
 import 'training_profile_form.dart';
@@ -39,6 +41,152 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
   bool _clearing = false;
 
   bool get _isAr => Localizations.localeOf(context).languageCode == 'ar';
+
+  /// The specialist's instructions for a return after an injury, entered by
+  /// the coach (return_guide.dart): ready or not yet, the start and the
+  /// ceiling in % of the last weight, the movements ruled out, their words.
+  /// The plan and the session never go past what is entered here.
+  Future<void> _editReturnGuide(HealthScreen hs) async {
+    final me = ref.read(currentUserModelProvider).asData?.value;
+    if (me == null) return;
+    final g = hs.returnGuide;
+    var ready = g?.ready ?? true;
+    int? start = g?.startPct;
+    int? max = g?.maxPct;
+    final avoid = {...?g?.avoidMovements};
+    final note = TextEditingController(text: g?.note ?? hs.healedNote);
+    final saved = await showModalBottomSheet<ReturnGuide>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, set) {
+          Widget pcts(int? value, List<int?> options, void Function(int?) on) =>
+              Wrap(
+                spacing: 6,
+                children: [
+                  for (final o in options)
+                    ChoiceChip(
+                      label: Text(o == null ? L.t('None', 'بلا') : '$o%'),
+                      selected: value == o,
+                      onSelected: (_) => set(() => on(o)),
+                    ),
+                ],
+              );
+          return Padding(
+            padding: EdgeInsets.fromLTRB(
+                5.w, 2.h, 5.w, MediaQuery.viewInsetsOf(ctx).bottom + 2.h),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(L.t('Specialist\'s instructions', 'تعليمات المختص'),
+                      style: Ax.title),
+                  SizedBox(height: 0.6.h),
+                  Text(
+                    L.t(
+                      'What the doctor or physiotherapist said. The app never suggests more than this; with «not yet» the movements stay out.',
+                      'اللي قاله الدكتور أو أخصائي العلاج الطبيعي. التطبيق ما بيقترح أكثر من هيك؛ ومع «لسا» التمارين بتضل برّا.',
+                    ),
+                    style: Ax.caption.copyWith(height: 1.5),
+                  ),
+                  SizedBox(height: 1.2.h),
+                  Wrap(spacing: 6, children: [
+                    ChoiceChip(
+                      label: Text(L.t('Cleared to return', 'مسموح يرجع')),
+                      selected: ready,
+                      onSelected: (_) => set(() => ready = true),
+                    ),
+                    ChoiceChip(
+                      label: Text(L.t('Not yet', 'لسا')),
+                      selected: !ready,
+                      onSelected: (_) => set(() => ready = false),
+                    ),
+                  ]),
+                  if (ready) ...[
+                    SizedBox(height: 1.2.h),
+                    Text(L.t('Start at (of the last weight)',
+                        'يبلّش بـ (من آخر وزن)')),
+                    pcts(start, const [null, 40, 50, 60, 70, 80, 90, 100],
+                        (v) => start = v),
+                    Text(
+                      L.t('None = the 70 % estimate', 'بلا = التقدير 70%'),
+                      style: Ax.caption,
+                    ),
+                    SizedBox(height: 1.h),
+                    Text(L.t('Never above', 'ما يتعدّى')),
+                    pcts(max, const [null, 50, 60, 70, 80, 90, 100],
+                        (v) => max = v),
+                    SizedBox(height: 1.h),
+                    Text(L.t('Movements to avoid for now', 'حركات يتجنبها هلق')),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final m in kPainMovements)
+                          FilterChip(
+                            label: Text(L.isAr ? m.ar : m.en),
+                            selected: avoid.contains(m.id),
+                            onSelected: (on) => set(() =>
+                                on ? avoid.add(m.id) : avoid.remove(m.id)),
+                          ),
+                      ],
+                    ),
+                  ],
+                  SizedBox(height: 1.h),
+                  TextField(
+                    controller: note,
+                    maxLines: 3,
+                    minLines: 1,
+                    maxLength: 300,
+                    decoration: InputDecoration(
+                      labelText: L.t('Their words', 'كلامه'),
+                    ),
+                  ),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(
+                        ctx,
+                        ReturnGuide(
+                          ready: ready,
+                          startPct: ready ? start : null,
+                          maxPct: ready ? max : null,
+                          avoidMovements: ready ? avoid.toList() : const [],
+                          note: note.text.trim(),
+                        ),
+                      ),
+                      child: Text(L.t('Save', 'حفظ')),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    note.dispose();
+    if (saved == null || !mounted) return;
+    final name = [me.firstName, me.lastName]
+        .where((x) => x != null && x.trim().isNotEmpty)
+        .map((x) => x!.trim())
+        .join(' ');
+    try {
+      await ref
+          .read(healthScreenRepositoryProvider)
+          .setReturnGuide(widget.playerId, saved, byName: name);
+    } catch (caught) {
+      logIgnoredError(caught, 'smart_workout.player_health_panel.returnGuide');
+      if (mounted) {
+        AppSnackbar.show(
+          context,
+          L.t('Couldn\'t save — try again.', 'ما انحفظ، جرّب كمان مرة.'),
+          type: SnackType.error,
+        );
+      }
+    }
+  }
 
   Future<void> _clear() async {
     final me = ref.read(currentUserModelProvider).asData?.value;
@@ -327,11 +475,26 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
       if (returning.isNotEmpty && until != null)
         line(
           L.t('Coming back', 'رجوع تدريجي'),
-          L.t(
-            '${_areasText(returning)} healed — its movements are back at 70 % of the last weight until ${until.day}/${until.month}.',
-            'طاب من ${_areasText(returning)} — تمارينها رجعت بـ70% من آخر وزن لحد ${until.day}/${until.month}.',
+          returnLine(
+            injuryReturnFor(
+              hs,
+              ref.watch(playerWorkoutHistoryProvider(widget.playerId)).value ??
+                  const [],
+            ),
+            areas: _areasText(returning),
+            until: until,
+            ar: L.isAr,
+            forCoach: true,
           ),
-          color: Ax.goodText,
+          color: Ax.ink,
+        ),
+      if (returning.isNotEmpty)
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TextButton(
+            onPressed: () => _editReturnGuide(hs),
+            child: Text(L.t('Specialist\'s instructions', 'تعليمات المختص')),
+          ),
         ),
     ];
   }

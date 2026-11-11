@@ -99,9 +99,24 @@ final playerTrainingProfileProvider =
   // The player's current injury, as their own app applies it.
   final health = ref.watch(playerHealthScreenProvider(playerId)).asData?.value;
   final injury = injuryPlanOf(health);
+  // A healed injury coming back (return_guide.dart): not assessed, or
+  // hurting again since → its movements stay out, no load suggested; the
+  // specialist's ruled-out movements stay out too.
+  final comingBack = injuryReturnFor(health,
+      ref.watch(playerWorkoutHistoryProvider(playerId)).value ?? const []);
   final returning = returningPlanOf(health);
-  final avoidPatterns = {...prefs.avoidPatterns(now), ...injury.patterns};
-  final avoidTokens = {...prefs.avoidTokens(now), ...injury.tokens};
+  final avoidPatterns = {
+    ...prefs.avoidPatterns(now),
+    ...injury.patterns,
+    if (comingBack.blocksLoad) ...returning.patterns,
+    ...comingBack.avoid.patterns,
+  };
+  final avoidTokens = {
+    ...prefs.avoidTokens(now),
+    ...injury.tokens,
+    if (comingBack.blocksLoad) ...returning.tokens,
+    ...comingBack.avoid.tokens,
+  };
   final base = metrics != null
       ? TrainingProfile.fromMetrics(metrics,
           seed: seed,
@@ -148,8 +163,11 @@ final playerTrainingProfileProvider =
       .withInjury(
         cautionMuscles: injury.cautionMuscles,
         rehabNames: injury.rehabNames,
-        returnPatterns: returning.patterns,
-        returnTokens: returning.tokens,
+        returnPatterns:
+            comingBack.blocksLoad ? const <String>{} : returning.patterns,
+        returnTokens:
+            comingBack.blocksLoad ? const <String>{} : returning.tokens,
+        returnFactor: comingBack.startFactor,
       )
       .withComeback(comeback == null
           ? null
@@ -315,16 +333,19 @@ final playerShownRoutinesProvider =
     setup?.blockAnchor,
     needed: setup == null ||
         !WorkoutPlanEngine.blockOf(setup.blockAnchor, DateTime.now()).deload ||
-        lighterWeekReasonFor(
-              setup: setup,
-              sessions:
-                  ref.watch(playerWorkoutHistoryProvider(playerId)).value ??
-                      const [],
-              latestReview:
-                  ref.watch(playerLatestWeeklyReviewProvider(playerId)).value,
-              now: DateTime.now(),
-            ) !=
-            null,
+        lighterWeekNeeded(
+          setup: setup,
+          reason: lighterWeekReasonFor(
+            setup: setup,
+            sessions:
+                ref.watch(playerWorkoutHistoryProvider(playerId)).value ??
+                    const [],
+            latestReview:
+                ref.watch(playerLatestWeeklyReviewProvider(playerId)).value,
+            now: DateTime.now(),
+          ),
+          now: DateTime.now(),
+        ),
   );
 });
 

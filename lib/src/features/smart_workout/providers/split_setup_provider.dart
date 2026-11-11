@@ -15,6 +15,7 @@ import '../../profile/providers/body_metrics_provider.dart';
 import '../data/training_repository.dart';
 import '../models/injury_catalog.dart' show injuryLabel;
 import '../models/routine_model.dart';
+import '../services/block_progress.dart';
 import '../services/gemini_workout_service.dart';
 import '../services/progression_engine.dart';
 import '../services/training_conditions.dart';
@@ -306,6 +307,77 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
     _commit(current.copyWith(
       levelDownBlock:
           WorkoutPlanEngine.blockOf(current.blockAnchor, DateTime.now()).block,
+    ));
+  }
+
+  /// «بكمّل عادي»: this block's lighter week is trained as a normal week
+  /// (one more rep in reserve), or back to the lighter week with [on] false.
+  /// Records a profile edit that changed the plan: a new plan version with
+  /// what changed ([notes]) and when. Sessions logged from now on carry it.
+  void recordPlanChange(List<String> notes) {
+    final current = state.value;
+    if (current == null || notes.isEmpty) return;
+    final log = [
+      ...current.planChanges,
+      {
+        'v': current.planVersion + 1,
+        'at': DateTime.now().toIso8601String(),
+        'notes': notes,
+      },
+    ];
+    _commit(current.copyWith(
+      planChanges: log.length > kPlanChangesKept
+          ? log.sublist(log.length - kPlanChangesKept)
+          : log,
+    ));
+  }
+
+  /// Extensions so far of the block [data] is in.
+  static int extensionsNow(SplitSetupData data, DateTime now) =>
+      data.blockExtendedBlock ==
+              WorkoutPlanEngine.blockOf(data.blockAnchor, now).block
+          ? data.blockExtensions
+          : 0;
+
+  /// Applies the block policy (block_progress.dart) to the week just ended:
+  /// a week that didn't count extends the block by a week, written to the
+  /// plan log with its reason. Looks at each week once.
+  void settleBlock(Iterable<DateTime> sessions, {DateTime? now}) {
+    final current = state.value;
+    if (current == null || current.experienceLevel.isEmpty) return;
+    final t = now ?? DateTime.now();
+    final step = blockStepOf(
+      anchor: current.blockAnchor,
+      now: t,
+      perWeek: current.daysPerWeek,
+      sessions: sessions,
+      extensions: extensionsNow(current, t),
+      checkedWeek: current.blockCheckedWeek,
+    );
+    final checked = current.blockCheckedWeek;
+    if (step.action == BlockAction.none) {
+      if (checked == null || checked.isBefore(step.weekStart)) {
+        _commit(current.copyWith(blockCheckedWeek: step.weekStart));
+      }
+      return;
+    }
+    final a = current.blockAnchor!;
+    _commit(current.copyWith(
+      blockStart: DateTime(a.year, a.month, a.day + 7),
+      blockExtendedBlock: step.block,
+      blockExtensions: extensionsNow(current, t) + 1,
+      blockCheckedWeek: step.weekStart,
+    ));
+    recordPlanChange([step.reason(ar: L.isAr)]);
+  }
+
+  void keepGoingThisBlock({bool on = true}) {
+    final current = state.value;
+    if (current == null) return;
+    _commit(current.copyWith(
+      keepGoingBlock: on
+          ? WorkoutPlanEngine.blockOf(current.blockAnchor, DateTime.now()).block
+          : -1,
     ));
   }
 

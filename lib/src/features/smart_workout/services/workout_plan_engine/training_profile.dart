@@ -90,10 +90,13 @@ class TrainingProfile {
   final Set<String> cautionMuscles;
   final List<String> rehabNames;
 
-  /// An injury healed in the last two weeks: the movements it kept out are
-  /// back, at 70 % of the last weight.
+  /// An injury healed in the last two weeks, assessed: the movements it
+  /// kept out are back, at [returnFactor] of the last weight and held there
+  /// (return_guide.dart: the specialist's start via the coach, or the 70 %
+  /// estimate). Unassessed, they are not here: they stay in avoid….
   final Set<String> returnPatterns;
   final Set<String> returnTokens;
+  final double returnFactor;
 
   /// Back after a break (training_conditions.dart Comeback): every weight
   /// at [comebackFactor] of the last one (1 = no break), [comebackSetDrop]
@@ -134,6 +137,7 @@ class TrainingProfile {
     this.rehabNames = const [],
     this.returnPatterns = const {},
     this.returnTokens = const {},
+    this.returnFactor = 0.7,
     this.comebackFactor = 1.0,
     this.comebackSetDrop = 0,
     this.comebackRirPlus = 0,
@@ -163,6 +167,7 @@ class TrainingProfile {
     List<String>? rehabNames,
     Set<String>? returnPatterns,
     Set<String>? returnTokens,
+    double? returnFactor,
     double? comebackFactor,
     int? comebackSetDrop,
     int? comebackRirPlus,
@@ -194,6 +199,7 @@ class TrainingProfile {
         rehabNames: rehabNames ?? this.rehabNames,
         returnPatterns: returnPatterns ?? this.returnPatterns,
         returnTokens: returnTokens ?? this.returnTokens,
+        returnFactor: returnFactor ?? this.returnFactor,
         comebackFactor: comebackFactor ?? this.comebackFactor,
         comebackSetDrop: comebackSetDrop ?? this.comebackSetDrop,
         comebackRirPlus: comebackRirPlus ?? this.comebackRirPlus,
@@ -206,12 +212,14 @@ class TrainingProfile {
     required List<String> rehabNames,
     required Set<String> returnPatterns,
     required Set<String> returnTokens,
+    double returnFactor = 0.7,
   }) =>
       _copy(
         cautionMuscles: cautionMuscles,
         rehabNames: rehabNames,
         returnPatterns: returnPatterns,
         returnTokens: returnTokens,
+        returnFactor: returnFactor,
       );
 
   /// This profile back after a break (null = training as usual).
