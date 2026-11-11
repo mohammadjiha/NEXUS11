@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:sizer/sizer.dart';
 
@@ -7,6 +8,8 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/home_palette.dart';
 import '../../../core/utils/image_decode.dart';
+import '../../user/data/user_repository.dart'
+    show pendingGymCodeProvider, pendingGymIdProvider;
 
 /// One onboarding page: a full-bleed photo with copy over its dark lower half.
 class _Slide {
@@ -424,7 +427,31 @@ class _WelcomeActions extends StatelessWidget {
             ),
           ),
         ),
-        SizedBox(height: 2.h),
+        // A trial account belongs to no club, so it has no club code to get
+        // past /onboarding_gym. It signs in here with the email and password
+        // chosen in the request; login lets an account with no club in.
+        TextButton(
+          onPressed: () {
+            final container = ProviderScope.containerOf(context, listen: false);
+            container.read(pendingGymIdProvider.notifier).set(null);
+            container.read(pendingGymCodeProvider.notifier).set(null);
+            context.push('/login');
+          },
+          style: TextButton.styleFrom(
+            foregroundColor: Colors.white,
+            minimumSize: const Size(44, 44),
+          ),
+          child: Text(
+            L.t('Trial approved? Sign in', 'تجربتك انقبلت؟ سجّل دخولك'),
+            style: TextStyle(
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w700,
+              decoration: TextDecoration.underline,
+              decorationColor: Colors.white,
+            ),
+          ),
+        ),
+        SizedBox(height: 1.h),
       ],
     );
   }

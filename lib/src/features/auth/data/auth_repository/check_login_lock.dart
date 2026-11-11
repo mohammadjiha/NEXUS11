@@ -17,9 +17,16 @@ extension _AuthRepositoryCheckLoginLock on AuthRepository {
     final isPrelinkedVerifiedUser =
         (existingUser?.emailVerified ?? false) &&
         (existingUser?.gymId?.trim().isNotEmpty ?? false);
+    // An account made from «طلب تجربة NEXUS»: its owner proved the number by
+    // SMS before linking this email, a super admin approved it, and the
+    // phone check follows this sign-in like any other. It belongs to no club,
+    // so the rule above cannot vouch for it.
+    final isApprovedTrialAccount = existingUser?.trial != null &&
+        (user.phoneNumber ?? '').isNotEmpty;
     if (authProvider == 'password' &&
         !user.emailVerified &&
-        !isPrelinkedVerifiedUser) {
+        !isPrelinkedVerifiedUser &&
+        !isApprovedTrialAccount) {
       throw FirebaseAuthException(
         code: 'email-not-verified',
         message: 'Please verify your email before saving your profile.',
