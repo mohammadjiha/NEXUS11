@@ -2,10 +2,11 @@
 //
 // Who may reach a player's training log (workoutHistory) and weekly check
 // (weeklyReviews) — the records that hold pain, illness and effort answers.
-// The player and the server write them; only the player's assigned coach
-// may read them (the project owner chose "his coach only": not the club's
-// owner/admin); no other coach, no other club and no other player may read
-// or change them.
+// The player and the server write them; only the staff member the player
+// is assigned to may read them (the project owner chose "his coach only"),
+// which can be the club's owner or admin when they coach the player
+// themselves; no other coach, no owner/admin for someone else's player, no
+// other club and no other player may read or change them.
 const fs = require("fs");
 const path = require("path");
 const test = require("node:test");
@@ -45,6 +46,11 @@ test.beforeEach(async () => {
     await setDoc(doc(db, "users/owner2"), user("owner2", "owner", "g2"));
     await setDoc(doc(db, "users/p1"), user("p1", "player", "g1", { assignedCoachUid: "coach1" }));
     await setDoc(doc(db, "users/p1b"), user("p1b", "player", "g1", { assignedCoachUid: "coach1" }));
+    await setDoc(doc(db, "users/pO"), user("pO", "player", "g1", { assignedCoachUid: "owner1" }));
+    await setDoc(doc(db, "users/pO/workoutHistory/s1"), {
+      userId: "pO", durationMinutes: 30, completedSets: 3, totalSets: 3,
+      exercisesLog: [{ name: "Squat", sets: [{ kg: 40, reps: 8, pain: true }] }],
+    });
     for (const g of ["g1", "g2"]) {
       await setDoc(doc(db, `gyms/${g}`), { name: g, ownerId: `owner${g.slice(1)}`, isActive: true });
     }
@@ -133,6 +139,17 @@ test("an old player record with no assignedCoachUid: no coach or management read
     await assertFails(getDoc(doc(as(uid), "users/pOld/workoutHistory/s1")));
   }
   await assertSucceeds(getDoc(doc(as("pOld"), "users/pOld/workoutHistory/s1")));
+});
+
+test("an owner who coaches a player reads that player's log, read-only, and no one else's", async () => {
+  const db = as("owner1");
+  await assertSucceeds(getDoc(doc(db, "users/pO/workoutHistory/s1")));
+  await assertFails(updateDoc(doc(db, "users/pO/workoutHistory/s1"), { "exercisesLog": [] }));
+  await assertFails(deleteDoc(doc(db, "users/pO/workoutHistory/s1")));
+  await assertFails(getDoc(doc(db, LOG)), "p1 is coach1's player");
+  for (const uid of ["admin1", "coach1", "owner2"]) {
+    await assertFails(getDoc(doc(as(uid), "users/pO/workoutHistory/s1")));
+  }
 });
 
 test("a signed-out request reaches nothing", async () => {

@@ -13,17 +13,18 @@ const users = [
   { id: "pBlank", role: "player", gymId: "g1", assignedCoachUid: "  " },
   { id: "pGone", role: "player", gymId: "g1", assignedCoachUid: "deleted" },
   { id: "pOwner", role: "player", gymId: "g1", assignedCoachUid: "o1" },
+  { id: "pPlayer", role: "player", gymId: "g1", assignedCoachUid: "pOk" },
   { id: "pAway", role: "player", gymId: "g1", assignedCoachUid: "c2" },
   { id: "pNoGym", role: "player", gymId: "" },
 ];
 
 test("every way a player's link would hide their record from the coach is listed", () => {
   const r = auditCoachLinks(users);
-  assert.strictEqual(r.players, 6);
-  assert.strictEqual(r.linked, 1);
+  assert.strictEqual(r.players, 7);
+  assert.strictEqual(r.linked, 2, "pOk, and pOwner coached by the owner");
   assert.deepStrictEqual(r.noCoach, ["pNone", "pBlank"]);
   assert.deepStrictEqual(r.coachMissing, ["pGone"]);
-  assert.deepStrictEqual(r.notACoach, ["pOwner"]);
+  assert.deepStrictEqual(r.notACoach, ["pPlayer"]);
   assert.deepStrictEqual(r.otherGym, ["pAway"]);
   assert.deepStrictEqual(r.coachesWithoutPlayers.sort(), ["c2", "c3"]);
   assert.strictEqual(r.ready, false);
