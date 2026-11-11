@@ -9,7 +9,7 @@
  * القاعدة الجديدة canReadPlayerHealth (firestore.rules) تسمح للكوتش بقراءة
  * workoutHistory وweeklyReviews للاعب فقط إذا كان assignedCoachUid للاعب هو
  * الكوتش نفسه. أي لاعب بلا assignedCoachUid، أو مربوط بحساب ليس كوتشًا، أو
- * بكوتش من نادٍ آخر، سيختفي سجله عن الكوتش بعد النشر (الإدارة تراه).
+ * بكوتش من نادٍ آخر، سيختفي سجله عن كل الطاقم بعد النشر (اللاعب وحده يراه).
  *
  * يطبع هذا السكربت هذه الحالات بالأعداد والمعرّفات فقط: لا أسماء، لا بريد،
  * ولا أي بيانات صحية. لا يكتب شيئًا.
@@ -68,7 +68,7 @@ async function main() {
   console.log(`المسند ليس كوتشًا: ${r.notACoach.length}  ${list(r.notACoach)}`);
   console.log(`الكوتش من نادٍ آخر: ${r.otherGym.length}  ${list(r.otherGym)}`);
   console.log(`كوتشات بلا لاعبين: ${r.coachesWithoutPlayers.length}`);
-  console.log(r.ready ? "النتيجة: لا روابط مكسورة." : "النتيجة: أصلح الروابط أعلاه قبل النشر، أو اقبل أن الإدارة وحدها ستراها.");
+  console.log(r.ready ? "النتيجة: لا روابط مكسورة." : "النتيجة: أصلح الروابط أعلاه قبل النشر، أو اقبل ألا يراها أي كوتش.");
   process.exitCode = r.ready ? 0 : 2;
 }
 

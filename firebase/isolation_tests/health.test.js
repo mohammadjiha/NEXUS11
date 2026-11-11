@@ -2,9 +2,10 @@
 //
 // Who may reach a player's training log (workoutHistory) and weekly check
 // (weeklyReviews) — the records that hold pain, illness and effort answers.
-// The player and the server write them; the club's owner/admin and the
-// player's assigned coach may read them; no other coach, no other club and
-// no other player may read or change them.
+// The player and the server write them; only the player's assigned coach
+// may read them (the project owner chose "his coach only": not the club's
+// owner/admin); no other coach, no other club and no other player may read
+// or change them.
 const fs = require("fs");
 const path = require("path");
 const test = require("node:test");
@@ -80,11 +81,11 @@ test("a coach of the same club who is not assigned to the player cannot read or 
   await assertFails(deleteDoc(doc(db, LOG)));
 });
 
-test("the club owner and admin read the log, read-only", async () => {
+test("the club owner and admin neither read nor change the log", async () => {
   for (const uid of ["owner1", "admin1"]) {
     const db = as(uid);
-    await assertSucceeds(getDoc(doc(db, LOG)));
-    await assertSucceeds(getDoc(doc(db, WEEK)));
+    await assertFails(getDoc(doc(db, LOG)));
+    await assertFails(getDoc(doc(db, WEEK)));
     await assertFails(updateDoc(doc(db, LOG), { "exercisesLog": [] }));
     await assertFails(deleteDoc(doc(db, LOG)));
   }
@@ -114,7 +115,7 @@ test("the super admin keeps access", async () => {
 
 // ── Deployment readiness (final review, item 04) ─────────────────────────────
 
-test("an old player record with no assignedCoachUid: no coach reads the pain records, management and the player still do", async () => {
+test("an old player record with no assignedCoachUid: no coach or management reads the pain records, the player still does", async () => {
   await env.withSecurityRulesDisabled(async (c) => {
     const db = c.firestore();
     await setDoc(doc(db, "users/pOld"), user("pOld", "player", "g1"));
@@ -128,9 +129,10 @@ test("an old player record with no assignedCoachUid: no coach reads the pain rec
     await assertFails(getDoc(doc(as(uid), "users/pOld/workoutHistory/s1")));
     await assertFails(getDoc(doc(as(uid), "users/pOld/weeklyReviews/2026-11-09")));
   }
-  for (const uid of ["owner1", "admin1", "pOld"]) {
-    await assertSucceeds(getDoc(doc(as(uid), "users/pOld/workoutHistory/s1")));
+  for (const uid of ["owner1", "admin1"]) {
+    await assertFails(getDoc(doc(as(uid), "users/pOld/workoutHistory/s1")));
   }
+  await assertSucceeds(getDoc(doc(as("pOld"), "users/pOld/workoutHistory/s1")));
 });
 
 test("a signed-out request reaches nothing", async () => {

@@ -109,8 +109,8 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
                 ),
                 child: Text(
                   L.t(
-                    "This player isn't assigned to you. Their training log and pain answers are visible to their own coach and the club's management only.",
-                    'هذا اللاعب مش مسند إلك. سجل تمارينه وإجابات الألم بيشوفها كوتشه المسؤول وإدارة النادي بس.',
+                    "This player isn't assigned to you. Their training log and pain answers are visible to their own coach only.",
+                    'هذا اللاعب مش مسند إلك. سجل تمارينه وإجابات الألم بيشوفها كوتشه المسؤول بس.',
                   ),
                   style: TextStyle(
                     fontSize: 12.sp,

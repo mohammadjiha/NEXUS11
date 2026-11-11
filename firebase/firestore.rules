@@ -326,15 +326,15 @@ service cloud.firestore {
     }
 
     /// Staff who may READ a player's training log and its pain/illness
-    /// answers (workoutHistory, weeklyReviews): the club's owner or admin,
-    /// or the coach the player is assigned to — not every coach in the club.
-    /// Staff never write these: the player's app does, and the server.
+    /// answers (workoutHistory, weeklyReviews): only the coach the player is
+    /// assigned to — not every coach in the club, and not the club's owner
+    /// or admin (the project owner's decision). Staff never write these: the
+    /// player's app does, and the server.
     function canReadPlayerHealth(userId) {
       return signedIn() &&
         userGymId(userId) == currentUserGymId() &&
-        (currentUserRole() in ['owner', 'admin'] ||
-         (currentUserRole() == 'coach' &&
-          get(/databases/$(database)/documents/users/$(userId)).data.assignedCoachUid == request.auth.uid));
+        currentUserRole() == 'coach' &&
+        get(/databases/$(database)/documents/users/$(userId)).data.assignedCoachUid == request.auth.uid;
     }
 
     // The full "is this player's account actually usable right now" check —
@@ -1734,7 +1734,7 @@ service cloud.firestore {
           request.resource.data.totalSets <= 200 &&
           withinSizeLimit(50000);
         // Pain, illness and effort live in these logs: read-only for the
-        // club's owner/admin and the player's assigned coach.
+        // player's assigned coach only (not the club's owner/admin).
         allow read: if canReadPlayerHealth(userId);
       }
 
