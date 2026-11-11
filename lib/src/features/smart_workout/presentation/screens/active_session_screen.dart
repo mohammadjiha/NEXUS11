@@ -177,6 +177,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   // recommends.
   ActiveSessionTimerNotifier? _sessionTimer;
 
+  /// The session's identity and timing (session_draft.dart): the id it is
+  /// saved under, kept through a restore so it is never saved twice; when it
+  /// first started; and the times it was away (background or closed).
+  late String _sessionId = SessionDraft.newSessionId(_startedAt);
+  DateTime _startedAt = DateTime.now();
+  List<Map<String, String>> _pauses = const [];
+  DateTime? _awaySince;
+  String? _draftOwner;
+
   // Exercise indices for which the coach has already been pinged about a skip
   // this session — so skipping several sets of the same exercise sends the
   // coach only ONE notification (no flooding).
@@ -344,9 +353,15 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
       // The app may not come back (killed in the background): keep the sets.
+      _awaySince ??= DateTime.now();
       _saveDraft();
       ref.read(activeSessionTimerProvider.notifier).pause();
     } else if (state == AppLifecycleState.resumed) {
+      // The time away is a pause, kept apart from the session's own time.
+      if (_awaySince case final from?) {
+        _awaySince = null;
+        _pauses = SessionDraft.withPause(_pauses, from, DateTime.now());
+      }
       ref.read(activeSessionTimerProvider.notifier).resume();
     }
   }

@@ -74,6 +74,23 @@ void main() {
       expect(user.data()?['lastWorkoutLogAt'], isNotNull);
     });
 
+    test('a session saved twice under its own id is one session, feedback kept',
+        () async {
+      final id = await repo.addWorkoutSession(
+          'u1', {'timestampIso': '2026-02-01T10:00', 'completedSets': 2},
+          id: 'sOWN');
+      expect(id, 'sOWN');
+      await repo.updateWorkoutSession('u1', 'sOWN', {'rating': 2});
+      // Sent again (a retry, or the same draft finished twice).
+      await repo.addWorkoutSession(
+          'u1', {'timestampIso': '2026-02-01T10:00', 'completedSets': 2},
+          id: 'sOWN');
+
+      final sessions = await repo.getWorkoutHistory('u1');
+      expect(sessions, hasLength(1));
+      expect(sessions.single['rating'], 2);
+    });
+
     test('getWorkoutHistoryBetween keeps the window, end exclusive', () async {
       for (final iso in ['2026-01-31', '2026-02-01', '2026-02-28', '2026-03-01']) {
         await repo.addWorkoutSession('u1', {'timestampIso': '${iso}T08:00'});

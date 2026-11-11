@@ -137,7 +137,8 @@ Future<void> _open(
   // After makeTestApp, which starts every test with empty preferences.
   if (prefs != null) SharedPreferences.setMockInitialValues(prefs);
   await tester.pumpWidget(app);
-  for (var i = 0; i < 6; i++) {
+  // Signed out here: the draft waits briefly for sign-in before looking.
+  for (var i = 0; i < 16; i++) {
     await tester.pump(const Duration(milliseconds: 150));
   }
 }
@@ -221,7 +222,7 @@ void main() {
 
       await _tap(tester, find.text('Log set 1 & rest'));
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString('active_session_draft_v1');
+      final raw = prefs.getString('session_draft_v2|_|$_routineId');
       expect(raw, isNotNull);
       final draft = jsonDecode(raw!) as Map<String, dynamic>;
       expect(draft['routineId'], _routineId);
@@ -231,7 +232,9 @@ void main() {
       await _close(tester);
     });
 
-    testWidgets('reopening the routine brings the logged sets back',
+    testWidgets(
+        'reopening the routine brings the logged sets back '
+        '(a draft from the first version included)',
         (tester) async {
       final draft = <String, Object>{
         'active_session_draft_v1': jsonEncode({
@@ -253,6 +256,84 @@ void main() {
 
       expect(find.textContaining('Your 1 logged sets are back'),
           findsOneWidget);
+      expect(find.text('Log set 2 & rest'), findsOneWidget);
+      expect(_kgTexts(tester), contains('62.5'));
+
+      await _close(tester);
+    });
+  
+    String otherDraft({Duration ago = const Duration(minutes: 30)}) =>
+        jsonEncode({
+          'uid': '_',
+          'routineId': 'other_pull',
+          'routineName': 'Pull Day',
+          'sessionId': 'sPULL',
+          'startedAt': DateTime.now()
+              .subtract(ago + const Duration(minutes: 15))
+              .toIso8601String(),
+          'savedAt': DateTime.now().subtract(ago).toIso8601String(),
+          'sets': {
+            'Lat Pulldown': [
+              {'kg': '50', 'reps': '10', 'done': true, 'skipped': false},
+              {'kg': '50', 'reps': '10', 'done': true, 'skipped': false},
+            ],
+          },
+        });
+
+    testWidgets(
+        'A02 · another routine\'s unfinished session is offered, and kept '
+        'when this one starts', (tester) async {
+      await _open(tester,
+          prefs: {'session_draft_v2|_|other_pull': otherDraft()});
+
+      expect(find.text('You have an unfinished session'), findsOneWidget);
+      expect(find.textContaining('«Pull Day»: 2 sets logged'), findsOneWidget);
+      expect(find.text('Carry on / finish it'), findsOneWidget);
+      expect(find.text('Throw it away'), findsOneWidget);
+      await _tap(tester, find.text('Keep it, start this one'));
+
+      // Log a set here: both sessions are now on the device, each its own.
+      await _tap(tester, find.text('Log set 1 & rest'));
+      final prefs = await SharedPreferences.getInstance();
+      final pull = jsonDecode(prefs.getString('session_draft_v2|_|other_pull')!)
+          as Map<String, dynamic>;
+      expect(pull['sessionId'], 'sPULL');
+      expect(((pull['sets'] as Map)['Lat Pulldown'] as List), hasLength(2));
+      expect(prefs.getString('session_draft_v2|_|$_routineId'), isNotNull);
+
+      await _close(tester);
+    });
+
+    testWidgets('A02 · throwing it away is the player\'s choice, not a default',
+        (tester) async {
+      await _open(tester,
+          prefs: {'session_draft_v2|_|other_pull': otherDraft()});
+      await _tap(tester, find.text('Throw it away'));
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('session_draft_v2|_|other_pull'), isNull);
+
+      await _close(tester);
+    });
+
+    testWidgets(
+        'this routine\'s draft from yesterday is asked about, not put back '
+        'silently', (tester) async {
+      final old = jsonDecode(otherDraft(ago: const Duration(hours: 20)))
+          as Map<String, dynamic>
+        ..['routineId'] = _routineId
+        ..['routineName'] = 'Push Day'
+        ..['sets'] = {
+          'Bench Press': [
+            {'kg': '62.5', 'reps': '9', 'done': true, 'skipped': false},
+            {'kg': '62.5', 'reps': '9', 'done': false, 'skipped': false},
+            {'kg': '62.5', 'reps': '9', 'done': false, 'skipped': false},
+          ],
+        };
+      await _open(tester,
+          prefs: {'session_draft_v2|_|$_routineId': jsonEncode(old)});
+
+      expect(find.text('Unfinished session'), findsOneWidget);
+      await _tap(tester, find.text('Carry it on'));
       expect(find.text('Log set 2 & rest'), findsOneWidget);
       expect(_kgTexts(tester), contains('62.5'));
 

@@ -306,9 +306,10 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
   void _finishSession(BuildContext context) {
     if (_sessionFinished || widget.practice) return;
     _sessionFinished = true;
-    // Saved below (Firestore keeps it offline and sends it once, under the
-    // id it gives here): the on-device draft is no longer needed.
-    unawaited(SessionDraft.clear());
+    // Saved below under the session's own id (made when it started and kept
+    // through any restore, so it can't be saved twice; Firestore keeps it
+    // offline and sends it once): the on-device draft is no longer needed.
+    unawaited(SessionDraft.clear(_draftUid, widget.routine.id));
     // A set still waiting on its rest decision was physically performed —
     // count it as done rather than dropping it.
     _finalizePendingSet(asDone: true);
@@ -399,6 +400,11 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
           ? 'coach'
           : 'self',
       readiness: _readinessLog,
+      // When it really started, the time spent in it, and the time away
+      // (app in the background or closed) — kept apart, never added up.
+      startedAtIso: _startedAt.toIso8601String(),
+      activeSec: ref.read(activeSessionTimerProvider),
+      pausedSec: SessionDraft.awaySec(_pauses),
       // The own plan's version: which plan this session was trained on.
       planVersion: _isCoachSession
           ? null
@@ -414,7 +420,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       for (final e in (ref.read(exerciseHistoryProvider).value ?? const {}).entries)
         e.key: e.value.weight,
     };
-    _savedSessionId = ref.read(workoutHistoryProvider.notifier).addSession(session);
+    _savedSessionId = ref.read(workoutHistoryProvider.notifier).addSession(session, id: _sessionId);
     if (widget.aiTrackingDay case final day?) _saveAiTrackingSession(day, session);
     final lifted = <String, double>{};
 

@@ -9,6 +9,8 @@
 // session screen, the history and the next session's weights. It does not
 // replace a run on a phone (sign-up, plan building, sync after offline).
 
+import 'dart:convert';
+
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth_mocks/firebase_auth_mocks.dart';
 import 'package:flutter/material.dart';
@@ -23,6 +25,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../helpers/test_helpers.dart';
 
 const _routineId = 'test_journey';
+const _draftKey = 'session_draft_v2|p1|$_routineId';
 
 RoutineModel _routine() => RoutineModel(
       id: _routineId,
@@ -107,7 +110,7 @@ void main() {
 
     // The draft holds both sets before finishing.
     final prefs = await SharedPreferences.getInstance();
-    expect(prefs.getString('active_session_draft_v1'), isNotNull);
+    expect(prefs.getString(_draftKey), isNotNull);
 
     // Close the last rest, then finish from the set panel.
     if (find.text('Start next set').evaluate().isNotEmpty) {
@@ -131,7 +134,7 @@ void main() {
     final sets = bench['sets'] as List;
     expect(sets.map((x) => '${(x as Map)['kg']}'), everyElement('60'));
     expect(sets.every((x) => (x as Map)['skipped'] == false), isTrue);
-    expect(prefs.getString('active_session_draft_v1'), isNull,
+    expect(prefs.getString(_draftKey), isNull,
         reason: 'the draft goes once the session is saved');
 
     // Close the completed screen and open the same workout again: the
@@ -144,6 +147,85 @@ void main() {
         f.controller?.text ?? '',
     ];
     expect(texts, contains('60'));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump();
+  });
+
+  testWidgets(
+      'A02 · a restored session is finished once, under its own id, '
+      'with its time away kept apart', (tester) async {
+    setPhoneViewport(tester);
+    final db = FakeFirebaseFirestore();
+    final user = MockUser(uid: 'p1', email: 'p1@x.com');
+    final started = DateTime.now().subtract(const Duration(minutes: 40));
+    final saved = DateTime.now().subtract(const Duration(minutes: 20));
+
+    final app = await makeTestApp(
+      _WhenSetupLoaded(ActiveSessionScreen(routine: _routine())),
+      authUser: user,
+      extraOverrides: [
+        firestoreProvider.overrideWithValue(db),
+        splitSetupDataProvider.overrideWith(_AnsweredReadiness.new),
+      ],
+    );
+    // After makeTestApp, which starts every test with empty preferences:
+    // set 1 was logged 20 minutes ago, 10 minutes into the session, and the
+    // app was closed.
+    SharedPreferences.setMockInitialValues({
+      _draftKey: jsonEncode({
+        'uid': 'p1',
+        'routineId': _routineId,
+        'routineName': 'Push Day',
+        'sessionId': 'sRESTORED',
+        'startedAt': started.toIso8601String(),
+        'savedAt': saved.toIso8601String(),
+        'activeSec': 600,
+        'sets': {
+          'Bench Press': [
+            {'kg': '60', 'reps': '10', 'rir': 2, 'done': true,
+              'skipped': false},
+            {'kg': '60', 'reps': '10', 'done': false, 'skipped': false},
+          ],
+        },
+      }),
+    });
+    await tester.pumpWidget(app);
+    await _pumpFor(tester, 800);
+
+    expect(find.textContaining('Your 1 logged sets are back'), findsOneWidget);
+    // Let the notice go before tapping under it.
+    await _pumpFor(tester, 9000);
+    await _tap(tester, find.text('Log set 2 & rest'));
+    if (find.text('Start next set').evaluate().isNotEmpty) {
+      await _tap(tester, find.text('Start next set'));
+    } else if (find.text('Show').evaluate().isNotEmpty) {
+      await _tap(tester, find.text('Show'));
+      await _tap(tester, find.text('Start next set'));
+    }
+    // ignore: avoid_print
+    print('BEFORE FINISH ${[for (final t in tester.widgetList<Text>(find.byType(Text))) t.data].where((x) => x != null).take(80).toList()}');
+    await _tap(tester, find.text('Finish workout'));
+    if (find.byType(AlertDialog).evaluate().isNotEmpty) {
+      await _tap(tester, find.widgetWithText(TextButton, 'Finish'));
+    }
+    await _pumpFor(tester, 1500);
+
+    // ignore: avoid_print
+    print('END ${[for (final t in tester.widgetList<Text>(find.byType(Text))) t.data].where((x) => x != null).take(80).toList()}');
+    final docs = (await db.collection('users/p1/workoutHistory').get()).docs;
+    expect(docs, hasLength(1), reason: 'one session, never two');
+    expect(docs.single.id, 'sRESTORED',
+        reason: 'saved under the id it was given when it started');
+    final s = docs.single.data();
+    expect(s['completedSets'], 2);
+    expect(s['startedAtIso'], started.toIso8601String());
+    // Its own 10 minutes carried on; the 20 minutes closed are time away.
+    expect(s['activeSec'] as int, greaterThanOrEqualTo(600));
+    expect(s['activeSec'] as int, lessThan(20 * 60));
+    expect(s['pausedSec'] as int, closeTo(20 * 60, 5));
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(_draftKey), isNull);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump();

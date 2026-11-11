@@ -42,6 +42,14 @@ class CompletedSession {
   /// on; null before versions existed, or on a coach's plan.
   final int? planVersion;
 
+  /// When the session really started (before any restore), the seconds
+  /// spent in it, and the seconds away (app in the background, or closed
+  /// and reopened). Kept apart: a night with the app closed is never
+  /// session time. Null on sessions logged before these existed.
+  final String? startedAtIso;
+  final int? activeSec;
+  final int? pausedSec;
+
   CompletedSession({
     required this.date,
     required this.dayName,
@@ -56,6 +64,9 @@ class CompletedSession {
     this.source = 'self',
     this.readiness,
     this.planVersion,
+    this.startedAtIso,
+    this.activeSec,
+    this.pausedSec,
   });
 
   bool get isFromCoach => source == 'coach';
@@ -93,6 +104,9 @@ class CompletedSession {
       'source': source,
       'readiness': ?readiness,
       'planVersion': ?planVersion,
+      'startedAtIso': ?startedAtIso,
+      'activeSec': ?activeSec,
+      'pausedSec': ?pausedSec,
     };
   }
 
@@ -113,6 +127,9 @@ class CompletedSession {
           ? Map<String, dynamic>.from(json['readiness'] as Map)
           : null,
       planVersion: (json['planVersion'] as num?)?.toInt(),
+      startedAtIso: json['startedAtIso'] as String?,
+      activeSec: (json['activeSec'] as num?)?.toInt(),
+      pausedSec: (json['pausedSec'] as num?)?.toInt(),
     );
   }
 }
@@ -210,7 +227,10 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
 
   /// Saves [session] and returns the new document's id, or null if the save
   /// failed — the id is what the post-session rating attaches itself to.
-  Future<String?> addSession(CompletedSession session) async {
+  /// [id], when given, is the document id: the session's own id, made when
+  /// it started, so saving the same session again overwrites it instead of
+  /// adding a second one.
+  Future<String?> addSession(CompletedSession session, {String? id}) async {
     final user = ref.read(authStateProvider).asData?.value;
     if (user == null) return null;
 
@@ -223,7 +243,7 @@ class WorkoutHistoryNotifier extends Notifier<List<CompletedSession>> {
     try {
       sessionId = await ref
           .read(trainingRepositoryProvider)
-          .addWorkoutSession(user.uid, session.toJson());
+          .addWorkoutSession(user.uid, session.toJson(), id: id);
     } catch (e) {
       // The write was rejected (e.g. Security Rules) — don't crash, and roll
       // back the optimistic entry so the UI matches what actually persisted
