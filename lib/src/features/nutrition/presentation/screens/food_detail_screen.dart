@@ -87,19 +87,39 @@ class FoodDetailScreen extends StatelessWidget {
         // This screen is reached from the food-search browser — it's for
         // viewing nutrition info only, so there's no "add to meal" button
         // (adding happens inside the meal-plan picker, not here).
-        body: SingleChildScrollView(
-          padding: EdgeInsets.only(bottom: 14.h),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHero(context),
-              _buildTitleBlock(context),
-              _buildMacroGrid(context),
-              _buildSplitBar(context),
-              _buildGymPerformance(context),
-              _buildGymScoreFull(context),
-            ],
-          ),
+        //
+        // The hero is pinned: it stays put at the top and the rest of the page
+        // scrolls up underneath it. The scroll view is the lower layer and
+        // starts its content exactly one hero-height down, so at rest nothing
+        // is hidden; once scrolled, the cards slide behind the hero's rounded
+        // bottom edge.
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(
+                  top: _heroHeight(context),
+                  bottom: 14.h,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildTitleBlock(context),
+                    _buildMacroGrid(context),
+                    _buildSplitBar(context),
+                    _buildGymPerformance(context),
+                    _buildGymScoreFull(context),
+                  ],
+                ),
+              ),
+            ),
+            PositionedDirectional(
+              top: 0,
+              start: 0,
+              end: 0,
+              child: _buildHero(context),
+            ),
+          ],
         ),
       ),
     );

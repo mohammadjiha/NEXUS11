@@ -8,10 +8,24 @@ extension _FoodDetailScreenHero on FoodDetailScreen {
   /// thousands of foods, so inventing a picture slot would leave every item
   /// showing the same grey placeholder. The emoji is the picture this data
   /// actually has, so it gets the space a picture would have had.
+  /// The hero's full height, status bar included.
+  ///
+  /// Computed rather than measured, because the scroll view underneath needs
+  /// it as top padding in the same frame. It is the sum of exactly what
+  /// [_buildHero] lays out — keep the two in step: the vertical padding, the
+  /// button row (11.w), the gap (0.8.h) and the disc (46.w).
+  double _heroHeight(BuildContext context) {
+    final topInset = MediaQuery.paddingOf(context).top;
+    return topInset + 1.h + 11.w + 0.8.h + 46.w + 1.5.h;
+  }
+
   Widget _buildHero(BuildContext context) {
     final topInset = MediaQuery.paddingOf(context).top;
     return Container(
       width: double.infinity,
+      // Fixed to the same figure the scroll view pads by, so the first card
+      // always starts right under the hero's bottom edge.
+      height: _heroHeight(context),
       padding: EdgeInsetsDirectional.only(
         start: 4.w,
         end: 4.w,
