@@ -41,9 +41,11 @@ extension _CoachDecision on _ActiveSessionScreenState {
   Widget? _decisionNote() {
     final d = _decisions[_currentExerciseIndex];
     if (d == null || widget.isViewOnly) return null;
-    // Pain last time on this exercise: ask before the first set, every
-    // session, until a pain-free one — never cleared by days passing.
-    if (d.reasons.contains(Why.pain) &&
+    if (_returnBlocked(_currentExerciseIndex)) return null;
+    // Pain last time on this exercise, or back on it after an injury: ask
+    // before the first set, every session — today's symptoms decide today,
+    // never days passing alone.
+    if (_asksPainFirst(_currentExerciseIndex) &&
         _painCheck[_currentExerciseIndex] == null &&
         !(_exerciseSets[_currentExerciseIndex] ?? const [])
             .any((s) => s['done'] == true)) {
@@ -142,10 +144,15 @@ extension _CoachDecision on _ActiveSessionScreenState {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            L.t(
-              'Last time this exercise hurt. How is it now?',
-              'المرة الماضية حسّيت بألم بهالتمرين. كيف هلق؟',
-            ),
+            _returningFromInjury(exIdx)
+                ? L.t(
+                    'Back on this after an injury. Any pain there today?',
+                    'راجع لهالتمرين بعد إصابة. في ألم بمكانها اليوم؟',
+                  )
+                : L.t(
+                    'Last time this exercise hurt. How is it now?',
+                    'المرة الماضية حسّيت بألم بهالتمرين. كيف هلق؟',
+                  ),
             style: TextStyle(
               fontSize: 13.sp,
               fontWeight: FontWeight.w800,
@@ -225,9 +232,118 @@ extension _CoachDecision on _ActiveSessionScreenState {
   }
 
   /// [exIdx] is a movement an injury kept out that healed in the last two
-  /// weeks (TrainingProfile.isReturning).
+  /// weeks, assessed (TrainingProfile.isReturning).
   bool _returningFromInjury(int exIdx) =>
       ref.read(trainingProfileProvider).isReturning(_exercises[exIdx].name);
+
+  /// [exIdx] is a returning movement nobody has assessed, or that hurt since
+  /// (return_guide.dart): the plan keeps it out; on a routine that still
+  /// has it (a coach's), no weight is suggested for it.
+  bool _returnBlocked(int exIdx) =>
+      ref.read(injuryReturnProvider).blocksLoad &&
+      isReturningMovement(
+        _exercises[exIdx].name,
+        ref.read(healthScreenProvider).asData?.value,
+      );
+
+  /// The pain question comes before the first set.
+  bool _asksPainFirst(int exIdx) {
+    if (_painCheck[exIdx] != null) return false;
+    if ((_exerciseSets[exIdx] ?? const []).any((s) => s['done'] == true)) {
+      return false;
+    }
+    final d = _decisions[exIdx];
+    return (d != null && d.reasons.contains(Why.pain)) ||
+        _returningFromInjury(exIdx);
+  }
+
+  /// A returning movement nobody assessed: no weight suggested, a check
+  /// asked for, and a way to leave it for today.
+  Widget? _returnBlockedNote() {
+    final i = _currentExerciseIndex;
+    if (widget.isViewOnly || widget.practice || !_returnBlocked(i)) return null;
+    final sets = _exerciseSets[i] ?? const [];
+    if (sets.every((s) => s['done'] == true || s['skipped'] == true)) {
+      return null;
+    }
+    final paused = ref.read(injuryReturnProvider).status == ReturnStatus.paused;
+    return Container(
+      margin: EdgeInsets.only(top: 0.8.h),
+      padding: EdgeInsets.all(3.w),
+      decoration: BoxDecoration(
+        color: Hp.warnBg,
+        borderRadius: BorderRadius.circular(3.w),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            paused
+                ? L.t(
+                    'This movement hurt since your injury healed. No weight is suggested: a doctor, physiotherapist or your coach should look first.',
+                    'هالحركة وجعتك بعد ما طابت إصابتك. ما في وزن مقترح: لازم يشوفك دكتور أو أخصائي علاج طبيعي أو كوتشك أول.',
+                  )
+                : L.t(
+                    'This movement is coming back after an injury nobody has checked yet. No weight is suggested until a specialist or your coach has looked.',
+                    'هالحركة راجعة بعد إصابة لسا ما حدا فحصها. ما في وزن مقترح لحد ما يشوفها مختص أو كوتشك.',
+                  ),
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: Hp.ink,
+              height: 1.45,
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.only(top: 0.8.h),
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(44),
+              ),
+              onPressed: () => _stopForPain(i),
+              child: Text(L.t('Leave it for today', 'خلّيها لليوم')),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Back on a movement after an injury: the start is an estimate (or the
+  /// specialist's, via the coach), shown as such with their words.
+  Widget? _returnNote() {
+    final i = _currentExerciseIndex;
+    if (widget.isViewOnly || widget.practice || !_returningFromInjury(i)) {
+      return null;
+    }
+    if (_asksPainFirst(i) || _painCheck[i] == 'worse') return null;
+    final r = ref.read(injuryReturnProvider);
+    final pct = r.startPercent;
+    final note = r.note.trim();
+    final text = r.status == ReturnStatus.guided
+        ? L.t(
+            'Back after an injury: the specialist\'s start, $pct % of your last weight at most, no increase for now.',
+            'رجوع بعد إصابة: بداية المختص، $pct% من آخر وزن كحد أعلى، وبلا زيادة هلق.',
+          )
+        : L.t(
+            'Back after an injury: the start ($pct % of your last weight) is an estimate, not a rule. Go lower if anything feels off; the first set confirms it or takes it down, never up.',
+            'رجوع بعد إصابة: البداية ($pct% من آخر وزن) تقدير مش قاعدة. نزّلها إذا حسّيت بشي؛ وأول جولة بتأكدها أو بتنزّلها، ما بترفعها.',
+          );
+    return Container(
+      margin: EdgeInsets.only(top: 0.6.h),
+      padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.8.h),
+      decoration: BoxDecoration(
+        color: Hp.fill,
+        borderRadius: BorderRadius.circular(2.5.w),
+      ),
+      child: Text(
+        note.isEmpty
+            ? text
+            : '$text ${L.t('Specialist: “$note”', 'تعليمات المختص: «$note»')}',
+        style: TextStyle(fontSize: 11.5.sp, color: Hp.ink, height: 1.4),
+      ),
+    );
+  }
 
   void _showDecision(ProgressionDecision d) {
     final confidence = switch (d.confidence) {
@@ -641,10 +757,7 @@ extension _CoachDecision on _ActiveSessionScreenState {
     if (_painCheck[i] == 'worse' || _painStopped.contains(ex.name)) {
       return null;
     }
-    final d = _decisions[i];
-    if (d != null && d.reasons.contains(Why.pain) && _painCheck[i] == null) {
-      return null;
-    }
+    if (_asksPainFirst(i) || _returnBlocked(i)) return null;
     final workKg = _unit.parseToKg(
       (sets.first['kgCtrl'] as TextEditingController).text,
     );

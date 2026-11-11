@@ -311,7 +311,9 @@ extension _ExerciseSection on _ActiveSessionScreenState {
                       color: Hp.muted,
                     ),
                   ),
+                  ?_returnBlockedNote(),
                   ?_decisionNote(),
+                  ?_returnNote(),
                   ?_warmUpNote(),
                   if (_relieved.contains(_currentExerciseIndex)) ...[
                     SizedBox(height: 0.6.h),

@@ -42,9 +42,23 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
   // weeks; an injury is until the player says it has healed).
   final health = ref.watch(healthScreenProvider).asData?.value;
   final injury = injuryPlanOf(health);
+  // A healed injury coming back (return_guide.dart): not assessed, or
+  // hurting again since → its movements stay out, no load suggested; the
+  // specialist's ruled-out movements stay out too.
+  final comingBack = ref.watch(injuryReturnProvider);
   final returning = returningPlanOf(health);
-  final avoidPatterns = {...prefs.avoidPatterns(now), ...injury.patterns};
-  final avoidTokens = {...prefs.avoidTokens(now), ...injury.tokens};
+  final avoidPatterns = {
+    ...prefs.avoidPatterns(now),
+    ...injury.patterns,
+    if (comingBack.blocksLoad) ...returning.patterns,
+    ...comingBack.avoid.patterns,
+  };
+  final avoidTokens = {
+    ...prefs.avoidTokens(now),
+    ...injury.tokens,
+    if (comingBack.blocksLoad) ...returning.tokens,
+    ...comingBack.avoid.tokens,
+  };
   final setup = ref.watch(splitSetupDataProvider).value;
   final base = metrics != null
       ? TrainingProfile.fromMetrics(metrics,
@@ -90,8 +104,11 @@ final trainingProfileProvider = Provider<TrainingProfile>((ref) {
       .withInjury(
         cautionMuscles: injury.cautionMuscles,
         rehabNames: injury.rehabNames,
-        returnPatterns: returning.patterns,
-        returnTokens: returning.tokens,
+        returnPatterns:
+            comingBack.blocksLoad ? const <String>{} : returning.patterns,
+        returnTokens:
+            comingBack.blocksLoad ? const <String>{} : returning.tokens,
+        returnFactor: comingBack.startFactor,
       )
       .withComeback(comeback == null
           ? null

@@ -5,6 +5,9 @@ import '../../../core/utils/report_error.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/training_repository.dart';
 import '../models/injury_catalog.dart';
+import '../services/return_guide.dart';
+import '../services/workout_plan_engine.dart';
+import 'workout_history_provider.dart';
 
 /// The short health check before an automatic plan (pre-participation
 /// screening). The app does not diagnose anything: a "yes" to any question
@@ -25,7 +28,7 @@ import '../models/injury_catalog.dart';
 /// plan around it, so it waits for the coach.
 const kInjuryOtherArea = kInjuryOther;
 
-/// How long a healed injury's movements come back lighter (70 %).
+/// How long a healed injury's movements come back lighter (return_guide.dart).
 const kInjuryReturnDays = 14;
 
 class HealthScreen {
@@ -38,7 +41,22 @@ class HealthScreen {
     this.healedInjuries = const [],
     this.healedAt,
     this.painMovements = const [],
+    this.healedAssessed,
+    this.healedNote = '',
+    this.returnGuide,
   });
+
+  /// Asked when the player says an injury healed: did a specialist (doctor
+  /// or physiotherapist) assess it and let them go back — 'yes' | 'no' |
+  /// 'unsure'; null on an answer given before the question existed.
+  final String? healedAssessed;
+
+  /// The specialist's instructions as the player reported them.
+  final String healedNote;
+
+  /// The specialist's instructions as the coach entered them
+  /// (healthClearance.returnGuide) — what the return follows when present.
+  final ReturnGuide? returnGuide;
 
   /// «أي حركة بتوجعك؟» — kPainMovements ids, asked with the injury.
   final List<String> painMovements;
@@ -93,7 +111,8 @@ class HealthScreen {
       : const [];
 
   /// Healed in the last [kInjuryReturnDays] days (and not back since): their
-  /// movements are in the plan again, at 70 % of the last weight.
+  /// movements come back as [injuryReturnOf] allows — only once assessed,
+  /// at the start the specialist or the coach set, or an estimate.
   List<String> returningInjuries([DateTime? now]) {
     final h = healedAt;
     if (h == null || healedInjuries.isEmpty) return const [];
@@ -200,6 +219,9 @@ class HealthScreen {
     final moves = <String>[];
     DateTime? at;
     DateTime? healedAt;
+    String? assessed;
+    var healedNote = '';
+    ReturnGuide? guide;
     if (hs is Map) {
       final rawAreas = hs['injuryAreas'];
       if (rawAreas is List) areas.addAll(rawAreas.whereType<String>());
@@ -211,6 +233,11 @@ class HealthScreen {
         if (ids is List) healed.addAll(ids.whereType<String>());
         final t = h['at'];
         if (t is Timestamp) healedAt = t.toDate();
+        final a = h['assessed'];
+        if (a is String && const ['yes', 'no', 'unsure'].contains(a)) {
+          assessed = a;
+        }
+        if (h['note'] is String) healedNote = h['note'] as String;
       }
       final raw = hs['answers'];
       if (raw is Map) {
@@ -227,6 +254,12 @@ class HealthScreen {
       final t = hc['at'];
       if (t is Timestamp) clearedAt = t.toDate();
       if (hc['byName'] is String) clearedBy = hc['byName'] as String;
+      final gt = hc['returnGuideAt'];
+      guide = ReturnGuide.fromJson(
+        hc['returnGuide'],
+        at: gt is Timestamp ? gt.toDate() : null,
+        byName: hc['returnGuideBy'] is String ? hc['returnGuideBy'] as String : '',
+      );
     }
     return HealthScreen(
       answers: answers,
@@ -237,6 +270,9 @@ class HealthScreen {
       healedInjuries: healed,
       healedAt: healedAt,
       painMovements: moves,
+      healedAssessed: assessed,
+      healedNote: healedNote,
+      returnGuide: guide,
     );
   }
 }
@@ -258,15 +294,69 @@ InjuryPlan injuryPlanOf(HealthScreen? h) {
   );
 }
 
-/// The injuries healed in the last two weeks: their movements, back at 70 %.
+/// The injuries healed in the last two weeks: their movements.
 InjuryPlan returningPlanOf(HealthScreen? h) =>
     InjuryPlan.of(h?.returningInjuries() ?? const <String>[]);
+
+/// How the return goes for [h] (return_guide.dart), with [history] read for
+/// pain on a returning movement since it healed — a set marked «وجع», or
+/// the pain question before a set answered other than «ما في ألم».
+InjuryReturn injuryReturnFor(
+  HealthScreen? h,
+  List<CompletedSession> history, {
+  DateTime? now,
+}) {
+  final returning = h?.returningInjuries(now) ?? const <String>[];
+  if (h == null || returning.isEmpty) return InjuryReturn.nothing;
+  final plan = InjuryPlan.of(returning);
+  final since = h.healedAt;
+  var pain = false;
+  for (final s in history) {
+    final at = s.timestamp;
+    if (since != null && (at == null || at.isBefore(since))) continue;
+    for (final e in s.exercisesLog ?? const []) {
+      if (e is! Map || e['name'] is! String) continue;
+      if (!_matches(e['name'] as String, plan)) continue;
+      final check = e['painCheck'];
+      final sets = e['sets'];
+      if ((check is String && check != 'none') ||
+          (sets is List && sets.any((x) => x is Map && x['pain'] == true))) {
+        pain = true;
+      }
+    }
+  }
+  return injuryReturnOf(
+    returning: returning,
+    assessed: h.healedAssessed,
+    playerNote: h.healedNote,
+    guide: h.returnGuide,
+    painSince: pain,
+  );
+}
+
+bool _matches(String name, InjuryPlan plan) {
+  if (plan.patterns.contains(WorkoutPlanEngine.movementPatternOf(name))) {
+    return true;
+  }
+  final n = name.toLowerCase();
+  return plan.tokens.any((t) => TrainingProfile.nameHasToken(n, t));
+}
+
+/// [name] is a movement of an injury coming back ([returningPlanOf]).
+bool isReturningMovement(String name, HealthScreen? h) =>
+    _matches(name, returningPlanOf(h));
 
 Stream<HealthScreen> _watch(Ref ref, String uid) => ref
     .watch(trainingRepositoryProvider)
     .watchUserDoc(uid)
     .map(HealthScreen.fromUserDoc)
     .handleError((Object e) => logIgnoredError(e, 'workout.healthScreen.watch'));
+
+/// The signed-in player's return after an injury (return_guide.dart).
+final injuryReturnProvider = Provider<InjuryReturn>((ref) => injuryReturnFor(
+      ref.watch(healthScreenProvider).asData?.value,
+      ref.watch(workoutHistoryProvider),
+    ));
 
 /// The signed-in player's screening.
 final healthScreenProvider = StreamProvider<HealthScreen>((ref) {
@@ -302,6 +392,8 @@ class HealthScreenRepository {
     List<String> injuryAreas = const [],
     List<String> painMovements = const [],
     HealthScreen? previous,
+    String? assessed,
+    String note = '',
   }) {
     final areas = (answers['injury'] ?? false) ? injuryAreas : const <String>[];
     final moves =
@@ -314,6 +406,10 @@ class HealthScreenRepository {
       injuryAreas: areas,
       painMovements: moves,
     );
+    final healed = _healed(previous, after, assessed: assessed, note: note);
+    // A healed injury nobody assessed: the coach is asked to look.
+    final unassessed = healed != null &&
+        (healed['healed'] as Map)['assessed'] != 'yes';
     return _training.updateUserDoc(uid, {
       'healthScreen': {
         'answers': answers,
@@ -322,15 +418,20 @@ class HealthScreenRepository {
         'flagged': after.holds,
         // The plan goes on, the coach looks in parallel (lookWanted) — what
         // the coach's lists (UserModel.healthLookWanted) and the server read.
-        'reviewWanted': after.lookWanted,
+        'reviewWanted': after.lookWanted || unassessed,
         'at': FieldValue.serverTimestamp(),
-        ...?_healed(previous, after),
+        ...?healed,
       },
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
 
-  static Map<String, dynamic>? _healed(HealthScreen? before, HealthScreen after) {
+  static Map<String, dynamic>? _healed(
+    HealthScreen? before,
+    HealthScreen after, {
+    String? assessed,
+    String note = '',
+  }) {
     if (before == null) return null;
     String key(String id) => injuryById(id)?.id ?? id;
     final now = {for (final a in after.knownInjuryAreas) key(a)};
@@ -343,6 +444,9 @@ class HealthScreenRepository {
         'healed': {
           'injuries': healedNow,
           'at': FieldValue.serverTimestamp(),
+          // Not asked = not assessed: the return waits for a look.
+          'assessed': assessed ?? 'unsure',
+          if (note.trim().isNotEmpty) 'note': note.trim(),
         },
       };
     }
@@ -354,17 +458,46 @@ class HealthScreenRepository {
     final at = before.healedAt;
     if (still.isEmpty || at == null) return null;
     return {
-      'healed': {'injuries': still, 'at': Timestamp.fromDate(at)},
+      'healed': {
+        'injuries': still,
+        'at': Timestamp.fromDate(at),
+        'assessed': ?before.healedAssessed,
+        if (before.healedNote.isNotEmpty) 'note': before.healedNote,
+      },
     };
   }
 
   /// «طابت»: every injury the plan was training around has healed — the
   /// injury answer goes to "no", the other answers stay as they are.
-  Future<void> markHealed(String uid, HealthScreen current) => saveAnswers(
+  /// [assessed]: did a specialist assess it ('yes' | 'no' | 'unsure');
+  /// [note]: their instructions as the player tells them.
+  Future<void> markHealed(
+    String uid,
+    HealthScreen current, {
+    required String assessed,
+    String note = '',
+  }) =>
+      saveAnswers(
         uid,
         {...current.answers, 'injury': false},
         previous: current,
+        assessed: assessed,
+        note: note,
       );
+
+  /// The coach enters the specialist's instructions for the return
+  /// (return_guide.dart). Staff only (firestore.rules: healthClearance is
+  /// not self-editable). Does not touch the clearance itself.
+  Future<void> setReturnGuide(
+    String playerUid,
+    ReturnGuide guide, {
+    required String byName,
+  }) =>
+      _training.updateUserDoc(playerUid, {
+        'healthClearance.returnGuide': guide.toJson(),
+        'healthClearance.returnGuideAt': FieldValue.serverTimestamp(),
+        'healthClearance.returnGuideBy': byName,
+      });
 
   /// The coach has looked at the answers and the automatic plan may run.
   Future<void> clear(

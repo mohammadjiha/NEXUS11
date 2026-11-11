@@ -22,6 +22,7 @@ import '../../providers/plan_questionnaire_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/weekly_review_provider.dart';
 import '../../providers/workout_history_provider.dart';
+import '../../services/return_guide.dart';
 import '../../services/training_conditions.dart';
 import '../../services/workout_plan_engine.dart';
 import 'cycle_review_sheet.dart';
@@ -306,8 +307,8 @@ class TrainingCheckCards extends ConsumerWidget {
               title: L.t('Your injury is better two weeks running',
                   'إصابتك أحسن أسبوعين ورا بعض'),
               body: L.t(
-                'Bring its movements back gradually? They return at 70 % of your last weight for two weeks, then carry on as usual. ($injuryNames)',
-                'نرجّع التمارين تدريجياً؟ بترجع بـ70% من آخر وزن لأسبوعين، وبعدها بتكمّل عادي. ($injuryNames)',
+                'Bring its movements back gradually? First tell us whether a doctor or physiotherapist checked it: without a check, they wait. ($injuryNames)',
+                'نرجّع التمارين تدريجياً؟ أول شي احكيلنا إذا شافها دكتور أو أخصائي علاج طبيعي: بدون فحص بتستنى. ($injuryNames)',
               ),
               action: L.t('Bring them back gradually', 'رجّعها بالتدريج'),
               onTap: () => _confirmHealed(context, ref),
@@ -343,9 +344,13 @@ class TrainingCheckCards extends ConsumerWidget {
             icon: PhosphorIconsDuotone.arrowCounterClockwise,
             tone: _Tone.blue,
             title: L.t('Coming back gradually', 'رجوع تدريجي'),
-            body: L.t(
-              'The movements kept out for ${[for (final id in returning) injuryLabel(id, ar: false)].join(', ')} are back at 70 % of your last weight until ${returnUntil.day}/${returnUntil.month}. If the pain comes back, update your health check.',
-              'التمارين اللي كانت طالعة بسبب ${[for (final id in returning) injuryLabel(id, ar: true)].join('، ')} رجعت بـ70% من آخر وزن لحد ${returnUntil.day}/${returnUntil.month}. إذا رجع الألم، حدّث فحصك الصحي.',
+            body: returnLine(
+              ref.watch(injuryReturnProvider),
+              areas: [
+                for (final id in returning) injuryLabel(id, ar: L.isAr),
+              ].join(L.isAr ? '، ' : ', '),
+              until: returnUntil,
+              ar: L.isAr,
             ),
             action: L.t('The pain is back', 'رجع الألم'),
             onTap: () => _openProfile(context),
@@ -424,50 +429,88 @@ class TrainingCheckCards extends ConsumerWidget {
     return [for (final k in kit) travelKitLabel(k)].join(L.isAr ? '، ' : ', ');
   }
 
-  /// «طابت»: asks once, then records every current injury as healed — its
-  /// movements come back at 70 % for two weeks.
+  /// «طابت»: asks once — and whether a specialist assessed it, with their
+  /// instructions if any — then records every current injury as healed.
+  /// Assessed, the movements come back lighter (an estimate the player can
+  /// lower, or the coach's entry of the specialist's start); not assessed,
+  /// they stay out and the coach is asked (return_guide.dart).
   static Future<void> _confirmHealed(
       BuildContext context, WidgetRef ref) async {
     final uid = ref.read(authStateProvider).asData?.value?.uid;
     final health = ref.read(healthScreenProvider).asData?.value;
     if (uid == null || health == null) return;
-    final ok = await showDialog<bool>(
+    final note = TextEditingController();
+    final assessed = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Text(L.t('Has it healed?', 'طابت إصابتك؟'), style: Hp.heading),
-        content: Text(
-          L.t(
-            'The movements come back at 70 % of your last weight for two weeks, then your plan carries on as usual. If the pain comes back, stop and update your health check.',
-            'التمارين بترجع بـ70% من آخر وزن لأسبوعين، وبعدها خطتك بتكمّل عادي. إذا رجع الألم، وقّف وحدّث فحصك الصحي.',
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                L.t(
+                  'Did a doctor or physiotherapist check it and say you can go back? If they did, the movements come back lighter — a starting estimate you can lower. If not, they stay out for now and your coach is asked to look. No pain alone does not mean it has healed.',
+                  'شافها دكتور أو أخصائي علاج طبيعي وسمحلك ترجع؟ إذا إيه، التمارين بترجع أخف — بداية تقديرية بتقدر تنزّلها. إذا لا، بتضل برّا هلق وكوتشك بيتبلّغ يشوف. غياب الألم لحاله مش دليل إنها طابت.',
+                ),
+                style: Hp.body.copyWith(height: 1.5),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: note,
+                maxLines: 3,
+                minLines: 1,
+                maxLength: 300,
+                decoration: InputDecoration(
+                  labelText: L.t('Their instructions (optional)',
+                      'تعليماته (اختياري)'),
+                  hintText: L.t('e.g. no overhead pressing for a month',
+                      'مثلًا: بلا ضغط فوق الراس لشهر'),
+                ),
+              ),
+            ],
           ),
-          style: Hp.body.copyWith(height: 1.5),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
+            onPressed: () => Navigator.pop(ctx),
             child: Text(L.t('Not yet', 'لسا'),
                 style: const TextStyle(
                     color: Hp.inkSoft, fontWeight: FontWeight.w800)),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L.t('Yes, it has healed', 'إيه، طابت'),
+            onPressed: () => Navigator.pop(ctx, 'unsure'),
+            child: Text(L.t('Healed, nobody checked it', 'طابت، بس ما حدا فحصها'),
+                style: const TextStyle(
+                    color: Hp.ink, fontWeight: FontWeight.w800)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, 'yes'),
+            child: Text(L.t('Healed, a specialist cleared me', 'طابت، ومختص سمحلي'),
                 style: const TextStyle(
                     color: Hp.orangeText, fontWeight: FontWeight.w900)),
           ),
         ],
       ),
     );
-    if (ok != true) return;
+    final text = note.text;
+    note.dispose();
+    if (assessed == null) return;
     try {
-      await ref.read(healthScreenRepositoryProvider).markHealed(uid, health);
+      await ref
+          .read(healthScreenRepositoryProvider)
+          .markHealed(uid, health, assessed: assessed, note: text);
       if (!context.mounted) return;
       AppSnackbar.show(
         context,
-        L.t('Great — they are back, lighter for two weeks.',
-            'الحمد لله على السلامة — التمارين رجعت، أخف لأسبوعين.'),
+        assessed == 'yes'
+            ? L.t('Great — they are back, lighter for two weeks.',
+                'الحمد لله على السلامة — التمارين رجعت، أخف لأسبوعين.')
+            : L.t('Saved. Those movements wait for a check — your coach is told.',
+                'انحفظت. هالتمارين بتستنى فحص — وكوتشك بيتبلّغ.'),
         type: SnackType.success,
       );
     } catch (caught) {
