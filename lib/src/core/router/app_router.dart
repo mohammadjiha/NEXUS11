@@ -14,6 +14,7 @@ import '../../core/utils/subscription_dates.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../features/app_tour/tour_practice.dart' show tourPracticeRoutine;
+import '../../features/auth/domain/first_login_gate.dart';
 import '../../features/auth/presentation/screens/change_password_screen.dart';
 import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
@@ -370,10 +371,13 @@ final appRouter = GoRouter(
     // one is never consulted.
     //
     // Order is priority, and it preserves what the separate rules worked out
-    // to: a pending app update outranks everything; a temporary password
-    // outranks the account's state (it was the !mustChangePassword guard
-    // repeated on every rule); identity (2FA) is proven before the account is
-    // judged; consent comes last.
+    // to: a pending app update outranks everything; identity (2FA) is proven
+    // before a temporary password can be changed;
+    // the password change precedes the account-state gates; consent comes last.
+    final loginGate = firstLoginGate(
+      otpPending: _authNotifier.needsPhone2FA,
+      temporaryPassword: mustChangePassword,
+    );
     String? blocked;
     if (ForceUpdateGate.required) {
       blocked = '/force_update';
@@ -386,10 +390,8 @@ final appRouter = GoRouter(
       // Before everything about the account: this phone isn't the one it's
       // bound to, so nothing else — not even the 2FA code — happens here.
       blocked = '/device_locked';
-    } else if (isAuthenticated && mustChangePassword) {
-      blocked = '/change_password';
-    } else if (isAuthenticated && _authNotifier.needsPhone2FA) {
-      blocked = '/phone_2fa';
+    } else if (isAuthenticated && loginGate != null) {
+      blocked = loginGate;
     } else if (isAuthenticated && _authNotifier.needsTrialStatus) {
       // A requester: they reach their own request and nothing else, until
       // a super admin's approval creates their account.

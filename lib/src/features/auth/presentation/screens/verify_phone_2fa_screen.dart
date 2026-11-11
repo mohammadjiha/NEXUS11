@@ -46,6 +46,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   int? _resendToken;
   bool _isLoading = true;
   bool _otpSent = false;
+  bool _needsEmailVerification = false;
   String? _error;
 
   Timer? _resendTimer;
@@ -72,6 +73,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     setState(() {
       _isLoading = true;
       _error = null;
+      _needsEmailVerification = false;
     });
 
     final user = ref.read(authRepositoryProvider).currentUser;
@@ -106,6 +108,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
           if (mounted) {
             setState(() {
               _isLoading = false;
+              _needsEmailVerification = true;
               _error = L.t(
                 'Verify your email before enabling secure sign-in. Check your inbox or contact your gym.',
                 'أكّد بريدك الإلكتروني قبل تفعيل الدخول الآمن. راجع رسائلك أو تواصل مع النادي.',
@@ -164,8 +167,15 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     }
 
     if (phone == null || phone.isEmpty) {
-      // No phone on record — skip 2FA
-      _finishVerification();
+      // Missing profile/phone must never turn a pending challenge into success.
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _error = L.t(
+          'Unable to load your phone number. Retry, or ask your gym to add a valid number.',
+          'تعذّر تحميل رقم هاتفك. أعد المحاولة أو اطلب من النادي إضافة رقم صحيح.',
+        );
+      });
       return;
     }
 
@@ -321,6 +331,27 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
         await ref.read(authRepositoryProvider).finalizeNativeMfaEnrollment();
         // Enrollment is not a second-factor sign-in. Obtain a new session
         // through Firebase's resolver before allowing application access.
+        if (!mounted) return;
+        await showDialog<void>(
+          context: context,
+          barrierDismissible: false,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(L.t('Secure sign-in enabled', 'تم تفعيل الدخول الآمن')),
+            content: Text(
+              L.t(
+                'Your phone is verified. Sign in again with your current password and a new SMS code to finish setup. If your password is temporary, you will change it afterwards.',
+                'تم التحقق من رقمك. سجّل دخولك من جديد بكلمة المرور الحالية ورمز جديد لإكمال التفعيل. إذا كانت كلمة المرور مؤقتة، ستغيّرها بعد التحقق.',
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(),
+                child: Text(L.t('Continue to sign in', 'متابعة تسجيل الدخول')),
+              ),
+            ],
+          ),
+        );
+        if (!mounted) return;
         await _abortAndGoLogin();
         return;
       }
@@ -359,6 +390,53 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
         _isLoading = false;
         _error = '${'generic_error_prefix'.tr(context)}$e';
       });
+    }
+  }
+
+  Future<void> _sendVerificationEmail() async {
+    setState(() => _isLoading = true);
+    try {
+      final user = ref.read(authRepositoryProvider).currentUser;
+      if (user == null) return;
+      await user.sendEmailVerification();
+      if (!mounted) return;
+      setState(
+        () => _error = L.t(
+          'Verification email sent. Open it, then tap “I verified my email”.',
+          'تم إرسال رسالة التأكيد. افتحها ثم اضغط «أكّدت بريدي».',
+        ),
+      );
+    } catch (e, st) {
+      reportSilentError(e, st, 'auth.mfa.sendVerificationEmail');
+      if (mounted) {
+        setState(
+          () => _error = L.t(
+            'Could not send the email. Retry later or contact your gym.',
+            'تعذّر إرسال الرسالة. حاول لاحقاً أو تواصل مع النادي.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _reloadVerification() async {
+    setState(() => _isLoading = true);
+    try {
+      await ref.read(authRepositoryProvider).currentUser?.reload();
+      if (mounted) await _loadPhoneAndSend();
+    } catch (e, st) {
+      reportSilentError(e, st, 'auth.mfa.reloadVerification');
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _error = L.t(
+            'Could not check verification. Retry.',
+            'تعذّر فحص التأكيد. أعد المحاولة.',
+          );
+        });
+      }
     }
   }
 
@@ -583,7 +661,17 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           )
                         else
                           Text(
-                            'otp_sending_now'.tr(context),
+                            _needsEmailVerification
+                                ? L.t(
+                                    'Email verification is required to enable MFA.',
+                                    'تأكيد البريد مطلوب لتفعيل MFA.',
+                                  )
+                                : _error != null
+                                ? L.t(
+                                    'Verification is not complete.',
+                                    'التحقق لم يكتمل بعد.',
+                                  )
+                                : 'otp_sending_now'.tr(context),
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w500,
@@ -600,10 +688,11 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                           )
                         else ...[
                           // OTP input — 6 separate boxes over one hidden field.
-                          OtpCodeBoxes(
-                            controller: _otpCtrl,
-                            focusNode: _otpFocus,
-                          ),
+                          if (_otpSent && !_needsEmailVerification)
+                            OtpCodeBoxes(
+                              controller: _otpCtrl,
+                              focusNode: _otpFocus,
+                            ),
                           SizedBox(height: 2.h),
 
                           if (_error != null)
@@ -640,50 +729,85 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                               ),
                             ),
 
+                          if (_needsEmailVerification) ...[
+                            TextButton(
+                              onPressed: _isLoading
+                                  ? null
+                                  : _sendVerificationEmail,
+                              child: Text(
+                                L.t(
+                                  'Send verification email',
+                                  'إرسال رسالة تأكيد البريد',
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: _isLoading
+                                  ? null
+                                  : _reloadVerification,
+                              child: Text(
+                                L.t(
+                                  'I verified my email — retry',
+                                  'أكّدت بريدي — إعادة المحاولة',
+                                ),
+                              ),
+                            ),
+                          ],
+
                           // Resend timer — centred under the boxes it belongs
                           // to, not tucked into a corner in grey.
-                          Center(
-                            child: _resendSeconds > 0
-                                ? Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      AppGlyph(
-                                        PhosphorIconsDuotone.clock,
-                                        size: 15.sp,
-                                        color: Hp.muted,
-                                      ),
-                                      SizedBox(width: 1.5.w),
-                                      Text(
-                                        'otp_resend_in_seconds'.trP(context, {
-                                          'seconds': _resendSeconds,
-                                        }),
-                                        style: TextStyle(
-                                          fontSize: 13.5.sp,
-                                          fontWeight: FontWeight.w600,
+                          if (!_needsEmailVerification)
+                            Center(
+                              child: _resendSeconds > 0
+                                  ? Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        AppGlyph(
+                                          PhosphorIconsDuotone.clock,
+                                          size: 15.sp,
                                           color: Hp.muted,
                                         ),
-                                      ),
-                                    ],
-                                  )
-                                : TextButton.icon(
-                                    onPressed: _isLoading
-                                        ? null
-                                        : () => _sendOtp(isResend: true),
-                                    icon: AppGlyph(
-                                      PhosphorIconsDuotone.arrowClockwise,
-                                      size: 17.sp,
-                                      color: Hp.orangeText,
-                                    ),
-                                    label: Text(
-                                      'otp_resend_code'.tr(context),
-                                      style: TextStyle(
-                                        fontSize: 14.sp,
-                                        fontWeight: FontWeight.w800,
+                                        SizedBox(width: 1.5.w),
+                                        Text(
+                                          'otp_resend_in_seconds'.trP(context, {
+                                            'seconds': _resendSeconds,
+                                          }),
+                                          style: TextStyle(
+                                            fontSize: 13.5.sp,
+                                            fontWeight: FontWeight.w600,
+                                            color: Hp.muted,
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  : TextButton.icon(
+                                      onPressed: _isLoading
+                                          ? null
+                                          : _needsEmailVerification
+                                          ? _reloadVerification
+                                          : _phone == null
+                                          ? _loadPhoneAndSend
+                                          : () => _sendOtp(isResend: true),
+                                      icon: AppGlyph(
+                                        PhosphorIconsDuotone.arrowClockwise,
+                                        size: 17.sp,
                                         color: Hp.orangeText,
                                       ),
+                                      label: Text(
+                                        _phone == null
+                                            ? L.t(
+                                                'Retry verification',
+                                                'إعادة محاولة التحقق',
+                                              )
+                                            : 'otp_resend_code'.tr(context),
+                                        style: TextStyle(
+                                          fontSize: 14.sp,
+                                          fontWeight: FontWeight.w800,
+                                          color: Hp.orangeText,
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                          ),
+                            ),
                           SizedBox(height: 4.h),
 
                           // Confirm button
@@ -695,7 +819,12 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                             child: SizedBox(
                               width: double.infinity,
                               child: ElevatedButton(
-                                onPressed: _isLoading ? null : _verifyOtp,
+                                onPressed:
+                                    _isLoading ||
+                                        !_otpSent ||
+                                        _needsEmailVerification
+                                    ? null
+                                    : _verifyOtp,
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Hp.orange,
                                   disabledBackgroundColor: Hp.fill,

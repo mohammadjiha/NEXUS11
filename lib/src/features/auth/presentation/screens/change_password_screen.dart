@@ -9,12 +9,12 @@
 // Flow
 // ────
 // 1. Player signs in with the temporary password the coach shared.
-// 2. GoRouter redirect detects temporaryPasswordSet == true and sends them here.
+// 2. Phone verification completes before GoRouter sends them here.
 // 3. Player sets a new password (min 8 chars).
 // 4. On success:
 //      a. FirebaseAuth.updatePassword() updates the credential.
 //      b. Firestore users/{uid}.temporaryPasswordSet = false is cleared.
-//      c. GoRouter refreshes and sends the player to /dashboard.
+//      c. GoRouter applies remaining consent/account gates before the dashboard.
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -30,6 +30,7 @@ import '../../../../core/router/app_router.dart'
     show completeRequiredPasswordChange, isLogin2FAPending;
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart';
+import '../../domain/required_password_change.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -46,6 +47,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   bool _obscureNew = true;
   bool _obscureConfirm = true;
   bool _loading = false;
+  final _progress = RequiredPasswordChange();
   String? _errorMessage;
 
   /// Set on the first tap of save: from then on unmet rules and the fields
@@ -75,8 +77,15 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   }
 
   Future<void> _submit() async {
+    if (_loading) return;
+    if (isLogin2FAPending) {
+      context.go('/phone_2fa');
+      return;
+    }
     FocusScope.of(context).unfocus();
-    if (!_longEnough || !_matches) {
+    // Once the new credential is saved the fields are cleared and locked;
+    // a retry only finishes the profile write, so nothing to validate.
+    if (!_progress.credentialSaved && (!_longEnough || !_matches)) {
       setState(() => _submitted = true);
       return;
     }
@@ -93,17 +102,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         return;
       }
 
-      // 1. Update Firebase Auth password
-      await user.updatePassword(_newPassCtrl.text);
-
-      // 2. Clear the temporary-password flag AND the stored plaintext value.
-      // The player just set their own password, so whatever is stored here
-      // is now wrong — leaving it would make the admin panel keep showing a
-      // stale password forever. Clearing it flips the admin UI back to "no
-      // password on file" instead of a wrong one.
-      // The isolated plaintext record goes too (best effort, see
-      // UserRepository.clearTemporaryPassword).
-      await ref.read(userRepositoryProvider).clearTemporaryPassword(user.uid);
+      final repository = ref.read(userRepositoryProvider);
+      await _progress.save(
+        updateCredential: () => user.updatePassword(_newPassCtrl.text),
+        clearTemporaryFlag: () => repository.clearTemporaryPassword(user.uid),
+      );
 
       completeRequiredPasswordChange();
 
@@ -114,18 +117,39 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         context.go('/dashboard');
       }
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = e.code == 'requires-recent-login'
+        _errorMessage = _progress.credentialSaved
+            ? _partialSaveMessage
+            : e.code == 'requires-recent-login'
             ? 'auth_relogin_required'.tr(context)
             : e.message ?? 'auth_unknown_error'.tr(context);
       });
     } catch (e) {
-      setState(() => _errorMessage = e.toString());
+      if (!mounted) return;
+      setState(
+        () => _errorMessage = _progress.credentialSaved
+            ? _partialSaveMessage
+            : L.t(
+                'Could not save your password. Please retry.',
+                'تعذّر حفظ كلمة المرور. أعد المحاولة.',
+              ),
+      );
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        if (_progress.credentialSaved) {
+          _newPassCtrl.clear();
+          _confirmPassCtrl.clear();
+        }
+        setState(() => _loading = false);
+      }
     }
   }
 
+  String get _partialSaveMessage => L.t(
+    'Your new password was saved, but setup could not finish. Tap Retry to finish setup. If you sign out, use your new password.',
+    'تم تغيير كلمة المرور، لكن تعذّر إكمال إعداد الحساب. اضغط إعادة المحاولة لإكمال الحفظ. إذا سجّلت خروجك، استخدم كلمة المرور الجديدة.',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +193,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             obscure: _obscureNew,
                             ok: _longEnough,
                             error: newBad,
-                            enabled: !_loading,
+                            enabled: !_loading && !_progress.credentialSaved,
                             onToggle: () =>
                                 setState(() => _obscureNew = !_obscureNew),
                           ),
@@ -181,24 +205,26 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             obscure: _obscureConfirm,
                             ok: _matches && _longEnough,
                             error: confirmBad,
-                            enabled: !_loading,
+                            enabled: !_loading && !_progress.credentialSaved,
                             onToggle: () => setState(
                               () => _obscureConfirm = !_obscureConfirm,
                             ),
                           ),
-                          SizedBox(height: 2.2.h),
-                          // ── Live rules ────────────────────────────────────
-                          _Rule(
-                            text: 'password_min_8'.tr(context),
-                            met: _longEnough,
-                            failed: newBad,
-                          ),
-                          SizedBox(height: 1.h),
-                          _Rule(
-                            text: 'passwords_match'.tr(context),
-                            met: _matches,
-                            failed: confirmBad,
-                          ),
+                          if (!_progress.credentialSaved) ...[
+                            SizedBox(height: 2.2.h),
+                            // ── Live rules ────────────────────────────────────
+                            _Rule(
+                              text: 'password_min_8'.tr(context),
+                              met: _longEnough,
+                              failed: newBad,
+                            ),
+                            SizedBox(height: 1.h),
+                            _Rule(
+                              text: 'passwords_match'.tr(context),
+                              met: _matches,
+                              failed: confirmBad,
+                            ),
+                          ],
                         ],
                       ),
                     ),
@@ -225,7 +251,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                                 _errorMessage!,
                                 style: TextStyle(
                                   color: Hp.danger,
-                                  fontSize: 11.5.sp,
+                                  fontSize: 13.sp,
                                   fontWeight: FontWeight.w600,
                                   height: 1.4,
                                 ),
@@ -245,7 +271,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                         boxShadow: _loading ? null : Hp.orangeShadow,
                       ),
                       child: SizedBox(
-                        height: 6.5.h,
+                        height: 7.h,
                         child: ElevatedButton(
                           onPressed: _loading ? null : _submit,
                           style: ElevatedButton.styleFrom(
@@ -273,14 +299,19 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                                   children: [
                                     AppGlyph(
                                       PhosphorIconsDuotone.shieldCheck,
-                                      size: 16.sp,
+                                      size: 19.sp,
                                       color: Hp.onOrange,
                                     ),
                                     SizedBox(width: 2.w),
                                     Text(
-                                      'save_password'.tr(context),
+                                      _progress.credentialSaved
+                                          ? L.t(
+                                              'Retry completing setup',
+                                              'إعادة محاولة إكمال الحفظ',
+                                            )
+                                          : 'save_password'.tr(context),
                                       style: TextStyle(
-                                        fontSize: 14.sp,
+                                        fontSize: 17.sp,
                                         fontWeight: FontWeight.w700,
                                       ),
                                     ),
@@ -301,7 +332,8 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 }
 
 /// Navy header: sign-out on the trailing edge (no back — this screen is
-/// mandatory), a key in a raised tile, the title and why it is asked.
+/// mandatory), the app logo with a lock badge, the title and why it is
+/// asked.
 class _Header extends StatelessWidget {
   const _Header({required this.onSignOut});
 
@@ -336,40 +368,56 @@ class _Header extends StatelessWidget {
               ),
               icon: AppGlyph(
                 PhosphorIconsDuotone.signOut,
-                size: 14.sp,
+                size: 16.sp,
                 color: Hp.onHeroMuted,
                 matchTextDirection: true,
               ),
               label: Text(
                 'logout'.tr(context),
-                style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
               ),
             ),
           ),
           SizedBox(height: 1.5.h),
-          Container(
-            width: 20.w,
-            height: 20.w,
-            decoration: BoxDecoration(
-              color: Hp.heroRaised,
-              borderRadius: BorderRadius.circular(6.w),
-              border: Border.all(
-                color: Hp.onHeroAccent.withValues(alpha: 0.25),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Hp.orange.withValues(alpha: 0.35),
-                  blurRadius: 26,
-                  offset: const Offset(0, 8),
+          // The app's own mark (the white variant used on navy), with a
+          // lock badge saying what this step is about.
+          SizedBox(
+            width: 26.w,
+            height: 26.w,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Image.asset(
+                  'assets/images/nexus_logo_circle_white.png',
+                  width: 26.w,
+                  height: 26.w,
+                  errorBuilder: (c, e, s) => AppGlyph(
+                    PhosphorIconsDuotone.barbell,
+                    size: 14.w,
+                    color: Colors.white,
+                  ),
+                ),
+                PositionedDirectional(
+                  end: -1.w,
+                  bottom: -1.w,
+                  child: Container(
+                    width: 11.w,
+                    height: 11.w,
+                    decoration: BoxDecoration(
+                      color: Hp.orange,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Hp.hero, width: 3),
+                    ),
+                    child: Center(
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.lockKey,
+                        size: 5.5.w,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
                 ),
               ],
-            ),
-            child: Center(
-              child: AppGlyph(
-                PhosphorIconsDuotone.lockKey,
-                size: 10.w,
-                color: Hp.onHeroAccent,
-              ),
             ),
           ),
           SizedBox(height: 2.2.h),
@@ -377,7 +425,7 @@ class _Header extends StatelessWidget {
             'change_password'.tr(context),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 20.sp,
+              fontSize: 25.sp,
               fontWeight: FontWeight.w800,
               color: Colors.white,
               letterSpacing: -0.3,
@@ -388,7 +436,7 @@ class _Header extends StatelessWidget {
             'temp_password_notice'.tr(context),
             textAlign: TextAlign.center,
             style: TextStyle(
-              fontSize: 12.5.sp,
+              fontSize: 14.5.sp,
               fontWeight: FontWeight.w500,
               color: Hp.onHeroMuted,
               height: 1.6,
@@ -435,7 +483,7 @@ class _PasswordField extends StatelessWidget {
           child: Text(
             label,
             style: TextStyle(
-              fontSize: 12.5.sp,
+              fontSize: 13.5.sp,
               fontWeight: FontWeight.w700,
               color: Hp.ink,
             ),
@@ -464,7 +512,7 @@ class _PasswordField extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
-                  readOnly: !enabled,
+                  enabled: enabled,
                   obscureText: obscure,
                   autocorrect: false,
                   enableSuggestions: false,
@@ -473,7 +521,7 @@ class _PasswordField extends StatelessWidget {
                   textDirection: TextDirection.ltr,
                   textAlign: isAr ? TextAlign.right : TextAlign.left,
                   style: TextStyle(
-                    fontSize: 14.sp,
+                    fontSize: 15.5.sp,
                     fontWeight: FontWeight.w600,
                     color: Hp.ink,
                   ),
@@ -482,7 +530,7 @@ class _PasswordField extends StatelessWidget {
                     hintText: hint,
                     hintStyle: TextStyle(
                       color: Hp.faint,
-                      fontSize: 13.sp,
+                      fontSize: 15.sp,
                       fontWeight: FontWeight.w500,
                     ),
                     // The container above draws the field; switch off the
@@ -540,7 +588,7 @@ class _Rule extends StatelessWidget {
               : (failed
                     ? PhosphorIconsDuotone.warningCircle
                     : PhosphorIconsDuotone.circle),
-          size: 15.sp,
+          size: 17.sp,
           color: color,
         ),
         SizedBox(width: 2.w),
@@ -548,7 +596,7 @@ class _Rule extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(
-              fontSize: 11.5.sp,
+              fontSize: 13.sp,
               fontWeight: FontWeight.w600,
               color: color,
             ),

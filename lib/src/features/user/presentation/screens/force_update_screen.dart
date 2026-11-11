@@ -13,7 +13,7 @@ import '../../../../core/services/force_update_service.dart';
 /// and offers no way in — the only action is to open the store listing.
 ///
 /// Layout: the navy header panel the home screen uses (rounded bottom, hero
-/// shadow) carrying the logo and a rocket in a raised tile, then the title,
+/// shadow) carrying the app logo with an update badge, then the title,
 /// the reason, a "your data is safe" reassurance and the one indigo button.
 class ForceUpdateScreen extends StatelessWidget {
   const ForceUpdateScreen({super.key});
@@ -61,7 +61,7 @@ class ForceUpdateScreen extends StatelessWidget {
                                 'force_update_title'.tr(context),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 21.sp,
+                                  fontSize: 25.sp,
                                   fontWeight: FontWeight.w800,
                                   color: Hp.ink,
                                   letterSpacing: -0.3,
@@ -72,7 +72,7 @@ class ForceUpdateScreen extends StatelessWidget {
                                 'force_update_desc'.tr(context),
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  fontSize: 13.sp,
+                                  fontSize: 14.5.sp,
                                   fontWeight: FontWeight.w500,
                                   color: Hp.muted,
                                   height: 1.6,
@@ -104,14 +104,14 @@ class ForceUpdateScreen extends StatelessWidget {
   }
 }
 
-/// The navy header: logo, a rocket in a raised tile wrapped in soft rings,
-/// and a "new version" pill.
+/// The navy header: the app's logo in soft rings with an update badge on
+/// its corner, and a "new version" pill.
 class _Hero extends StatelessWidget {
   const _Hero();
 
   @override
   Widget build(BuildContext context) {
-    final ring = 46.w;
+    final ring = 52.w;
     return Container(
       padding: EdgeInsets.only(
         top: MediaQuery.paddingOf(context).top + 1.h,
@@ -124,12 +124,6 @@ class _Hero extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Image.asset(
-            'assets/images/nexus_logo_white.png',
-            width: 14.w,
-            height: 14.w,
-            errorBuilder: (c, e, s) => const SizedBox.shrink(),
-          ),
           SizedBox(height: 1.h),
           SizedBox(
             width: ring,
@@ -138,29 +132,36 @@ class _Hero extends StatelessWidget {
               alignment: Alignment.center,
               children: [
                 _Ring(size: ring, alpha: 0.05),
-                _Ring(size: ring * 0.76, alpha: 0.08),
-                Container(
-                  width: ring * 0.52,
-                  height: ring * 0.52,
-                  decoration: BoxDecoration(
-                    color: Hp.heroRaised,
-                    borderRadius: BorderRadius.circular(7.w),
-                    border: Border.all(
-                      color: Hp.onHeroAccent.withValues(alpha: 0.25),
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Hp.orange.withValues(alpha: 0.35),
-                        blurRadius: 30,
-                        offset: const Offset(0, 10),
-                      ),
-                    ],
+                _Ring(size: ring * 0.78, alpha: 0.08),
+                // The app's own mark, the white variant the splash and
+                // onboarding show on navy.
+                Image.asset(
+                  'assets/images/nexus_logo_circle_white.png',
+                  width: ring * 0.5,
+                  height: ring * 0.5,
+                  errorBuilder: (c, e, s) => AppGlyph(
+                    PhosphorIconsDuotone.barbell,
+                    size: 14.w,
+                    color: Colors.white,
                   ),
-                  child: Center(
-                    child: AppGlyph(
-                      PhosphorIconsDuotone.rocketLaunch,
-                      size: 12.w,
-                      color: Hp.onHeroAccent,
+                ),
+                PositionedDirectional(
+                  end: ring * 0.17,
+                  bottom: ring * 0.17,
+                  child: Container(
+                    width: 13.w,
+                    height: 13.w,
+                    decoration: BoxDecoration(
+                      color: Hp.orange,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Hp.hero, width: 3),
+                    ),
+                    child: Center(
+                      child: AppGlyph(
+                        PhosphorIconsDuotone.arrowsClockwise,
+                        size: 6.5.w,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ),
@@ -179,14 +180,14 @@ class _Hero extends StatelessWidget {
               children: [
                 AppGlyph(
                   PhosphorIconsDuotone.sparkle,
-                  size: 11.sp,
+                  size: 13.sp,
                   color: Hp.onHeroAccent,
                 ),
                 SizedBox(width: 1.5.w),
                 Text(
                   'force_update_badge'.tr(context),
                   style: TextStyle(
-                    fontSize: 11.sp,
+                    fontSize: 13.sp,
                     fontWeight: FontWeight.w700,
                     color: Colors.white,
                   ),
@@ -251,7 +252,7 @@ class _SafeDataNote extends StatelessWidget {
             child: Text(
               text,
               style: TextStyle(
-                fontSize: 12.sp,
+                fontSize: 13.5.sp,
                 fontWeight: FontWeight.w600,
                 color: Hp.inkSoft,
                 height: 1.45,
@@ -279,7 +280,7 @@ class _UpdateButton extends StatelessWidget {
       ),
       child: SizedBox(
         width: double.infinity,
-        height: 6.5.h,
+        height: 7.h,
         child: ElevatedButton(
           onPressed: onTap,
           style: ElevatedButton.styleFrom(
@@ -295,16 +296,13 @@ class _UpdateButton extends StatelessWidget {
             children: [
               AppGlyph(
                 PhosphorIconsDuotone.downloadSimple,
-                size: 16.sp,
+                size: 19.sp,
                 color: Hp.onOrange,
               ),
               SizedBox(width: 2.w),
               Text(
                 label,
-                style: TextStyle(
-                  fontSize: 14.sp,
-                  fontWeight: FontWeight.w700,
-                ),
+                style: TextStyle(fontSize: 17.sp, fontWeight: FontWeight.w700),
               ),
             ],
           ),
