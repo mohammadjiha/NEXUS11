@@ -127,8 +127,8 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
               SizedBox(height: 0.8.h),
               Text(
                 L.t(
-                  'Also helped (estimate, not counted above): ${[for (final r in rows) if (r.indirect > 0) '${_name(r.muscle)} +${r.indirect}'].join(' · ')}. Sets where the muscle assisted another; they don\'t change your plan.',
-                  'ساعدت كمان (تقدير، مش محسوب فوق): ${[for (final r in rows) if (r.indirect > 0) '${_name(r.muscle)} +${r.indirect}'].join(' · ')}. جولات اشتغلت فيها العضلة كمساعدة لعضلة تانية، وما بتغيّر خطتك.',
+                  'Also helped (an estimate, not counted above): ${[for (final r in rows) if (r.indirect > 0) '${_name(r.muscle)} +${r.indirect}'].join(' · ')}. Sets where the muscle assisted another; they don\'t change your plan.',
+                  'ساعدت كمان (رقم تقديري، مش محسوب فوق): ${[for (final r in rows) if (r.indirect > 0) '${_name(r.muscle)} +${r.indirect}'].join(' · ')}. جولات اشتغلت فيها العضلة كمساعدة لعضلة تانية، وما بتغيّر خطتك.',
                 ),
                 style: TextStyle(
                   fontSize: 11.5.sp,

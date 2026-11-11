@@ -120,7 +120,6 @@ void main() {
             planStartDate: start,
             blockStart: start,
             experienceLevel: 'beginner',
-            daysPerWeek: 4,
           ))),
     ]);
     addTearDown(c.dispose);

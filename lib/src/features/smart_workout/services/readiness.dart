@@ -67,6 +67,41 @@ class Readiness {
                   ? ReadinessVerdict.lighter
                   : ReadinessVerdict.go;
 
+  /// Which answers moved today away from «as planned», in words — shown
+  /// with the offer, so the player sees why. Normal energy, a little
+  /// stiffness or a short night alone are not reasons.
+  List<({String en, String ar})> get reasons => [
+        if (illness >= 3)
+          (en: 'a warning sign', ar: 'علامة خطر')
+        else if (illness == 2)
+          (en: 'ill below the neck', ar: 'مرض تحت الرقبة')
+        else if (illness == 1)
+          (en: 'a head cold', ar: 'رشح خفيف'),
+        if (verdict != ReadinessVerdict.go || illness > 0) ...[
+          if (sleep == 2)
+            (en: 'slept badly', ar: 'نوم سيء')
+          else if (sleep == 1)
+            (en: 'a short night', ar: 'نوم أقل'),
+          if (energy == 2) (en: 'drained', ar: 'طاقة خلصانة'),
+          if (soreness == 2)
+            (en: 'very sore', ar: 'عضلات موجوعة كتير')
+          else if (soreness == 1)
+            (en: 'a little stiff', ar: 'شد خفيف'),
+        ],
+        if (pain) (en: 'pain', ar: 'ألم'),
+      ];
+
+  /// What the check offers instead of «as planned»: 'none', 'lighter',
+  /// 'lighterOrRest', or 'rest' (ill, or a warning sign — the only cases
+  /// where training is not offered). Ordinary tiredness never takes the
+  /// session away: it is an offer the player can turn down.
+  String get offered => switch (verdict) {
+        ReadinessVerdict.go => 'none',
+        ReadinessVerdict.lighter => 'lighter',
+        ReadinessVerdict.rest => 'lighterOrRest',
+        ReadinessVerdict.sick || ReadinessVerdict.medical => 'rest',
+      };
+
   Map<String, dynamic> toJson() => {
         'sleep': sleep,
         'energy': energy,
@@ -93,6 +128,38 @@ enum ReadinessVerdict {
 
   /// A warning sign: stop, get medical care. No session is offered.
   medical,
+}
+
+/// The readiness check as kept with the session: the answers, what was
+/// offered and why, what the player chose, whether that was the offer
+/// ([accepted]: null when nothing was offered), and what changed in the
+/// session because of it ([removed]: exercises taken out for pain;
+/// [lighter]: one set fewer, one more rep in reserve).
+Map<String, dynamic> readinessTrace(
+  Readiness r,
+  String choice, {
+  List<String> removed = const [],
+  bool lighter = false,
+}) {
+  final offered = r.offered;
+  final bool? accepted = switch (offered) {
+    'none' => null,
+    'lighter' => choice == 'lighter',
+    'lighterOrRest' => choice == 'lighter' || choice == 'rest',
+    _ => choice == 'rest',
+  };
+  return {
+    'verdict': r.verdict.name,
+    'choice': choice,
+    'answers': r.toJson(),
+    'offered': offered,
+    'reasons': [for (final x in r.reasons) x.en],
+    'accepted': ?accepted,
+    'changes': [
+      if (lighter) 'lighter',
+      for (final n in removed) 'removed:$n',
+    ],
+  };
 }
 
 /// Today's session, lighter: one set fewer (never under 2), one more rep in

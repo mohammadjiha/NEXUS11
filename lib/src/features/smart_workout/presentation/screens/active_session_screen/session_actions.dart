@@ -25,7 +25,7 @@ extension _SessionActions on _ActiveSessionScreenState {
     final out = await askReadiness(context, coachPlan: _isCoachSession);
     if (out == null || !mounted) return;
     final r = out.readiness;
-    _readinessLog = {'verdict': r.verdict.name, 'choice': out.choice.name};
+    _readinessLog = readinessTrace(r, out.choice.name);
     ref.read(splitSetupDataProvider.notifier).saveReadiness({
       ...r.toJson(),
       'routine': widget.routine.id,
@@ -61,6 +61,17 @@ extension _SessionActions on _ActiveSessionScreenState {
       exercises = lighterSession(exercises);
       _lightToday = true;
     }
+    // What the answers changed, kept with the session (readinessTrace).
+    final keptNames = {for (final e in exercises) e.name};
+    _readinessLog = readinessTrace(
+      r,
+      out.choice.name,
+      removed: [
+        for (final e in _exercises)
+          if (!keptNames.contains(e.name)) e.name,
+      ],
+      lighter: out.choice == ReadinessChoice.lighter,
+    );
     if (identical(exercises, _exercises)) return;
     _restartWith(exercises);
   }

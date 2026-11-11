@@ -90,6 +90,38 @@ const List<String> _shownMuscles = [
 
 /// This calendar week (Saturday first, like the rest of the plan), per
 /// muscle: sets done so far and sets the plan has for the whole week.
+/// The DIRECT sets since [since]: every set not skipped, counted for the
+/// exercise's own muscle ([muscleOf]) only — a bench press is chest sets,
+/// never triceps sets. Also by exercise, for [indirectSets]. This is the
+/// number the card shows as done; the helper estimate never joins it.
+({Map<String, int> byMuscle, Map<String, int> byExercise}) directSets(
+  Iterable<CompletedSession> history,
+  Map<String, String> muscleOf, {
+  required DateTime since,
+}) {
+  final byMuscle = <String, int>{};
+  final byExercise = <String, int>{};
+  for (final s in history) {
+    final at = s.timestamp;
+    if (at == null || at.isBefore(since)) continue;
+    for (final ex in s.exercisesLog ?? const <dynamic>[]) {
+      if (ex is! Map) continue;
+      final name = ex['name'];
+      if (name is! String) continue;
+      final mg = muscleOf[name];
+      if (mg == null) continue;
+      final sets = ex['sets'];
+      if (sets is! List) continue;
+      final n = sets.where((x) => x is Map && x['skipped'] != true).length;
+      if (n > 0) {
+        byMuscle[mg] = (byMuscle[mg] ?? 0) + n;
+        byExercise[name] = (byExercise[name] ?? 0) + n;
+      }
+    }
+  }
+  return (byMuscle: byMuscle, byExercise: byExercise);
+}
+
 final weeklyVolumeProvider = Provider<List<MuscleVolume>>((ref) {
   final catalog = ref.watch(firebaseExerciseCatalogProvider).value ?? const {};
   // Exercise name → its catalog muscle.
@@ -109,26 +141,10 @@ final weeklyVolumeProvider = Provider<List<MuscleVolume>>((ref) {
       today.subtract(Duration(days: (now.weekday - DateTime.saturday + 7) % 7));
 
   // Done: every set not skipped, in sessions logged since Saturday.
-  final done = <String, int>{};
-  final doneByExercise = <String, int>{};
-  for (final s in ref.watch(workoutHistoryProvider)) {
-    final at = s.timestamp;
-    if (at == null || at.isBefore(weekStart)) continue;
-    for (final ex in s.exercisesLog ?? const <dynamic>[]) {
-      if (ex is! Map) continue;
-      final name = ex['name'];
-      if (name is! String) continue;
-      final mg = muscleOf[name];
-      if (mg == null) continue;
-      final sets = ex['sets'];
-      if (sets is! List) continue;
-      final n = sets.where((x) => x is Map && x['skipped'] != true).length;
-      if (n > 0) {
-        done[mg] = (done[mg] ?? 0) + n;
-        doneByExercise[name] = (doneByExercise[name] ?? 0) + n;
-      }
-    }
-  }
+  final direct = directSets(ref.watch(workoutHistoryProvider), muscleOf,
+      since: weekStart);
+  final done = direct.byMuscle;
+  final doneByExercise = direct.byExercise;
 
   // Planned: the app's own plan only (a coach's plan is the coach's).
   final planned = <String, int>{};

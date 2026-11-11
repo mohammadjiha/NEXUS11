@@ -403,7 +403,10 @@ class _ReadinessSheetState extends State<_ReadinessSheet> {
         }
         final lighterOffered = r.verdict != ReadinessVerdict.go;
         final where = painRegionLabel(r.painRegion);
+        final why = [for (final x in r.reasons) L.t(x.en, x.ar)];
         final lines = [
+          if (why.isNotEmpty)
+            L.t('Why: ${why.join(', ')}.', 'ليش: ${why.join('، ')}.'),
           if (r.pain)
             where.isEmpty
                 ? L.t(
