@@ -294,6 +294,8 @@ class AiPlanBuilder {
   /// shows the rule engine's plan — so nothing claims "AI-built" for a plan
   /// the AI never touched.
   Future<bool> build() async {
+    // Off for now: no AI call; the plan stays the rule engine's.
+    if (!FeatureFlags.aiPlanBuilder) return false;
     final ref = _ref;
     if (ref.read(aiPlanGeneratingProvider)) return false;
     final setup = ref.read(splitSetupDataProvider).value ??

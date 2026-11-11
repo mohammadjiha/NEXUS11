@@ -60,9 +60,13 @@ extension _WeekStep on _SplitSetupWizardScreenState {
                             style: const TextStyle(fontWeight: FontWeight.w800),
                           ),
                           TextSpan(
-                            text: _isAr
-                                ? 'أنشأ الذكاء التقسيم المثالي بناءً على اختياراتك.'
-                                : 'AI has generated the ideal split based on your choices.',
+                            text: FeatureFlags.aiPlanBuilder
+                                ? (_isAr
+                                    ? 'أنشأ الذكاء التقسيم المثالي بناءً على اختياراتك.'
+                                    : 'AI has generated the ideal split based on your choices.')
+                                : (_isAr
+                                    ? 'خطتك مبنية على اختياراتك.'
+                                    : 'Your plan is built from your choices.'),
                           ),
                         ],
                       ),

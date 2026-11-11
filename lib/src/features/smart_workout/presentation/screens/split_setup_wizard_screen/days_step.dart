@@ -140,6 +140,26 @@ extension _DaysStep on _SplitSetupWizardScreenState {
         : 'every muscle $lo–$hi times a week';
   }
 
+  /// «التطبيق يختار لك» while [FeatureFlags.aiSplitPick] is off: the app's
+  /// pick for the number of days, named.
+  String _appPickDesc(int days) {
+    final week = WorkoutPlanEngine.weekForSplit(days, 'ai_decide');
+    if (week.isEmpty) {
+      return _isAr
+          ? 'التطبيق بيختار التقسيم حسب عدد أيامك.'
+          : 'The app picks the split for your number of days.';
+    }
+    final words = [for (final d in week) _dayWord(d)];
+    final daysText = words.toSet().length == 1
+        ? '${words.first} ×${words.length}'
+        : words.join(' · ');
+    final freq = _frequencyText(
+        WorkoutPlanEngine.weeklyHitsForSplit(days, 'ai_decide'));
+    return _isAr
+        ? 'لـ$days أيام: $daysText${freq.isEmpty ? '' : ' — $freq'}.'
+        : 'For $days days: $daysText${freq.isEmpty ? '' : ' — $freq'}.';
+  }
+
   /// What «الذكاء يختار لك» does, said before it is picked: the AI picks
   /// the split from all the answers (GeminiWorkoutService.pickSplit); if it
   /// can't answer, the app's pick for the number of days — named here:
@@ -203,14 +223,27 @@ extension _DaysStep on _SplitSetupWizardScreenState {
     // The AI picks the split from every answer (GeminiWorkoutService.
     // pickSplit), with the app's pick for the number of days as the fallback
     // — the description names that fallback before it is chosen.
-    options.add({
-      'id': 'ai_decide',
-      'icon': PhosphorIconsDuotone.lightbulb,
-      'title': _isAr ? 'الذكاء يختار لك' : 'Let the AI pick',
-      'desc': _autoPickDesc(days),
-      'bg': Hp.blueBg,
-      'ai': true,
-    });
+    // FeatureFlags.aiSplitPick off: not offered, except where it is the
+    // only ready-made split (7 days, not advanced) — then the app picks.
+    if (FeatureFlags.aiSplitPick) {
+      options.add({
+        'id': 'ai_decide',
+        'icon': PhosphorIconsDuotone.lightbulb,
+        'title': _isAr ? 'الذكاء يختار لك' : 'Let the AI pick',
+        'desc': _autoPickDesc(days),
+        'bg': Hp.blueBg,
+        'ai': true,
+      });
+    } else if (days >= 7) {
+      options.add({
+        'id': 'ai_decide',
+        'icon': PhosphorIconsDuotone.lightbulb,
+        'title': _isAr ? 'التطبيق يختار لك' : 'Let the app pick',
+        'desc': _appPickDesc(days),
+        'bg': Hp.blueBg,
+        'ai': false,
+      });
+    }
 
     if (days == 2) {
       options.addAll([

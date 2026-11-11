@@ -188,6 +188,7 @@ extension _CustomDayEditor on _SplitSetupWizardScreenState {
   /// every answer; the rule engine's plan shows meanwhile, and stays if the
   /// AI can't answer. Not for «ابنِ بنفسك», which the player builds.
   void _autoBuildAi() {
+    if (!FeatureFlags.aiPlanBuilder) return;
     final setup = ref.read(splitSetupDataProvider).value;
     if (setup == null || setup.splitType == 'custom') return;
     final saved = ref.read(aiWorkoutPlanProvider).asData?.value;
@@ -215,7 +216,9 @@ extension _CustomDayEditor on _SplitSetupWizardScreenState {
   /// Any failure/slow AI falls back to the instant rule engine, so the button
   /// can never leave the user stuck.
   Widget _buildAiGenerateButton(BuildContext context, SplitSetupData setupData) {
-    if (setupData.splitType == 'custom') return const SizedBox.shrink();
+    if (!FeatureFlags.aiPlanBuilder || setupData.splitType == 'custom') {
+      return const SizedBox.shrink();
+    }
     final generating = ref.watch(aiPlanGeneratingProvider);
     final built = ref.watch(aiWorkoutPlanProvider).asData?.value?.signature ==
         ref.watch(aiPlanSignatureProvider);
