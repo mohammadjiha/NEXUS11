@@ -8,7 +8,9 @@ const assert = require("node:assert/strict");
 const admin = require("firebase-admin");
 admin.initializeApp({ projectId: "demo-trial" });
 const { initializeApp } = require("firebase/app");
-const { getAuth, connectAuthEmulator, signInWithCustomToken, signOut } = require("firebase/auth");
+const {
+  getAuth, connectAuthEmulator, signInWithCustomToken, signInWithEmailAndPassword, signOut,
+} = require("firebase/auth");
 const { getFunctions, connectFunctionsEmulator, httpsCallable } = require("firebase/functions");
 
 const app = initializeApp({ projectId: "demo-trial", apiKey: "fake" });
@@ -30,7 +32,11 @@ test("the whole trial flow", async () => {
   await db.doc("users/sa").set({ uid: "sa", role: "super_admin", firstName: "Super", lastName: "Admin" });
   await admin.auth().createUser({ uid: "member", phoneNumber: "+962790000010" });
   await db.doc("users/member").set({ uid: "member", role: "player", gymId: "g1", phone: "+962790000010" });
-  await admin.auth().createUser({ uid: "req", phoneNumber: "+962790000020" });
+  // The app links the email and password the requester chose to the same
+  // account the SMS code signed in to, before it sends the form.
+  await admin.auth().createUser({
+    uid: "req", phoneNumber: "+962790000020", email: "oday@example.com", password: "secret-123",
+  });
   await admin.auth().createUser({ uid: "nophone" });
 
   assert.equal((await call("checkTrialPhone", { phone: "0790000010" })).status, "account");
@@ -49,6 +55,7 @@ test("the whole trial flow", async () => {
   let r = (await db.doc(`trialRequests/${sub.id}`).get()).data();
   assert.equal(r.status, "pending");
   assert.equal(r.phone, "+962790000020");
+  assert.equal(r.email, "oday@example.com");
   assert.equal((await db.doc("trialPhones/962790000020").get()).data().count, 1);
   const saNote = await db.doc(`users/sa/notifications/trial_${sub.id}`).get();
   assert.equal(saNote.exists, true);
@@ -83,10 +90,16 @@ test("the whole trial flow", async () => {
   assert.equal(u.proFoodScan, true);
   assert.equal(u.trial.status, "approved");
   assert.equal(u.firstName, "عدي");
+  // Approved: the profile carries the email they sign in with.
+  assert.equal(u.email, "oday@example.com");
+  assert.equal(u.authEmail, "oday@example.com");
   assert.ok(u.subscriptionEnd.toMillis() > Date.now() + 36 * 864e5);
   assert.equal((await db.doc(`users/req/notifications/trial_approved_${sub.id}`).get()).exists, true);
 
-  await signInAs("req");
+  // Signed out, they come back the ordinary way: email and password.
+  await signOut(auth);
+  const back = await signInWithEmailAndPassword(auth, "oday@example.com", "secret-123");
+  assert.equal(back.user.uid, "req");
   const st = await call("startMyTrial");
   assert.equal(st.status, "active");
   u = (await db.doc("users/req").get()).data();

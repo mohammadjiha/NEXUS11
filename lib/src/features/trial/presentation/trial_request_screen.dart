@@ -27,13 +27,16 @@ import '../domain/trial_info.dart';
 /// dispose this screen's State, and the person should not type it all again.
 class _TrialDraft {
   static String name = '';
+  static String email = '';
+  // Memory only, never written to disk; cleared once the request is sent.
+  static String password = '';
   static String phone = '';
   static String city = '';
   static String goal = '';
   static String goalNote = '';
 
   static void clear() {
-    name = phone = city = goal = goalNote = '';
+    name = email = password = phone = city = goal = goalNote = '';
   }
 }
 
@@ -53,6 +56,9 @@ class TrialRequestScreen extends ConsumerStatefulWidget {
 
 class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
   final _name = TextEditingController(text: _TrialDraft.name);
+  final _email = TextEditingController(text: _TrialDraft.email);
+  final _password = TextEditingController(text: _TrialDraft.password);
+  bool _showPassword = false;
   final _phone = TextEditingController(text: _TrialDraft.phone);
   final _city = TextEditingController(text: _TrialDraft.city);
   final _goalNote = TextEditingController(text: _TrialDraft.goalNote);
@@ -80,7 +86,7 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
   @override
   void dispose() {
     _timer?.cancel();
-    for (final c in [_name, _phone, _city, _goalNote, _code]) {
+    for (final c in [_name, _email, _password, _phone, _city, _goalNote, _code]) {
       c.dispose();
     }
     _codeFocus.dispose();
@@ -89,6 +95,8 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
 
   void _saveDraft() {
     _TrialDraft.name = _name.text;
+    _TrialDraft.email = _email.text;
+    _TrialDraft.password = _password.text;
     _TrialDraft.phone = _phone.text;
     _TrialDraft.city = _city.text;
     _TrialDraft.goal = _goal;
@@ -99,6 +107,9 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
         'invalid-phone-number' => L.t("That number isn't valid", 'الرقم مش صحيح'),
         'too-many-requests' || 'quota-exceeded' => L.t('Too many attempts, try again in a bit', 'محاولات كثير، جرّب بعد شوي'),
         'invalid-verification-code' => L.t('Wrong code', 'الرمز غلط'),
+        'email-already-in-use' || 'credential-already-in-use' => L.t('This email already has an account. Use another email, or sign in with it.', 'هالإيميل إله حساب. استعمل إيميل ثاني، أو سجّل دخولك فيه.'),
+        'invalid-email' => L.t("That email isn't valid", 'الإيميل مش صحيح'),
+        'weak-password' => L.t('Choose a stronger password (8 characters or more)', 'اختار كلمة سر أقوى (٨ أحرف أو أكثر)'),
         'session-expired' || 'code-expired' => L.t('The code expired, send a new one', 'الرمز انتهى، ابعت واحد جديد'),
         'network-request-failed' => L.t('No internet', 'ما في إنترنت'),
         _ => L.t('Something went wrong (${e.code}), try again', 'صار خطأ (${e.code})، جرّب كمان مرة'),
@@ -119,9 +130,27 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
 
   String? _validateForm() {
     if (_name.text.trim().length < 2) return L.t('Write your name', 'اكتب اسمك');
+    if (!_emailPattern.hasMatch(_email.text.trim())) return L.t('Write a valid email', 'اكتب إيميل صحيح');
+    if (_password.text.length < 8) return L.t('The password needs 8 characters or more', 'كلمة السر لازم تكون ٨ أحرف أو أكثر');
     if (normalizePhone(_phone.text).length < 10) return L.t('Write your phone number', 'اكتب رقم هاتفك');
     if (!kTrialGoals.containsKey(_goal)) return L.t('Pick your goal for the app', 'اختر هدفك من التطبيق');
     return null;
+  }
+
+  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+
+  /// Puts the email and password the person chose on the account the SMS
+  /// code just signed in to — the same uid, so after approval they sign in
+  /// like everyone else: email, password, then the SMS check. A password
+  /// linked by an earlier, unfinished attempt is replaced by this one.
+  Future<void> _linkEmailPassword(User user) async {
+    final email = _email.text.trim();
+    final cred = EmailAuthProvider.credential(email: email, password: _password.text);
+    final hasPassword = user.providerData.any((p) => p.providerId == 'password');
+    if (hasPassword) await user.unlink('password');
+    await user.linkWithCredential(cred);
+    // The server reads the email off the ID token: refresh it now.
+    await user.getIdToken(true);
   }
 
   Future<void> _send({bool resend = false}) async {
@@ -242,6 +271,8 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
         }
       }
 
+      await _linkEmailPassword(user);
+
       await TrialService.submit(
         name: _name.text.trim(),
         city: _city.text.trim().isEmpty ? null : _city.text.trim(),
@@ -256,10 +287,22 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
       if (!mounted) return;
       context.go('/trial_status');
     } on FirebaseAuthException catch (e) {
+      // The email or password was refused: back to the form to fix it. The
+      // code's session ends — the next try sends a fresh code.
+      const formCodes = {'email-already-in-use', 'credential-already-in-use', 'invalid-email', 'weak-password'};
+      final backToForm = formCodes.contains(e.code);
+      if (backToForm) {
+        await _signOutOfFlow();
+        PendingPhoneVerification.clear();
+      }
       if (!mounted) return;
       setState(() {
         _busy = false;
         _error = _authError(e);
+        if (backToForm) {
+          _otpStep = false;
+          _code.clear();
+        }
       });
     } on FirebaseFunctionsException catch (e) {
       if (!mounted) return;
@@ -456,6 +499,39 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
         _label(L.t('Name', 'الاسم')),
         _field(_name, hint: L.t('Your full name', 'اسمك الكامل'), icon: PhosphorIconsDuotone.user),
         SizedBox(height: 2.2.h),
+        _label(L.t('Email', 'الإيميل')),
+        _field(_email,
+            hint: 'name@example.com',
+            icon: PhosphorIconsDuotone.envelopeSimple,
+            keyboard: TextInputType.emailAddress,
+            ltr: true,
+            maxLength: 100),
+        SizedBox(height: 2.2.h),
+        _label(L.t('Password', 'كلمة السر')),
+        _field(_password,
+            hint: L.t('8 characters or more', '٨ أحرف أو أكثر'),
+            icon: PhosphorIconsDuotone.lock,
+            ltr: true,
+            obscure: !_showPassword,
+            suffix: IconButton(
+              tooltip: _showPassword
+                  ? L.t('Hide password', 'إخفاء كلمة السر')
+                  : L.t('Show password', 'إظهار كلمة السر'),
+              onPressed: () => setState(() => _showPassword = !_showPassword),
+              icon: AppGlyph(
+                _showPassword ? PhosphorIconsDuotone.eyeSlash : PhosphorIconsDuotone.eye,
+                color: Hp.muted,
+                size: 18.sp,
+              ),
+            )),
+        Padding(
+          padding: EdgeInsets.only(top: 0.8.h),
+          child: Text(
+            L.t('Once your trial is approved, you sign in with this email and password.', 'بعد ما تنقبل تجربتك، بتدخل بهالإيميل وكلمة السر.'),
+            style: TextStyle(fontSize: 12.sp, color: Hp.muted, height: 1.5),
+          ),
+        ),
+        SizedBox(height: 2.2.h),
         _label(L.t('Phone number', 'رقم الهاتف')),
         _field(_phone,
             hint: '07X XXX XXXX',
@@ -630,16 +706,22 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
     required DuoIcon icon,
     TextInputType keyboard = TextInputType.text,
     bool ltr = false,
+    bool obscure = false,
+    int maxLength = 60,
+    Widget? suffix,
   }) =>
       TextField(
         controller: controller,
         keyboardType: keyboard,
+        obscureText: obscure,
+        autocorrect: !obscure && keyboard != TextInputType.emailAddress,
+        enableSuggestions: !obscure,
         textDirection: ltr ? TextDirection.ltr : null,
         textAlign: ltr ? TextAlign.right : TextAlign.start,
-        maxLength: 60,
+        maxLength: maxLength,
         cursorColor: Hp.orange,
         style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700, color: Hp.ink),
-        decoration: _decoration(hint, icon),
+        decoration: _decoration(hint, icon).copyWith(suffixIcon: suffix),
       );
 }
 

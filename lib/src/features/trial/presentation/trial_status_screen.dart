@@ -87,7 +87,7 @@ class _TrialStatusScreenState extends ConsumerState<TrialStatusScreen> {
           PhosphorIconsDuotone.confetti,
           Hp.goodText,
           L.t('Your trial is approved 🎉', 'تمت الموافقة على تجربتك 🎉'),
-          L.t("Sign in now and start your NEXUS trial. You'll find the trial end date in your profile.", 'ادخل الآن وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.'),
+          L.t("Sign in now with your email and password and start your NEXUS trial. You'll find the trial end date in your profile.", 'ادخل الآن بإيميلك وكلمة السر وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.'),
         ),
       TrialStatus.rejected => (
           PhosphorIconsDuotone.prohibit,

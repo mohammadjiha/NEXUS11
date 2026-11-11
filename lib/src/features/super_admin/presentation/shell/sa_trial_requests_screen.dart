@@ -309,6 +309,7 @@ class _SaTrialRequestDetailScreenState
                         padding: EdgeInsets.all(4.w),
                         child: Column(children: [
                           row(L.t('Phone (verified)', 'الهاتف (مُتحقق)'), '\u2066${r['phone'] ?? ''}\u2069'),
+                          row(L.t('Sign-in email', 'إيميل الدخول'), r['email'] as String?),
                           row(L.t('City', 'المدينة'), r['city'] as String?),
                           row(L.t('Goal', 'الهدف'), kTrialGoals[r['goal']] ?? '${r['goal'] ?? ''}'),
                           row(L.t('Note', 'ملاحظة'), r['goalNote'] as String?),

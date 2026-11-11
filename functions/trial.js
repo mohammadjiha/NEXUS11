@@ -121,6 +121,10 @@ exports.submitTrialRequest = functions
       const uid = context.auth.uid;
       const form = trialRules.validateSubmission(data);
       const fcmToken = String((data && data.fcmToken) || "").slice(0, 4096) || null;
+      // The email the requester linked (with their own password) to this
+      // same account before sending — read off the token, like the number.
+      // After approval it is how they sign in. Older apps link none.
+      const email = String(context.auth.token.email || "").trim().toLowerCase() || null;
       const db = getFirestore();
 
       const userDoc = await db.collection("users").doc(uid).get();
@@ -140,7 +144,16 @@ exports.submitTrialRequest = functions
           counter.exists ? counter.data() : null,
           existing.docs.map((d) => ({ id: d.id, status: d.data().status })));
         if (!allowance.ok) {
-          if (allowance.reason === "open") return { id: allowance.requestId, existing: true };
+          if (allowance.reason === "open") {
+            // Sent again from the form: keep the email they chose this time.
+            if (email) {
+              tx.update(db.collection("trialRequests").doc(allowance.requestId), {
+                email,
+                updatedAt: FieldValue.serverTimestamp(),
+              });
+            }
+            return { id: allowance.requestId, existing: true };
+          }
           throw new functions.https.HttpsError("resource-exhausted",
             "وصلت للحد الأقصى من طلبات التجربة لهذا الرقم. تواصل مع NEXUS.");
         }
@@ -149,6 +162,7 @@ exports.submitTrialRequest = functions
           uid,
           phone,
           phoneKey: key,
+          email,
           name: form.name,
           city: form.city,
           goal: form.goal,
@@ -311,6 +325,14 @@ exports.reviewTrialRequest = functions
           throw new functions.https.HttpsError("already-exists",
             "صاحب الطلب عنده حساب أصلاً — ما بننشئ حساب ثاني.");
         }
+        // The sign-in email lives on the Auth account (linked by the app
+        // with the requester's own password); the profile shows the same.
+        let authEmail = "";
+        try {
+          authEmail = String((await admin.auth().getUser(r.uid)).email || "");
+        } catch (e) {
+          console.warn(`[trial] no auth record for ${r.uid}: ${e.code || e.message}`);
+        }
         const nowMs = Date.now();
         const Ts = TrialTs;
         const win = trialRules.trialWindow(nowMs, d.days);
@@ -336,7 +358,8 @@ exports.reviewTrialRequest = functions
           firstName,
           lastName,
           phone: r.phone,
-          email: "",
+          email: authEmail,
+          ...(authEmail ? { authEmail } : {}),
           ...(r.city ? { city: r.city } : {}),
           trainingGoal: r.goal,
           isActive: true,
@@ -384,7 +407,7 @@ exports.reviewTrialRequest = functions
         await db.collection("users").doc(r.uid).collection("notifications")
           .doc(`trial_approved_${id}`).set({
             title: "تمت الموافقة على تجربتك 🎉",
-            body: "ادخل الآن وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.",
+            body: "ادخل الآن بإيميلك وكلمة السر وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.",
             type: "trial",
             route: "/dashboard",
             read: false,
