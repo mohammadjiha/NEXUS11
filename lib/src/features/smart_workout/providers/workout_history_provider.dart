@@ -33,6 +33,11 @@ class CompletedSession {
   /// a label does.
   final String? routineId;
 
+  /// «جاهز اليوم؟» before this session: {verdict, choice} only — the
+  /// player's sense of the day, kept apart from what they actually lifted
+  /// (exercisesLog). Null when it wasn't asked or was skipped.
+  final Map<String, dynamic>? readiness;
+
   CompletedSession({
     required this.date,
     required this.dayName,
@@ -45,6 +50,7 @@ class CompletedSession {
     this.timestampIso,
     this.exercisesLog,
     this.source = 'self',
+    this.readiness,
   });
 
   bool get isFromCoach => source == 'coach';
@@ -80,6 +86,7 @@ class CompletedSession {
       'timestampIso': timestampIso ?? DateTime.now().toIso8601String(),
       if (exercisesLog != null) 'exercisesLog': exercisesLog,
       'source': source,
+      'readiness': ?readiness,
     };
   }
 
@@ -96,6 +103,9 @@ class CompletedSession {
       timestampIso: json['timestampIso'] as String?,
       exercisesLog: json['exercisesLog'] as List<dynamic>?,
       source: json['source'] as String? ?? 'self',
+      readiness: json['readiness'] is Map
+          ? Map<String, dynamic>.from(json['readiness'] as Map)
+          : null,
     );
   }
 }

@@ -215,10 +215,19 @@ extension _CoachDecision on _ActiveSessionScreenState {
     // start, and the first set says how much is really there — no fixed
     // percentage decides it.
     if (ref.read(comebackProvider) != null) return true;
+    // Back on a movement an injury kept out: the start is 70 % of before
+    // (workout_plan_engine `_condition`), and the first set says how it
+    // really feels — within that start, never above it.
+    if (_returningFromInjury(exIdx)) return true;
     final d = _decisions[exIdx];
     if (d == null) return _appearances(_exercises[exIdx].name).isEmpty;
     return d.reasons.contains(Why.longGap) || d.reasons.contains(Why.noHistory);
   }
+
+  /// [exIdx] is a movement an injury kept out that healed in the last two
+  /// weeks (TrainingProfile.isReturning).
+  bool _returningFromInjury(int exIdx) =>
+      ref.read(trainingProfileProvider).isReturning(_exercises[exIdx].name);
 
   void _showDecision(ProgressionDecision d) {
     final confidence = switch (d.confidence) {
@@ -515,10 +524,14 @@ extension _CoachDecision on _ActiveSessionScreenState {
       formBreak: set['formBreak'] == true,
       lastSet: left.isEmpty,
       calibrating: _calibrating(exIdx),
-      // Back after a break or being sick: not above the weight before it.
-      capKg: ref.read(comebackProvider) == null
-          ? null
-          : _appearances(ex.name).firstOrNull?.workWeight,
+      // Back after an injury: the first set may confirm or lighten today's
+      // start, never push back toward the weight before the injury. Back
+      // after a break or being sick: not above the weight before it.
+      capKg: _returningFromInjury(exIdx)
+          ? _pendingKg(exIdx)
+          : ref.read(comebackProvider) == null
+              ? null
+              : _appearances(ex.name).firstOrNull?.workWeight,
       toUnit: unit.fromKg,
       unitAr: unit == WeightUnit.kg ? 'كغ' : 'باوند',
       unitEn: unit.label,

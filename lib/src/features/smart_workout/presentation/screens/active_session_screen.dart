@@ -47,6 +47,7 @@ import '../../services/exercise_alternatives.dart';
 import '../../services/intro_week.dart';
 import '../../services/progression_engine.dart';
 import '../../services/readiness.dart';
+import '../../services/session_draft.dart';
 import '../../services/warm_up.dart';
 import '../../services/workout_plan_engine.dart';
 import '../../utils/workout_labels.dart';
@@ -69,6 +70,7 @@ part 'active_session_screen/exercise_tools.dart';
 part 'active_session_screen/focus_panel.dart';
 part 'active_session_screen/rest_overlay.dart';
 part 'active_session_screen/coach_decision.dart';
+part 'active_session_screen/session_draft_io.dart';
 
 class ActiveSessionScreen extends ConsumerStatefulWidget {
   final RoutineModel routine;
@@ -204,6 +206,10 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   /// (saved as the log's warmUp — never counted as work sets).
   final Map<int, String> _warmUp = {};
 
+  /// Today's readiness answer, summarised for the session log:
+  /// {verdict, choice}. Null when not asked (or skipped).
+  Map<String, dynamic>? _readinessLog;
+
   /// When the last set was logged, and of which exercise — the real rest.
   DateTime? _lastSetAt;
   int? _lastSetEx;
@@ -288,7 +294,13 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
     }
 
     if (!widget.isViewOnly && !widget.practice) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _askReadiness());
+      // The sets already logged in this routine, if the app was closed
+      // mid-session (session_draft.dart), then today's readiness — asked
+      // once a day per routine, so a restored session isn't asked again.
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await _restoreDraft();
+        if (mounted) unawaited(_askReadiness());
+      });
     }
     if (widget.practice) {
       // The coach mark holds every touch but the set's, scrolling too: bring
@@ -331,6 +343,8 @@ class _ActiveSessionScreenState extends ConsumerState<ActiveSessionScreen>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.paused) {
+      // The app may not come back (killed in the background): keep the sets.
+      _saveDraft();
       ref.read(activeSessionTimerProvider.notifier).pause();
     } else if (state == AppLifecycleState.resumed) {
       ref.read(activeSessionTimerProvider.notifier).resume();

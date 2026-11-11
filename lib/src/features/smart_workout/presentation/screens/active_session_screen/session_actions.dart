@@ -8,6 +8,12 @@ extension _SessionActions on _ActiveSessionScreenState {
   /// and the coach is told.
   Future<void> _askReadiness() async {
     if (!mounted) return;
+    // A restored session (session_draft.dart) is already under way: the
+    // question is for before the first set, and its answers rebuild the
+    // session, which would drop the sets already done.
+    if (_exerciseSets.values.expand((s) => s).any((s) => s['done'] == true)) {
+      return;
+    }
     final last = ref.read(splitSetupDataProvider).value?.lastReadiness ??
         const <String, dynamic>{};
     final at = DateTime.tryParse('${last['at'] ?? ''}');
@@ -19,6 +25,7 @@ extension _SessionActions on _ActiveSessionScreenState {
     final out = await askReadiness(context, coachPlan: _isCoachSession);
     if (out == null || !mounted) return;
     final r = out.readiness;
+    _readinessLog = {'verdict': r.verdict.name, 'choice': out.choice.name};
     ref.read(splitSetupDataProvider.notifier).saveReadiness({
       ...r.toJson(),
       'routine': widget.routine.id,

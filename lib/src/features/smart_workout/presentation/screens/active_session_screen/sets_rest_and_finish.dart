@@ -114,6 +114,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       sets[setIdx]['done'] = asDone;
       sets[setIdx]['skipped'] = !asDone;
     });
+    _saveDraft();
     if (!asDone) {
       unawaited(
         _notifyCoachOfSkip(exIdx, _exercises[exIdx].name),
@@ -148,6 +149,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       // Re-attempting a previously skipped set clears its red while pending.
       _exerciseSets[_currentExerciseIndex]![setIdx]['skipped'] = false;
     });
+    _saveDraft();
     _startRestTimer();
   }
 
@@ -304,6 +306,9 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
   void _finishSession(BuildContext context) {
     if (_sessionFinished || widget.practice) return;
     _sessionFinished = true;
+    // Saved below (Firestore keeps it offline and sends it once, under the
+    // id it gives here): the on-device draft is no longer needed.
+    unawaited(SessionDraft.clear());
     // A set still waiting on its rest decision was physically performed —
     // count it as done rather than dropping it.
     _finalizePendingSet(asDone: true);
@@ -393,6 +398,7 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
       source: widget.source == 'coach' || widget.routine.id.startsWith('coach_')
           ? 'coach'
           : 'self',
+      readiness: _readinessLog,
     );
     // «بطاقة إنجاز»: what this session reached — read before it is saved
     // and before the records below move on.
