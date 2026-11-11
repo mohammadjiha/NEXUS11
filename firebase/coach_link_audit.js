@@ -6,10 +6,11 @@
  *
  * لماذا
  * ─────
- * القاعدة الجديدة canReadPlayerHealth (firestore.rules) تسمح للكوتش بقراءة
- * workoutHistory وweeklyReviews للاعب فقط إذا كان assignedCoachUid للاعب هو
- * الكوتش نفسه. أي لاعب بلا assignedCoachUid، أو مربوط بحساب ليس كوتشًا، أو
- * بكوتش من نادٍ آخر، سيختفي سجله عن كل الطاقم بعد النشر (اللاعب وحده يراه).
+ * القاعدة الجديدة canReadPlayerHealth (firestore.rules) تسمح لأحد الطاقم
+ * بقراءة workoutHistory وweeklyReviews للاعب فقط إذا كان assignedCoachUid
+ * للاعب هو نفسه: كوتش، أو مالك أو أدمن يدرّب اللاعب بنفسه. أي لاعب بلا
+ * assignedCoachUid، أو مربوط بحساب ليس من الطاقم، أو بحساب من نادٍ آخر،
+ * سيختفي سجله عن كل الطاقم بعد النشر (اللاعب وحده يراه).
  *
  * يطبع هذا السكربت هذه الحالات بالأعداد والمعرّفات فقط: لا أسماء، لا بريد،
  * ولا أي بيانات صحية. لا يكتب شيئًا.
@@ -20,6 +21,8 @@ const path = require("path");
  * The links that would break under canReadPlayerHealth.
  * @param {Array<{id: string, role?: string, gymId?: string, assignedCoachUid?: string}>} users
  */
+const STAFF = new Set(["coach", "owner", "admin"]);
+
 function auditCoachLinks(users) {
   const byId = new Map(users.map((u) => [u.id, u]));
   const players = users.filter((u) => (u.role || "").toLowerCase() === "player" && u.gymId);
@@ -38,7 +41,9 @@ function auditCoachLinks(users) {
     if (!c) { out.noCoach.push(p.id); continue; }
     const coach = byId.get(c);
     if (!coach) { out.coachMissing.push(p.id); continue; }
-    if ((coach.role || "").toLowerCase() !== "coach") { out.notACoach.push(p.id); continue; }
+    // canReadPlayerHealth accepts whoever the player is assigned to, as long
+    // as they are staff: a coach, or an owner/admin coaching the player.
+    if (!STAFF.has((coach.role || "").toLowerCase())) { out.notACoach.push(p.id); continue; }
     if (coach.gymId !== p.gymId) { out.otherGym.push(p.id); continue; }
     out.linked++;
     coached.add(c);
@@ -65,7 +70,7 @@ async function main() {
   console.log(`مربوطون بكوتش صحيح من نفس النادي: ${r.linked}`);
   console.log(`بلا كوتش (لن يرى أي كوتش سجلهم): ${r.noCoach.length}  ${list(r.noCoach)}`);
   console.log(`الكوتش المسند غير موجود: ${r.coachMissing.length}  ${list(r.coachMissing)}`);
-  console.log(`المسند ليس كوتشًا: ${r.notACoach.length}  ${list(r.notACoach)}`);
+  console.log(`المسند ليس من الطاقم (لا كوتش ولا مالك ولا أدمن): ${r.notACoach.length}  ${list(r.notACoach)}`);
   console.log(`الكوتش من نادٍ آخر: ${r.otherGym.length}  ${list(r.otherGym)}`);
   console.log(`كوتشات بلا لاعبين: ${r.coachesWithoutPlayers.length}`);
   console.log(r.ready ? "النتيجة: لا روابط مكسورة." : "النتيجة: أصلح الروابط أعلاه قبل النشر، أو اقبل ألا يراها أي كوتش.");
