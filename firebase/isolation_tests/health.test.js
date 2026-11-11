@@ -111,3 +111,71 @@ test("the super admin keeps access", async () => {
   await assertSucceeds(getDoc(doc(as("sa"), LOG)));
   await assertSucceeds(getDoc(doc(as("sa"), WEEK)));
 });
+
+// ── Deployment readiness (final review, item 04) ─────────────────────────────
+
+test("an old player record with no assignedCoachUid: no coach reads the pain records, management and the player still do", async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, "users/pOld"), user("pOld", "player", "g1"));
+    await setDoc(doc(db, "users/pOld/workoutHistory/s1"), {
+      userId: "pOld", durationMinutes: 30, completedSets: 3, totalSets: 3,
+      exercisesLog: [{ name: "Squat", sets: [{ kg: 40, reps: 8, pain: true }] }],
+    });
+    await setDoc(doc(db, "users/pOld/weeklyReviews/2026-11-09"), { painRegion: "back" });
+  });
+  for (const uid of ["coach1", "coach1b"]) {
+    await assertFails(getDoc(doc(as(uid), "users/pOld/workoutHistory/s1")));
+    await assertFails(getDoc(doc(as(uid), "users/pOld/weeklyReviews/2026-11-09")));
+  }
+  for (const uid of ["owner1", "admin1", "pOld"]) {
+    await assertSucceeds(getDoc(doc(as(uid), "users/pOld/workoutHistory/s1")));
+  }
+});
+
+test("a signed-out request reaches nothing", async () => {
+  const db = env.unauthenticatedContext().firestore();
+  await assertFails(getDoc(doc(db, LOG)));
+  await assertFails(getDoc(doc(db, WEEK)));
+  await assertFails(setDoc(doc(db, "users/p1/workoutHistory/x"), { userId: "p1" }));
+});
+
+test("a signed-in account with no club and no role reaches nothing", async () => {
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "users/stranger"), user("stranger", "player", ""));
+  });
+  const db = as("stranger");
+  await assertFails(getDoc(doc(db, LOG)));
+  await assertFails(getDoc(doc(db, WEEK)));
+});
+
+test("the player cannot write the coach's clearance or the specialist's return instructions on themselves", async () => {
+  const db = as("p1");
+  await assertFails(updateDoc(doc(db, "users/p1"), {
+    "healthClearance.returnGuide": { ready: true, startPct: 100 },
+  }));
+  await assertFails(updateDoc(doc(db, "users/p1"), {
+    healthClearance: { byUid: "p1", byName: "me" },
+  }));
+  // Their own answers (healed, assessed, the specialist's words as they tell them) are theirs.
+  await assertSucceeds(updateDoc(doc(db, "users/p1"), {
+    healthScreen: { answers: { injury: false }, healed: { injuries: ["knee_pain"], assessed: "yes", note: "light" } },
+  }));
+});
+
+test("the assigned coach can enter the specialist's return instructions", async () => {
+  await assertSucceeds(updateDoc(doc(as("coach1"), "users/p1"), {
+    "healthClearance.returnGuide": { ready: false, note: "scan first" },
+    "healthClearance.returnGuideBy": "Coach One",
+  }));
+});
+
+// FINDING, not changed here (needs the owner's decision): any coach of the
+// club may still update a player's document — the health check answers and
+// the clearance included — and delete it, whether assigned or not. Kept as a
+// test so the behaviour is visible; see docs/training/RULES_DEPLOY_PLAN.md.
+test("FINDING: an unassigned coach of the same club can still write a player's clearance", async () => {
+  await assertSucceeds(updateDoc(doc(as("coach1b"), "users/p1"), {
+    "healthClearance.returnGuide": { ready: true, startPct: 100 },
+  }));
+});

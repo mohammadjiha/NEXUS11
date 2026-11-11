@@ -96,6 +96,11 @@ class TrainingCheckCards extends ConsumerWidget {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (comeback?.pending ?? false) notifier.startNewBlockToday();
         notifier.settleExpired();
+        // The block moves on by the weeks trained, not the calendar alone
+        // (block_progress.dart). Only once the log has loaded: an empty
+        // list is "not loaded yet" as much as "nothing done".
+        final times = sessionTimes(ref.read(workoutHistoryProvider));
+        if (times.isNotEmpty) notifier.settleBlock(times);
       });
     }
     final level = WorkoutPlanEngine.normalizeLevel(st.experienceLevel);

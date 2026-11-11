@@ -105,6 +105,9 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
     final liftsNew = WorkoutPlanEngine.mainLiftsChange(pos.block, level);
 
     final weekNo = pos.week + 1;
+    // Weeks the block was extended (block_progress.dart): the training week
+    // and the calendar week differ by that much.
+    final extended = SplitSetupDataNotifier.extensionsNow(setup, now);
     // The 5th week is the review point: the sets are cut only when the
     // block calls for it (lighterWeekReason), and the player can choose
     // either way.
@@ -133,9 +136,15 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
         ? (fullDeload
             ? L.t('Lighter week', 'أسبوع خفيف')
             : L.t('Easier week', 'أسبوع أهدى'))
-        : L.t('Block ${pos.block + 1} · week $weekNo of ${WorkoutPlanEngine.blockWeeks}',
-            'الدورة ${pos.block + 1} · الأسبوع $weekNo من ${WorkoutPlanEngine.blockWeeks}');
+        : L.t('Block ${pos.block + 1} · training week $weekNo of ${WorkoutPlanEngine.blockWeeks}',
+            'الدورة ${pos.block + 1} · أسبوع التمرين $weekNo من ${WorkoutPlanEngine.blockWeeks}');
+    final calendarLine = extended == 0
+        ? ''
+        : L.t(
+            'Calendar week ${weekNo + extended} of the block: extended by $extended week${extended == 1 ? '' : 's'} because a week had fewer than half its sessions. Nothing to make up.',
+            'أسبوع التقويم ${weekNo + extended} من الدورة: انمدّت $extended أسبوع لأن أسبوع كان فيه أقل من نص حصصه. ما في شي تعوّضه.');
     final blockLine = [
+      if (calendarLine.isNotEmpty) calendarLine,
       if (emphasis == 'heavy')
         L.t('A heavy block: each main lift at 4-6 reps, with longer rest.',
             'دورة قوة: كل تمرين أساسي 4-6 تكرارات أثقل، وراحة أطول.'),
