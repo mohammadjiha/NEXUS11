@@ -18,6 +18,7 @@
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
@@ -39,7 +40,6 @@ class ChangePasswordScreen extends ConsumerStatefulWidget {
 }
 
 class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
-  final _formKey = GlobalKey<FormState>();
   final _newPassCtrl = TextEditingController();
   final _confirmPassCtrl = TextEditingController();
 
@@ -47,6 +47,25 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   bool _obscureConfirm = true;
   bool _loading = false;
   String? _errorMessage;
+
+  /// Set on the first tap of save: from then on unmet rules and the fields
+  /// that break them turn red, instead of shouting before anything is typed.
+  bool _submitted = false;
+
+  bool get _longEnough => _newPassCtrl.text.trim().length >= 8;
+  bool get _matches =>
+      _confirmPassCtrl.text.isNotEmpty &&
+      _confirmPassCtrl.text == _newPassCtrl.text;
+
+  @override
+  void initState() {
+    super.initState();
+    // Rebuild on every keystroke so the rule checklist ticks live.
+    _newPassCtrl.addListener(_onChanged);
+    _confirmPassCtrl.addListener(_onChanged);
+  }
+
+  void _onChanged() => setState(() {});
 
   @override
   void dispose() {
@@ -56,7 +75,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    if (!_longEnough || !_matches) {
+      setState(() => _submitted = true);
+      return;
+    }
 
     setState(() {
       _loading = true;
@@ -103,214 +126,435 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     }
   }
 
+
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Hp.fill,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        automaticallyImplyLeading: false, // no back — this screen is mandatory
-        title: Text(
-          'change_password'.tr(context),
-          style: TextStyle(
-            color: Hp.ink,
-            fontSize: 17.sp,
-            fontWeight: FontWeight.w700,
+    final newBad = _submitted && !_longEnough;
+    final confirmBad = _submitted && !_matches;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // White status-bar icons over the navy header.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Hp.ground,
+        resizeToAvoidBottomInset: true,
+        body: SingleChildScrollView(
+          padding: EdgeInsets.only(
+            bottom: 3.h + MediaQuery.viewInsetsOf(context).bottom,
           ),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const AppGlyph(PhosphorIconsDuotone.signOut, color: Hp.ink),
-            onPressed: () async {
-              await ref.read(authRepositoryProvider).endSession();
-            },
-          ),
-        ],
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 3.h),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Explanation banner ──────────────────────────────────────
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.all(4.w),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF0A64B0).withAlpha(20),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: const Color(0xFF0A64B0).withAlpha(60),
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      AppGlyph(
-                        PhosphorIconsDuotone.lock,
-                        color: const Color(0xFF0A64B0),
-                        size: 18.sp,
-                      ),
-                      SizedBox(width: 3.w),
-                      Expanded(
-                        child: Text(
-                          'temp_password_notice'.tr(context),
-                          style: TextStyle(
-                            fontSize: 12.sp,
-                            color: const Color(0xFF0A64B0),
-                            fontWeight: FontWeight.w500,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _Header(
+                onSignOut: () async {
+                  await ref.read(authRepositoryProvider).endSession();
+                },
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: 5.w),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    SizedBox(height: 3.h),
+                    // ── The two fields, in one card ─────────────────────────
+                    Container(
+                      padding: EdgeInsets.all(4.5.w),
+                      decoration: Hp.card,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _PasswordField(
+                            label: 'new_password'.tr(context),
+                            hint: 'password_min_8'.tr(context),
+                            controller: _newPassCtrl,
+                            obscure: _obscureNew,
+                            ok: _longEnough,
+                            error: newBad,
+                            enabled: !_loading,
+                            onToggle: () =>
+                                setState(() => _obscureNew = !_obscureNew),
                           ),
+                          SizedBox(height: 2.h),
+                          _PasswordField(
+                            label: 'confirm_password'.tr(context),
+                            hint: 'confirm_password'.tr(context),
+                            controller: _confirmPassCtrl,
+                            obscure: _obscureConfirm,
+                            ok: _matches && _longEnough,
+                            error: confirmBad,
+                            enabled: !_loading,
+                            onToggle: () => setState(
+                              () => _obscureConfirm = !_obscureConfirm,
+                            ),
+                          ),
+                          SizedBox(height: 2.2.h),
+                          // ── Live rules ────────────────────────────────────
+                          _Rule(
+                            text: 'password_min_8'.tr(context),
+                            met: _longEnough,
+                            failed: newBad,
+                          ),
+                          SizedBox(height: 1.h),
+                          _Rule(
+                            text: 'passwords_match'.tr(context),
+                            met: _matches,
+                            failed: confirmBad,
+                          ),
+                        ],
+                      ),
+                    ),
+
+                    // ── Error from Firebase ─────────────────────────────────
+                    if (_errorMessage != null) ...[
+                      SizedBox(height: 2.h),
+                      Container(
+                        padding: EdgeInsets.all(3.5.w),
+                        decoration: BoxDecoration(
+                          color: Hp.dangerBg,
+                          borderRadius: BorderRadius.circular(3.5.w),
+                        ),
+                        child: Row(
+                          children: [
+                            AppGlyph(
+                              PhosphorIconsDuotone.warningCircle,
+                              color: Hp.danger,
+                              size: 16.sp,
+                            ),
+                            SizedBox(width: 2.5.w),
+                            Expanded(
+                              child: Text(
+                                _errorMessage!,
+                                style: TextStyle(
+                                  color: Hp.danger,
+                                  fontSize: 11.5.sp,
+                                  fontWeight: FontWeight.w600,
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
-                  ),
-                ),
 
-                SizedBox(height: 4.h),
+                    SizedBox(height: 3.5.h),
 
-                // ── New password ────────────────────────────────────────────
-                Text(
-                  'new_password'.tr(context),
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Hp.ink,
-                  ),
-                ),
-                SizedBox(height: 1.h),
-                TextFormField(
-                  controller: _newPassCtrl,
-                  obscureText: _obscureNew,
-                  style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                  decoration: InputDecoration(
-                    hintText: 'password_min_8'.tr(context),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide.none,
-                    ),
-                    suffixIcon: IconButton(
-                      icon: AppGlyph(
-                        _obscureNew
-                            ? PhosphorIconsDuotone.eyeSlash
-                            : PhosphorIconsDuotone.eye,
-                        color: Hp.muted,
+                    // ── Save ────────────────────────────────────────────────
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(4.w),
+                        boxShadow: _loading ? null : Hp.orangeShadow,
                       ),
-                      onPressed: () =>
-                          setState(() => _obscureNew = !_obscureNew),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'field_required'.tr(context);
-                    }
-                    if (v.trim().length < 8) {
-                      return 'password_min_8'.tr(context);
-                    }
-                    return null;
-                  },
-                ),
-
-                SizedBox(height: 2.5.h),
-
-                // ── Confirm password ────────────────────────────────────────
-                Text(
-                  'confirm_password'.tr(context),
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w600,
-                    color: Hp.ink,
-                  ),
-                ),
-                SizedBox(height: 1.h),
-                TextFormField(
-                  controller: _confirmPassCtrl,
-                  obscureText: _obscureConfirm,
-                  style: TextStyle(color: Colors.black, fontSize: 15.sp),
-                  decoration: InputDecoration(
-                    hintText: 'confirm_password'.tr(context),
-                    filled: true,
-                    fillColor: Colors.white,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                      borderSide: BorderSide.none,
-                    ),
-                    suffixIcon: IconButton(
-                      icon: AppGlyph(
-                        _obscureConfirm
-                            ? PhosphorIconsDuotone.eyeSlash
-                            : PhosphorIconsDuotone.eye,
-                        color: Hp.muted,
-                      ),
-                      onPressed: () =>
-                          setState(() => _obscureConfirm = !_obscureConfirm),
-                    ),
-                  ),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) {
-                      return 'field_required'.tr(context);
-                    }
-                    if (v != _newPassCtrl.text) {
-                      return 'passwords_do_not_match'.tr(context);
-                    }
-                    return null;
-                  },
-                ),
-
-                // ── Error message ───────────────────────────────────────────
-                if (_errorMessage != null) ...[
-                  SizedBox(height: 2.h),
-                  Text(
-                    _errorMessage!,
-                    style: TextStyle(color: Colors.red, fontSize: 11.sp),
-                  ),
-                ],
-
-                SizedBox(height: 4.h),
-
-                // ── Submit button ───────────────────────────────────────────
-                SizedBox(
-                  width: double.infinity,
-                  height: 6.h,
-                  child: ElevatedButton(
-                    onPressed: _loading ? null : _submit,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF0A64B0),
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: _loading
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2,
+                      child: SizedBox(
+                        height: 6.5.h,
+                        child: ElevatedButton(
+                          onPressed: _loading ? null : _submit,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Hp.orange,
+                            foregroundColor: Hp.onOrange,
+                            disabledBackgroundColor: Hp.orange.withValues(
+                              alpha: 0.6,
                             ),
-                          )
-                        : Text(
-                            'save_password'.tr(context),
-                            style: TextStyle(
-                              fontSize: 14.sp,
-                              fontWeight: FontWeight.w700,
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(4.w),
                             ),
                           ),
-                  ),
+                          child: _loading
+                              ? const SizedBox(
+                                  width: 22,
+                                  height: 22,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.4,
+                                  ),
+                                )
+                              : Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    AppGlyph(
+                                      PhosphorIconsDuotone.shieldCheck,
+                                      size: 16.sp,
+                                      color: Hp.onOrange,
+                                    ),
+                                    SizedBox(width: 2.w),
+                                    Text(
+                                      'save_password'.tr(context),
+                                      style: TextStyle(
+                                        fontSize: 14.sp,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Navy header: sign-out on the trailing edge (no back — this screen is
+/// mandatory), a key in a raised tile, the title and why it is asked.
+class _Header extends StatelessWidget {
+  const _Header({required this.onSignOut});
+
+  final VoidCallback onSignOut;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: EdgeInsetsDirectional.fromSTEB(
+        5.w,
+        MediaQuery.paddingOf(context).top + 1.h,
+        5.w,
+        3.5.h,
+      ),
+      decoration: BoxDecoration(
+        color: Hp.hero,
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(8.w)),
+        boxShadow: Hp.heroShadow,
+      ),
+      child: Column(
+        children: [
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: TextButton.icon(
+              onPressed: onSignOut,
+              style: TextButton.styleFrom(
+                foregroundColor: Hp.onHeroMuted,
+                backgroundColor: Colors.white.withValues(alpha: 0.08),
+                padding: EdgeInsets.symmetric(horizontal: 3.5.w),
+                minimumSize: const Size(44, 40),
+                shape: const StadiumBorder(),
+              ),
+              icon: AppGlyph(
+                PhosphorIconsDuotone.signOut,
+                size: 14.sp,
+                color: Hp.onHeroMuted,
+                matchTextDirection: true,
+              ),
+              label: Text(
+                'logout'.tr(context),
+                style: TextStyle(fontSize: 11.sp, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+          SizedBox(height: 1.5.h),
+          Container(
+            width: 20.w,
+            height: 20.w,
+            decoration: BoxDecoration(
+              color: Hp.heroRaised,
+              borderRadius: BorderRadius.circular(6.w),
+              border: Border.all(
+                color: Hp.onHeroAccent.withValues(alpha: 0.25),
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: Hp.orange.withValues(alpha: 0.35),
+                  blurRadius: 26,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Center(
+              child: AppGlyph(
+                PhosphorIconsDuotone.lockKey,
+                size: 10.w,
+                color: Hp.onHeroAccent,
+              ),
+            ),
+          ),
+          SizedBox(height: 2.2.h),
+          Text(
+            'change_password'.tr(context),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 20.sp,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+              letterSpacing: -0.3,
+            ),
+          ),
+          SizedBox(height: 1.h),
+          Text(
+            'temp_password_notice'.tr(context),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w500,
+              color: Hp.onHeroMuted,
+              height: 1.6,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A password field in the login screen's style: filled, rounded, lights up
+/// indigo once valid and red once a save attempt finds it wrong.
+class _PasswordField extends StatelessWidget {
+  const _PasswordField({
+    required this.label,
+    required this.hint,
+    required this.controller,
+    required this.obscure,
+    required this.ok,
+    required this.error,
+    required this.enabled,
+    required this.onToggle,
+  });
+
+  final String label;
+  final String hint;
+  final TextEditingController controller;
+  final bool obscure;
+  final bool ok;
+  final bool error;
+  final bool enabled;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    final accent = error ? Hp.danger : (ok ? Hp.orange : null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: EdgeInsetsDirectional.only(start: 1.w),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5.sp,
+              fontWeight: FontWeight.w700,
+              color: Hp.ink,
+            ),
+          ),
+        ),
+        SizedBox(height: 0.9.h),
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          decoration: BoxDecoration(
+            color: accent != null ? Hp.surface : Hp.fill,
+            borderRadius: BorderRadius.circular(3.5.w),
+            border: Border.all(
+              color: accent ?? Hp.line,
+              width: accent != null ? 1.5 : 1,
+            ),
+          ),
+          padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.w),
+          child: Row(
+            children: [
+              AppGlyph(
+                PhosphorIconsDuotone.lock,
+                color: accent ?? Hp.muted,
+                size: 18,
+              ),
+              SizedBox(width: 2.5.w),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  readOnly: !enabled,
+                  obscureText: obscure,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  // A password is Latin text: typed left to right, but kept
+                  // against the label's edge in the Arabic layout.
+                  textDirection: TextDirection.ltr,
+                  textAlign: isAr ? TextAlign.right : TextAlign.left,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Hp.ink,
+                  ),
+                  cursorColor: Hp.orange,
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: TextStyle(
+                      color: Hp.faint,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    // The container above draws the field; switch off the
+                    // theme's own fill and outline so they don't nest.
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    disabledBorder: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 1.6.h),
+                  ),
+                ),
+              ),
+              IconButton(
+                onPressed: onToggle,
+                tooltip: obscure
+                    ? 'auth_show_password'.tr(context)
+                    : 'auth_hide_password'.tr(context),
+                constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+                padding: EdgeInsets.zero,
+                icon: AppGlyph(
+                  obscure
+                      ? PhosphorIconsDuotone.eyeSlash
+                      : PhosphorIconsDuotone.eye,
+                  color: Hp.muted,
+                  size: 20,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One line of the checklist under the fields: grey circle while unmet,
+/// green tick once met, red after a save attempt that it blocked.
+class _Rule extends StatelessWidget {
+  const _Rule({required this.text, required this.met, required this.failed});
+
+  final String text;
+  final bool met;
+  final bool failed;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = met ? Hp.goodText : (failed ? Hp.danger : Hp.muted);
+    return Row(
+      children: [
+        AppGlyph(
+          met
+              ? PhosphorIconsDuotone.checkCircle
+              : (failed
+                    ? PhosphorIconsDuotone.warningCircle
+                    : PhosphorIconsDuotone.circle),
+          size: 15.sp,
+          color: color,
+        ),
+        SizedBox(width: 2.w),
+        Expanded(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 11.5.sp,
+              fontWeight: FontWeight.w600,
+              color: color,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

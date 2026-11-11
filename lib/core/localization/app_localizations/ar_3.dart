@@ -452,6 +452,7 @@ final Map<String, String> _arStrings3 = {
   'confirm_password': 'تأكيد كلمة المرور',
   'password_min_8': '8 أحرف على الأقل',
   'passwords_do_not_match': 'كلمتا المرور غير متطابقتين',
+  'passwords_match': 'كلمتا المرور متطابقتان',
   'save_password': 'حفظ كلمة المرور',
   'field_required': 'هذا الحقل مطلوب',
   'session_expired': 'انتهت الجلسة. يرجى تسجيل الدخول مجدداً.',
@@ -759,6 +760,8 @@ final Map<String, String> _arStrings3 = {
   'force_update_desc':
       'يتوفر إصدار جديد من نيكسس. الرجاء تحديث التطبيق للمتابعة — هذا الإصدار لم يعد مدعومًا.',
   'force_update_button': 'حدّث الآن',
+  'force_update_badge': 'إصدار جديد متوفر',
+  'force_update_data_safe': 'بياناتك وتقدّمك محفوظة على حسابك، ولن يتأثر شيء بالتحديث.',
   // ── coach_player_detail_screen.dart (follow-up fixes) ──
   'subscription_updated_success': 'تم تعديل الاشتراك ✅',
   'workout_done_today_locked': 'تم التمرين اليوم — مقفول',
