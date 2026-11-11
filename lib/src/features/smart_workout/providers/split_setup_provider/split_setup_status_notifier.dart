@@ -106,6 +106,9 @@ class WorkoutDay {
 }
 
 // A simple provider to hold the wizard state in memory
+/// How many plan changes [SplitSetupData.planChanges] keeps.
+const kPlanChangesKept = 20;
+
 class SplitSetupData {
   final int daysPerWeek;
   final String splitType;
@@ -230,6 +233,18 @@ class SplitSetupData {
   /// usual («بكمّل عادي»); -1 = none.
   final int keepGoingBlock;
 
+  /// The plan's change log, newest last (at most [kPlanChangesKept]):
+  /// {v, at, notes} — each profile edit that changed the plan, what it
+  /// changed (plan_explainer planChangeNotes) and when. [planVersion] is the
+  /// newest v; every logged session carries the version it was trained on.
+  /// The history itself is never touched by a change.
+  final List<Map<String, dynamic>> planChanges;
+
+  /// The plan's current version: 0 before any recorded change.
+  int get planVersion => planChanges.isEmpty
+      ? 0
+      : ((planChanges.last['v'] as num?)?.toInt() ?? planChanges.length);
+
   /// Temporary situations, each until its day (inclusive):
   ///   sick     — no training; the days after it come back lighter;
   ///   travel   — the plan uses what is at hand ([travelKit], like home);
@@ -333,6 +348,7 @@ class SplitSetupData {
     this.levelBefore = '',
     this.levelDownBlock = -1,
     this.keepGoingBlock = -1,
+    this.planChanges = const [],
     this.sickUntil,
     this.comebackFrom,
     this.comebackReason = '',
@@ -381,6 +397,7 @@ class SplitSetupData {
     String? levelBefore,
     int? levelDownBlock,
     int? keepGoingBlock,
+    List<Map<String, dynamic>>? planChanges,
     DateTime? sickUntil,
     bool clearSick = false,
     DateTime? comebackFrom,
@@ -431,6 +448,7 @@ class SplitSetupData {
       levelBefore: levelBefore ?? this.levelBefore,
       levelDownBlock: levelDownBlock ?? this.levelDownBlock,
       keepGoingBlock: keepGoingBlock ?? this.keepGoingBlock,
+      planChanges: planChanges ?? this.planChanges,
       sickUntil: clearSick ? null : (sickUntil ?? this.sickUntil),
       comebackFrom: comebackFrom ?? this.comebackFrom,
       comebackReason: comebackReason ?? this.comebackReason,
@@ -480,6 +498,7 @@ class SplitSetupData {
       'levelBefore': levelBefore,
       'levelDownBlock': levelDownBlock,
       'keepGoingBlock': keepGoingBlock,
+      if (planChanges.isNotEmpty) 'planChanges': planChanges,
       'sickUntil': sickUntil?.toIso8601String(),
       'comebackFrom': comebackFrom?.toIso8601String(),
       'comebackReason': comebackReason,
@@ -559,6 +578,11 @@ class SplitSetupData {
           json['levelBefore'] is String ? json['levelBefore'] as String : '',
       levelDownBlock: (json['levelDownBlock'] as num?)?.toInt() ?? -1,
       keepGoingBlock: (json['keepGoingBlock'] as num?)?.toInt() ?? -1,
+      planChanges: [
+        if (json['planChanges'] is List)
+          for (final c in json['planChanges'] as List)
+            if (c is Map) Map<String, dynamic>.from(c),
+      ],
       sickUntil: _date(json['sickUntil']),
       comebackFrom: _date(json['comebackFrom']),
       comebackReason: json['comebackReason'] is String

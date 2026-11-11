@@ -399,6 +399,10 @@ extension _SetsRestAndFinish on _ActiveSessionScreenState {
           ? 'coach'
           : 'self',
       readiness: _readinessLog,
+      // The own plan's version: which plan this session was trained on.
+      planVersion: _isCoachSession
+          ? null
+          : ref.read(splitSetupDataProvider).value?.planVersion,
     );
     // «بطاقة إنجاز»: what this session reached — read before it is saved
     // and before the records below move on.

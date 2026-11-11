@@ -38,6 +38,10 @@ class CompletedSession {
   /// (exercisesLog). Null when it wasn't asked or was skipped.
   final Map<String, dynamic>? readiness;
 
+  /// The plan version (SplitSetupData.planVersion) this session was trained
+  /// on; null before versions existed, or on a coach's plan.
+  final int? planVersion;
+
   CompletedSession({
     required this.date,
     required this.dayName,
@@ -51,6 +55,7 @@ class CompletedSession {
     this.exercisesLog,
     this.source = 'self',
     this.readiness,
+    this.planVersion,
   });
 
   bool get isFromCoach => source == 'coach';
@@ -87,6 +92,7 @@ class CompletedSession {
       if (exercisesLog != null) 'exercisesLog': exercisesLog,
       'source': source,
       'readiness': ?readiness,
+      'planVersion': ?planVersion,
     };
   }
 
@@ -106,6 +112,7 @@ class CompletedSession {
       readiness: json['readiness'] is Map
           ? Map<String, dynamic>.from(json['readiness'] as Map)
           : null,
+      planVersion: (json['planVersion'] as num?)?.toInt(),
     );
   }
 }

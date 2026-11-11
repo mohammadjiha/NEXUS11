@@ -311,6 +311,26 @@ class SplitSetupDataNotifier extends AsyncNotifier<SplitSetupData> {
 
   /// «بكمّل عادي»: this block's lighter week is trained as a normal week
   /// (one more rep in reserve), or back to the lighter week with [on] false.
+  /// Records a profile edit that changed the plan: a new plan version with
+  /// what changed ([notes]) and when. Sessions logged from now on carry it.
+  void recordPlanChange(List<String> notes) {
+    final current = state.value;
+    if (current == null || notes.isEmpty) return;
+    final log = [
+      ...current.planChanges,
+      {
+        'v': current.planVersion + 1,
+        'at': DateTime.now().toIso8601String(),
+        'notes': notes,
+      },
+    ];
+    _commit(current.copyWith(
+      planChanges: log.length > kPlanChangesKept
+          ? log.sublist(log.length - kPlanChangesKept)
+          : log,
+    ));
+  }
+
   void keepGoingThisBlock({bool on = true}) {
     final current = state.value;
     if (current == null) return;

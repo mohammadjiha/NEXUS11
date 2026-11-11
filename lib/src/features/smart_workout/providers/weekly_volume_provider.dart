@@ -12,11 +12,65 @@ class MuscleVolume {
   final int done;
   final int planned;
 
+  /// Sets done this week in which this muscle only HELPED (a secondary
+  /// muscle of the exercise, from the catalog): shown apart, as an
+  /// estimate. Never added to [done], never used by the plan.
+  final int indirect;
+
   const MuscleVolume({
     required this.muscle,
     required this.done,
     required this.planned,
+    this.indirect = 0,
   });
+}
+
+/// The catalog's secondary-muscle names → the muscles this card shows.
+const Map<String, String> _secondaryGroup = {
+  'chest': 'Chest',
+  'shoulders': 'Shoulders',
+  'triceps': 'Triceps',
+  'biceps': 'Biceps',
+  'abs': 'Abs',
+  'traps': 'Traps',
+  'forearms': 'Forearms',
+  'upper back': 'Back',
+  'middle back': 'Back',
+  'lower back': 'Back',
+  'lats': 'Back',
+  'glutes': 'Legs',
+  'hamstrings': 'Legs',
+  'quads': 'Legs',
+  'calves': 'Legs',
+  'adductors': 'Legs',
+  'abductors': 'Legs',
+  'hip flexors': 'Legs',
+};
+
+/// The muscles that help in an exercise of [primary] whose catalog lists
+/// [secondary] ("Shoulders, Triceps"), once each, without [primary] itself.
+Set<String> helperMusclesOf(String secondary, String primary) => {
+  for (final part in secondary.split(','))
+    if (_secondaryGroup[part.trim().toLowerCase()] case final g?)
+      if (g != primary) g,
+};
+
+/// Done sets per helper muscle: for each logged exercise ([name] → its
+/// done set count), every helper muscle gets that count once. A set counts
+/// once per muscle, whatever the number of helpers listed for it.
+Map<String, int> indirectSets(
+  Map<String, int> doneSetsByExercise,
+  Map<String, ({String primary, String secondary})> catalogOf,
+) {
+  final out = <String, int>{};
+  for (final e in doneSetsByExercise.entries) {
+    final c = catalogOf[e.key];
+    if (c == null || e.value <= 0) continue;
+    for (final g in helperMusclesOf(c.secondary, c.primary)) {
+      out[g] = (out[g] ?? 0) + e.value;
+    }
+  }
+  return out;
 }
 
 /// The useful weekly range of hard sets per muscle for a level: enough to
@@ -43,6 +97,11 @@ final weeklyVolumeProvider = Provider<List<MuscleVolume>>((ref) {
     for (final e in catalog.entries)
       for (final ex in e.value) ex.name: e.key,
   };
+  final helpersOf = <String, ({String primary, String secondary})>{
+    for (final e in catalog.entries)
+      for (final ex in e.value)
+        ex.name: (primary: e.key, secondary: ex.secondaryMuscles),
+  };
 
   final now = DateTime.now();
   final today = DateTime(now.year, now.month, now.day);
@@ -51,6 +110,7 @@ final weeklyVolumeProvider = Provider<List<MuscleVolume>>((ref) {
 
   // Done: every set not skipped, in sessions logged since Saturday.
   final done = <String, int>{};
+  final doneByExercise = <String, int>{};
   for (final s in ref.watch(workoutHistoryProvider)) {
     final at = s.timestamp;
     if (at == null || at.isBefore(weekStart)) continue;
@@ -63,7 +123,10 @@ final weeklyVolumeProvider = Provider<List<MuscleVolume>>((ref) {
       final sets = ex['sets'];
       if (sets is! List) continue;
       final n = sets.where((x) => x is Map && x['skipped'] != true).length;
-      if (n > 0) done[mg] = (done[mg] ?? 0) + n;
+      if (n > 0) {
+        done[mg] = (done[mg] ?? 0) + n;
+        doneByExercise[name] = (doneByExercise[name] ?? 0) + n;
+      }
     }
   }
 
@@ -84,6 +147,8 @@ final weeklyVolumeProvider = Provider<List<MuscleVolume>>((ref) {
     }
   }
 
+  final indirect = indirectSets(doneByExercise, helpersOf);
+
   return [
     for (final mg in [..._shownMuscles, 'Traps', 'Forearms'])
       if (_shownMuscles.contains(mg) ||
@@ -93,6 +158,7 @@ final weeklyVolumeProvider = Provider<List<MuscleVolume>>((ref) {
           muscle: mg,
           done: done[mg] ?? 0,
           planned: planned[mg] ?? 0,
+          indirect: indirect[mg] ?? 0,
         ),
   ];
 });

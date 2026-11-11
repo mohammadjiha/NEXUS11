@@ -28,6 +28,10 @@ analyzer:
     - "**/*.freezed.dart"
     - "lib/firebase_options.dart"
     - "tools/training_data/dart/**"  # prompt generators, copied into test/ to run
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
 
 linter:
   rules:
