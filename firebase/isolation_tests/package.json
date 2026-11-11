@@ -4,8 +4,9 @@
   "description": "Club isolation, sign-up and account rules on the Firestore emulator: who may read or change whose data.",
   "scripts": {
     "test": "cd ../.. && firebase emulators:exec --only firestore --project demo-isolation \"node --test --test-concurrency=1 firebase/isolation_tests/rules.test.js\"",
-    "test:all": "cd ../.. && NODE_PATH=firebase/isolation_tests/node_modules firebase emulators:exec --only firestore --project demo-rules \"node --test --test-concurrency=1 firebase/isolation_tests/rules.test.js firebase/isolation_tests/chat.test.js firebase/finance_tests/rules.test.js firebase/oversight_tests/rules.test.js firebase/trial_tests/rules.test.js\"",
-    "test:chat": "cd ../.. && firebase emulators:exec --only firestore --project demo-chat \"node --test --test-concurrency=1 firebase/isolation_tests/chat.test.js\""
+    "test:all": "cd ../.. && NODE_PATH=firebase/isolation_tests/node_modules firebase emulators:exec --only firestore --project demo-rules \"node --test --test-concurrency=1 firebase/isolation_tests/rules.test.js firebase/isolation_tests/chat.test.js firebase/isolation_tests/health.test.js firebase/finance_tests/rules.test.js firebase/oversight_tests/rules.test.js firebase/trial_tests/rules.test.js\"",
+    "test:chat": "cd ../.. && firebase emulators:exec --only firestore --project demo-chat \"node --test --test-concurrency=1 firebase/isolation_tests/chat.test.js\"",
+    "test:health": "cd ../.. && firebase emulators:exec --only firestore --project demo-health \"node --test --test-concurrency=1 firebase/isolation_tests/health.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.0",

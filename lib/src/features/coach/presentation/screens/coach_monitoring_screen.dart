@@ -94,6 +94,32 @@ class _CoachMonitoringScreenState extends ConsumerState<CoachMonitoringScreen> {
           children: [
             _buildTopbar(player, context),
             _buildTabs(),
+            // firestore.rules (canReadPlayerHealth): the training log holds
+            // pain and illness answers, so only the player's assigned coach
+            // and the club's owner/admin read it. Say so, instead of an
+            // empty history that looks like no training.
+            if (historyAsync.error.toString().contains('permission-denied'))
+              Container(
+                width: double.infinity,
+                margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+                padding: EdgeInsets.all(3.w),
+                decoration: BoxDecoration(
+                  color: Hp.warnBg,
+                  borderRadius: BorderRadius.circular(3.w),
+                ),
+                child: Text(
+                  L.t(
+                    "This player isn't assigned to you. Their training log and pain answers are visible to their own coach and the club's management only.",
+                    'هذا اللاعب مش مسند إلك. سجل تمارينه وإجابات الألم بيشوفها كوتشه المسؤول وإدارة النادي بس.',
+                  ),
+                  style: TextStyle(
+                    fontSize: 12.sp,
+                    fontWeight: FontWeight.w700,
+                    color: Hp.ink,
+                    height: 1.4,
+                  ),
+                ),
+              ),
             Expanded(
               child: SingleChildScrollView(
                 padding: EdgeInsets.only(bottom: 10.h),

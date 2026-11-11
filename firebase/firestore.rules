@@ -325,6 +325,18 @@ service cloud.firestore {
       return getAfter(/databases/$(database)/documents/users/$(userId)).data.gymId;
     }
 
+    /// Staff who may READ a player's training log and its pain/illness
+    /// answers (workoutHistory, weeklyReviews): the club's owner or admin,
+    /// or the coach the player is assigned to — not every coach in the club.
+    /// Staff never write these: the player's app does, and the server.
+    function canReadPlayerHealth(userId) {
+      return signedIn() &&
+        userGymId(userId) == currentUserGymId() &&
+        (currentUserRole() in ['owner', 'admin'] ||
+         (currentUserRole() == 'coach' &&
+          get(/databases/$(database)/documents/users/$(userId)).data.assignedCoachUid == request.auth.uid));
+    }
+
     // The full "is this player's account actually usable right now" check —
     // subscription not expired, not suspended, not frozen — evaluated
     // server-side against request.time/the stored flags rather than the
@@ -1721,7 +1733,9 @@ service cloud.firestore {
           request.resource.data.completedSets <= request.resource.data.totalSets &&
           request.resource.data.totalSets <= 200 &&
           withinSizeLimit(50000);
-        allow read, write: if canManageGym() && userGymId(userId) == currentUserGymId();
+        // Pain, illness and effort live in these logs: read-only for the
+        // club's owner/admin and the player's assigned coach.
+        allow read: if canReadPlayerHealth(userId);
       }
 
       match /routines/{routineId} {
@@ -1938,7 +1952,7 @@ service cloud.firestore {
       match /weeklyReviews/{weekId} {
         allow read: if isSuperAdmin();
         allow read: if signedIn() && request.auth.uid == userId;
-        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow read: if canReadPlayerHealth(userId);
         allow create, update: if signedIn() && request.auth.uid == userId &&
           accountUsable(userId) &&
           weekId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
