@@ -202,12 +202,12 @@ class _AuthChangeNotifier extends ChangeNotifier {
               }
 
               // ── Login 2FA — require phone OTP after password login, but only
-              // for accounts that actually have a phone number on file. Users
-              // without one are left alone (VerifyPhone2FAScreen would skip
-              // them anyway, this just avoids the redirect flash).
+              // for accounts with a phone, and all temporary-password accounts.
+              // A new player without a phone must resolve that with the gym
+              // before choosing a permanent password.
               if (_freshLoginPending) {
                 _freshLoginPending = false;
-                if (newPhone != null && newPhone.isNotEmpty) {
+                if (newTempFlag || (newPhone != null && newPhone.isNotEmpty)) {
                   _needsPhone2FA = true;
                   _setLocal2FAPending(true);
                 }

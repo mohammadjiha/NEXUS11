@@ -9,12 +9,12 @@
 // Flow
 // ────
 // 1. Player signs in with the temporary password the coach shared.
-// 2. GoRouter redirect detects temporaryPasswordSet == true and sends them here.
+// 2. Phone verification completes before GoRouter sends them here.
 // 3. Player sets a new password (min 8 chars).
 // 4. On success:
 //      a. FirebaseAuth.updatePassword() updates the credential.
 //      b. Firestore users/{uid}.temporaryPasswordSet = false is cleared.
-//      c. GoRouter refreshes and sends the player to /dashboard.
+//      c. GoRouter applies remaining consent/account gates before the dashboard.
 
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -29,6 +29,7 @@ import '../../../../core/router/app_router.dart'
     show completeRequiredPasswordChange, isLogin2FAPending;
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart';
+import '../../domain/required_password_change.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -46,6 +47,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   bool _obscureNew = true;
   bool _obscureConfirm = true;
   bool _loading = false;
+  final _progress = RequiredPasswordChange();
   String? _errorMessage;
 
   @override
@@ -56,7 +58,14 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   }
 
   Future<void> _submit() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_loading) return;
+    if (isLogin2FAPending) {
+      context.go('/phone_2fa');
+      return;
+    }
+    if (!_progress.credentialSaved && !_formKey.currentState!.validate()) {
+      return;
+    }
 
     setState(() {
       _loading = true;
@@ -70,17 +79,11 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         return;
       }
 
-      // 1. Update Firebase Auth password
-      await user.updatePassword(_newPassCtrl.text);
-
-      // 2. Clear the temporary-password flag AND the stored plaintext value.
-      // The player just set their own password, so whatever is stored here
-      // is now wrong — leaving it would make the admin panel keep showing a
-      // stale password forever. Clearing it flips the admin UI back to "no
-      // password on file" instead of a wrong one.
-      // The isolated plaintext record goes too (best effort, see
-      // UserRepository.clearTemporaryPassword).
-      await ref.read(userRepositoryProvider).clearTemporaryPassword(user.uid);
+      final repository = ref.read(userRepositoryProvider);
+      await _progress.save(
+        updateCredential: () => user.updatePassword(_newPassCtrl.text),
+        clearTemporaryFlag: () => repository.clearTemporaryPassword(user.uid),
+      );
 
       completeRequiredPasswordChange();
 
@@ -91,17 +94,39 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
         context.go('/dashboard');
       }
     } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
       setState(() {
-        _errorMessage = e.code == 'requires-recent-login'
+        _errorMessage = _progress.credentialSaved
+            ? _partialSaveMessage
+            : e.code == 'requires-recent-login'
             ? 'auth_relogin_required'.tr(context)
             : e.message ?? 'auth_unknown_error'.tr(context);
       });
     } catch (e) {
-      setState(() => _errorMessage = e.toString());
+      if (!mounted) return;
+      setState(
+        () => _errorMessage = _progress.credentialSaved
+            ? _partialSaveMessage
+            : L.t(
+                'Could not save your password. Please retry.',
+                'تعذّر حفظ كلمة المرور. أعد المحاولة.',
+              ),
+      );
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        if (_progress.credentialSaved) {
+          _newPassCtrl.clear();
+          _confirmPassCtrl.clear();
+        }
+        setState(() => _loading = false);
+      }
     }
   }
+
+  String get _partialSaveMessage => L.t(
+    'Your new password was saved, but setup could not finish. Tap Retry to finish setup. If you sign out, use your new password.',
+    'تم تغيير كلمة المرور، لكن تعذّر إكمال إعداد الحساب. اضغط إعادة المحاولة لإكمال الحفظ. إذا سجّلت خروجك، استخدم كلمة المرور الجديدة.',
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -185,6 +210,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 SizedBox(height: 1.h),
                 TextFormField(
                   controller: _newPassCtrl,
+                  enabled: !_loading && !_progress.credentialSaved,
                   obscureText: _obscureNew,
                   style: TextStyle(color: Colors.black, fontSize: 15.sp),
                   decoration: InputDecoration(
@@ -231,6 +257,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                 SizedBox(height: 1.h),
                 TextFormField(
                   controller: _confirmPassCtrl,
+                  enabled: !_loading && !_progress.credentialSaved,
                   obscureText: _obscureConfirm,
                   style: TextStyle(color: Colors.black, fontSize: 15.sp),
                   decoration: InputDecoration(
@@ -298,7 +325,12 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
                             ),
                           )
                         : Text(
-                            'save_password'.tr(context),
+                            _progress.credentialSaved
+                                ? L.t(
+                                    'Retry completing setup',
+                                    'إعادة محاولة إكمال الحفظ',
+                                  )
+                                : 'save_password'.tr(context),
                             style: TextStyle(
                               fontSize: 14.sp,
                               fontWeight: FontWeight.w700,
