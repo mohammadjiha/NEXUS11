@@ -83,7 +83,7 @@ void main() {
       completedSets: 3,
       totalSets: 3,
       category: 'Push',
-      timestampIso: DateTime(2026, 11, 1).toIso8601String(),
+      timestampIso: DateTime(2026, 11, 2).toIso8601String(),
       exercisesLog: [
         {
           'name': 'Bench Press',
