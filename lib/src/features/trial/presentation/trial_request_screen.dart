@@ -20,6 +20,7 @@ import '../../auth/data/auth_repository.dart';
 import '../../auth/presentation/screens/forgot_phone_screen.dart'
     show PendingPhoneVerification;
 import '../../user/data/user_repository.dart';
+import '../data/trial_credentials.dart';
 import '../data/trial_service.dart';
 import '../domain/trial_info.dart';
 
@@ -108,6 +109,7 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
         'too-many-requests' || 'quota-exceeded' => L.t('Too many attempts, try again in a bit', 'محاولات كثير، جرّب بعد شوي'),
         'invalid-verification-code' => L.t('Wrong code', 'الرمز غلط'),
         'email-already-in-use' || 'credential-already-in-use' => L.t('This email already has an account. Use another email, or sign in with it.', 'هالإيميل إله حساب. استعمل إيميل ثاني، أو سجّل دخولك فيه.'),
+        'trial-email-mismatch' => L.t('This phone already has a trial login. Use its original email, or contact NEXUS to change it.', 'هالرقم إله دخول تجربة سابق. استعمل الإيميل الأصلي، أو تواصل مع NEXUS لتغييره.'),
         'invalid-email' => L.t("That email isn't valid", 'الإيميل مش صحيح'),
         'weak-password' => L.t('Choose a stronger password (8 characters or more)', 'اختار كلمة سر أقوى (٨ أحرف أو أكثر)'),
         'session-expired' || 'code-expired' => L.t('The code expired, send a new one', 'الرمز انتهى، ابعت واحد جديد'),
@@ -142,15 +144,9 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
   /// Puts the email and password the person chose on the account the SMS
   /// code just signed in to — the same uid, so after approval they sign in
   /// like everyone else: email, password, then the SMS check. A password
-  /// linked by an earlier, unfinished attempt is replaced by this one.
+  /// linked by an earlier attempt is updated only for the same email.
   Future<void> _linkEmailPassword(User user) async {
-    final email = _email.text.trim();
-    final cred = EmailAuthProvider.credential(email: email, password: _password.text);
-    final hasPassword = user.providerData.any((p) => p.providerId == 'password');
-    if (hasPassword) await user.unlink('password');
-    await user.linkWithCredential(cred);
-    // The server reads the email off the ID token: refresh it now.
-    await user.getIdToken(true);
+    await linkTrialCredentials(user, _email.text.trim(), _password.text);
   }
 
   Future<void> _send({bool resend = false}) async {
@@ -289,7 +285,7 @@ class _TrialRequestScreenState extends ConsumerState<TrialRequestScreen> {
     } on FirebaseAuthException catch (e) {
       // The email or password was refused: back to the form to fix it. The
       // code's session ends — the next try sends a fresh code.
-      const formCodes = {'email-already-in-use', 'credential-already-in-use', 'invalid-email', 'weak-password'};
+      const formCodes = {'trial-email-mismatch', 'email-already-in-use', 'credential-already-in-use', 'invalid-email', 'weak-password'};
       final backToForm = formCodes.contains(e.code);
       if (backToForm) {
         await _signOutOfFlow();

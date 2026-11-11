@@ -73,6 +73,7 @@ const _protectedPaths = {
   '/change_password',
   '/device_locked',
   '/trial_status',
+  '/trial_start',
   '/trial_expired',
   '/maintenance',
 };

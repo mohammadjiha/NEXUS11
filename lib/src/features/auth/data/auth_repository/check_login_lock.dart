@@ -14,6 +14,9 @@ extension _AuthRepositoryCheckLoginLock on AuthRepository {
       );
     }
     final existingUser = await _userRepo.getUser(user.uid);
+    // A phone-verified trial requester has no profile until approval.
+    // Keep this session on the request-status gate; never create a profile.
+    if (existingUser == null && (user.phoneNumber ?? '').isNotEmpty) return;
     final isPrelinkedVerifiedUser =
         (existingUser?.emailVerified ?? false) &&
         (existingUser?.gymId?.trim().isNotEmpty ?? false);

@@ -254,13 +254,6 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 _trialEnded = newTrialEnded;
                 changed = true;
               }
-              // Approved, clock not started: this sign-in starts it (once per
-              // session; the server keeps the dates and ignores a repeat).
-              if (trial != null && trial.awaitingStart && !_trialStartAsked) {
-                _trialStartAsked = true;
-                unawaited(TrialService.startMyTrial());
-              }
-
               // ── Suspend / Freeze / Expiry — only apply to player role ─────
               final isPlayerRole = newRole?.toLowerCase() == 'player';
 
@@ -339,7 +332,6 @@ class _AuthChangeNotifier extends ChangeNotifier {
         _deviceCheckInDone = false;
         _trialAccount = null;
         _trialEnded = false;
-        _trialStartAsked = false;
         _userDocExists = false;
         // Unconditionally, not only inside the reset below: the /login rule
         // waits on this, and a stale true would wave the next sign-in through
@@ -397,7 +389,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
   // ── Trial account ────────────────────────────────────────────────────────
   TrialInfo? _trialAccount;
   bool _trialEnded = false;
-  bool _trialStartAsked = false;
+  bool get trialAwaitingStart => _trialAccount?.awaitingStart ?? false;
 
   /// An account made from a trial request, still on its trial.
   bool get isTrialAccount => _trialAccount != null;
@@ -406,15 +398,14 @@ class _AuthChangeNotifier extends ChangeNotifier {
   bool get trialEnded => _trialEnded;
 
   /// Signed in by an SMS code, with no account behind it: someone who asked
-  /// for a trial and is waiting (or who has not sent the form yet). Email
-  /// sign-ups have an email; kitchens and members have a user document.
+  /// for a trial and is waiting (or who has not sent the form yet). A linked
+  /// email does not turn the requester into an approved player.
   bool get needsTrialStatus {
     final u = SessionRepository.instance.currentUser;
     return u != null &&
         _userDocLoaded &&
         !_userDocExists &&
-        (u.phoneNumber ?? '').isNotEmpty &&
-        (u.email ?? '').isEmpty;
+        (u.phoneNumber ?? '').isNotEmpty;
   }
 
   // ── One-device lock ──────────────────────────────────────────────────────

@@ -95,6 +95,10 @@ final List<RouteBase> _appRoutes = [
         _buildPageWithFastFade(state, const TrialRequestScreen()),
   ),
   GoRoute(
+    path: '/trial_start',
+    builder: (context, state) => const TrialStartScreen(),
+  ),
+  GoRoute(
     path: '/trial_status',
     pageBuilder: (context, state) =>
         _buildPageWithFastFade(state, const TrialStatusScreen()),

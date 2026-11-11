@@ -71,11 +71,7 @@ class TrialService {
 
   /// The first sign-in after approval starts the clock. Safe to repeat.
   static Future<void> startMyTrial() async {
-    try {
-      await _fn('startMyTrial').call<dynamic>();
-    } catch (e) {
-      debugPrint('TrialService: startMyTrial failed — $e');
-    }
+    await _fn('startMyTrial').call<dynamic>().timeout(const Duration(seconds: 20));
   }
 }
 
@@ -97,3 +93,6 @@ final myTrialRequestProvider =
 });
 
 int _ms(Object? v) => v is Timestamp ? v.millisecondsSinceEpoch : 0;
+
+/// Overrideable activation boundary for the retry screen.
+final trialStarterProvider = Provider<Future<void> Function()>((ref) => TrialService.startMyTrial);

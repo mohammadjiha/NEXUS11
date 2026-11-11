@@ -240,7 +240,20 @@ function splitName(name) {
   return { firstName: parts[0] || "", lastName: parts.slice(1).join(" ") };
 }
 
+// Approval must point to a real, usable sign-in account, not just a profile.
+function approvalEmail(authUser, expectedPhone) {
+  if (!authUser || authUser.disabled || !authUser.email ||
+      !(authUser.providerData || []).some((p) => p.providerId === "password") ||
+      String(authUser.phoneNumber || "").replace(/[^0-9]/g, "") !==
+        String(expectedPhone || "").replace(/[^0-9]/g, "")) {
+    throw new TrialError("failed-precondition",
+      "حساب الدخول غير مكتمل أو معطّل. يجب إكمال ربط الإيميل وكلمة المرور بنفس الرقم قبل الموافقة.");
+  }
+  return String(authUser.email).trim().toLowerCase();
+}
+
 module.exports = {
+  approvalEmail,
   STATUS,
   OPEN_STATUSES,
   TRANSITIONS,

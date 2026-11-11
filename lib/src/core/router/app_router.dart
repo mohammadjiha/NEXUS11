@@ -62,10 +62,10 @@ import '../../features/spotter/spot_chat_screen.dart';
 import '../../features/spotter/spotter_widgets.dart';
 import '../../features/super_admin/presentation/shell/super_admin_shell.dart';
 import '../../features/support/support_chat.dart';
-import '../../features/trial/data/trial_service.dart';
 import '../../features/trial/domain/trial_info.dart';
 import '../../features/trial/presentation/trial_expired_screen.dart';
 import '../../features/trial/presentation/trial_request_screen.dart';
+import '../../features/trial/presentation/trial_start_screen.dart';
 import '../../features/trial/presentation/trial_status_screen.dart';
 import '../../features/user/models/user_model.dart';
 import '../../features/user/presentation/screens/account_frozen_screen.dart';
@@ -436,6 +436,8 @@ final appRouter = GoRouter(
         !AppRole.isVendor(_authNotifier.role) &&
         !_authNotifier.termsAccepted) {
       blocked = '/terms_consent';
+    } else if (isAuthenticated && _authNotifier.trialAwaitingStart) {
+      blocked = '/trial_start';
     }
 
     if (blocked != null) {
@@ -459,6 +461,7 @@ final appRouter = GoRouter(
       '/subscription_expired',
       '/terms_consent',
       '/trial_status',
+      '/trial_start',
       '/trial_expired',
     };
     if (isAuthenticated && blockScreens.contains(loc)) {

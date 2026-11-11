@@ -313,6 +313,10 @@ exports.reviewTrialRequest = functions
           return { r, status: S.needsInfo };
         }
 
+        // A retry after a lost response must not restart or duplicate approval.
+        if ([S.approved, S.active].includes(r.status)) {
+          return { r, status: r.status };
+        }
         // Approve.
         const startNow = d.startMode === "on_approval";
         const target = startNow ? S.active : S.approved;
@@ -327,12 +331,17 @@ exports.reviewTrialRequest = functions
         }
         // The sign-in email lives on the Auth account (linked by the app
         // with the requester's own password); the profile shows the same.
-        let authEmail = "";
+        let authUser;
         try {
-          authEmail = String((await admin.auth().getUser(r.uid)).email || "");
+          authUser = await admin.auth().getUser(r.uid);
         } catch (e) {
-          console.warn(`[trial] no auth record for ${r.uid}: ${e.code || e.message}`);
+          if (e.code === "auth/user-not-found") {
+            throw new functions.https.HttpsError("failed-precondition",
+              "حساب تسجيل الدخول غير موجود. اطلب من اللاعب إكمال طلب التجربة من جديد.");
+          }
+          throw e; // A lookup outage must not approve an unusable account.
         }
+        const authEmail = trialRules.approvalEmail(authUser, r.phone);
         const nowMs = Date.now();
         const Ts = TrialTs;
         const win = trialRules.trialWindow(nowMs, d.days);
@@ -396,16 +405,9 @@ exports.reviewTrialRequest = functions
           history: FieldValue.arrayUnion(_trialHistory(S.approved, adminUid, "admin",
             `${d.days} يوم · ${d.features.join(", ")}`)),
         });
-        return { r, status: target };
-      });
-
-      const r = out.r;
-      const S = trialRules.STATUS;
-      if (out.status === S.approved || out.status === S.active) {
-        // The user document exists now, so the ordinary path delivers it:
-        // onNotificationCreated pushes it to the token copied onto it.
-        await db.collection("users").doc(r.uid).collection("notifications")
-          .doc(`trial_approved_${id}`).set({
+        // Atomic with approval: failures leave both pending; retries never
+        // report a failed approval after its profile has already been created.
+        tx.set(userRef.collection("notifications").doc(`trial_approved_${id}`), {
             title: "تمت الموافقة على تجربتك 🎉",
             body: "ادخل الآن بإيميلك وكلمة السر وابدأ تجربتك في NEXUS. ستجد تاريخ انتهاء التجربة في ملفك الشخصي.",
             type: "trial",
@@ -413,7 +415,12 @@ exports.reviewTrialRequest = functions
             read: false,
             createdAt: FieldValue.serverTimestamp(),
           });
-      } else if (out.status === S.needsInfo) {
+        return { r, status: target };
+      });
+
+      const r = out.r;
+      const S = trialRules.STATUS;
+      if (out.status === S.needsInfo) {
         await _pushToToken(r.fcmToken, "طلبك بحاجة لمعلومات إضافية",
           d.question.length > 140 ? `${d.question.slice(0, 140)}…` : d.question);
       } else if (out.status === S.rejected) {
@@ -451,7 +458,7 @@ exports.startMyTrial = functions
           return { status: t.status };
         }
         if (t.activateBy && Date.now() >= t.activateBy.toMillis()) {
-          return { status: t.status }; // the daily job expires it
+          throw new functions.https.HttpsError("failed-precondition", "انتهت مهلة تفعيل التجربة.");
         }
         const win = trialRules.trialWindow(Date.now(), Number(t.days) || trialRules.LIMITS.defaultDays);
         const Ts = TrialTs;

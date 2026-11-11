@@ -89,6 +89,7 @@ class TrialInfo {
   /// day; the app should not keep it open in between).
   bool endedAt(DateTime now) =>
       status == TrialStatus.expired ||
+      (awaitingStart && activateBy != null && !now.isBefore(activateBy!)) ||
       (status == TrialStatus.active && endsAt != null && !now.isBefore(endsAt!));
 
   /// Whether [feature] is open. Only while the trial runs (or waits to start
