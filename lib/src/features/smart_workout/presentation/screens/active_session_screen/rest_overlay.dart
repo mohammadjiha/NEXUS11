@@ -202,8 +202,8 @@ extension _RestOverlay on _ActiveSessionScreenState {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             _restRoundBtn(
-                              L.t('−15', '−١٥'),
-                              L.t('Remove 15 seconds', 'نقّص ١٥ ثانية'),
+                              '−15',
+                              L.t('Remove 15 seconds', 'نقّص 15 ثانية'),
                               () => _adjustRestSeconds(-15),
                             ),
                             SizedBox(
@@ -219,12 +219,13 @@ extension _RestOverlay on _ActiveSessionScreenState {
                                 // the "of 2:00" caption hangs below it on its
                                 // own, so it never pushes the number up.
                                 child: Stack(
+                                  fit: StackFit.expand,
                                   children: [
                                     Center(
                                       child: Text(
                                         _fmtRest(_restSeconds),
                                         style: TextStyle(
-                                          fontSize: 38.sp,
+                                          fontSize: 30.sp,
                                           fontWeight: FontWeight.w900,
                                           letterSpacing: -1,
                                           height: 1,
@@ -239,7 +240,7 @@ extension _RestOverlay on _ActiveSessionScreenState {
                                         // Latin digits, so the fallback face's
                                         // own metrics must not place it.
                                         strutStyle: StrutStyle(
-                                          fontSize: 38.sp,
+                                          fontSize: 30.sp,
                                           height: 1,
                                           forceStrutHeight: true,
                                           leadingDistribution:
@@ -248,7 +249,7 @@ extension _RestOverlay on _ActiveSessionScreenState {
                                       ),
                                     ),
                                     Align(
-                                      alignment: const Alignment(0, 0.5),
+                                      alignment: const Alignment(0, 0.42),
                                       child: Text(
                                         L.t('of ${_fmtRest(total)}',
                                             'من ${_fmtRest(total)}'),
@@ -264,8 +265,8 @@ extension _RestOverlay on _ActiveSessionScreenState {
                               ),
                             ),
                             _restRoundBtn(
-                              L.t('+15', '+١٥'),
-                              L.t('Add 15 seconds', 'زيد ١٥ ثانية'),
+                              '+15',
+                              L.t('Add 15 seconds', 'زيد 15 ثانية'),
                               () => _adjustRestSeconds(15),
                             ),
                           ],
@@ -463,9 +464,12 @@ extension _RestOverlay on _ActiveSessionScreenState {
             border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
           ),
           alignment: Alignment.center,
+          // Always left-to-right, so the sign stays in front of the
+          // number ("−15", not "15−") in Arabic too.
           child: Text(
             text,
             maxLines: 1,
+            textDirection: TextDirection.ltr,
             style: TextStyle(
               fontSize: 14.sp,
               fontWeight: FontWeight.w800,
