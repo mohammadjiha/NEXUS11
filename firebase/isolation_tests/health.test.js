@@ -189,12 +189,76 @@ test("the assigned coach can enter the specialist's return instructions", async 
   }));
 });
 
-// FINDING, not changed here (needs the owner's decision): any coach of the
-// club may still update a player's document — the health check answers and
-// the clearance included — and delete it, whether assigned or not. Kept as a
-// test so the behaviour is visible; see docs/training/RULES_DEPLOY_PLAN.md.
-test("FINDING: an unassigned coach of the same club can still write a player's clearance", async () => {
-  await assertSucceeds(updateDoc(doc(as("coach1b"), "users/p1"), {
+// Health writes on the player's document (the owner's decision: close the
+// gap the old FINDING test documented): only the staff member the player is
+// assigned to writes healthScreen / healthClearance. Other staff keep every
+// other field.
+test("an unassigned coach of the same club can no longer write a player's clearance or health answers", async () => {
+  const db = as("coach1b");
+  await assertFails(updateDoc(doc(db, "users/p1"), {
     "healthClearance.returnGuide": { ready: true, startPct: 100 },
   }));
+  await assertFails(updateDoc(doc(db, "users/p1"), {
+    "healthScreen.answers.injury": false,
+  }));
+  // A membership field still works for any coach of the club.
+  await assertSucceeds(updateDoc(doc(db, "users/p1"), { trainingMode: "gym" }));
+});
+
+test("the owner and admin write health fields only for a player assigned to them", async () => {
+  for (const uid of ["owner1", "admin1"]) {
+    await assertFails(updateDoc(doc(as(uid), "users/p1"), {
+      "healthClearance.returnGuide": { ready: true },
+    }));
+    await assertSucceeds(updateDoc(doc(as(uid), "users/p1"), { trainingMode: "home" }));
+  }
+  await assertSucceeds(updateDoc(doc(as("owner1"), "users/pO"), {
+    "healthClearance.returnGuide": { ready: false, note: "scan first" },
+  }));
+});
+
+test("a coach cannot move another coach's player onto themselves; claiming a player with no coach still works", async () => {
+  await assertFails(updateDoc(doc(as("coach1b"), "users/p1"), { assignedCoachUid: "coach1b" }));
+  await assertFails(updateDoc(doc(as("coach1"), "users/p1"), { assignedCoachUid: "coach1b" }));
+  await env.withSecurityRulesDisabled(async (c) => {
+    await setDoc(doc(c.firestore(), "users/pFree"), user("pFree", "player", "g1"));
+  });
+  await assertFails(updateDoc(doc(as("coach1b"), "users/pFree"), { assignedCoachUid: "coach1" }));
+  await assertSucceeds(updateDoc(doc(as("coach1b"), "users/pFree"), { assignedCoachUid: "coach1b" }));
+  // The owner reassigns.
+  await assertSucceeds(updateDoc(doc(as("owner1"), "users/p1"), { assignedCoachUid: "coach1b" }));
+});
+
+test("no coach deletes a player; the owner and admin of the club do", async () => {
+  for (const uid of ["coach1", "coach1b"]) {
+    await assertFails(deleteDoc(doc(as(uid), "users/p1b")));
+  }
+  await assertFails(deleteDoc(doc(as("owner2"), "users/p1b")));
+  await assertSucceeds(deleteDoc(doc(as("admin1"), "users/p1b")));
+});
+
+test("plan suggestions, cycle reviews, health metrics and AI notes: the assigned staff member and the player only", async () => {
+  const paths = [
+    "users/p1/planSuggestions/s1",
+    "users/p1/cycleReviews/1",
+    "users/p1/healthMetrics/current",
+    "users/p1/aiTracking/ai_plan",
+  ];
+  await env.withSecurityRulesDisabled(async (c) => {
+    const db = c.firestore();
+    await setDoc(doc(db, paths[0]), { status: "pending", kind: "pain", reason: "knee", target: "coach" });
+    await setDoc(doc(db, paths[1]), { block: 1, goalProgress: "some" });
+    await setDoc(doc(db, paths[2]), { restingHr: 60 });
+    await setDoc(doc(db, paths[3]), { note: "x" });
+  });
+  for (const p of paths) {
+    await assertSucceeds(getDoc(doc(as("p1"), p)));
+    await assertSucceeds(getDoc(doc(as("coach1"), p)));
+    for (const uid of ["coach1b", "owner1", "admin1", "coach2"]) {
+      await assertFails(getDoc(doc(as(uid), p)), `${uid} reads ${p}`);
+    }
+  }
+  const decide = { status: "approved", decidedAt: 1, decidedBy: "x", applied: true };
+  await assertFails(updateDoc(doc(as("coach1b"), paths[0]), decide));
+  await assertSucceeds(updateDoc(doc(as("coach1"), paths[0]), decide));
 });
