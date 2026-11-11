@@ -411,6 +411,7 @@ final Map<String, String> _enStrings3 = {
   'confirm_password': 'Confirm Password',
   'password_min_8': 'Minimum 8 characters',
   'passwords_do_not_match': 'Passwords do not match',
+  'passwords_match': 'Passwords match',
   'save_password': 'Save Password',
   'field_required': 'This field is required',
   'session_expired': 'Session expired. Please sign in again.',
@@ -768,6 +769,8 @@ final Map<String, String> _enStrings3 = {
   'force_update_desc':
       'A new version of NEXUS is available. Please update the app to continue — this version is no longer supported.',
   'force_update_button': 'Update Now',
+  'force_update_badge': 'New version available',
+  'force_update_data_safe': 'Your data and progress are saved to your account — updating won\'t affect them.',
   // ── coach_player_detail_screen.dart (follow-up fixes) ──
   'subscription_updated_success': 'Subscription updated ✅',
   'workout_done_today_locked': 'Workout done today — locked',
