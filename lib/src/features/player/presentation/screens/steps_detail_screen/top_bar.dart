@@ -379,7 +379,7 @@ extension _StepsDetailScreenStateTopBar on _StepsDetailScreenState {
             ),
             onTap: () => _pickGoal(context, cfg.goal),
           ),
-          // Off on Android for now (StepBackground.androidEnabled).
+          // Hidden where the phone can't count closed (StepBackground.available).
           if (StepBackground.available) ...[
             divider(),
             _settingRow(

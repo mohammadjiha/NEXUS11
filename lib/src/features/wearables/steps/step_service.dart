@@ -274,12 +274,12 @@ class StepTaskHandler extends TaskHandler {
 class StepBackground {
   const StepBackground._();
 
-  /// Android: off for now. Its "health" foreground service needs a Google
-  /// Play declaration with a video, so the service and its permission are
-  /// out of AndroidManifest.xml (the comment there says how to restore them)
-  /// and the app counts while it is open. To bring it back, restore them and
-  /// set this to true.
-  static const androidEnabled = false;
+  /// Android: the "health" foreground service declared in
+  /// AndroidManifest.xml. Google Play needs a Foreground service permissions
+  /// declaration (with a video) for it. Setting this to false falls back to
+  /// counting while the app is open; remove the service and
+  /// FOREGROUND_SERVICE_HEALTH from the manifest too in that case.
+  static const androidEnabled = true;
 
   /// Whether this phone can count with the app closed.
   static bool get available =>

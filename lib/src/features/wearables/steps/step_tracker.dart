@@ -19,7 +19,7 @@ import 'step_store.dart';
 ///
 /// WHERE THE NUMBER COMES FROM
 /// ───────────────────────────
-///  • Android with the background counter running (off for now — see
+///  • Android with the background counter running (see
 ///    StepBackground.androidEnabled): the service owns the
 ///    count (it has been listening all day); the app just shows what the
 ///    service sends, the instant it sends it.
