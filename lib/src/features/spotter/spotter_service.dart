@@ -113,10 +113,18 @@ class SpotterService {
     if (geo == null) return const LocCheck(LocResult.noGymLocation);
     final (r, pos) = await _position(prompt: prompt);
     if (pos == null) return LocCheck(r);
-    final d = Geolocator.distanceBetween(pos.latitude, pos.longitude, geo.lat, geo.lng);
-    // GPS indoors drifts; the reported accuracy is added as slack, capped.
+    final d = distanceTo(geo, pos);
+    return LocCheck(isInside(geo, pos) ? LocResult.inside : LocResult.outside, d);
+  }
+
+  static double distanceTo(GymGeo geo, Position pos) =>
+      Geolocator.distanceBetween(pos.latitude, pos.longitude, geo.lat, geo.lng);
+
+  /// Is [pos] inside the gym's circle? GPS indoors drifts, so the reported
+  /// accuracy is added as slack, capped.
+  static bool isInside(GymGeo geo, Position pos) {
     final slack = pos.accuracy.clamp(0, 60).toDouble();
-    return LocCheck(d <= geo.radius + slack ? LocResult.inside : LocResult.outside, d);
+    return distanceTo(geo, pos) <= geo.radius + slack;
   }
 
   /// For the gym owner: store the current position as the gym's location.
