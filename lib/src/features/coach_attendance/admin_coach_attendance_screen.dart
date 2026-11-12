@@ -5,11 +5,11 @@ import 'package:sizer/sizer.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
-import '../../core/utils/report_error.dart';
-import '../../core/widgets/app_snackbar.dart';
 import '../admin/data/admin_repository.dart';
-import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
+import 'attendance_history_screen.dart';
+import 'attendance_settings_screen.dart';
+import 'attendance_widgets.dart';
 import 'coach_attendance_data.dart';
 
 /// The owner's entry point, on the admin «المزيد» tab.
@@ -23,212 +23,39 @@ class CoachAttendanceTile extends StatelessWidget {
       leading: Container(
         width: 10.w,
         height: 10.w,
-        decoration: BoxDecoration(color: Hp.blueBg, borderRadius: BorderRadius.circular(12)),
-        child: const AppGlyph(PhosphorIconsDuotone.clockUser, color: Hp.blueText),
+        decoration: BoxDecoration(
+          color: Hp.blueBg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: const AppGlyph(
+          PhosphorIconsDuotone.clockUser,
+          color: Hp.blueText,
+        ),
       ),
       title: Text(
-        L.t('Coach attendance', 'حضور المدربين'),
-        style: TextStyle(color: Hp.ink, fontSize: 14.sp, fontWeight: FontWeight.w700),
+        L.t('Attendance (automatic)', 'الحضور والانصراف (تلقائي)'),
+        style: TextStyle(
+          color: Hp.ink,
+          fontSize: 14.sp,
+          fontWeight: FontWeight.w700,
+        ),
       ),
       subtitle: Text(
-        L.t('Shift hours, check-in and check-out by gym location',
-            'ساعات الدوام، الحضور والانصراف حسب موقع النادي'),
+        L.t(
+          'Coaches now, shifts, hours, players',
+          'المدربين هلأ، الدوامات، الساعات، اللاعبين',
+        ),
         style: TextStyle(color: Hp.muted, fontSize: 12.5.sp),
       ),
-      trailing: const AppGlyph(PhosphorIconsDuotone.caretRight,
-          matchTextDirection: true, color: Hp.faint),
+      trailing: const AppGlyph(
+        PhosphorIconsDuotone.caretRight,
+        matchTextDirection: true,
+        color: Hp.faint,
+      ),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
           builder: (_) => AdminCoachAttendanceScreen(gymId: gymId),
         ),
-      ),
-    );
-  }
-}
-
-enum _Status { dayOff, noShift, notYet, absent, present, late, done }
-
-_Status _statusOf(CoachAttendanceRecord? rec, CoachShift? shift, DateTime day) {
-  if (rec != null) {
-    if (rec.checkedOut) return _Status.done;
-    return rec.lateMinutes() > 0 ? _Status.late : _Status.present;
-  }
-  if (shift == null) return _Status.noShift;
-  if (!shift.worksOn(day)) return _Status.dayOff;
-  final (start, _) = shift.on(day);
-  final grace = start.add(const Duration(minutes: kLateGraceMinutes));
-  return DateTime.now().isBefore(grace) ? _Status.notYet : _Status.absent;
-}
-
-(String, Color, Color) _statusChip(_Status s) => switch (s) {
-      _Status.present => (L.t('In', 'حاضر'), Hp.goodText, Hp.goodBg),
-      _Status.late => (L.t('Late', 'متأخر'), Hp.warn, Hp.warnBg),
-      _Status.done => (L.t('Checked out', 'انصرف'), Hp.inkSoft, Hp.fill),
-      _Status.absent => (L.t('Absent', 'غايب'), Hp.danger, Hp.dangerBg),
-      _Status.notYet => (L.t('Not yet', 'لسا ما وصل'), Hp.muted, Hp.fill),
-      _Status.dayOff => (L.t('Day off', 'عطلة'), Hp.muted, Hp.fill),
-      _Status.noShift => (L.t('No hours set', 'بدون دوام محدد'), Hp.muted, Hp.fill),
-    };
-
-/// Every coach's attendance for one day, live, with each coach's shift.
-class AdminCoachAttendanceScreen extends ConsumerStatefulWidget {
-  const AdminCoachAttendanceScreen({super.key, required this.gymId});
-  final String gymId;
-
-  @override
-  ConsumerState<AdminCoachAttendanceScreen> createState() =>
-      _AdminCoachAttendanceScreenState();
-}
-
-class _AdminCoachAttendanceScreenState extends ConsumerState<AdminCoachAttendanceScreen> {
-  late DateTime _day;
-
-  @override
-  void initState() {
-    super.initState();
-    final n = DateTime.now();
-    _day = DateTime(n.year, n.month, n.day);
-  }
-
-  bool get _isToday {
-    final n = DateTime.now();
-    return _day.year == n.year && _day.month == n.month && _day.day == n.day;
-  }
-
-  void _shift(int days) {
-    final next = _day.add(Duration(days: days));
-    if (next.isAfter(DateTime.now())) return;
-    setState(() => _day = next);
-  }
-
-  String _dayLabel() {
-    if (_isToday) return L.t('Today', 'اليوم');
-    final y = DateTime.now().subtract(const Duration(days: 1));
-    if (_day.year == y.year && _day.month == y.month && _day.day == y.day) {
-      return L.t('Yesterday', 'مبارح');
-    }
-    return '${_day.day}/${_day.month}/${_day.year}';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final gymId = widget.gymId;
-    final dateKey = coachAttendanceDayKey(_day);
-    final coachesAsync = ref.watch(adminCoachesProvider(gymId));
-    final shifts = ref.watch(coachShiftsProvider(gymId)).asData?.value ?? const {};
-    final recsAsync = ref.watch(coachAttendanceDayProvider((gymId: gymId, dateKey: dateKey)));
-    final recs = {
-      for (final r in recsAsync.asData?.value ?? const <CoachAttendanceRecord>[])
-        r.coachUid: r,
-    };
-
-    return Scaffold(
-      backgroundColor: Hp.ground,
-      appBar: AppBar(
-        backgroundColor: Hp.ground,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: const IconThemeData(color: Hp.ink),
-        title: Text(
-          L.t('Coach attendance', 'حضور المدربين'),
-          style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Hp.ink),
-        ),
-      ),
-      body: coachesAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator(color: Hp.orange)),
-        error: (e, _) => Center(
-          child: Text(L.t('Could not load coaches.', 'ما قدرنا نحمّل المدربين.'),
-              style: Hp.caption),
-        ),
-        data: (coaches) {
-          // Coaches who checked in but are no longer on the list still show.
-          final known = {for (final c in coaches) c.uid};
-          final orphans = recs.values.where((r) => !known.contains(r.coachUid)).toList();
-          final statuses = [
-            for (final c in coaches) _statusOf(recs[c.uid], shifts[c.uid], _day),
-            for (final _ in orphans) _Status.done,
-          ];
-          int count(Set<_Status> s) => statuses.where(s.contains).length;
-
-          return ListView(
-            padding: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 6.h),
-            children: [
-              _DayBar(
-                label: _dayLabel(),
-                onPrev: () => _shift(-1),
-                onNext: _isToday ? null : () => _shift(1),
-              ),
-              SizedBox(height: 1.2.h),
-              Row(
-                children: [
-                  _Count(L.t('Present', 'حضروا'),
-                      count({_Status.present, _Status.late, _Status.done}), Hp.goodText),
-                  SizedBox(width: 2.w),
-                  _Count(L.t('Late', 'تأخّروا'), _lateCount(recs.values), Hp.warn),
-                  SizedBox(width: 2.w),
-                  _Count(L.t('Absent', 'غابوا'), count({_Status.absent}), Hp.danger),
-                ],
-              ),
-              SizedBox(height: 1.6.h),
-              if (coaches.isEmpty && orphans.isEmpty)
-                Padding(
-                  padding: EdgeInsets.only(top: 4.h),
-                  child: Center(
-                    child: Text(L.t('No coaches in this gym yet.', 'ما في مدربين بالنادي لسا.'),
-                        style: Hp.caption),
-                  ),
-                ),
-              for (final c in coaches)
-                _CoachRow(
-                  name: _nameOf(c),
-                  shift: shifts[c.uid],
-                  rec: recs[c.uid],
-                  status: _statusOf(recs[c.uid], shifts[c.uid], _day),
-                  onTap: () => _openCoach(c, shifts[c.uid]),
-                ),
-              for (final r in orphans)
-                _CoachRow(
-                  name: r.coachName,
-                  shift: r.shift,
-                  rec: r,
-                  status: _Status.done,
-                ),
-              SizedBox(height: 1.h),
-              Text(
-                L.t(
-                  'Coaches check in from their home screen, only inside the gym '
-                      '(the location set under «Gym location»). Tap a coach to set '
-                      'their hours. A check-in more than $kLateGraceMinutes minutes '
-                      'after the shift starts counts as late.',
-                  'المدرب بيسجّل حضوره من شاشته الرئيسية، وبس وهو جوّا النادي '
-                      '(حسب «موقع النادي»). اكبس على أي مدرب لتحدد ساعات دوامه. '
-                      'الحضور بعد بداية الدوام بأكثر من $kLateGraceMinutes دقائق بينحسب تأخير.',
-                ),
-                style: Hp.caption,
-              ),
-            ],
-          );
-        },
-      ),
-    );
-  }
-
-  int _lateCount(Iterable<CoachAttendanceRecord> recs) =>
-      recs.where((r) => r.lateMinutes() > 0).length;
-
-  void _openCoach(UserModel coach, CoachShift? shift) {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (_) => _CoachShiftSheet(
-        gymId: widget.gymId,
-        coachUid: coach.uid,
-        coachName: _nameOf(coach),
-        initial: shift,
       ),
     );
   }
@@ -239,61 +66,58 @@ String _nameOf(UserModel u) {
   return n.isEmpty ? u.email : n;
 }
 
-class _DayBar extends StatelessWidget {
-  const _DayBar({required this.label, required this.onPrev, required this.onNext});
-  final String label;
-  final VoidCallback onPrev;
-  final VoidCallback? onNext;
+/// The club's attendance, for its owner/admin (and the super admin, who
+/// opens it for any club): who is in now, each coach's record over a day,
+/// week or month, and the players' check-ins. Rules: gyms/{gymId} only.
+class AdminCoachAttendanceScreen extends StatelessWidget {
+  const AdminCoachAttendanceScreen({super.key, required this.gymId});
+  final String gymId;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: Hp.card,
-      padding: EdgeInsets.symmetric(horizontal: 1.w, vertical: 0.4.h),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: onPrev,
-            tooltip: L.t('Previous day', 'اليوم اللي قبل'),
-            icon: const AppGlyph(PhosphorIconsDuotone.caretLeft,
-                matchTextDirection: true, color: Hp.ink),
-          ),
-          Expanded(
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink),
+    return DefaultTabController(
+      length: 3,
+      child: Scaffold(
+        backgroundColor: Hp.ground,
+        appBar: AppBar(
+          backgroundColor: Hp.ground,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          iconTheme: const IconThemeData(color: Hp.ink),
+          title: Text(
+            L.t('Attendance', 'الحضور والانصراف'),
+            style: TextStyle(
+              fontSize: 16.sp,
+              fontWeight: FontWeight.w900,
+              color: Hp.ink,
             ),
           ),
-          IconButton(
-            onPressed: onNext,
-            tooltip: L.t('Next day', 'اليوم اللي بعد'),
-            icon: AppGlyph(PhosphorIconsDuotone.caretRight,
-                matchTextDirection: true, color: onNext == null ? Hp.faint : Hp.ink),
+          actions: [
+            IconButton(
+              tooltip: L.t('Attendance settings', 'إعدادات الحضور'),
+              icon: const Icon(Icons.tune_rounded),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AttendanceSettingsScreen(gymId: gymId),
+                ),
+              ),
+            ),
+          ],
+          bottom: TabBar(
+            labelColor: Hp.ink,
+            indicatorColor: Hp.orange,
+            tabs: [
+              Tab(text: L.t('Now', 'هلأ')),
+              Tab(text: L.t('Coaches record', 'سجل المدربين')),
+              Tab(text: L.t('Players', 'اللاعبين')),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _Count extends StatelessWidget {
-  const _Count(this.label, this.value, this.color);
-  final String label;
-  final int value;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Container(
-        decoration: Hp.card,
-        padding: EdgeInsets.symmetric(vertical: 1.2.h),
-        child: Column(
+        ),
+        body: TabBarView(
           children: [
-            Text('$value',
-                style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w900, color: color)),
-            Text(label, style: TextStyle(fontSize: 11.5.sp, color: Hp.muted)),
+            _NowTab(gymId: gymId),
+            _RecordTab(gymId: gymId),
+            _PlayersTab(gymId: gymId),
           ],
         ),
       ),
@@ -301,54 +125,287 @@ class _Count extends StatelessWidget {
   }
 }
 
-class _CoachRow extends StatelessWidget {
-  const _CoachRow({
+void _openCoach(BuildContext context, String gymId, UserModel c) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Colors.white,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            title: Text(
+              _nameOf(c),
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 15.sp),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.calendar_month_rounded),
+            title: Text(L.t('Working hours', 'ساعات الدوام')),
+            onTap: () {
+              Navigator.pop(sheet);
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ScheduleEditorScreen(
+                    gymId: gymId,
+                    coachUid: c.uid,
+                    coachName: _nameOf(c),
+                  ),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.history_rounded),
+            title: Text(L.t('Attendance record', 'سجل الحضور')),
+            onTap: () {
+              Navigator.pop(sheet);
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AttendanceHistoryScreen(
+                    gymId: gymId,
+                    uid: c.uid,
+                    name: _nameOf(c),
+                    canCorrect: true,
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// ── Now ─────────────────────────────────────────────────────────────────────
+
+class _NowTab extends ConsumerWidget {
+  const _NowTab({required this.gymId});
+  final String gymId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final coaches = ref.watch(adminCoachesProvider(gymId));
+    final now = {
+      for (final p
+          in ref.watch(coachesNowProvider(gymId)).asData?.value ??
+              const <PresenceNow>[])
+        p.uid: p,
+    };
+    final today = dayKey(DateTime.now());
+    final days = {
+      for (final d
+          in ref
+                  .watch(attendanceDayProvider((gymId: gymId, dateKey: today)))
+                  .asData
+                  ?.value ??
+              const <AttendanceDay>[])
+        d.userId: d,
+    };
+    final schedules =
+        ref.watch(coachSchedulesProvider(gymId)).asData?.value ?? const {};
+    final settings =
+        ref.watch(attendanceSettingsProvider(gymId)).asData?.value ??
+        const AttendanceSettings();
+
+    return coaches.when(
+      loading: () =>
+          const Center(child: CircularProgressIndicator(color: Hp.orange)),
+      error: (e, _) => Center(
+        child: Text(L.t('Could not load coaches.', 'ما قدرنا نحمّل المدربين.')),
+      ),
+      data: (list) {
+        String statusOf(UserModel c) {
+          final d = days[c.uid];
+          if (d != null) return d.status;
+          return _scheduledStatus(schedules[c.uid], settings);
+        }
+
+        int count(bool Function(UserModel c) f) => list.where(f).length;
+        final inside = count((c) => now[c.uid]?.phase == 'Inside');
+        final stepped = count((c) => now[c.uid]?.phase == 'ExitPending');
+        final unverified = count(
+          (c) =>
+              now[c.uid]?.phase == 'LocationUnverified' ||
+              statusOf(c) == 'unverified',
+        );
+        final late = count(
+          (c) => statusOf(c) == 'late' || (days[c.uid]?.lateMin ?? 0) > 0,
+        );
+        final missing = count(
+          (c) => const {'not_arrived', 'absent'}.contains(statusOf(c)),
+        );
+        final left = count(
+          (c) =>
+              now[c.uid]?.phase != 'Inside' &&
+              (days[c.uid]?.periods.isNotEmpty ?? false) &&
+              !(days[c.uid]?.open ?? false),
+        );
+
+        return ListView(
+          padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 6.h),
+          children: [
+            Row(
+              children: [
+                AttendanceStat(
+                  L.t('Inside now', 'جوّا النادي'),
+                  '$inside',
+                  color: Hp.goodText,
+                ),
+                SizedBox(width: 2.w),
+                AttendanceStat(
+                  L.t('Stepped out', 'طالعين مؤقتاً'),
+                  '$stepped',
+                  color: Hp.warn,
+                ),
+                SizedBox(width: 2.w),
+                AttendanceStat(L.t('Left', 'غادروا'), '$left'),
+              ],
+            ),
+            SizedBox(height: 1.h),
+            Row(
+              children: [
+                AttendanceStat(L.t('Late', 'متأخرين'), '$late', color: Hp.warn),
+                SizedBox(width: 2.w),
+                AttendanceStat(
+                  L.t('Not arrived', 'ما وصلوا'),
+                  '$missing',
+                  color: Hp.danger,
+                ),
+                SizedBox(width: 2.w),
+                AttendanceStat(
+                  L.t('Unverified', 'غير متحقق'),
+                  '$unverified',
+                  color: Hp.danger,
+                ),
+              ],
+            ),
+            SizedBox(height: 1.6.h),
+            if (list.isEmpty)
+              Center(
+                child: Text(
+                  L.t(
+                    'No coaches in this gym yet.',
+                    'ما في مدربين بالنادي لسا.',
+                  ),
+                  style: Hp.caption,
+                ),
+              ),
+            for (final c in list)
+              _NowRow(
+                name: _nameOf(c),
+                presence: now[c.uid],
+                day: days[c.uid],
+                schedule: schedules[c.uid] ?? WeeklySchedule.empty,
+                status: statusOf(c),
+                onTap: () => _openCoach(context, gymId, c),
+              ),
+            SizedBox(height: 1.h),
+            Text(
+              L.t(
+                'Arrival is confirmed after ${settings.coachEntryConfirmMin} min inside the gym; '
+                    'a coach who steps out has ${settings.coachExitGraceMin} min to come back before '
+                    'the exit is confirmed. Tap a coach for their hours and record.',
+                'الوصول بيتأكد بعد ${settings.coachEntryConfirmMin} د جوّا النادي، واللي بيطلع '
+                    'إله ${settings.coachExitGraceMin} د يرجع قبل ما يتأكد خروجه. '
+                    'اكبس على أي مدرب لساعات دوامه وسجله.',
+              ),
+              style: Hp.caption,
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Status for a coach with no record today, from their hours alone.
+String _scheduledStatus(WeeklySchedule? s, AttendanceSettings settings) {
+  final now = DateTime.now();
+  final periods = s?.on(now.weekday) ?? const <ShiftPeriod>[];
+  if (periods.isEmpty) return 'day_off';
+  final first = periods.first.start;
+  final start = DateTime(
+    now.year,
+    now.month,
+    now.day,
+    first.hour,
+    first.minute,
+  );
+  if (now.isBefore(start.add(Duration(minutes: settings.lateGraceMin)))) {
+    return 'not_yet';
+  }
+  final last = periods.last;
+  var end = DateTime(
+    now.year,
+    now.month,
+    now.day,
+    last.end.hour,
+    last.end.minute,
+  );
+  if (last.overnight) end = end.add(const Duration(days: 1));
+  return now.isBefore(end) ? 'not_arrived' : 'absent';
+}
+
+class _NowRow extends StatelessWidget {
+  const _NowRow({
     required this.name,
-    required this.shift,
-    required this.rec,
+    required this.presence,
+    required this.day,
+    required this.schedule,
     required this.status,
-    this.onTap,
+    required this.onTap,
   });
 
   final String name;
-  final CoachShift? shift;
-  final CoachAttendanceRecord? rec;
-  final _Status status;
-  final VoidCallback? onTap;
+  final PresenceNow? presence;
+  final AttendanceDay? day;
+  final WeeklySchedule schedule;
+  final String status;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final (label, fg, bg) = _statusChip(status);
-    final r = rec;
-    final inAt = r?.checkInAt;
-    final outAt = r?.checkOutAt;
-    final late = r?.lateMinutes() ?? 0;
-    final early = r?.earlyLeaveMinutes() ?? 0;
-    final lines = <(String, Color)>[
-      if (inAt != null)
-        (
-          L.t('In ${formatDateTimeClock(inAt)}', 'حضور ${formatDateTimeClock(inAt)}') +
-              (late > 0 ? L.t(' · $late min late', ' · متأخر $late د') : ''),
-          late > 0 ? Hp.warn : Hp.inkSoft,
-        ),
-      if (outAt != null)
-        (
-          L.t('Out ${formatDateTimeClock(outAt)}', 'انصراف ${formatDateTimeClock(outAt)}') +
-              (early > 0 ? L.t(' · left $early min early', ' · طلع قبل بـ $early د') : ''),
-          early > 0 ? Hp.warn : Hp.inkSoft,
-        ),
-      if (outAt != null && r?.checkOutInside == false)
-        (
-          L.t('Checked out from outside the gym', 'سجّل الانصراف من برّا النادي'),
-          Hp.danger,
-        ),
-      if (r != null && inAt != null)
-        (
-          L.t('Worked ${formatDuration(r.worked())}', 'مدة الدوام ${formatDuration(r.worked())}'),
-          Hp.muted,
-        ),
+    final (pText, pColor) = phaseLabel(presence?.phase ?? 'Outside');
+    final (sText, sColor) = dayStatusLabel(status);
+    final periods = schedule.on(DateTime.now().weekday);
+    final d = day;
+    final lines = <String>[
+      periods.isEmpty
+          ? (schedule.isEmpty
+                ? L.t('No hours set', 'ما في ساعات دوام')
+                : L.t('Day off', 'عطلة'))
+          : L.t('Shift ', 'الدوام ') + periods.map((p) => p.label).join(' · '),
+      if (d != null && d.periods.isNotEmpty)
+        [
+          L.t(
+            'In ${formatMs(d.periods.first.start)}',
+            'دخل ${formatMs(d.periods.first.start)}',
+          ),
+          if (d.lateMin > 0)
+            L.t('${d.lateMin} min late', 'متأخر ${d.lateMin} د'),
+          if (presence?.phase == 'ExitPending' && presence?.exitAt != null)
+            L.t(
+              'out since ${formatMs(presence!.exitAt)}',
+              'طالع من ${formatMs(presence!.exitAt)}',
+            ),
+          if (d.lastOutAt != null && !d.open)
+            L.t(
+              'left ${formatMs(d.lastOutAt)}',
+              'غادر ${formatMs(d.lastOutAt)}',
+            ),
+          L.t(
+            'present ${formatMinutes(d.presenceMin)}',
+            'وجود ${formatMinutes(d.presenceMin)}',
+          ),
+        ].join(' · '),
+      if (presence?.mockSeen ?? false)
+        L.t('⚠ Mock location detected', '⚠ تم كشف موقع وهمي'),
     ];
-
     return Padding(
       padding: EdgeInsets.only(bottom: 1.h),
       child: Material(
@@ -368,33 +425,23 @@ class _CoachRow extends StatelessWidget {
                       child: Text(
                         name,
                         style: TextStyle(
-                            fontSize: 14.sp, fontWeight: FontWeight.w800, color: Hp.ink),
+                          fontSize: 14.sp,
+                          fontWeight: FontWeight.w800,
+                          color: Hp.ink,
+                        ),
                       ),
                     ),
-                    Container(
-                      padding: EdgeInsets.symmetric(horizontal: 2.5.w, vertical: 0.4.h),
-                      decoration: BoxDecoration(
-                        color: bg,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(label,
-                          style: TextStyle(
-                              fontSize: 11.5.sp, fontWeight: FontWeight.w800, color: fg)),
-                    ),
+                    AttendanceChip(pText, pColor),
                   ],
                 ),
-                SizedBox(height: 0.4.h),
-                Text(
-                  shift != null
-                      ? L.t('Shift ${shift!.label}', 'الدوام ${shift!.label}')
-                      : L.t('No hours set — tap to set them', 'ما في ساعات دوام — اكبس لتحددها'),
-                  style: TextStyle(fontSize: 12.sp, color: Hp.muted),
-                ),
-                for (final (text, color) in lines) ...[
-                  SizedBox(height: 0.3.h),
-                  Text(text,
-                      style: TextStyle(
-                          fontSize: 12.5.sp, fontWeight: FontWeight.w600, color: color)),
+                SizedBox(height: 0.5.h),
+                AttendanceChip(sText, sColor),
+                for (final l in lines) ...[
+                  SizedBox(height: 0.4.h),
+                  Text(
+                    l,
+                    style: TextStyle(fontSize: 12.sp, color: Hp.muted),
+                  ),
                 ],
               ],
             ),
@@ -405,235 +452,274 @@ class _CoachRow extends StatelessWidget {
   }
 }
 
-/// Set a coach's hours, and see their last 30 days.
-class _CoachShiftSheet extends ConsumerStatefulWidget {
-  const _CoachShiftSheet({
-    required this.gymId,
-    required this.coachUid,
-    required this.coachName,
-    required this.initial,
-  });
+// ── Record ──────────────────────────────────────────────────────────────────
 
+class _RecordTab extends ConsumerStatefulWidget {
+  const _RecordTab({required this.gymId});
   final String gymId;
-  final String coachUid;
-  final String coachName;
-  final CoachShift? initial;
 
   @override
-  ConsumerState<_CoachShiftSheet> createState() => _CoachShiftSheetState();
+  ConsumerState<_RecordTab> createState() => _RecordTabState();
 }
 
-class _CoachShiftSheetState extends ConsumerState<_CoachShiftSheet> {
-  late TimeOfDay _start;
-  late TimeOfDay _end;
-  late Set<int> _days;
-  bool _saving = false;
-  late final Stream<List<CoachAttendanceRecord>> _history;
-
-  // Saturday first, as the week runs in the region.
-  static const _week = [6, 7, 1, 2, 3, 4, 5];
-
-  static String _dayName(int d) => switch (d) {
-        1 => L.t('Mon', 'اثنين'),
-        2 => L.t('Tue', 'ثلاثاء'),
-        3 => L.t('Wed', 'أربعاء'),
-        4 => L.t('Thu', 'خميس'),
-        5 => L.t('Fri', 'جمعة'),
-        6 => L.t('Sat', 'سبت'),
-        _ => L.t('Sun', 'أحد'),
-      };
+class _RecordTabState extends ConsumerState<_RecordTab> {
+  AttendanceRange _range = AttendanceRange.week;
+  late DateTime _anchor;
+  String? _coach;
 
   @override
   void initState() {
     super.initState();
-    final s = widget.initial;
-    _start = s?.start ?? const TimeOfDay(hour: 9, minute: 0);
-    _end = s?.end ?? const TimeOfDay(hour: 17, minute: 0);
-    _days = {...?s?.days};
-    if (_days.isEmpty) _days = {..._week};
-    final now = DateTime.now();
-    _history = ref.read(coachAttendanceRepositoryProvider).watchCoachRange(
-          widget.gymId,
-          widget.coachUid,
-          coachAttendanceDayKey(now.subtract(const Duration(days: 30))),
-          coachAttendanceDayKey(now),
-        );
+    final n = DateTime.now();
+    _anchor = DateTime(n.year, n.month, n.day);
   }
 
-  Future<void> _pick(bool start) async {
-    final t = await showTimePicker(context: context, initialTime: start ? _start : _end);
-    if (t == null || !mounted) return;
-    setState(() => start ? _start = t : _end = t);
-  }
+  (DateTime, DateTime) get _bounds => switch (_range) {
+    AttendanceRange.day => (_anchor, _anchor),
+    AttendanceRange.week => () {
+      final back = (_anchor.weekday - DateTime.saturday) % 7;
+      final f = DateTime(_anchor.year, _anchor.month, _anchor.day - back);
+      return (f, DateTime(f.year, f.month, f.day + 6));
+    }(),
+    AttendanceRange.month => (
+      DateTime(_anchor.year, _anchor.month),
+      DateTime(_anchor.year, _anchor.month + 1, 0),
+    ),
+  };
 
-  Future<void> _save() async {
-    if (_days.isEmpty) {
-      AppSnackbar.auto(context, L.t('Pick at least one day.', 'اختار يوم واحد عالأقل.'));
-      return;
-    }
-    final me = ref.read(currentUserModelProvider).asData?.value;
-    setState(() => _saving = true);
-    try {
-      await ref.read(coachAttendanceRepositoryProvider).setShift(
-            widget.gymId,
-            widget.coachUid,
-            CoachShift(
-              start: _start,
-              end: _end,
-              // All seven days are stored as "every day".
-              days: _days.length == 7 ? const [] : (_days.toList()..sort()),
-            ),
-            setBy: me?.uid ?? '',
-          );
-      if (!mounted) return;
-      Navigator.of(context).pop();
-      AppSnackbar.auto(context, L.t('Hours saved ✅', 'تم حفظ ساعات الدوام ✅'));
-    } catch (e, st) {
-      reportSilentError(e, st, 'coachAttendance.setShift');
-      if (mounted) {
-        AppSnackbar.auto(context, L.t('Could not save. Try again.', 'ما قدرنا نحفظ. جرّب كمان مرة.'));
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  Widget _timeBox(String label, TimeOfDay t, VoidCallback onTap) => Expanded(
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(3.w),
-          child: Container(
-            padding: EdgeInsets.symmetric(vertical: 1.2.h),
-            decoration: BoxDecoration(
-              color: Hp.fill,
-              borderRadius: BorderRadius.circular(3.w),
-            ),
-            child: Column(
-              children: [
-                Text(label, style: TextStyle(fontSize: 11.5.sp, color: Hp.muted)),
-                SizedBox(height: 0.3.h),
-                Text(formatClock(t),
-                    style: TextStyle(
-                        fontSize: 16.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
-              ],
-            ),
-          ),
-        ),
-      );
+  void _move(int dir) => setState(() {
+    _anchor = switch (_range) {
+      AttendanceRange.day => DateTime(
+        _anchor.year,
+        _anchor.month,
+        _anchor.day + dir,
+      ),
+      AttendanceRange.week => DateTime(
+        _anchor.year,
+        _anchor.month,
+        _anchor.day + 7 * dir,
+      ),
+      AttendanceRange.month => DateTime(_anchor.year, _anchor.month + dir),
+    };
+  });
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 2.h + MediaQuery.viewInsetsOf(context).bottom),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: 85.h),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(widget.coachName,
-                    style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w900, color: Hp.ink)),
-                SizedBox(height: 0.4.h),
-                Text(L.t('Working hours', 'ساعات الدوام'), style: Hp.caption),
-                SizedBox(height: 1.5.h),
-                Row(
-                  children: [
-                    _timeBox(L.t('From', 'من'), _start, () => _pick(true)),
-                    SizedBox(width: 3.w),
-                    _timeBox(L.t('To', 'لـ'), _end, () => _pick(false)),
-                  ],
+    final gymId = widget.gymId;
+    final b = _bounds;
+    final coaches =
+        ref.watch(adminCoachesProvider(gymId)).asData?.value ??
+        const <UserModel>[];
+    final schedules =
+        ref.watch(coachSchedulesProvider(gymId)).asData?.value ?? const {};
+    final daysAsync = ref.watch(
+      attendanceRangeProvider((
+        gymId: gymId,
+        from: dayKey(b.$1),
+        to: dayKey(b.$2),
+      )),
+    );
+    final shown = _coach == null
+        ? coaches
+        : coaches.where((c) => c.uid == _coach).toList();
+    final now = DateTime.now();
+
+    return ListView(
+      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 6.h),
+      children: [
+        SegmentedButton<AttendanceRange>(
+          segments: [
+            ButtonSegment(
+              value: AttendanceRange.day,
+              label: Text(L.t('Day', 'يومي')),
+            ),
+            ButtonSegment(
+              value: AttendanceRange.week,
+              label: Text(L.t('Week', 'أسبوعي')),
+            ),
+            ButtonSegment(
+              value: AttendanceRange.month,
+              label: Text(L.t('Month', 'شهري')),
+            ),
+          ],
+          selected: {_range},
+          onSelectionChanged: (s) => setState(() => _range = s.first),
+        ),
+        Row(
+          children: [
+            IconButton(
+              onPressed: () => _move(-1),
+              icon: const Icon(Icons.chevron_left_rounded),
+            ),
+            Expanded(
+              child: Text(
+                _range == AttendanceRange.month
+                    ? '${b.$1.month}/${b.$1.year}'
+                    : _range == AttendanceRange.day
+                    ? '${weekdayName(b.$1.weekday)} ${b.$1.day}/${b.$1.month}'
+                    : '${b.$1.day}/${b.$1.month} – ${b.$2.day}/${b.$2.month}',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Hp.ink,
                 ),
-                SizedBox(height: 1.5.h),
-                Wrap(
-                  spacing: 2.w,
-                  runSpacing: 1.h,
-                  children: [
-                    for (final d in _week)
-                      FilterChip(
-                        label: Text(_dayName(d)),
-                        selected: _days.contains(d),
-                        showCheckmark: false,
-                        selectedColor: Hp.orangeBg,
-                        labelStyle: TextStyle(
-                          color: _days.contains(d) ? Hp.orangeText : Hp.muted,
-                          fontWeight: FontWeight.w700,
-                        ),
-                        onSelected: (v) =>
-                            setState(() => v ? _days.add(d) : _days.remove(d)),
-                      ),
-                  ],
-                ),
-                SizedBox(height: 2.h),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: _saving ? null : _save,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Hp.orange,
-                          foregroundColor: Hp.onOrange,
-                          elevation: 0,
-                          padding: EdgeInsets.symmetric(vertical: 1.3.h),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(3.w)),
-                        ),
-                        child: Text(L.t('Save hours', 'احفظ الدوام'),
-                            style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w900)),
+              ),
+            ),
+            IconButton(
+              onPressed: b.$2.isBefore(DateTime(now.year, now.month, now.day))
+                  ? () => _move(1)
+                  : null,
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+        ),
+        DropdownButtonFormField<String?>(
+          initialValue: _coach,
+          decoration: InputDecoration(labelText: L.t('Coach', 'المدرب')),
+          items: [
+            DropdownMenuItem(
+              child: Text(L.t('All coaches', 'كل المدربين')),
+            ),
+            for (final c in coaches)
+              DropdownMenuItem(value: c.uid, child: Text(_nameOf(c))),
+          ],
+          onChanged: (v) => setState(() => _coach = v),
+        ),
+        SizedBox(height: 1.5.h),
+        daysAsync.when(
+          loading: () =>
+              const Center(child: CircularProgressIndicator(color: Hp.orange)),
+          error: (e, _) => Text(
+            L.t('Could not load the record.', 'ما قدرنا نحمّل السجل.'),
+            style: Hp.caption,
+          ),
+          data: (all) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final c in shown)
+                _CoachTotals(
+                  name: _nameOf(c),
+                  totals: PeriodTotals(
+                    all.where((d) => d.userId == c.uid).toList(),
+                    schedule: schedules[c.uid] ?? WeeklySchedule.empty,
+                    from: b.$1,
+                    to: b.$2,
+                  ),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => AttendanceHistoryScreen(
+                        gymId: gymId,
+                        uid: c.uid,
+                        name: _nameOf(c),
+                        canCorrect: true,
                       ),
                     ),
-                    if (widget.initial != null) ...[
-                      SizedBox(width: 2.w),
-                      TextButton(
-                        onPressed: _saving
-                            ? null
-                            : () async {
-                                await ref
-                                    .read(coachAttendanceRepositoryProvider)
-                                    .clearShift(widget.gymId, widget.coachUid);
-                                if (context.mounted) Navigator.of(context).pop();
-                              },
-                        child: Text(L.t('Remove', 'شيل الدوام'),
-                            style: const TextStyle(color: Hp.danger)),
-                      ),
-                    ],
-                  ],
+                  ),
                 ),
-                SizedBox(height: 2.5.h),
-                Text(L.t('Last 30 days', 'آخر 30 يوم'), style: Hp.title),
-                SizedBox(height: 1.h),
-                StreamBuilder<List<CoachAttendanceRecord>>(
-                  stream: _history,
-                  builder: (context, snap) {
-                    final list = snap.data;
-                    if (list == null) {
-                      return const Center(
-                          child: CircularProgressIndicator(color: Hp.orange));
-                    }
-                    if (list.isEmpty) {
-                      return Text(L.t('No attendance recorded yet.', 'ما في حضور مسجّل لسا.'),
-                          style: Hp.caption);
-                    }
-                    final lateDays = list.where((r) => r.lateMinutes() > 0).length;
-                    final total = list.fold<Duration>(
-                        Duration.zero, (a, r) => a + (r.checkedOut ? r.worked() : Duration.zero));
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          L.t(
-                            '${list.length} days · $lateDays late · ${formatDuration(total)} total',
-                            '${list.length} يوم حضور · $lateDays تأخير · المجموع ${formatDuration(total)}',
-                          ),
-                          style: TextStyle(
-                              fontSize: 12.5.sp, fontWeight: FontWeight.w700, color: Hp.inkSoft),
-                        ),
-                        SizedBox(height: 1.h),
-                        for (final r in list) _HistoryLine(rec: r),
-                      ],
-                    );
-                  },
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _CoachTotals extends StatelessWidget {
+  const _CoachTotals({
+    required this.name,
+    required this.totals,
+    required this.onTap,
+  });
+  final String name;
+  final PeriodTotals totals;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = totals;
+    Widget kv(String k, String v, [Color? c]) => Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$k: ',
+            style: TextStyle(color: Hp.muted, fontSize: 12.sp),
+          ),
+          TextSpan(
+            text: v,
+            style: TextStyle(
+              color: c ?? Hp.ink,
+              fontSize: 12.sp,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: 1.h),
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(4.w),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(4.w),
+          onTap: onTap,
+          child: Padding(
+            padding: EdgeInsets.all(3.6.w),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: TextStyle(
+                    fontSize: 14.sp,
+                    fontWeight: FontWeight.w800,
+                    color: Hp.ink,
+                  ),
+                ),
+                SizedBox(height: 0.6.h),
+                Wrap(
+                  spacing: 3.w,
+                  runSpacing: 0.4.h,
+                  children: [
+                    kv(L.t('Present', 'الوجود'), formatMinutes(t.presenceMin)),
+                    kv(
+                      L.t('Credited', 'المعتمد'),
+                      formatMinutes(t.creditedMin),
+                      Hp.goodText,
+                    ),
+                    kv(
+                      L.t('Days', 'أيام الحضور'),
+                      '${t.presentDays}/${t.scheduledDays}',
+                    ),
+                    kv(
+                      L.t('Absent', 'غياب'),
+                      '${t.absentDays}',
+                      t.absentDays > 0 ? Hp.danger : null,
+                    ),
+                    kv(
+                      L.t('Late', 'تأخير'),
+                      '${t.lateDays} · ${formatMinutes(t.lateMin)}',
+                      t.lateDays > 0 ? Hp.warn : null,
+                    ),
+                    if (t.earlyLeaveMin > 0)
+                      kv(
+                        L.t('Left early', 'مغادرة مبكرة'),
+                        formatMinutes(t.earlyLeaveMin),
+                        Hp.warn,
+                      ),
+                    if (t.overtimeCandidateMin > 0)
+                      kv(
+                        L.t('Outside shift', 'خارج الدوام'),
+                        formatMinutes(t.overtimeCandidateMin),
+                      ),
+                    if (t.unverifiedDays > 0)
+                      kv(
+                        L.t('Unverified days', 'أيام غير متحققة'),
+                        '${t.unverifiedDays}',
+                        Hp.danger,
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -644,40 +730,121 @@ class _CoachShiftSheetState extends ConsumerState<_CoachShiftSheet> {
   }
 }
 
-class _HistoryLine extends StatelessWidget {
-  const _HistoryLine({required this.rec});
-  final CoachAttendanceRecord rec;
+// ── Players ─────────────────────────────────────────────────────────────────
+
+class _PlayersTab extends ConsumerStatefulWidget {
+  const _PlayersTab({required this.gymId});
+  final String gymId;
+
+  @override
+  ConsumerState<_PlayersTab> createState() => _PlayersTabState();
+}
+
+class _PlayersTabState extends ConsumerState<_PlayersTab> {
+  late DateTime _day;
+
+  @override
+  void initState() {
+    super.initState();
+    final n = DateTime.now();
+    _day = DateTime(n.year, n.month, n.day);
+  }
 
   @override
   Widget build(BuildContext context) {
-    final late = rec.lateMinutes();
-    final inT = rec.checkInAt != null ? formatDateTimeClock(rec.checkInAt!) : '—';
-    final outT = rec.checkOutAt != null ? formatDateTimeClock(rec.checkOutAt!) : '—';
-    final d = DateTime.tryParse(rec.dateKey);
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: 0.6.h),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 18.w,
-            child: Text(d == null ? rec.dateKey : '${d.day}/${d.month}',
-                style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
-          ),
-          Expanded(
-            child: Text('$inT → $outT',
-                textDirection: TextDirection.ltr,
-                style: TextStyle(fontSize: 12.5.sp, color: Hp.inkSoft)),
-          ),
-          if (late > 0)
-            Text(L.t('+$late min', '+$late د'),
-                style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: Hp.warn)),
-          if (rec.checkOutInside == false)
-            Padding(
-              padding: EdgeInsetsDirectional.only(start: 1.w),
-              child: const AppGlyph(PhosphorIconsDuotone.warning, color: Hp.danger),
+    final list = ref.watch(
+      playerCheckinsProvider((gymId: widget.gymId, dateKey: dayKey(_day))),
+    );
+    final now = DateTime.now();
+    final isToday =
+        _day.year == now.year && _day.month == now.month && _day.day == now.day;
+    return ListView(
+      padding: EdgeInsets.fromLTRB(4.w, 1.5.h, 4.w, 6.h),
+      children: [
+        Row(
+          children: [
+            IconButton(
+              onPressed: () => setState(
+                () => _day = DateTime(_day.year, _day.month, _day.day - 1),
+              ),
+              icon: const Icon(Icons.chevron_left_rounded),
             ),
-        ],
-      ),
+            Expanded(
+              child: Text(
+                isToday
+                    ? L.t('Today', 'اليوم')
+                    : '${weekdayName(_day.weekday)} ${_day.day}/${_day.month}',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 14.sp,
+                  fontWeight: FontWeight.w800,
+                  color: Hp.ink,
+                ),
+              ),
+            ),
+            IconButton(
+              onPressed: isToday
+                  ? null
+                  : () => setState(
+                      () =>
+                          _day = DateTime(_day.year, _day.month, _day.day + 1),
+                    ),
+              icon: const Icon(Icons.chevron_right_rounded),
+            ),
+          ],
+        ),
+        list.when(
+          loading: () =>
+              const Center(child: CircularProgressIndicator(color: Hp.orange)),
+          error: (e, _) => Text(
+            L.t('Could not load check-ins.', 'ما قدرنا نحمّل الحضور.'),
+            style: Hp.caption,
+          ),
+          data: (rows) {
+            if (rows.isEmpty) {
+              return Padding(
+                padding: EdgeInsets.only(top: 4.h),
+                child: Text(
+                  L.t(
+                    'No player check-ins this day.',
+                    'ما في حضور لاعبين هاليوم.',
+                  ),
+                  textAlign: TextAlign.center,
+                  style: Hp.caption,
+                ),
+              );
+            }
+            DateTime? t(Map<String, dynamic> r) =>
+                DateTime.tryParse('${r['checkedInAt'] ?? ''}')?.toLocal();
+            rows.sort(
+              (a, b) => (t(a) ?? DateTime(0)).compareTo(t(b) ?? DateTime(0)),
+            );
+            return Column(
+              children: [
+                Text(
+                  L.t('${rows.length} players', '${rows.length} لاعب'),
+                  style: Hp.title,
+                ),
+                for (final r in rows)
+                  ListTile(
+                    dense: true,
+                    title: Text('${r['playerName'] ?? ''}'),
+                    subtitle: Text(
+                      [
+                        if (t(r) != null)
+                          L.t('Arrived ', 'وصل ') +
+                              formatClock(TimeOfDay.fromDateTime(t(r)!)),
+                        r['auto'] == true
+                            ? L.t('automatic (location)', 'تلقائي (الموقع)')
+                            : L.t('by reception', 'من الاستقبال'),
+                      ].join(' · '),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
