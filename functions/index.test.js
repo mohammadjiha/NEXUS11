@@ -15,7 +15,7 @@ test("index deploys every function of every feature module", () => {
   const all = [];
   for (const m of modules) all.push(...Object.keys(require("./" + m)));
   assert.deepEqual(Object.keys(index).sort(), [...all].sort());
-  assert.equal(Object.keys(index).length, 115);
+  assert.equal(Object.keys(index).length, 118);
 });
 
 test("no two feature modules export a function with the same name", () => {

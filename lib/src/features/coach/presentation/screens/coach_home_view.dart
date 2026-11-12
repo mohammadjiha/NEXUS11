@@ -15,6 +15,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../admin/data/admin_repository.dart';
 import '../../../admin/presentation/views/admin_checkin_view.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../coach_attendance/coach_attendance_card.dart';
 import '../../../machines/presentation/gym_machines_screen.dart';
 import '../../../player/providers/dashboard_providers.dart' show dashboardDateLabel;
 import '../../../profile/data/avatar_catalog.dart';
@@ -74,6 +75,9 @@ class CoachHomeView extends ConsumerWidget {
                   ),
                   SizedBox(height: NxSpace.sm),
                   const CoachPriorityList(),
+                  SizedBox(height: NxSpace.lg),
+
+                  const CoachAttendanceCard(),
                   SizedBox(height: NxSpace.lg),
 
                   const SpotAvailabilityCard(),

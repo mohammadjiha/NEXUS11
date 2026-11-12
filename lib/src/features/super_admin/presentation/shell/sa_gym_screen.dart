@@ -8,6 +8,7 @@ import '../../../../core/utils/debounce.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/presentation/screens/club360_screen.dart';
 import '../../../admin/presentation/screens/import_players_screen.dart';
+import '../../../coach_attendance/admin_coach_attendance_screen.dart';
 import '../../../spotter/gym_location_picker_screen.dart';
 import '../../data/sa_actions.dart';
 import '../../data/super_admin_repository.dart';
@@ -175,6 +176,12 @@ Expanded(child: CustomScrollView(
                 title: L.t('Club location on the map', 'موقع النادي على الخريطة'),
                 subtitle: g['spotGeo'] == null ? L.t('Not set', 'مش محدّد') : L.t('Set', 'محدّد'),
                 onTap: () => _push(GymLocationPickerScreen(gymId: _id)),
+              ),
+              SaTile(
+                icon: Icons.badge_rounded,
+                title: L.t('Attendance (automatic)', 'الحضور والانصراف (تلقائي)'),
+                subtitle: L.t('Coaches, hours, rules and corrections', 'المدربين، ساعات الدوام، الإعدادات والتصحيحات'),
+                onTap: () => _push(AdminCoachAttendanceScreen(gymId: _id)),
               ),
               SaTile(
                 icon: Icons.upload_file_rounded,

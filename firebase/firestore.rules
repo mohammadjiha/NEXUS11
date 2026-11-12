@@ -858,6 +858,42 @@ service cloud.firestore {
             request.resource.data.firstSeenAt == request.time);
       }
 
+      // Automatic attendance by location (functions/attendance.js). The phone
+      // never writes attendance: it reports samples to the reportPresence
+      // function, which is the only writer of presenceState, attendanceSessions,
+      // attendanceDays and attendanceCorrections (the Admin SDK bypasses these
+      // rules). Corrections go through correctAttendance, which keeps the
+      // original record and logs who changed what and why.
+      //
+      // Everyone reads their own records; the club's owner/admin reads the
+      // whole club; a coach never sees another coach's, and no club sees
+      // another club's.
+      match /coachShifts/{coachUid} {
+        allow read, write: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == coachUid &&
+          gymId == currentUserGymId();
+        allow read, write: if canAdminGym() && gymId == currentUserGymId();
+      }
+      match /presenceState/{uid} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow read: if canAdminGym() && gymId == currentUserGymId();
+      }
+      match /attendanceSessions/{sessionId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && resource.data.userId == request.auth.uid;
+        allow read: if canAdminGym() && gymId == currentUserGymId();
+      }
+      match /attendanceDays/{dayId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && resource.data.userId == request.auth.uid;
+        allow read: if canAdminGym() && gymId == currentUserGymId();
+      }
+      match /attendanceCorrections/{corrId} {
+        allow read: if isSuperAdmin();
+        allow read: if canAdminGym() && gymId == currentUserGymId();
+      }
+
       // Subscription plans — only admin/owner can create or modify plans.
       match /subscriptionPlans/{planId} {
         allow read, write: if isSuperAdmin();
@@ -2840,7 +2876,9 @@ service cloud.firestore {
     function gymOwnRuled(collection, rest) {
       return collection == 'gyms' &&
         string(request.path).matches(
-          '.*/documents/gyms/[^/]+/(expenses|members|commissionInvoices)/.*');
+          '.*/documents/gyms/[^/]+/(expenses|members|commissionInvoices|' +
+          'presenceState|attendanceSessions|attendanceDays|attendanceCorrections|' +
+          'coachShifts)/.*');
     }
   }
 }
