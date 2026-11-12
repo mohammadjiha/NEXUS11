@@ -7,10 +7,11 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Location, while the app is in use only — no background access.
+    <!-- Location, "while using the app" only (never ACCESS_BACKGROUND_LOCATION).
          Used by "Spotter" (حدا يسنّدني؟) to confirm a member is inside their
-         gym's area before sending or receiving a spot request. The position
-         is compared on the device and never stored or shared. -->
+         gym's area, and by automatic attendance (lib/src/features/spotter/
+         auto_attendance.dart). The position is compared on the device and
+         never stored or shared. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     
@@ -55,18 +56,20 @@
            <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
     -->
 
-    <!-- NOT a location foreground service. geolocator adds this permission
-         (and the service removed further down) through manifest merging, for
-         apps that follow the position in the background. NEXUS only reads the
-         position once, while the app is open (Spotter, the gym's location,
-         attendance), and never starts that service.
+    <!-- Location foreground service (geolocator's GeolocatorLocationService,
+         declared by the plugin and merged in, type "location"). Automatic attendance starts it when a
+         player opens the app inside their gym, so the 30-minute check-in
+         still happens with the screen off or the app in the background. It
+         shows an ongoing notification and stops by itself once the check-in
+         is written, the player leaves, or 3 hours pass.
 
-         Left in, Google Play asks for a declaration and a video of a feature
-         the app does not have (App content > Foreground service permissions),
-         and blocks the release until it gets one. -->
-    <uses-permission
-        android:name="android.permission.FOREGROUND_SERVICE_LOCATION"
-        tools:node="remove"/>
+         Started only while the app is on screen, so "while using the app"
+         location is enough — no ACCESS_BACKGROUND_LOCATION.
+
+         Google Play: App content > Foreground service permissions needs a
+         declaration for "location" with a short video of this flow. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
 
     <application
         android:label="nexus"
@@ -169,11 +172,6 @@
                    android:foregroundServiceType="health"
                    android:exported="false" />
         -->
-        <!-- geolocator's background-location service: never started (see
-             FOREGROUND_SERVICE_LOCATION above), so it is not shipped. -->
-        <service
-            android:name="com.baseflow.geolocator.GeolocatorLocationService"
-            tools:node="remove" />
         <!-- Small icon of the background counter's ongoing "steps today"
              notification (unused while it is off). -->
         <meta-data

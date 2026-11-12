@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/localization/app_localizations.dart';
 import '../../../core/utils/report_error.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/training_repository.dart';
@@ -50,6 +51,12 @@ class CompletedSession {
   final int? activeSec;
   final int? pausedSec;
 
+  /// The player's after-workout answer ([WorkoutHistoryNotifier.saveFeedback]):
+  /// {rating 1-4 or null, painExercises, skipped}. Read-only here — written
+  /// with its own update, so [toJson] never carries it (a re-save of the
+  /// session must not wipe it).
+  final Map<String, dynamic>? feedback;
+
   CompletedSession({
     required this.date,
     required this.dayName,
@@ -67,9 +74,23 @@ class CompletedSession {
     this.startedAtIso,
     this.activeSec,
     this.pausedSec,
+    this.feedback,
   });
 
   bool get isFromCoach => source == 'coach';
+
+  /// How it felt: 1 easy · 2 right · 3 hard · 4 too hard; null when not
+  /// answered.
+  int? get feedbackRating {
+    final r = feedback?['rating'];
+    return r is num && r >= 1 && r <= 4 ? r.toInt() : null;
+  }
+
+  /// The exercises the player said hurt after this session.
+  List<String> get painExercises {
+    final p = feedback?['painExercises'];
+    return p is List ? [for (final x in p) '$x'] : const [];
+  }
 
   /// [timestampIso] parsed once, and only if somebody asks.
   ///
@@ -130,9 +151,21 @@ class CompletedSession {
       startedAtIso: json['startedAtIso'] as String?,
       activeSec: (json['activeSec'] as num?)?.toInt(),
       pausedSec: (json['pausedSec'] as num?)?.toInt(),
+      feedback: json['feedback'] is Map
+          ? Map<String, dynamic>.from(json['feedback'] as Map)
+          : null,
     );
   }
 }
+
+/// The player's after-workout answer in words, or null when not answered.
+String? sessionFeelLabel(int? rating) => switch (rating) {
+      1 => L.t('Felt easy', 'كان سهل'),
+      2 => L.t('Felt right', 'كان مناسب'),
+      3 => L.t('Felt hard', 'كان صعب'),
+      4 => L.t('Too hard', 'صعب كتير'),
+      _ => null,
+    };
 
 /// Locale-safe "did this session happen on that calendar day?" check.
 ///
