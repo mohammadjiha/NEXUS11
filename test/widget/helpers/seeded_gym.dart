@@ -117,6 +117,38 @@ Future<FakeFirebaseFirestore> seededGym() async {
         },
       ],
     });
+    // A full session as the app writes it: the coach's log, its card and
+    // the training tab read these fields (and the player's answer after).
+    await u.collection('workoutHistory').add({
+      'date': 'Nov 1',
+      'dayName': 'SAT',
+      'routineName': 'Pull day',
+      'category': 'pull',
+      'source': 'coach',
+      'timestampIso': DateTime.now().subtract(const Duration(days: 1)).toIso8601String(),
+      'createdAt': _daysFromNow(-1),
+      'completedSets': 5,
+      'totalSets': 6,
+      'durationMinutes': 48,
+      'exercisesLog': [
+        {
+          'name': 'Lat Pulldown',
+          'targetSets': 3,
+          'targetReps': '10',
+          'targetWeight': 50,
+          'sets': [
+            {'kg': 50, 'reps': '10', 'rir': 2},
+            {'kg': 50, 'reps': '9', 'rir': 1, 'pain': true},
+            {'kg': 0, 'reps': '', 'skipped': true},
+          ],
+        },
+      ],
+      'feedback': {
+        'rating': 3,
+        'painExercises': ['Lat Pulldown'],
+        'skipped': false,
+      },
+    });
     await u.collection('attendance').doc(_dayKey(2)).set({
       'date': _dayKey(2),
       'gymId': 'g1',

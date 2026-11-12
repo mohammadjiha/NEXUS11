@@ -298,15 +298,7 @@ extension _CoachPlayerDetailScreenStateBodyTab on _CoachPlayerDetailScreenState 
   }
 
   Widget _buildHistoryTab(UserModel player, BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 2.h),
-      child: Center(
-        child: Text(
-          'coach_activity_history_area'.tr(context),
-          style: TextStyle(fontSize: 16.sp, color: Colors.grey),
-        ),
-      ),
-    );
+    return CoachPlayerRecentWorkouts(player: player);
   }
 
   Widget _buildFinanceTab(UserModel player, BuildContext context) {

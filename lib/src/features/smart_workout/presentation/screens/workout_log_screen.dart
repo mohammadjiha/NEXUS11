@@ -8,6 +8,8 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
+import '../../../coach/providers/coach_monitoring_provider.dart'
+    show playerWorkoutHistoryProvider;
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/workout_history_provider.dart';
 
@@ -18,7 +20,13 @@ import '../../providers/workout_history_provider.dart';
 enum _LogFilter { all, coach, self }
 
 class WorkoutLogScreen extends ConsumerStatefulWidget {
-  const WorkoutLogScreen({super.key});
+  /// Null: the signed-in player's own log. Set: that player's log, opened by
+  /// their coach — every session ever logged (not only 30 days), from either
+  /// plan, with how each felt, where it hurt, and what the plan asked for.
+  final String? playerId;
+  final String? playerName;
+
+  const WorkoutLogScreen({super.key, this.playerId, this.playerName});
 
   @override
   ConsumerState<WorkoutLogScreen> createState() => _WorkoutLogScreenState();
@@ -111,12 +119,20 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(weightUnitProvider); // redraw when kg|lb flips
-    final history = ref.watch(workoutHistoryProvider);
+    final playerId = widget.playerId;
+    final AsyncValue<List<CompletedSession>>? coachAsync = playerId == null
+        ? null
+        : ref.watch(playerWorkoutHistoryProvider(playerId));
+    final history = coachAsync == null
+        ? ref.watch(workoutHistoryProvider)
+        : coachAsync.value ?? const <CompletedSession>[];
     final now = DateTime.now();
     final cutoff = now.subtract(const Duration(days: 30));
 
-    // Last 30 days, newest first.
+    // The player's own log: last 30 days, newest first. Their coach:
+    // everything — a coach following a player needs the whole record.
     final inWindow = history.where((s) {
+      if (_coachView) return true;
       final t = s.timestamp;
       return t != null && t.isAfter(cutoff);
     }).toList()
@@ -154,7 +170,16 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
             if (coachCount > 0 && selfCount > 0)
               _filterBar(context, coachCount, selfCount),
             Expanded(
-              child: sessions.isEmpty
+              child: coachAsync != null &&
+                      coachAsync.isLoading &&
+                      !coachAsync.hasValue
+                  ? const Center(
+                      child: CircularProgressIndicator(color: Hp.orange))
+                  : coachAsync != null &&
+                          coachAsync.hasError &&
+                          !coachAsync.hasValue
+                  ? _errorState(context, coachAsync.error)
+                  : sessions.isEmpty
                   ? _emptyState(context)
                   : Builder(
                       builder: (context) {
@@ -177,7 +202,10 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                                 padding:
                                     EdgeInsetsDirectional.only(bottom: 1.4.h),
                                 child: Text(
-                                  L.t('Last 30 days', 'آخر 30 يوماً'),
+                                  _coachView
+                                      ? L.t('Every logged workout',
+                                          'كل التمارين المسجّلة')
+                                      : L.t('Last 30 days', 'آخر 30 يوماً'),
                                   style: TextStyle(
                                     fontSize: _kSection.sp,
                                     fontWeight: FontWeight.w800,
@@ -210,10 +238,21 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           _chip(context, _LogFilter.all,
               L.t('All', 'الكل'), coachCount + selfCount),
           SizedBox(width: 2.w),
-          _chip(context, _LogFilter.coach,
-              L.t("Coach's", 'المدرّب'), coachCount),
+          _chip(
+              context,
+              _LogFilter.coach,
+              _coachView
+                  ? L.t('Your plan', 'خطتك إلو')
+                  : L.t("Coach's", 'المدرّب'),
+              coachCount),
           SizedBox(width: 2.w),
-          _chip(context, _LogFilter.self, L.t('Mine', 'خطتي'), selfCount),
+          _chip(
+              context,
+              _LogFilter.self,
+              _coachView
+                  ? L.t('Their own', 'خطته الخاصة')
+                  : L.t('Mine', 'خطتي'),
+              selfCount),
         ],
       ),
     );
@@ -298,7 +337,10 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           ),
           SizedBox(height: 2.h),
           Text(
-            L.t('My Log', 'سجلّي'),
+            _coachView
+                ? L.t('${_name}workout log',
+                    'سجل تمارين ${widget.playerName ?? ''}'.trim())
+                : L.t('My Log', 'سجلّي'),
             style: TextStyle(
               fontSize: _kTitle.sp,
               fontWeight: FontWeight.w800,
@@ -375,6 +417,40 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
         color: Colors.white.withValues(alpha: 0.14),
       );
 
+  bool get _coachView => widget.playerId != null;
+
+  String get _name {
+    final n = widget.playerName?.trim() ?? '';
+    return n.isEmpty ? '' : "$n's ";
+  }
+
+  /// The coach could not read the log. firestore.rules lets only the
+  /// player's assigned staff member read it (it holds pain answers) — say
+  /// so, rather than an empty list that reads as "never trained".
+  Widget _errorState(BuildContext context, Object? error) {
+    final denied = '$error'.contains('permission-denied');
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.symmetric(horizontal: 8.w),
+        child: Text(
+          denied
+              ? L.t(
+                  "This player isn't assigned to you. Their workout log is visible to their own coach only.",
+                  'هذا اللاعب مش مسند إلك. سجل تمارينه بيشوفه كوتشه المسؤول بس.')
+              : L.t("Couldn't load the workout log.",
+                  'ما قدرنا نحمّل سجل التمارين.'),
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 13.5.sp,
+            fontWeight: FontWeight.w600,
+            color: Hp.muted,
+            height: 1.4,
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _emptyState(BuildContext context) {
     return Center(
       child: Column(
@@ -387,8 +463,10 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           ),
           SizedBox(height: 1.5.h),
           Text(
-            L.t('No workouts in the last 30 days.',
-                'لا توجد تمارين خلال آخر 30 يوماً.'),
+            _coachView
+                ? L.t('No workouts logged yet.', 'ما سجّل ولا تمرين لسا.')
+                : L.t('No workouts in the last 30 days.',
+                    'لا توجد تمارين خلال آخر 30 يوماً.'),
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 13.5.sp,
@@ -422,7 +500,12 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
       child: Theme(
         // Strip the ExpansionTile's default dividers.
         data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-        child: ExpansionTile(
+        // Its own Material: the tile paints its ink on the nearest one, and
+        // the card's colour sat in between (a debug assertion as soon as the
+        // list had a session in it).
+        child: Material(
+          type: MaterialType.transparency,
+          child: ExpansionTile(
           tilePadding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 0.6.h),
           childrenPadding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 0.6.h),
           iconColor: Hp.muted,
@@ -458,16 +541,22 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
           ),
           subtitle: Padding(
             padding: EdgeInsets.only(top: 0.4.h),
-            child: Text(
-              '$dateStr · ${s.durationMinutes} ${L.t('min', 'د')} · '
-              '${s.completedSets}/${s.totalSets} ${L.t('sets', 'جولة')}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: _kCardSub.sp,
-                fontWeight: FontWeight.w500,
-                color: Hp.muted,
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '$dateStr · ${s.durationMinutes} ${L.t('min', 'د')} · '
+                  '${s.completedSets}/${s.totalSets} ${L.t('sets', 'جولة')}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: _kCardSub.sp,
+                    fontWeight: FontWeight.w500,
+                    color: Hp.muted,
+                  ),
+                ),
+                if (_coachView) ..._coachSessionNotes(s),
+              ],
             ),
           ),
           children: exercises.isEmpty
@@ -491,9 +580,60 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                   for (var i = 0; i < exercises.length; i++)
                     _exerciseRow(context, exercises[i] as Map, isFirst: i == 0),
                 ],
+          ),
         ),
       ),
     );
+  }
+
+  /// For the coach: whose plan the session came from, how it felt, and
+  /// where it hurt — the player's answer after the workout.
+  List<Widget> _coachSessionNotes(CompletedSession s) {
+    final parts = [
+      s.isFromCoach
+          ? L.t('Your plan', 'من خطتك إلو')
+          : L.t('Their own plan', 'من خطته الخاصة'),
+      ?sessionFeelLabel(s.feedbackRating),
+    ];
+    return [
+      SizedBox(height: 0.3.h),
+      Text(
+        parts.join(' · '),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: _kCardSub.sp,
+          fontWeight: FontWeight.w700,
+          color: Hp.inkSoft,
+        ),
+      ),
+      if (s.painExercises.isNotEmpty)
+        Text(
+          '${L.t('Pain in', 'ألم في')}: '
+          '${s.painExercises.map(cleanExerciseName).join('، ')}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: _kCardSub.sp,
+            fontWeight: FontWeight.w800,
+            color: Hp.danger,
+          ),
+        ),
+    ];
+  }
+
+  /// What the plan asked for, from the log itself (the plan may have
+  /// changed since): "3 × 10 · 40 kg".
+  String? _target(Map<dynamic, dynamic> ex) {
+    final sets = (ex['targetSets'] as num?)?.toInt();
+    final reps = ex['targetReps']?.toString().trim() ?? '';
+    final kg = (ex['targetWeight'] as num?)?.toDouble() ?? 0;
+    if (sets == null && reps.isEmpty) return null;
+    final unit = ref.read(weightUnitProvider);
+    return [
+      '${sets ?? '-'} × ${reps.isEmpty ? '-' : reps}',
+      if (kg > 0) '${unit.show(kg)} ${unit.word}',
+    ].join(' · ');
   }
 
   /// One exercise inside an expanded session: its name, then its sets.
@@ -555,6 +695,19 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
               ),
             ],
           ),
+          if (_coachView)
+            if (_target(ex) case final target?)
+              Padding(
+                padding: EdgeInsets.only(top: 0.4.h),
+                child: Text(
+                  '${L.t('Plan', 'المطلوب')}: $target',
+                  style: TextStyle(
+                    fontSize: _kCardSub.sp,
+                    fontWeight: FontWeight.w600,
+                    color: Hp.muted,
+                  ),
+                ),
+              ),
           if (sets.isNotEmpty) ...[
             SizedBox(height: 1.1.h),
             Wrap(
@@ -656,6 +809,33 @@ class _WorkoutLogScreenState extends ConsumerState<WorkoutLogScreen> {
                 fontSize: 11.5.sp,
                 fontWeight: FontWeight.w700,
                 color: Hp.inkSoft,
+              ),
+            ),
+          ],
+          // For the coach: reps left in the tank, and the set checks.
+          if (_coachView && !skipped && st['rir'] is num) ...[
+            SizedBox(height: 0.2.h),
+            Text(
+              'RIR ${(st['rir'] as num).toInt()}',
+              style: TextStyle(
+                fontSize: 10.5.sp,
+                fontWeight: FontWeight.w700,
+                color: Hp.muted,
+              ),
+            ),
+          ],
+          if (_coachView &&
+              (st['pain'] == true || st['formBreak'] == true)) ...[
+            SizedBox(height: 0.2.h),
+            Text(
+              [
+                if (st['pain'] == true) L.t('Pain', 'ألم'),
+                if (st['formBreak'] == true) L.t('Form broke', 'الأداء خرب'),
+              ].join(' · '),
+              style: TextStyle(
+                fontSize: 10.5.sp,
+                fontWeight: FontWeight.w800,
+                color: Hp.danger,
               ),
             ),
           ],

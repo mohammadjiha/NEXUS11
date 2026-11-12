@@ -24,6 +24,7 @@ import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_dash
 import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_menu_screen.dart';
 import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_prep_screen.dart';
 import 'package:nexus/src/features/meal_vendors/presentation/screens/vendor_profit_screen.dart';
+import 'package:nexus/src/features/smart_workout/presentation/screens/workout_log_screen.dart';
 import 'package:nexus/src/features/super_admin/presentation/oversight/sa_finance_screen.dart';
 import 'package:nexus/src/features/super_admin/presentation/screens/super_admin_dashboard_screen.dart';
 import 'package:nexus/src/features/super_admin/presentation/shell/sa_gym_screen.dart';
@@ -53,6 +54,20 @@ void main() {
     'MembersManagementScreen': (() => const MembersManagementScreen(), 'coach'),
     'CoachMonitoringScreen': (() => const CoachMonitoringScreen(), 'coach'),
     'CoachPlayerDetailScreen': (() => const CoachPlayerDetailScreen(), 'coach'),
+    // A real player: the coach's monitor, their detail screen, and their
+    // full workout log as their coach sees it.
+    'CoachMonitoringScreen (player)': (
+      () => CoachMonitoringScreen(player: seededPlayer()),
+      'coach',
+    ),
+    'CoachPlayerDetailScreen (player)': (
+      () => CoachPlayerDetailScreen(player: seededPlayer()),
+      'coach',
+    ),
+    'WorkoutLogScreen (coach view)': (
+      () => const WorkoutLogScreen(playerId: 'p1', playerName: 'Omar'),
+      'coach',
+    ),
     'CoachPlayerNutritionDetailScreen': (
       () => CoachPlayerNutritionDetailScreen(player: seededPlayer()),
       'coach',

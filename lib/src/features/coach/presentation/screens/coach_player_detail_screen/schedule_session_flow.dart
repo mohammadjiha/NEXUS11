@@ -508,6 +508,9 @@ extension _CoachPlayerDetailScreenStateScheduleSessionFlow on _CoachPlayerDetail
         // Health check (and the clear that lets the automatic plan run) and
         // the latest weekly check-in — before suggestions, as they can stop
         // the plan altogether.
+        // What the player actually trains from — the coach's plan (with
+        // their edits) or the one they built themselves — first.
+        CoachPlayerFollowedPlan(player: player),
         PlayerHealthPanel(playerId: player.uid),
         PlanSuggestionsPanel(playerId: player.uid, coachView: true),
         _CoachPlanTab(player: player),

@@ -152,6 +152,26 @@ extension _CoachMonitoringScreenStateWorkoutDayScroller on _CoachMonitoringScree
                   color: Colors.white.withValues(alpha: 0.4),
                 ),
               ),
+              // Whose plan it came from, and how it felt — the player's
+              // answer after the workout.
+              SizedBox(height: 0.6.h),
+              Text(
+                [
+                  session.isFromCoach
+                      ? L.t('From your plan', 'من خطتك إلو')
+                      : L.t('From their own plan', 'من خطته الخاصة'),
+                  ?sessionFeelLabel(session.feedbackRating),
+                  if (session.painExercises.isNotEmpty)
+                    '${L.t('Pain', 'ألم')}: ${session.painExercises.map(cleanExerciseName).join('، ')}',
+                ].join(' · '),
+                style: TextStyle(
+                  fontSize: 12.sp,
+                  fontWeight: FontWeight.w700,
+                  color: session.painExercises.isNotEmpty
+                      ? Hp.orange
+                      : Colors.white.withValues(alpha: 0.6),
+                ),
+              ),
             ],
           ),
         ),
