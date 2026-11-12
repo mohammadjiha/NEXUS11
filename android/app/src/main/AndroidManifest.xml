@@ -40,21 +40,15 @@
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED"/>
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
 
-    <!-- Step counting with the app closed (a foreground service of type
-         "health", flutter_foreground_task) is OFF on Android for now: Google
-         Play asks for a declaration with a video of it (App content >
-         Foreground service permissions), and there is none yet. Without it
-         the app counts while it is open — the step sensor counts since boot,
-         so steps walked with the app closed are still picked up the next
-         time it opens that day.
+    <!-- Step counting with the app closed: a foreground service of type
+         "health" (flutter_foreground_task, declared further down) with an
+         ongoing "steps today" notification. Turned on by the player in the
+         steps screen (StepBackground, lib/src/features/wearables/steps/
+         step_service.dart). Needs ACTIVITY_RECOGNITION, asked at runtime.
 
-         To bring it back: restore these two permissions and the service
-         below, and set StepBackground.androidEnabled to true
-         (lib/src/features/wearables/steps/step_service.dart).
-
-           <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-           <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
-    -->
+         Google Play: App content > Foreground service permissions needs a
+         declaration for "health" with a short video of this flow. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
 
     <!-- Location foreground service (geolocator's GeolocatorLocationService,
          declared by the plugin and merged in, type "location"). Automatic attendance starts it when a
@@ -163,17 +157,14 @@
                 <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
             </intent-filter>
         </activity-alias>
-        <!-- The background step counter (flutter_foreground_task), off for
-             now — see FOREGROUND_SERVICE_HEALTH above. To bring it back
-             (the name must stay exactly this):
-
-               <service
-                   android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
-                   android:foregroundServiceType="health"
-                   android:exported="false" />
-        -->
+        <!-- The background step counter (flutter_foreground_task); see
+             FOREGROUND_SERVICE_HEALTH above. The name must stay exactly this. -->
+        <service
+            android:name="com.pravera.flutter_foreground_task.service.ForegroundService"
+            android:foregroundServiceType="health"
+            android:exported="false" />
         <!-- Small icon of the background counter's ongoing "steps today"
-             notification (unused while it is off). -->
+             notification. -->
         <meta-data
             android:name="com.veltrionnexus.core.STEPS_ICON"
             android:resource="@drawable/ic_stat_nexus" />
