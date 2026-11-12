@@ -1,6 +1,24 @@
 {
   "indexes": [
     {
+      "_comment": "Automatic attendance: one member's records over a date range (attendance history, recomputing a day).",
+      "collectionGroup": "attendanceSessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId",  "order": "ASCENDING" },
+        { "fieldPath": "dateKey", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "_comment": "Automatic attendance: one member's records over a date range (attendance history, recomputing a day).",
+      "collectionGroup": "attendanceDays",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "userId",  "order": "ASCENDING" },
+        { "fieldPath": "dateKey", "order": "DESCENDING" }
+      ]
+    },
+    {
       "_comment": "Leaderboard (trophies): community_repository _boardStream orders publicProfiles by trophies DESC and limits to 50 on the server instead of downloading the whole gym.",
       "collectionGroup": "publicProfiles",
       "queryScope": "COLLECTION",
@@ -146,6 +164,17 @@
     }
   ],
   "fieldOverrides": [
+    {
+      "_comment": "presenceSweep (functions/attendance.js) finds everyone mid-visit across all gyms.",
+      "collectionGroup": "presenceState",
+      "fieldPath": "phase",
+      "indexes": [
+        { "order": "ASCENDING",  "queryScope": "COLLECTION" },
+        { "order": "DESCENDING", "queryScope": "COLLECTION" },
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING",  "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
     {
       "collectionGroup": "payments",
       "fieldPath": "createdAt",

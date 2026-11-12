@@ -858,42 +858,40 @@ service cloud.firestore {
             request.resource.data.firstSeenAt == request.time);
       }
 
-      // Coach attendance (lib/src/features/coach_attendance). The owner/admin
-      // sets each coach's hours in coachShifts/{coachUid}; the coach may read
-      // their own. One attendance record per coach per day, id
-      // <coachUid>_<yyyy-MM-dd>: the coach creates it on check-in (the phone
-      // has checked it is inside the gym's circle) with the SERVER time, and
-      // sets checkOutAt once, again with the server time — so neither time can
-      // be faked with the phone's clock. The owner/admin reads every record
-      // and may correct or delete one. Coaches never see each other's.
+      // Automatic attendance by location (functions/attendance.js). The phone
+      // never writes attendance: it reports samples to the reportPresence
+      // function, which is the only writer of presenceState, attendanceSessions,
+      // attendanceDays and attendanceCorrections (the Admin SDK bypasses these
+      // rules). Corrections go through correctAttendance, which keeps the
+      // original record and logs who changed what and why.
+      //
+      // Everyone reads their own records; the club's owner/admin reads the
+      // whole club; a coach never sees another coach's, and no club sees
+      // another club's.
       match /coachShifts/{coachUid} {
         allow read, write: if isSuperAdmin();
         allow read: if signedIn() && request.auth.uid == coachUid &&
           gymId == currentUserGymId();
         allow read, write: if canAdminGym() && gymId == currentUserGymId();
       }
-      match /coachAttendance/{recId} {
-        allow read, write: if isSuperAdmin();
-        allow read, update, delete: if canAdminGym() && gymId == currentUserGymId();
-        allow read: if signedIn() &&
-          recId.matches(request.auth.uid + '_[0-9]{4}-[0-9]{2}-[0-9]{2}');
-        allow create: if signedIn() && currentUserRole() == 'coach' &&
-          gymId == currentUserGymId() &&
-          request.resource.data.dateKey is string &&
-          request.resource.data.dateKey.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') &&
-          recId == request.auth.uid + '_' + request.resource.data.dateKey &&
-          request.resource.data.coachUid == request.auth.uid &&
-          request.resource.data.keys().hasOnly(
-            ['coachUid', 'coachName', 'dateKey', 'checkInAt', 'checkInDistance',
-             'shiftStart', 'shiftEnd', 'tzOffset']) &&
-          request.resource.data.checkInAt == request.time;
-        allow update: if signedIn() && currentUserRole() == 'coach' &&
-          gymId == currentUserGymId() &&
-          resource.data.coachUid == request.auth.uid &&
-          !('checkOutAt' in resource.data) &&
-          request.resource.data.diff(resource.data).affectedKeys()
-            .hasOnly(['checkOutAt', 'checkOutDistance', 'checkOutInside']) &&
-          request.resource.data.checkOutAt == request.time;
+      match /presenceState/{uid} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && request.auth.uid == uid;
+        allow read: if canAdminGym() && gymId == currentUserGymId();
+      }
+      match /attendanceSessions/{sessionId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && resource.data.userId == request.auth.uid;
+        allow read: if canAdminGym() && gymId == currentUserGymId();
+      }
+      match /attendanceDays/{dayId} {
+        allow read: if isSuperAdmin();
+        allow read: if signedIn() && resource.data.userId == request.auth.uid;
+        allow read: if canAdminGym() && gymId == currentUserGymId();
+      }
+      match /attendanceCorrections/{corrId} {
+        allow read: if isSuperAdmin();
+        allow read: if canAdminGym() && gymId == currentUserGymId();
       }
 
       // Subscription plans — only admin/owner can create or modify plans.
@@ -2878,7 +2876,9 @@ service cloud.firestore {
     function gymOwnRuled(collection, rest) {
       return collection == 'gyms' &&
         string(request.path).matches(
-          '.*/documents/gyms/[^/]+/(expenses|members|commissionInvoices)/.*');
+          '.*/documents/gyms/[^/]+/(expenses|members|commissionInvoices|' +
+          'presenceState|attendanceSessions|attendanceDays|attendanceCorrections|' +
+          'coachShifts)/.*');
     }
   }
 }
