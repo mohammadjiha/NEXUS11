@@ -29,4 +29,5 @@ Object.assign(
   require("./buddy"),
   require("./trial"),
   require("./oversight"),
+  require("./coach_attendance"),
 );

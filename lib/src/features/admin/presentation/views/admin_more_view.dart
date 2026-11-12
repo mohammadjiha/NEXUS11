@@ -16,6 +16,7 @@ import '../../../../core/widgets/app_snackbar.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/spinning_dumbbell.dart';
 import '../../../auth/data/auth_repository.dart';
+import '../../../coach_attendance/admin_coach_attendance_screen.dart';
 import '../../../machines/presentation/gym_machines_screen.dart';
 import '../../../smart_workout/presentation/screens/gym_training_screen.dart';
 import '../../../smart_workout/presentation/widgets/gym_missing_exercises_tile.dart';
@@ -74,6 +75,20 @@ class AdminMoreView extends ConsumerWidget {
                       child: Material(
                         type: MaterialType.transparency,
                         child: GymLocationTile(gymId: gymId),
+                      ),
+                    ),
+                  // Coaches' shift hours and check-in / check-out by location.
+                  if (gymId.isNotEmpty)
+                    Container(
+                      margin: EdgeInsets.fromLTRB(4.w, 1.h, 4.w, 0),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(4.w),
+                      ),
+                      // Its own Material, so the tile's tap ripple shows above the white card.
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: CoachAttendanceTile(gymId: gymId),
                       ),
                     ),
                   // Exercises members reported as not on the gym floor.
