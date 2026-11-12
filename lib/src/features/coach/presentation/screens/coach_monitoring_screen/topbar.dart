@@ -545,13 +545,14 @@ extension _CoachMonitoringScreenStateTopbar on _CoachMonitoringScreenState {
 
     // Find the session for the selected date (locale-safe via timestampIso —
     // the stored date string is written in the PLAYER's locale).
-    CompletedSession? selectedSession;
-    for (final s in history) {
-      if (s.isOnLocalDate(_selectedWorkoutDate)) {
-        selectedSession = s;
-        break;
-      }
-    }
+    // Every session that day, oldest first: a player who trained twice (a
+    // second workout, or a quick one of their own on top of the plan's) used
+    // to show only the first one found.
+    final daySessions = [
+      for (final s in history)
+        if (s.isOnLocalDate(_selectedWorkoutDate)) s,
+    ]..sort((a, b) => (a.timestampIso ?? '').compareTo(b.timestampIso ?? ''));
+    final selectedSession = daySessions.isEmpty ? null : daySessions.first;
 
     // Check if the selected date is a rest day (from plan or trainingDays)
     final selectedFullDate = DateFormat('yyyy-MM-dd').format(_selectedWorkoutDate);
@@ -591,7 +592,9 @@ extension _CoachMonitoringScreenStateTopbar on _CoachMonitoringScreenState {
             const PlanPrefs();
     RoutineModel? selectedRoutine;
     if (planPrefs.isCoach) {
-      final coachPlan = ref.read(playerCoachPlanProvider(player.uid)).value;
+      // With the player's own edits laid over the coach's days — what they
+      // actually trained from.
+      final coachPlan = ref.read(playerEffectiveCoachPlanProvider(player.uid));
 
       // Resolved through the player's day swaps.
       //
@@ -615,7 +618,8 @@ extension _CoachMonitoringScreenStateTopbar on _CoachMonitoringScreenState {
         if (isRestDay && selectedSession == null)
           _buildRestDayCard()
         else if (selectedSession != null)
-          _buildCompletedWorkoutContent(selectedSession, player)
+          for (final session in daySessions)
+            _buildCompletedWorkoutContent(session, player)
         else
           _buildPendingWorkoutContent(selectedRoutine, planDay, player),
         _buildFeedbackForm(

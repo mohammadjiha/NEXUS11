@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
 
+import '../../ai_tracking/data/ai_tracking_repository.dart';
+import '../../ai_tracking/models/ai_tracking_models.dart';
 import '../../profile/providers/body_metrics_provider.dart';
 import '../../smart_workout/data/training_repository.dart';
 import '../../smart_workout/models/routine_model.dart';
@@ -362,7 +364,7 @@ final playerRoutineProvider =
   final planPrefs = ref.watch(playerPlanSourceProvider(playerId)).value ??
       const PlanPrefs();
   if (planPrefs.isCoach) {
-    final coachPlan = ref.watch(playerCoachPlanProvider(playerId)).value;
+    final coachPlan = ref.watch(playerEffectiveCoachPlanProvider(playerId));
     final coachRoutine =
         coachPlan?.routineFor(today?.dayName ?? _weekdayCode(DateTime.now()));
     return Stream.value(coachRoutine != null ? [coachRoutine] : []);
@@ -373,6 +375,36 @@ final playerRoutineProvider =
   final generated = ref.watch(playerShownRoutinesProvider(playerId));
   final match = generated[today.assignedRoutineId];
   return Stream.value(match != null ? [match] : []);
+});
+
+/// The coach plan as the PLAYER sees it: the coach's days with the player's
+/// own saved edits (appData/modified_routines) laid over the top — the same
+/// overlay as the player's [effectiveCoachPlanProvider]. Without it a player
+/// who trimmed sets or swapped an exercise in the coach's plan trained one
+/// thing while their coach's screens showed another.
+final playerEffectiveCoachPlanProvider =
+    Provider.family<CoachPlan?, String>((ref, playerId) {
+  final plan = ref.watch(playerCoachPlanProvider(playerId)).value;
+  if (plan == null) return null;
+  final mods =
+      ref.watch(playerRoutineModificationsProvider(playerId)).value ??
+          const <String, RoutineModel>{};
+  if (plan.days.isEmpty || mods.isEmpty) return plan;
+  return CoachPlan(
+    days: {
+      for (final e in plan.days.entries) e.key: mods[e.value.id] ?? e.value,
+    },
+    coachId: plan.coachId,
+  );
+});
+
+/// The week the player built on the AI Tracking page (aiTracking/ai_plan) —
+/// their own plan, separate from the coach's and from «جهّز خطتك». Empty
+/// when they never made one. Staff may read it (firestore.rules), never
+/// write it.
+final playerAiTrackingPlanProvider =
+    StreamProvider.family<AiPlan, String>((ref, playerId) {
+  return ref.watch(aiTrackingRepositoryProvider).aiPlanStream(playerId);
 });
 
 String _weekdayCode(DateTime date) {

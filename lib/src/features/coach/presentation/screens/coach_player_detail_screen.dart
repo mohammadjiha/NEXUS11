@@ -39,6 +39,7 @@ import '../../../wearables/providers/wearables_provider.dart';
 import '../../data/coach_repository.dart';
 import '../../models/payment_record.dart';
 import '../../providers/coach_monitoring_provider.dart';
+import '../widgets/coach_player_workouts_panel.dart';
 import 'coach_player_nutrition_detail_screen.dart';
 import 'coach_workout_builder_screen.dart';
 

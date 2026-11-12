@@ -117,7 +117,7 @@ extension _CoachPlayerDetailScreenStateCurrentPlayer on _CoachPlayerDetailScreen
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
-                  for (final t in const [0, 1, 2, 4]) _tabPill(t),
+                  for (final t in const [0, 1, 3, 2, 4]) _tabPill(t),
                 ],
               ),
             ),
@@ -132,12 +132,14 @@ extension _CoachPlayerDetailScreenStateCurrentPlayer on _CoachPlayerDetailScreen
     final icon = switch (tab) {
       1 => PhosphorIconsDuotone.barbell,
       2 => PhosphorIconsDuotone.heartbeat,
+      3 => PhosphorIconsDuotone.clockCounterClockwise,
       4 => PhosphorIconsDuotone.money,
       _ => PhosphorIconsDuotone.user,
     };
     final label = switch (tab) {
       1 => L.t('Training', 'التمرين'),
       2 => L.t('Body', 'الجسم'),
+      3 => L.t('Workout log', 'سجل التمارين'),
       4 => L.t('Money', 'المالية'),
       _ => L.t('Overview', 'نظرة عامة'),
     };
