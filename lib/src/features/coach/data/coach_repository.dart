@@ -8,8 +8,10 @@ import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../core/data/actor_stamp.dart';
 import '../../../core/data/gym_limits.dart';
+import '../../../core/data/gym_lookup.dart';
 import '../../../core/data/payment_ledger.dart';
 import '../../../core/utils/phone_utils.dart';
+import '../../../core/utils/role_utils.dart';
 import '../../../core/utils/subscription_dates.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../profile/data/body_data.dart';
@@ -178,20 +180,53 @@ class CoachRepository {
         .doc(currentUser.uid)
         .get();
     final currentUserData = currentUserDoc.data();
-    final gymId = await _resolveGymIdForAddPlayer(
-      currentUserData,
-      input.gymCode,
-    );
+    // The super admin belongs to no gym, so the target gym can't come from
+    // their own account: it must be named explicitly (input.gymCode = the
+    // gym's id or its club code), and the player is NOT assigned to the
+    // super admin as their coach.
+    final bySuperAdmin =
+        AppRole.isSuperAdmin(currentUserData?['role'] as String?);
+    final String? gymId;
+    String? superAdminGymCode;
+    if (bySuperAdmin) {
+      final gym = await resolveGymByCode(_firestore, input.gymCode ?? '');
+      if (gym == null) {
+        throw Exception('Club code "${input.gymCode ?? ''}" was not found.');
+      }
+      gymId = gym.id;
+      superAdminGymCode = gym.code;
+    } else {
+      gymId = await _resolveGymIdForAddPlayer(
+        currentUserData,
+        input.gymCode,
+      );
+    }
     if (gymId == null || gymId.isEmpty) {
       throw Exception('Coach is not linked to a gym.');
     }
     await assertGymRoomFor(gymId, 'player', db: _firestore);
+    final assignedCoachUid = (input.assignedCoachUid?.trim().isNotEmpty ?? false)
+        ? input.assignedCoachUid!.trim()
+        : (bySuperAdmin ? null : currentUser.uid);
+    if (bySuperAdmin && assignedCoachUid != null) {
+      // Never link a player to a coach from another club.
+      final coachDoc =
+          await _firestore.collection('users').doc(assignedCoachUid).get();
+      final coach = coachDoc.data();
+      if (!coachDoc.exists ||
+          (coach?['gymId'] as String?)?.trim() != gymId ||
+          !AppRole.isPrivileged(coach?['role'] as String?)) {
+        throw Exception('The chosen coach does not belong to this club.');
+      }
+    }
     final coachName = input.assignedCoachName.trim().isNotEmpty
         ? input.assignedCoachName.trim()
-        : [
-            currentUserData?['firstName'] as String?,
-            currentUserData?['lastName'] as String?,
-          ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
+        : bySuperAdmin
+            ? ''
+            : [
+                currentUserData?['firstName'] as String?,
+                currentUserData?['lastName'] as String?,
+              ].where((part) => part != null && part.trim().isNotEmpty).join(' ');
     final recoveryPhone = normalizePhone(input.phone);
     final recoveryRef = _firestore
         .collection('accountRecovery')
@@ -253,7 +288,7 @@ class CoachRepository {
         dateOfBirth: input.dateOfBirth,
         fitnessLevel: input.fitnessLevel,
         trainingMode: input.trainingMode,
-        assignedCoachUid: input.assignedCoachUid ?? currentUser.uid,
+        assignedCoachUid: assignedCoachUid,
         assignedCoachName: coachName,
         subscriptionPlan: input.subscriptionPlan,
         discountAmount: input.discountAmount,
@@ -297,9 +332,11 @@ class CoachRepository {
       // and change_password_screen.dart for where this gets deleted once
       // the player sets their real password.
       final credentialRef = userRef.collection('credentials').doc('current');
-      final resolvedGymCode = input.gymCode?.trim().isNotEmpty ?? false
-          ? input.gymCode!.trim()
-          : null;
+      final resolvedGymCode = bySuperAdmin
+          ? superAdminGymCode
+          : input.gymCode?.trim().isNotEmpty ?? false
+              ? input.gymCode!.trim()
+              : null;
 
       final hasPayment = input.amountPaid > 0;
       batch.set(userRef, {
@@ -320,7 +357,7 @@ class CoachRepository {
         'firstName': input.firstName.trim(),
         'lastName': input.lastName.trim(),
         'phone': recoveryPhone,
-        'assignedCoachUid': input.assignedCoachUid ?? currentUser.uid,
+        'assignedCoachUid': assignedCoachUid,
         'assignedCoachName': coachName,
         'gymCode': resolvedGymCode,
         'addedBy': currentUser.uid,
@@ -336,7 +373,7 @@ class CoachRepository {
             .trim(),
         'phone': recoveryPhone,
         'status': 'active',
-        'assignedCoachUid': input.assignedCoachUid ?? currentUser.uid,
+        'assignedCoachUid': assignedCoachUid,
         'assignedCoachName': coachName,
         'subscriptionPlan': input.subscriptionPlan,
         'subscriptionStart': Timestamp.fromDate(input.subscriptionStart),

@@ -471,11 +471,13 @@ extension _AddPlayerSheetStateGeneratePassword on _AddPlayerSheetState {
       );
 
       // ── Commission payment required before adding player ──────────────
+      // (not when the super admin adds the player — that's the platform.)
       if (!mounted) return;
       final monthlyPriceCalc = duration > 0
           ? (totalAmount - discount) / duration
           : totalAmount - discount;
-      final commissionPaidOk = await showCommissionPaymentDialog(
+      final commissionPaidOk = widget.bySuperAdmin ||
+          await showCommissionPaymentDialog(
         context: context,
         monthlyPrice: monthlyPriceCalc,
         months: duration,

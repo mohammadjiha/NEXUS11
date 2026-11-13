@@ -14,6 +14,7 @@ import '../../data/sa_actions.dart';
 import '../../data/super_admin_repository.dart';
 import '../../data/super_admin_service.dart';
 import '../oversight/sa_gym_oversight.dart';
+import 'sa_add_player.dart';
 import 'sa_attendance.dart';
 import 'sa_ui.dart';
 import 'sa_user_screen.dart';
@@ -182,6 +183,14 @@ Expanded(child: CustomScrollView(
                 title: L.t('Attendance (automatic)', 'الحضور والانصراف (تلقائي)'),
                 subtitle: L.t('Coaches, hours, rules and corrections', 'المدربين، ساعات الدوام، الإعدادات والتصحيحات'),
                 onTap: () => _push(AdminCoachAttendanceScreen(gymId: _id)),
+              ),
+              SaTile(
+                icon: Icons.person_add_alt_1_rounded,
+                color: Ax.orangeText,
+                title: L.t('Add a player', 'إضافة لاعب'),
+                subtitle: L.t('Register them now, or allow their email', 'سجّله هلأ، أو اسمح لإيميله ينضم'),
+                onTap: () => saAddPlayerToGym(context, ref,
+                    gymId: _id, gymName: g['name'] as String? ?? _id),
               ),
               SaTile(
                 icon: Icons.upload_file_rounded,
