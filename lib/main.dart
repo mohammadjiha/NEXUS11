@@ -327,7 +327,7 @@ class NexusApp extends ConsumerWidget {
             //
             // It was removed deliberately. An ad triggered by an arbitrary tap
             // lands on top of whatever the user was actually pressing — a
-            // button, a text field, a video — wلهhich is precisely what Google
+            // button, a text field, a video — which is precisely what Google
             // Play's Disruptive Ads policy prohibits ("interstitials must
             // appear at natural transition points, not interrupt user action").
             // The penalty is not just a rejected update: it can suspend the
