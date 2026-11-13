@@ -12,6 +12,7 @@ Object.assign(
   require("./shop"),
   require("./accounts"),
   require("./notifications"),
+  require("./push_registration"),
   require("./trophies"),
   require("./ai"),
   require("./broadcasts"),

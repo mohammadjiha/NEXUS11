@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../../features/attendance/presence_tracker.dart';
+import '../services/push_device_registry.dart';
 
 /// What the router watches to decide where a signed-in person may go: the
 /// Firebase session, their user document, their gym, and the platform's
@@ -34,6 +35,10 @@ class SessionRepository {
 
   Future<void> signOut() async {
     await PresenceTracker.stop();
+    final uid = _auth.currentUser?.uid;
+    if (uid != null) {
+      try { await PushDeviceRegistry.removeCurrent(uid); } catch (_) { /* Sign-out must work offline. */ }
+    }
     await _auth.signOut();
   }
 

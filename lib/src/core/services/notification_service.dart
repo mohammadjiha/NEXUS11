@@ -148,7 +148,12 @@ class NotificationService {
         PushDeviceRegistry.startSession(_uid);
         unawaited(_tokenRefreshSub?.cancel());
         _tokenRefreshSub = null;
-        if (user == null) return;
+        if (user == null) {
+          unawaited(PushDeviceRegistry.loggedOut().catchError((Object error, StackTrace stack) {
+            reportSilentError(error, stack, 'push.logoutToken');
+          }));
+          return;
+        }
         final epoch = _registrationEpoch;
         // Listen BEFORE fetching: the first token can arrive during the APNs wait.
         _tokenRefreshSub = FirebaseMessaging.instance.onTokenRefresh.listen(
@@ -174,6 +179,11 @@ class NotificationService {
 
   static Future<void> _startRegistration(String uid, int epoch) async {
     try {
+      if (epoch != _registrationEpoch) return;
+      if (!await PushDeviceRegistry.claim(uid)) {
+        _scheduleRegistrationRetry(uid);
+        return;
+      }
       final settings = await FirebaseMessaging.instance.requestPermission();
       if (epoch != _registrationEpoch) return;
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
@@ -239,7 +249,17 @@ class NotificationService {
   /// Android never needed any of this: `getToken()` there does not involve
   /// APNs and returns straight away. Hence the platform guard — an Android
   /// build must not pay for an iOS wait.
-  static Future<void> _registerToken(String uid) async {
+  static Future<void> _tokenWork = Future<void>.value();
+
+  static Future<void> _registerToken(String uid) {
+    // Token-refresh and startup may race. Finish one registration before
+    // fetching the next token so a late old response cannot replace it.
+    final work = _tokenWork.then((_) => _fetchAndRegisterToken(uid));
+    _tokenWork = work.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return work;
+  }
+
+  static Future<void> _fetchAndRegisterToken(String uid) async {
     if (_uid != uid) return;
     try {
       if (defaultTargetPlatform == TargetPlatform.iOS) {
@@ -251,6 +271,8 @@ class NotificationService {
           return;
         }
       }
+      await PushDeviceRegistry.prepare(uid);
+      if (_uid != uid) return;
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null || token.isEmpty) {
         debugPrint('NotificationService: getToken() returned nothing');
@@ -285,33 +307,8 @@ class NotificationService {
   /// the rest of the session returns on this flag without a read or a write.
   static bool _tokenStored = false;
 
-  /// WHY `update` AND NOT `set(merge: true)`
-  /// ───────────────────────────────────────
-  /// merge-set CREATES the document when it is missing, and that matters
-  /// because this runs for whoever is signed in — including a uid that owns no
-  /// user document at all.
-  ///
-  /// That happens on a real path, not a hypothetical one. Password recovery
-  /// proves the phone number by calling `signInWithCredential` with the SMS
-  /// credential (forgot_phone_screen.dart), which signs the app in as the Auth
-  /// account that OWNS that number. For a phone-only account there is no
-  /// `users/{uid}` doc, and merge-set then did two harmful things at once:
-  ///
-  ///   • Firestore applies a write to the local cache before the server
-  ///     answers, so `watchUser` immediately received a phantom document
-  ///     holding nothing but these two fields — no `uid` — and
-  ///     `UserModel.fromMap` threw on the cast. That is the
-  ///     "type 'Null' is not a subtype of type 'String'" in the logs, twice,
-  ///     seconds after an OTP.
-  ///   • Where the number IS linked to a real member's account, the write
-  ///     succeeds (`fcmToken` is in selfEditableFields), so recovering a
-  ///     password would repoint that member's push notifications at the phone
-  ///     of whoever ran the recovery. On a shared family number that is a
-  ///     different person.
-  ///
-  /// `update` cannot create. On a missing document it throws `not-found`,
-  /// which the catch below logs and drops — exactly the right outcome: an
-  /// account with no profile has nothing to notify.
+  /// Register through the server-owned session route. A successful response
+  /// belongs to this account/session only; late responses are ignored.
   static Future<void> _writeToken(String uid, String? token) async {
     if (token == null || token.isEmpty || _uid != uid) return;
     try {
@@ -354,8 +351,15 @@ class NotificationService {
   /// coming back from the phone's settings is the usual way that happens.
   static Future<void> _registerIfAllowed(String uid) async {
     try {
+      if (!await PushDeviceRegistry.claim(uid)) {
+        _scheduleRegistrationRetry(uid);
+        return;
+      }
       final s = await FirebaseMessaging.instance.getNotificationSettings();
-      if (s.authorizationStatus == AuthorizationStatus.denied) return;
+      if (s.authorizationStatus == AuthorizationStatus.denied) {
+        await _clearToken(uid);
+        return;
+      }
       if (_uid != uid) return;
       await _registerToken(uid);
     } catch (error, stack) {
@@ -456,6 +460,9 @@ class NotificationService {
         if (p.startsWith('{')) {
           try {
             final m = jsonDecode(p) as Map<String, dynamic>;
+            if (m['recipientUid'] != null && m['recipientUid'] != FirebaseAuth.instance.currentUser?.uid) {
+              return;
+            }
             route = m['route'] as String?;
             notifId = m['notifId'] as String?;
             type = m['type'] as String?;
@@ -492,6 +499,10 @@ class NotificationService {
 
   /// Called when an FCM message arrives while the app is in the foreground.
   static Future<void> _onForegroundMessage(RemoteMessage message) async {
+    if (message.data['recipientUid'] != null &&
+        message.data['recipientUid'] != FirebaseAuth.instance.currentUser?.uid) {
+      return;
+    }
     final notif = message.notification;
     if (notif == null) return; // data-only message — nothing to display
 
@@ -524,6 +535,7 @@ class NotificationService {
       // can open it and clear it from the list.
       payload: jsonEncode({
         'route': route,
+        if (message.data['recipientUid'] is String) 'recipientUid': message.data['recipientUid'],
         if (message.data['notifId'] is String) 'notifId': message.data['notifId'],
         if (message.data['type'] is String) 'type': message.data['type'],
         'title': ?notif.title,
@@ -534,6 +546,10 @@ class NotificationService {
 
   /// A push tapped in the shade (background or cold start).
   static void _routeFromMessage(RemoteMessage message) {
+    if (message.data['recipientUid'] != null &&
+        message.data['recipientUid'] != FirebaseAuth.instance.currentUser?.uid) {
+      return;
+    }
     final id = message.data['notifId'];
     final type = message.data['type'];
     unawaited(openTapped(
@@ -585,6 +601,9 @@ class NotificationService {
         .firstWhere((u) => u != null)
         .timeout(const Duration(seconds: 5), onTimeout: () => null);
     final uid = user?.uid;
+    if (extra?['recipientUid'] != null && extra!['recipientUid'] != uid) {
+      return (target: null, ended: true, title: null, body: null);
+    }
     var n = <String, dynamic>{
       'route': route ?? '',
       'type': type ?? '',

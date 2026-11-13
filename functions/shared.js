@@ -95,7 +95,7 @@ async function sendFcmToUser(uid, title, body, data = {}) {
     return admin.messaging().send({
       token,
       notification: _pushText(title, body),
-      data: { ...data },
+      data: { ...data, recipientUid: uid },
       android: {
         // Delivery speed. On its own this says nothing about sound.
         priority: "high",
