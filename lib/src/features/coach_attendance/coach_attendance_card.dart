@@ -232,15 +232,15 @@ class _CoachAttendanceCardState extends ConsumerState<CoachAttendanceCard>
                     )
                   : Platform.isIOS
                   ? L.t(
-                      'Allow location "Always" so your shift is recorded with the app closed. '
-                          'We only check whether you are inside the gym; your route is never stored.',
-                      'اسمح بالموقع «دائماً» عشان دوامك ينسجّل والتطبيق مسكّر. '
-                          'بنتأكد بس إذا إنت جوّا النادي، وما بنحفظ وين بتروح.',
+                      'Allow location "Always" for background shift tracking while the system permits. '
+                          'Location fixes verify attendance and are buffered temporarily offline.',
+                      'اسمح بالموقع «دائماً» لمتابعة الدوام بالخلفية طالما النظام بيسمح. '
+                          'قراءات الموقع بتنبعت للتحقق من الحضور وبتنحفظ مؤقتاً بدون إنترنت.',
                     )
                   : L.t(
                       'Allow location so your shift is recorded automatically. '
-                          'We only check whether you are inside the gym.',
-                      'اسمح بالموقع عشان دوامك ينسجّل تلقائياً. بنتأكد بس إذا إنت جوّا النادي.',
+                          'Location fixes verify attendance and are buffered temporarily offline.',
+                      'اسمح بالموقع عشان دوامك ينسجّل تلقائياً. قراءات الموقع بتنبعت للتحقق من الحضور وبتنحفظ مؤقتاً بدون إنترنت.',
                     ),
               style: TextStyle(fontSize: 12.sp, color: Hp.danger),
             ),

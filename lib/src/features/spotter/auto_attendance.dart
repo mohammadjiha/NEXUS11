@@ -143,10 +143,10 @@ class _AutoAttendanceCardState extends ConsumerState<AutoAttendanceCard> {
               'Allow location while using the app, and when you\'re in the '
                   'gym for 30 minutes your attendance is recorded for you, '
                   'even with the phone in your pocket. '
-                  'Your location is never stored or shared.',
+                  'Location fixes are sent to verify attendance and buffered temporarily offline.',
               'اسمح للتطبيق بالموقع وقت استخدامه، ولما تكون بالنادي نص ساعة '
                   'حضورك بينسجّل لحاله، حتى لو التلفون بجيبتك. '
-                  'موقعك ما بينحفظ وما بيتشارك.',
+                  'قراءات الموقع بتنبعت للتحقق من الحضور وبتنحفظ مؤقتاً بدون إنترنت.',
             ),
             style: TextStyle(fontSize: 12.5.sp, color: Ax.muted, height: 1.4),
           ),

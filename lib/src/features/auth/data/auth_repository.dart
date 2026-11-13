@@ -15,6 +15,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../../core/services/push_device_registry.dart';
 import '../../../core/utils/role_utils.dart';
+import '../../attendance/presence_tracker.dart';
 import '../../device_lock/device_lock_service.dart';
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
@@ -515,6 +516,7 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
+    await PresenceTracker.stop();
     try {
       final user = _auth.currentUser;
       if (user != null) {

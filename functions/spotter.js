@@ -365,45 +365,9 @@ const AUTO_CHECKIN_MS = 30 * 60 * 1000;
 
 exports.onGymVisitWritten = functions.firestore
   .document("gyms/{gymId}/visits/{visitId}")
-  .onWrite(async (change, context) => {
-    if (!change.after.exists) return null;
-    const v = change.after.data() || {};
-    if (v.checkedIn === true) return null;
-    const first = v.firstSeenAt?.toMillis?.() || 0;
-    const last = v.lastSeenAt?.toMillis?.() || 0;
-    if (!first || !last || last - first < AUTO_CHECKIN_MS) return null;
-
-    const { gymId } = context.params;
-    const uid = String(v.uid || "");
-    const dateKey = String(v.dateKey || "");
-    if (!uid || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
-
-    const db = getFirestore();
-    const user = (await db.collection("users").doc(uid).get()).data() || {};
-    if (user.gymId !== gymId) return null;
-
-    const checkins = db.collection("gyms").doc(gymId).collection("checkins");
-    const existing = await checkins.where("playerUid", "==", uid)
-      .where("dateKey", "==", dateKey).limit(1).get();
-
-    const batch = db.batch();
-    if (existing.empty) {
-      const name = `${user.firstName || ""} ${user.lastName || ""}`.trim() || user.email || "";
-      batch.set(checkins.doc(), {
-        playerUid: uid,
-        playerName: name,
-        timestamp: FieldValue.serverTimestamp(),
-        checkedInAt: new Date(first).toISOString(),
-        dateKey,
-        addedBy: "auto_location",
-        auto: true,
-      });
-    }
-    batch.set(change.after.ref, {
-      checkedIn: true,
-      checkedInAt: FieldValue.serverTimestamp(),
-    }, { merge: true });
-    await batch.commit();
+  .onWrite(async () => {
+    // Retained trigger name for safe deployment; legacy timestamps are not
+    // location evidence. reportPresence is now the sole automatic writer.
     return null;
   });
 

@@ -107,3 +107,41 @@ test("19. another club's owner sees nothing and changes nothing", async () => {
   await assertFails(getDocs(collection(db, "gyms/g1/presenceState")));
   await assertFails(setDoc(doc(db, "gyms/g1/coachShifts/coach1b"), { schedule: {} }));
 });
+
+test('opening hours and gym location remain administration-only even with forged gymId', async () => {
+  const {serverTimestamp} = require('firebase/firestore');
+  const path = 'gyms/g1/attendanceConfig/openingHours';
+  const hours = uid => ({schedule: {'1': [{start:'08:00',end:'22:00'}]}, updatedBy: uid, updatedAt: serverTimestamp()});
+  await assertSucceeds(setDoc(doc(as('owner1'), path), hours('owner1')));
+  await assertSucceeds(getDoc(doc(as('p1'), path)));
+  for (const uid of ['coach1','p1','owner2']) {
+    await assertFails(setDoc(doc(as(uid), path), {...hours(uid), gymId: uid === 'owner2' ? 'g2' : 'g1'}));
+    await assertFails(setDoc(doc(as(uid), 'gyms/g1'), {gymId: uid === 'owner2' ? 'g2' : 'g1', spotGeo:{lat:0,lng:0}}));
+  }
+  await assertFails(setDoc(doc(as('p1'), 'gyms/g1/visits/p1_2026-11-14'), {uid:'p1',gymId:'g1',dateKey:'2026-11-14',firstSeenAt:serverTimestamp(),lastSeenAt:serverTimestamp()}));
+});
+
+test('opening hours reject malformed times, forged updater and oversized days on create/update', async () => {
+  const {serverTimestamp} = require('firebase/firestore');
+  const ref = doc(as('owner1'), 'gyms/g1/attendanceConfig/openingHours');
+  const valid = {schedule:{'1':[{start:'08:00',end:'20:00'}]},updatedBy:'owner1',updatedAt:serverTimestamp()};
+  await assertFails(setDoc(ref, {...valid, schedule:{'1':[{start:'28:00',end:'20:00'}]}}));
+  await assertSucceeds(setDoc(ref,valid));
+  await assertFails(updateDoc(ref, {updatedBy:'owner2'}));
+  await assertFails(updateDoc(ref, {schedule:{'1':Array(5).fill({start:'08:00',end:'20:00'})},updatedAt:serverTimestamp()}));
+});
+
+test('admin and superadmin set schedules; maximum opening-hours document is accepted', async () => {
+  const {serverTimestamp} = require('firebase/firestore');
+  await env.withSecurityRulesDisabled(async c => {
+    await setDoc(doc(c.firestore(), 'users/a1'), user('a1','admin','g1'));
+    await setDoc(doc(c.firestore(), 'users/sa'), user('sa','super_admin',null));
+  });
+  const schedule = Object.fromEntries([1,2,3,4,5,6,7].map(d => [d, [
+    {start:'01:00',end:'02:00'},{start:'03:00',end:'04:00'}
+  ]]));
+  for (const uid of ['a1','sa']) {
+    await assertSucceeds(setDoc(doc(as(uid),'gyms/g1/attendanceConfig/openingHours'), {schedule,updatedBy:uid,updatedAt:serverTimestamp()}));
+    await assertSucceeds(setDoc(doc(as(uid),'gyms/g1/coachShifts/coach1'), {schedule}));
+  }
+});

@@ -44,6 +44,35 @@ AttendanceDay _day(
 );
 
 void main() {
+  test(
+    'schedule detects overlap over the weekly boundary but permits touching shifts',
+    () {
+      ShiftPeriod p(int a, int b) => ShiftPeriod(
+        TimeOfDay(hour: a, minute: 0),
+        TimeOfDay(hour: b, minute: 0),
+      );
+      expect(
+        WeeklySchedule({
+          7: [p(22, 2)],
+          1: [p(1, 4)],
+        }).hasOverlap,
+        true,
+      );
+      expect(
+        WeeklySchedule({
+          7: [p(22, 2)],
+          1: [p(2, 4)],
+        }).hasOverlap,
+        false,
+      );
+      expect(
+        WeeklySchedule({
+          1: [p(8, 12), p(11, 13)],
+        }).hasOverlap,
+        true,
+      );
+    },
+  );
   group('WeeklySchedule', () {
     test('reads the weekly schedule with several periods a day', () {
       final s = WeeklySchedule.fromDoc({
