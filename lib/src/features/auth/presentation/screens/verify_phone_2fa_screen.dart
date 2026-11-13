@@ -84,6 +84,10 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
 
     // Already enrolled users completed the real Firebase challenge before
     // Firebase issued this session. Do not send a redundant SMS.
+    //
+    // [step] names the call that failed, so the message on screen (and the
+    // Crashlytics report) says WHERE it broke instead of a bare "حدث خطأ".
+    var step = 'token';
     try {
       final token = await user.getIdTokenResult();
       if (token.signInSecondFactor != null) {
@@ -97,12 +101,14 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
         _finishVerification();
         return;
       }
+      step = 'factors';
       final factors = await user.multiFactor.getEnrolledFactors();
       if (factors.isNotEmpty) {
         // An old session or an interrupted enrollment must reauthenticate.
         await _abortAndGoLogin();
         return;
       }
+      step = 'config';
       if (await ref.read(authRepositoryProvider).nativeMfaRequired(user.uid)) {
         if (!user.emailVerified) {
           if (mounted) {
@@ -117,14 +123,33 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
           }
           return;
         }
+        step = 'session';
         _enrollmentSession = await user.multiFactor.getSession();
       }
     } catch (e, st) {
-      reportSilentError(e, st, 'auth.mfa.prepare');
+      reportSilentError(e, st, 'auth.mfa.prepare.$step');
       if (mounted) {
+        final code = e is FirebaseException ? e.code : e.runtimeType.toString();
         setState(() {
           _isLoading = false;
-          _error = 'generic_error_retry'.tr(context);
+          if (code == 'unverified-email') {
+            // Firebase refuses MFA enrollment until the email is verified:
+            // offer the send/recheck buttons rather than a dead end.
+            _needsEmailVerification = true;
+            _error = L.t(
+              'Verify your email before enabling secure sign-in. Check your inbox or contact your gym.',
+              'أكّد بريدك الإلكتروني قبل تفعيل الدخول الآمن. راجع رسائلك أو تواصل مع النادي.',
+            );
+          } else if (code == 'operation-not-allowed' ||
+              code == 'admin-restricted-operation') {
+            _error = L.t(
+              'Secure sign-in (SMS) is not enabled for this app yet. Contact NEXUS support. ($step: $code)',
+              'الدخول الآمن (SMS) مش مفعّل للتطبيق لسا. تواصل مع دعم NEXUS. ($step: $code)',
+            );
+          } else {
+            _error =
+                '${'generic_error_prefix'.tr(context)}$step: $code. ${'generic_error_retry'.tr(context)}';
+          }
         });
       }
       return;

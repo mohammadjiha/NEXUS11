@@ -80,28 +80,18 @@ Future<void> saAddPlayerToGym(
 
 /// Clubs tab entry: type a club code, confirm which club it is, then add.
 Future<void> saAddPlayerByCode(BuildContext context, WidgetRef ref) async {
-  final ctrl = TextEditingController();
-  final code = await showDialog<String>(
+  // The dialog owns its text fields (see _FieldsDialog): disposing a
+  // controller here, right after showDialog returns, crashed the app — the
+  // dialog is still animating out and its TextField still reads it.
+  final values = await showDialog<List<String>>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(L.t('Add a player by club code', 'إضافة لاعب بكود النادي')),
-      content: TextField(
-        controller: ctrl,
-        autofocus: true,
-        decoration: InputDecoration(labelText: L.t('Club code', 'كود النادي')),
-        onSubmitted: (v) => Navigator.pop(ctx, v.trim()),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(L.t('Cancel', 'إلغاء'))),
-        TextButton(
-            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
-            child: Text(L.t('Next', 'التالي'))),
-      ],
+    builder: (_) => _FieldsDialog(
+      title: L.t('Add a player by club code', 'إضافة لاعب بكود النادي'),
+      fields: [_Field(L.t('Club code', 'كود النادي'))],
+      okLabel: L.t('Next', 'التالي'),
     ),
   );
-  ctrl.dispose();
+  final code = values?.first.trim();
   if (code == null || code.isEmpty || !context.mounted) return;
 
   final GymRef? gym;
@@ -152,57 +142,24 @@ Future<void> saInvitePlayerEmail(
   required String gymId,
   required String gymName,
 }) async {
-  final email = TextEditingController();
-  final first = TextEditingController();
-  final last = TextEditingController();
-  final phone = TextEditingController();
-  final ok = await showDialog<bool>(
+  final values = await showDialog<List<String>>(
     context: context,
-    builder: (ctx) => AlertDialog(
-      title: Text(L.t('Allow an email — $gymName', 'سماح لإيميل — $gymName')),
-      content: SingleChildScrollView(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(
-            controller: email,
-            keyboardType: TextInputType.emailAddress,
-            decoration:
-                InputDecoration(labelText: L.t('Email *', 'الإيميل *')),
-          ),
-          TextField(
-            controller: first,
-            decoration:
-                InputDecoration(labelText: L.t('First name', 'الاسم الأول')),
-          ),
-          TextField(
-            controller: last,
-            decoration:
-                InputDecoration(labelText: L.t('Last name', 'اسم العائلة')),
-          ),
-          TextField(
-            controller: phone,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: L.t('Phone', 'الرقم')),
-          ),
-        ]),
-      ),
-      actions: [
-        TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(L.t('Cancel', 'إلغاء'))),
-        TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(L.t('Allow', 'اسمح'))),
+    builder: (_) => _FieldsDialog(
+      title: L.t('Allow an email — $gymName', 'سماح لإيميل — $gymName'),
+      fields: [
+        _Field(L.t('Email *', 'الإيميل *'), TextInputType.emailAddress),
+        _Field(L.t('First name', 'الاسم الأول')),
+        _Field(L.t('Last name', 'اسم العائلة')),
+        _Field(L.t('Phone', 'الرقم'), TextInputType.phone),
       ],
+      okLabel: L.t('Allow', 'اسمح'),
     ),
   );
-  final e = email.text.trim().toLowerCase();
-  final f = first.text.trim();
-  final l = last.text.trim();
-  final p = phone.text.trim();
-  for (final c in [email, first, last, phone]) {
-    c.dispose();
-  }
-  if (ok != true || !context.mounted) return;
+  if (values == null || !context.mounted) return;
+  final e = values[0].trim().toLowerCase();
+  final f = values[1].trim();
+  final l = values[2].trim();
+  final p = values[3].trim();
 
   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
     AppSnackbar.auto(context, L.t('That email is not valid', 'الإيميل مش صحيح'));
@@ -249,3 +206,69 @@ String _clean(Object e) => e
     .toString()
     .replaceFirst('Bad state: ', '')
     .replaceFirst('Exception: ', '');
+
+class _Field {
+  const _Field(this.label, [this.keyboard = TextInputType.text]);
+  final String label;
+  final TextInputType keyboard;
+}
+
+/// A dialog of text fields that owns (and disposes) its own controllers, so
+/// they live exactly as long as the fields that read them. Pops the typed
+/// values in order, or null on cancel.
+class _FieldsDialog extends StatefulWidget {
+  const _FieldsDialog({
+    required this.title,
+    required this.fields,
+    required this.okLabel,
+  });
+
+  final String title;
+  final List<_Field> fields;
+  final String okLabel;
+
+  @override
+  State<_FieldsDialog> createState() => _FieldsDialogState();
+}
+
+class _FieldsDialogState extends State<_FieldsDialog> {
+  late final List<TextEditingController> _ctrls = [
+    for (final _ in widget.fields) TextEditingController(),
+  ];
+
+  @override
+  void dispose() {
+    for (final c in _ctrls) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  void _ok() => Navigator.pop(context, [for (final c in _ctrls) c.text]);
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: SingleChildScrollView(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          for (var i = 0; i < widget.fields.length; i++)
+            TextField(
+              controller: _ctrls[i],
+              autofocus: i == 0,
+              keyboardType: widget.fields[i].keyboard,
+              decoration: InputDecoration(labelText: widget.fields[i].label),
+              onSubmitted:
+                  widget.fields.length == 1 ? (_) => _ok() : null,
+            ),
+        ]),
+      ),
+      actions: [
+        TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(L.t('Cancel', 'إلغاء'))),
+        TextButton(onPressed: _ok, child: Text(widget.okLabel)),
+      ],
+    );
+  }
+}
