@@ -1,4 +1,3 @@
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/core/localization/app_localizations.dart';
@@ -7,6 +6,7 @@ import '../../../../core/data/gym_lookup.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/widgets/app_snackbar.dart';
 import '../../../admin/data/admin_repository.dart';
+import '../../../auth/data/auth_repository.dart' show firebaseAuthProvider;
 import '../../../admin/presentation/views/admin_players_view.dart'
     show showAddPlayerSheetForGym;
 import '../../../user/data/user_repository.dart' show firestoreProvider;
@@ -146,20 +146,16 @@ Future<void> saInvitePlayerEmail(
     context: context,
     builder: (_) => _FieldsDialog(
       title: L.t('Allow an email — $gymName', 'سماح لإيميل — $gymName'),
+      // Email only: the player types their own name and number when they
+      // sign up with the club code.
       fields: [
-        _Field(L.t('Email *', 'الإيميل *'), TextInputType.emailAddress),
-        _Field(L.t('First name', 'الاسم الأول')),
-        _Field(L.t('Last name', 'اسم العائلة')),
-        _Field(L.t('Phone', 'الرقم'), TextInputType.phone),
+        _Field(L.t('Player email', 'إيميل اللاعب'), TextInputType.emailAddress),
       ],
       okLabel: L.t('Allow', 'اسمح'),
     ),
   );
   if (values == null || !context.mounted) return;
   final e = values[0].trim().toLowerCase();
-  final f = values[1].trim();
-  final l = values[2].trim();
-  final p = values[3].trim();
 
   if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(e)) {
     AppSnackbar.auto(context, L.t('That email is not valid', 'الإيميل مش صحيح'));
@@ -181,14 +177,11 @@ Future<void> saInvitePlayerEmail(
               'This email already has an account in another club — use "Move to another club" on the player\'s page.',
               'هاد الإيميل إله حساب بنادي ثاني — استخدم "نقل لنادي ثاني" من صفحة اللاعب.'));
     }
-    final uid = FirebaseAuth.instance.currentUser?.uid ?? '';
+    final uid = ref.read(firebaseAuthProvider).currentUser?.uid ?? '';
     await ref.read(adminRepositoryProvider).inviteMember(
           gymId: gymId,
           email: e,
           role: 'player',
-          firstName: f,
-          lastName: l,
-          phone: p,
           addedByUid: uid,
         );
     if (context.mounted) {
