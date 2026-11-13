@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io' show Platform;
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -13,25 +12,26 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../core/utils/report_error.dart';
 import '../spotter/spotter_service.dart';
+import 'presence_queue.dart';
 
 /// Automatic attendance by location — the phone's side.
 ///
 /// The phone only MEASURES: how far it is from the gym's centre and how
-/// accurate the reading is (never the coordinates), plus whether the reading
+/// accurate the reading is, together with a transient location fix, plus whether the reading
 /// is a mock location. It queues each measurement and sends the queue to the
 /// reportPresence Cloud Function, which alone decides entry, exit, breaks and
 /// lost location (functions/presence_engine.js) and writes the records.
 ///
-/// No AI, no guessing on the phone: every rule lives on the server, where it
-/// is tested and where a modified app cannot change it.
+/// The server computes distance against the club's location. GPS data remains
+/// device evidence, not a tamper-proof proof of physical presence.
 ///
 /// When:
 ///   • on opening the app and on coming back to it (players and coaches);
 ///   • in the background, through [_Watch]:
 ///       Android — geolocator's location foreground service with an ongoing
 ///                 notification, started while the app is on screen;
-///       iOS     — background location updates (coaches, with "Always"
-///                 permission), with the blue location indicator.
+///       iOS     — background updates for both roles, started in the foreground
+///                 with granted location access and the blue indicator.
 ///     A coach is followed around their shift and while a visit is open; a
 ///     player until their visit is settled.
 ///
@@ -41,9 +41,12 @@ import '../spotter/spotter_service.dart';
 class PresenceTracker {
   PresenceTracker._();
 
-  static const _prefQueue = 'presence_queue_v1';
-  static const _prefLastUnavailable = 'presence_last_unavailable';
-  static const _maxQueue = 400;
+  static String? _scopeUid;
+  static String? _scopeGym;
+  static int _generation = 0;
+  // One process-lifetime observer also covers forced logout and account deletion.
+  // ignore: cancel_subscriptions
+  static StreamSubscription<User?>? _authChanges;
 
   /// Foreground samples closer together than this are skipped.
   static const _minInterval = Duration(minutes: 2);
@@ -69,6 +72,18 @@ class PresenceTracker {
     if (gymId == null || gymId.isEmpty || (r != 'player' && r != 'coach')) {
       return;
     }
+    if (FirebaseAuth.instance.currentUser?.uid != uid) return;
+    if (_scopeUid != uid || _scopeGym != gymId) {
+      await stop();
+      _scopeUid = uid;
+      _scopeGym = gymId;
+    }
+    _authChanges ??= FirebaseAuth.instance.authStateChanges().listen((user) {
+      if (_scopeUid != null && user?.uid != _scopeUid) {
+        unawaited(stop());
+      }
+    });
+    final generation = _generation;
     final now = DateTime.now();
     if (_busy) return;
     if (!force &&
@@ -81,8 +96,9 @@ class PresenceTracker {
       final geo = await SpotterService.gymGeo(gymId);
       if (geo == null) return;
       final available = await _locationAvailable();
+      var nearGym = false;
       if (!available) {
-        await _queueUnavailable(now);
+        await _queueUnavailable(uid, gymId, now);
       } else {
         final pos = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(
@@ -90,12 +106,30 @@ class PresenceTracker {
             timeLimit: Duration(seconds: 15),
           ),
         );
-        await _queuePosition(geo, pos);
+        await _queuePosition(uid, gymId, geo, pos);
+        nearGym = SpotterService.isInside(geo, pos);
+      }
+      if (generation != _generation ||
+          FirebaseAuth.instance.currentUser?.uid != uid) {
+        return;
       }
       _lastSample = now;
-      final res = await flush(gymId);
-      if (available && res != null) {
-        unawaited(_Watch.ensure(uid: uid, gymId: gymId, role: r, server: res));
+      // Start the stream even if the first upload failed; its outbox keeps fixes.
+      if (available) {
+        unawaited(
+          _Watch.ensure(
+            uid: uid,
+            gymId: gymId,
+            role: r,
+            server: {
+              'phase': phase.value ?? (nearGym ? 'EntryPending' : 'Outside'),
+            },
+          ),
+        );
+      }
+      final result = await flush(gymId, uid: uid);
+      if (result != null && generation == _generation) {
+        await _Watch.ensure(uid: uid, gymId: gymId, role: r, server: result);
       }
     } catch (e) {
       // Best effort: attendance must never get in the way of the app.
@@ -118,58 +152,79 @@ class PresenceTracker {
   ) => {
     'id': '${at.millisecondsSinceEpoch}_${pos.accuracy.round()}',
     't': at.millisecondsSinceEpoch,
+    // Compatibility with the previous server; the new server ignores d.
     'd': SpotterService.distanceTo(geo, pos).round(),
+    'lat': pos.latitude,
+    'lng': pos.longitude,
     'acc': pos.accuracy.round(),
     'mock': pos.isMocked,
     'kind': 'fix',
   };
 
-  static Future<void> _queuePosition(GymGeo geo, Position pos) async {
+  static Future<void> _queuePosition(
+    String uid,
+    String gymId,
+    GymGeo geo,
+    Position pos,
+  ) async {
+    // Never fabricate a fresh heartbeat from a cached/stale GPS reading.
     final now = DateTime.now();
-    await _enqueue(sampleFrom(geo, pos, now));
+    if (now.difference(pos.timestamp).abs() > const Duration(minutes: 5) ||
+        !pos.accuracy.isFinite ||
+        pos.accuracy < 0) {
+      return;
+    }
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_prefLastUnavailable);
+    await PresenceQueue(
+      prefs,
+    ).add(uid, gymId, sampleFrom(geo, pos, pos.timestamp));
   }
 
-  /// Location switched off or permission withdrawn: told once, so the server
-  /// marks the visit "location unverified" instead of guessing.
-  static Future<void> _queueUnavailable(DateTime now) async {
+  static Future<void> _queueUnavailable(
+    String uid,
+    String gymId,
+    DateTime now,
+  ) async {
     final prefs = await SharedPreferences.getInstance();
-    if (prefs.getBool(_prefLastUnavailable) ?? false) return;
-    await prefs.setBool(_prefLastUnavailable, true);
-    await _enqueue({
+    await PresenceQueue(prefs).add(uid, gymId, {
       'id': '${now.millisecondsSinceEpoch}_off',
       't': now.millisecondsSinceEpoch,
       'kind': 'unavailable',
     });
   }
 
-  static Future<void> _enqueue(Map<String, Object?> s) async {
-    final prefs = await SharedPreferences.getInstance();
-    final list = prefs.getStringList(_prefQueue) ?? <String>[];
-    list.add(jsonEncode(s));
-    if (list.length > _maxQueue) list.removeRange(0, list.length - _maxQueue);
-    await prefs.setStringList(_prefQueue, list);
-  }
-
-  /// Sends everything queued. Returns the server's answer, or null when
-  /// nothing could be sent (kept for the next try).
-  static Future<Map<String, dynamic>?> flush(String gymId) async {
-    if (_flushing) return null;
+  static Future<Map<String, dynamic>?> flush(
+    String gymId, {
+    required String uid,
+  }) async {
+    if (_flushing || FirebaseAuth.instance.currentUser?.uid != uid) return null;
     _flushing = true;
+    final generation = _generation;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final list = prefs.getStringList(_prefQueue) ?? <String>[];
-      if (list.isEmpty) return null;
-      final batch = list.take(200).toList();
-      final samples = [
-        for (final s in batch) jsonDecode(s) as Map<String, dynamic>,
-      ];
+      final queue = PresenceQueue(await SharedPreferences.getInstance());
+      final samples = await queue.batch(uid, gymId);
+      if (samples.isEmpty ||
+          FirebaseAuth.instance.currentUser?.uid != uid ||
+          generation != _generation) {
+        return null;
+      }
       final res = await FirebaseFunctions.instanceFor(region: 'us-central1')
           .httpsCallable('reportPresence')
-          .call<dynamic>(<String, dynamic>{'gymId': gymId, 'samples': samples});
-      final now = prefs.getStringList(_prefQueue) ?? <String>[];
-      await prefs.setStringList(_prefQueue, now.skip(batch.length).toList());
+          .call<dynamic>({
+            'gymId': gymId,
+            'subjectUid': uid,
+            'samples': samples,
+          })
+          .timeout(const Duration(seconds: 20));
+      await queue.acknowledge(
+        uid,
+        gymId,
+        samples.map((s) => '${s['id']}').toSet(),
+      );
+      if (generation != _generation ||
+          FirebaseAuth.instance.currentUser?.uid != uid) {
+        return null;
+      }
       final data = res.data is Map
           ? Map<String, dynamic>.from(res.data as Map)
           : null;
@@ -177,7 +232,6 @@ class PresenceTracker {
       if (p is String) phase.value = p;
       return data;
     } catch (e) {
-      // Offline or the server refused: keep the queue for the next try.
       logIgnoredError(e, 'attendance.flush');
       return null;
     } finally {
@@ -210,7 +264,14 @@ class PresenceTracker {
       await Geolocator.checkPermission() == LocationPermission.always;
 
   /// Stops everything (sign-out).
-  static Future<void> stop() => _Watch.stop();
+  static Future<void> stop() async {
+    _generation++;
+    _scopeUid = null;
+    _scopeGym = null;
+    _lastSample = null;
+    phase.value = null;
+    await _Watch.stop();
+  }
 }
 
 /// Background following of one visit or shift.
@@ -261,14 +322,16 @@ class _Watch {
       // background; iOS starts updates only from the foreground too.
       return;
     }
-    if (Platform.isIOS && role != 'coach') return;
-    if (Platform.isIOS && !await PresenceTracker.hasAlways()) {
-      // Without "Always", iOS stops updates once the app is backgrounded.
-      // Samples still come on every opening.
+    // Both roles use an explicitly started, visible background location session.
+    if (!await PresenceTracker._locationAvailable()) return;
+    final geo = await SpotterService.gymGeo(gymId);
+    if (geo == null ||
+        _sub != null ||
+        FirebaseAuth.instance.currentUser?.uid != uid ||
+        PresenceTracker._scopeUid != uid ||
+        PresenceTracker._scopeGym != gymId) {
       return;
     }
-    final geo = await SpotterService.gymGeo(gymId);
-    if (geo == null || _sub != null) return;
 
     _uid = uid;
     _gymId = gymId;
@@ -290,17 +353,17 @@ class _Watch {
               ? L.t('Shift attendance is on', 'تسجيل الدوام شغّال')
               : L.t('You\'re at the gym', 'إنت بالنادي 💪'),
           notificationText: L.t(
-            'Checks only whether you are inside the gym. Your route is not stored.',
-            'بنتأكد بس إذا إنت جوّا النادي. ما بنحفظ وين رحت.',
+            'Sends location fixes to verify attendance. Offline fixes are stored temporarily.',
+            'بنرسل قراءات موقع لتأكيد الحضور، وبنحفظها مؤقتاً بدون إنترنت.',
           ),
           notificationIcon: const AndroidResource(name: 'ic_stat_nexus'),
           setOngoing: true,
+          enableWakeLock: true,
         ),
       );
     } else {
       settings = AppleSettings(
         accuracy: LocationAccuracy.high,
-        distanceFilter: 25,
         showBackgroundLocationIndicator: true,
       );
     }
@@ -310,8 +373,8 @@ class _Watch {
         onError: (Object e) async {
           logIgnoredError(e, 'attendance.watch');
           // Permission withdrawn or location switched off mid-visit.
-          await PresenceTracker._queueUnavailable(DateTime.now());
-          if (_gymId != null) await PresenceTracker.flush(_gymId!);
+          await PresenceTracker._queueUnavailable(uid, gymId, DateTime.now());
+          await PresenceTracker.flush(gymId, uid: uid);
           await stop();
         },
         cancelOnError: true,
@@ -325,7 +388,9 @@ class _Watch {
   static Future<void> _onPosition(GymGeo geo, Position pos) async {
     final now = DateTime.now();
     final gymId = _gymId;
+    final uid = _uid;
     if (gymId == null ||
+        uid == null ||
         FirebaseAuth.instance.currentUser?.uid != _uid ||
         now.difference(_startedAt ?? now) > _maxRun) {
       await stop();
@@ -336,8 +401,8 @@ class _Watch {
 
     final inside = SpotterService.isInside(geo, pos);
     _outsideSince = inside ? null : (_outsideSince ?? now);
-    await PresenceTracker._queuePosition(geo, pos);
-    final res = await PresenceTracker.flush(gymId);
+    await PresenceTracker._queuePosition(uid, gymId, geo, pos);
+    final res = await PresenceTracker.flush(gymId, uid: uid);
     if (res != null) _serverPhase = res['phase'] as String?;
 
     // Done when the server says the visit is over and they are away; the
@@ -379,6 +444,11 @@ class _Watch {
   static Future<void> stop() async {
     final sub = _sub;
     _sub = null;
+    _uid = null;
+    _gymId = null;
+    _shiftCheckedAt = null;
+    _shiftNear = false;
+    _serverPhase = null;
     _startedAt = null;
     _lastSent = null;
     _outsideSince = null;
@@ -400,12 +470,23 @@ bool shiftNear(
     final sched = shiftDoc['schedule'];
     if (sched is Map) {
       final l = sched['${day.weekday}'];
-      return l is List ? [for (final p in l) if (p is Map) Map<String, dynamic>.from(p)] : [];
+      return l is List
+          ? [
+              for (final p in l)
+                if (p is Map) Map<String, dynamic>.from(p),
+            ]
+          : [];
     }
-    final days = [for (final d in (shiftDoc['days'] as List? ?? const [])) if (d is num) d.toInt()];
-    if (shiftDoc['start'] is String && shiftDoc['end'] is String &&
+    final days = [
+      for (final d in (shiftDoc['days'] as List? ?? const []))
+        if (d is num) d.toInt(),
+    ];
+    if (shiftDoc['start'] is String &&
+        shiftDoc['end'] is String &&
         (days.isEmpty || days.contains(day.weekday))) {
-      return [{'start': shiftDoc['start'], 'end': shiftDoc['end']}];
+      return [
+        {'start': shiftDoc['start'], 'end': shiftDoc['end']},
+      ];
     }
     return [];
   }
@@ -414,7 +495,13 @@ bool shiftNear(
     if (hhmm is! String) return null;
     final m = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(hhmm);
     if (m == null) return null;
-    return DateTime(day.year, day.month, day.day, int.parse(m[1]!), int.parse(m[2]!));
+    return DateTime(
+      day.year,
+      day.month,
+      day.day,
+      int.parse(m[1]!),
+      int.parse(m[2]!),
+    );
   }
 
   final today = DateTime(now.year, now.month, now.day);
@@ -424,7 +511,9 @@ bool shiftNear(
       var e = at(day, p['end']);
       if (s == null || e == null) continue;
       if (!e.isAfter(s)) e = e.add(const Duration(days: 1));
-      if (now.isAfter(s.subtract(margin)) && now.isBefore(e.add(margin))) return true;
+      if (now.isAfter(s.subtract(margin)) && now.isBefore(e.add(margin))) {
+        return true;
+      }
     }
   }
   return false;

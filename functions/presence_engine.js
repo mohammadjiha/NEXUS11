@@ -120,8 +120,8 @@ function roleTimings(role, s) {
 function classify(sample, radius, s) {
   if (!sample || sample.kind === "unavailable") return "unavailable";
   if (sample.mock === true) return "unknown";
-  const d = Number(sample.distance);
-  const acc = Number(sample.accuracy);
+  const d = sample.distance;
+  const acc = sample.accuracy;
   if (!Number.isFinite(d) || d < 0) return "unknown";
   if (!Number.isFinite(acc) || acc < 0 || acc > s.maxAccuracyM) return "unknown";
   const r = Number(radius) > 0 ? Number(radius) : 150;
@@ -218,7 +218,7 @@ function step(prev, t, kind, s, meta = {}) {
   if (state.lastSampleAt != null && t <= state.lastSampleAt) {
     return { state, events, ignored: true }; // duplicate or out of order
   }
-  if (kind !== "unavailable") state.lastSampleAt = t;
+  if (kind !== "unavailable" && kind !== "unknown") state.lastSampleAt = t;
   const { confirmMs } = roleTimings(state.role, s);
 
   if (state.session && meta.delayed) state.session.delayed = true;

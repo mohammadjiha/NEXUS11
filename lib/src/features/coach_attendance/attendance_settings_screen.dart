@@ -82,6 +82,33 @@ class _AttendanceSettingsScreenState
                     ),
                   ),
                 ]),
+                _Section(L.t('Club opening hours', 'ساعات فتح النادي'), [
+                  ListTile(
+                    title: Text(
+                      L.t(
+                        'Set weekly opening hours',
+                        'حدّد ساعات فتح وإغلاق النادي',
+                      ),
+                    ),
+                    subtitle: Text(
+                      L.t(
+                        'Separate from each coach’s shift.',
+                        'مستقلة عن جدول دوام كل كوتش.',
+                      ),
+                    ),
+                    trailing: const Icon(Icons.schedule),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => ScheduleEditorScreen(
+                          gymId: widget.gymId,
+                          coachUid: '',
+                          coachName: '',
+                          clubOpeningHours: true,
+                        ),
+                      ),
+                    ),
+                  ),
+                ]),
                 _Section(L.t('Coaches', 'المدربين'), [
                   _MinutesField(
                     label: L.t(
@@ -299,10 +326,12 @@ class ScheduleEditorScreen extends ConsumerStatefulWidget {
     required this.gymId,
     required this.coachUid,
     required this.coachName,
+    this.clubOpeningHours = false,
   });
   final String gymId;
   final String coachUid;
   final String coachName;
+  final bool clubOpeningHours;
 
   @override
   ConsumerState<ScheduleEditorScreen> createState() =>
@@ -335,6 +364,14 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
   }
 
   Future<void> _add(int w) async {
+    final limit = widget.clubOpeningHours ? 2 : 4;
+    if ((_days?[w]?.length ?? 0) >= limit) {
+      AppSnackbar.auto(
+        context,
+        L.t('Up to $limit periods per day', 'أقصى عدد فترات باليوم: $limit'),
+      );
+      return;
+    }
     final p = await _pickPeriod(null);
     if (p == null || !mounted) return;
     setState(() => _days![w] = [..._days![w]!, p]);
@@ -358,16 +395,32 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
     final days = _days;
     final me = ref.read(currentUserModelProvider).asData?.value;
     if (days == null || me == null) return;
+    if (WeeklySchedule(days).hasOverlap) {
+      AppSnackbar.auto(
+        context,
+        L.t(
+          'Periods overlap; check overnight hours too.',
+          'في تداخل بين الفترات؛ تأكد كمان من الدوام بعد نص الليل.',
+        ),
+      );
+      return;
+    }
     setState(() => _saving = true);
     try {
-      await ref
-          .read(attendanceRepositoryProvider)
-          .setSchedule(
-            widget.gymId,
-            widget.coachUid,
-            WeeklySchedule(days),
-            setBy: me.uid,
-          );
+      if (widget.clubOpeningHours) {
+        await ref
+            .read(attendanceRepositoryProvider)
+            .setOpeningHours(widget.gymId, WeeklySchedule(days), setBy: me.uid);
+      } else {
+        await ref
+            .read(attendanceRepositoryProvider)
+            .setSchedule(
+              widget.gymId,
+              widget.coachUid,
+              WeeklySchedule(days),
+              setBy: me.uid,
+            );
+      }
       if (!mounted) return;
       AppSnackbar.auto(context, L.t('Hours saved', 'انحفظت ساعات الدوام'));
       Navigator.of(context).pop();
@@ -381,9 +434,11 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final loaded = ref.watch(
-      coachScheduleProvider((gymId: widget.gymId, uid: widget.coachUid)),
-    );
+    final loaded = widget.clubOpeningHours
+        ? ref.watch(clubOpeningHoursProvider(widget.gymId))
+        : ref.watch(
+            coachScheduleProvider((gymId: widget.gymId, uid: widget.coachUid)),
+          );
     if (_days == null && loaded.hasValue) {
       _days = _copyOf(loaded.requireValue);
     }
@@ -392,7 +447,12 @@ class _ScheduleEditorScreenState extends ConsumerState<ScheduleEditorScreen> {
       backgroundColor: Hp.ground,
       appBar: AppBar(
         title: Text(
-          L.t('Hours — ${widget.coachName}', 'ساعات دوام ${widget.coachName}'),
+          widget.clubOpeningHours
+              ? L.t('Club opening hours', 'ساعات فتح النادي')
+              : L.t(
+                  'Hours — ${widget.coachName}',
+                  'ساعات دوام ${widget.coachName}',
+                ),
         ),
       ),
       body: days == null

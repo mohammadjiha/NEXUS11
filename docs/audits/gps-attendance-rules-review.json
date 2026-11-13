@@ -1,0 +1,12 @@
+{
+  "score": 4,
+  "summary": "Scoped review of GPS attendance and club opening-hours access. Same-club admin/owner and superadmin permissions verified with the Firestore emulator; coach/player and foreign-club writes rejected, including forged gymId fallback attempts. This is not a whole-application security rating.",
+  "findings": [
+    {
+      "check": "Privileged schema validation",
+      "severity": "minor",
+      "issue": "The pre-existing global superadmin override bypasses schema validators. Coach schedules also retain their pre-existing flexible admin-written schema; overlap prevention is enforced by the editor, not Firestore rules.",
+      "recommendation": "Keep privileged accounts restricted. If administrators require protection against malformed API writes, move all schedule mutations behind a validated server endpoint and narrow the global override in a separately tested change."
+    }
+  ]
+}

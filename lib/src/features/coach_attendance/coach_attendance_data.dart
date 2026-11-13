@@ -159,6 +159,30 @@ class WeeklySchedule {
 
   bool get isEmpty => days.values.every((l) => l.isEmpty);
 
+  /// Detect overlapping intervals, including overnight and Sunday/Monday.
+  bool get hasOverlap {
+    final ranges = <(int, int)>[];
+    for (final e in days.entries) {
+      for (final p in e.value) {
+        final start = (e.key - 1) * 1440 + p.start.hour * 60 + p.start.minute;
+        var end = (e.key - 1) * 1440 + p.end.hour * 60 + p.end.minute;
+        if (end <= start) end += 1440;
+        ranges.add((start, end));
+      }
+    }
+    for (var i = 0; i < ranges.length; i++) {
+      for (var j = i + 1; j < ranges.length; j++) {
+        for (final offset in [-10080, 0, 10080]) {
+          if (ranges[i].$1 < ranges[j].$2 + offset &&
+              ranges[j].$1 + offset < ranges[i].$2) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
   /// Reads `schedule` and the older single shift (start, end, days).
   static WeeklySchedule fromDoc(Map<String, dynamic>? d) {
     if (d == null) return empty;
@@ -559,6 +583,22 @@ class AttendanceRepository {
     gymId,
   ).set({'attendanceSettings': s.toMap()}, SetOptions(merge: true));
 
+  Stream<WeeklySchedule> watchOpeningHours(String gymId) => _gym(gymId)
+      .collection('attendanceConfig')
+      .doc('openingHours')
+      .snapshots()
+      .map((d) => WeeklySchedule.fromDoc(d.data()));
+
+  Future<void> setOpeningHours(
+    String gymId,
+    WeeklySchedule s, {
+    required String setBy,
+  }) => _gym(gymId).collection('attendanceConfig').doc('openingHours').set({
+    ...s.toMap(),
+    'updatedBy': setBy,
+    'updatedAt': FieldValue.serverTimestamp(),
+  });
+
   Stream<WeeklySchedule> watchSchedule(String gymId, String coachUid) =>
       _gym(gymId)
           .collection('coachShifts')
@@ -752,4 +792,10 @@ final attendanceCorrectionsProvider = StreamProvider.autoDispose
       (ref, k) => ref
           .watch(attendanceRepositoryProvider)
           .watchCorrections(k.gymId, k.uid),
+    );
+
+final clubOpeningHoursProvider = StreamProvider.autoDispose
+    .family<WeeklySchedule, String>(
+      (ref, gymId) =>
+          ref.watch(attendanceRepositoryProvider).watchOpeningHours(gymId),
     );

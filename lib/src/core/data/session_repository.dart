@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../features/attendance/presence_tracker.dart';
+
 /// What the router watches to decide where a signed-in person may go: the
 /// Firebase session, their user document, their gym, and the platform's
 /// switches under config/.
@@ -30,7 +32,10 @@ class SessionRepository {
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
-  Future<void> signOut() => _auth.signOut();
+  Future<void> signOut() async {
+    await PresenceTracker.stop();
+    await _auth.signOut();
+  }
 
   // ── Documents ─────────────────────────────────────────────────────────────
 

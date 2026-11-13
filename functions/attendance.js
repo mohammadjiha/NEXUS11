@@ -1,7 +1,7 @@
 // Cloud Functions: automatic attendance by location. Loaded by index.js.
 //
-// The phone never writes attendance. It reports SAMPLES (distance to the
-// gym's centre + GPS accuracy, never coordinates) through reportPresence;
+// The phone never writes attendance. It reports location fixes and accuracy
+// through reportPresence. Coordinates calculate distance, then are discarded;
 // this file runs them through presence_engine.js and is the only writer of:
 //
 //   gyms/{gymId}/presenceState/{uid}        the member's current phase
@@ -36,18 +36,27 @@ function _err(code, msg) {
 /// Times from the future are pulled back to now; samples older than a few
 /// minutes are marked `delayed` (sent late from the phone's offline queue),
 /// which the session records so the admin knows those times are the phone's.
-function normalizeSamples(raw, now) {
+function normalizeSamples(raw, now, geo) {
   if (!Array.isArray(raw)) return [];
   const out = [];
   for (const r of raw.slice(0, MAX_SAMPLES)) {
     if (!r || typeof r !== "object") continue;
-    let t = Number(r.t);
+    let t = r.t;
     if (!Number.isFinite(t)) continue;
     if (t > now) t = now;
     if (now - t > MAX_AGE_MS) continue;
     const kind = r.kind === "unavailable" ? "unavailable" : "fix";
-    const d = Number(r.d);
-    const acc = Number(r.acc);
+    const acc = r.acc;
+    let d = null;
+    if (kind === "fix") {
+      if (![r.lat, r.lng, acc, geo?.lat, geo?.lng].every(Number.isFinite) ||
+          Math.abs(r.lat) > 90 || Math.abs(r.lng) > 180 || acc < 0) continue;
+      const rad = Math.PI / 180;
+      const a = Math.sin((r.lat - geo.lat) * rad / 2) ** 2 +
+        Math.cos(geo.lat * rad) * Math.cos(r.lat * rad) *
+        Math.sin((r.lng - geo.lng) * rad / 2) ** 2;
+      d = 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
+    }
     out.push({
       id: typeof r.id === "string" ? r.id.slice(0, 80) : `${t}`,
       t,
@@ -240,15 +249,18 @@ async function _notifyManagers(db, gymId, uid, msgs) {
     .where("gymId", "==", gymId)
     .where("role", "in", MANAGER_ROLES)
     .get();
-  if (managers.empty) return;
+  const supers = await db.collection("users").where("role", "in", ["super_admin", "SuperAdmin"]).get();
+  const recipients = new Map([...managers.docs, ...supers.docs].map(d => [d.id, d]));
+  if (!recipients.size) return;
   const batch = db.batch();
-  for (const m of managers.docs) {
+  for (const m of recipients.values()) {
     for (const msg of msgs) {
       batch.set(m.ref.collection("notifications").doc(`coach_att_${msg.kind}_${msg.key}`), {
         title: msg.title,
         body: msg.body,
         type: "coach_attendance",
-        route: "/admin",
+        route: ["super_admin", "SuperAdmin"].includes(m.data().role) ? "/super_admin" : "/admin",
+        gymId,
         read: false,
         senderId: uid,
         createdAt: FieldValue.serverTimestamp(),
@@ -310,6 +322,7 @@ exports.reportPresence = functions
   .https.onCall(async (data, context) => {
     const uid = context.auth?.uid;
     if (!uid) throw _err("unauthenticated", "sign-in");
+    if (data?.subjectUid !== uid) throw _err("failed-precondition", "Update the app and sign in again.");
     const gymId = String(data?.gymId || "");
     if (!gymId) throw _err("invalid-argument", "gymId");
     const db = getFirestore();
@@ -321,7 +334,7 @@ exports.reportPresence = functions
     const ctx = await _gymContext(db, gymId);
     if (!ctx.geo) return { ok: true, skipped: "no_gym_location" };
     const now = Date.now();
-    const samples = normalizeSamples(data?.samples, now);
+    const samples = normalizeSamples(data?.samples, now, ctx.geo);
     const result = await advance(db, { gymId, uid, user, ctx, samples, now });
     await afterAdvance(db, { gymId, uid, ctx, result, now });
     return {
