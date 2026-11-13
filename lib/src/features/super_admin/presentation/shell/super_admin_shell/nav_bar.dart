@@ -293,7 +293,23 @@ Expanded(child: CustomScrollView(
             const SliverFillRemaining(
               child: Center(child: CircularProgressIndicator(color: Ax.orange)),
             )
-          else
+          else ...[
+            if (!_archived)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Container(
+                    decoration: Ax.card,
+                    child: SaTile(
+                      icon: Icons.person_add_alt_1_rounded,
+                      color: Ax.orangeText,
+                      title: L.t('Add a player by club code', 'إضافة لاعب بكود النادي'),
+                      subtitle: L.t('Type the code, confirm the club, then add', 'اكتب الكود، تأكد من النادي، وضيف'),
+                      onTap: () => saAddPlayerByCode(context, ref),
+                    ),
+                  ),
+                ),
+              ),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(4.w, 2.h, 4.w, 12.h),
               sliver: SliverList.builder(
@@ -326,6 +342,7 @@ Expanded(child: CustomScrollView(
                 },
               ),
             ),
+          ],
         ],
       )),
 ]),
