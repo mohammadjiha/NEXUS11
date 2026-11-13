@@ -2772,7 +2772,7 @@ service cloud.firestore {
       allow read, write: if isSuperAdmin() && !(collection in ['adminAuditLog', 'usedRecoveryProofs']);
       allow read, update, delete: if
         !(collection in ['gyms', 'chats', 'communityPosts', 'challenges', 'coachNotifications',
-                         'feedback', 'supportTickets', 'users', 'accountRecovery', 'usedRecoveryProofs',
+                         'feedback', 'supportTickets', 'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs',
                          'publicProfiles',
                          // A kitchen is not a gym member, and an order holds
                          // a home address. Without these three the catch-all
@@ -2800,7 +2800,7 @@ service cloud.firestore {
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['gyms', 'chats', 'communityPosts', 'challenges', 'coachNotifications',
-                         'feedback', 'supportTickets', 'users', 'accountRecovery', 'usedRecoveryProofs',
+                         'feedback', 'supportTickets', 'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs',
                          'publicProfiles',
                          // A kitchen is not a gym member, and an order holds
                          // a home address. Without these three the catch-all
@@ -2842,7 +2842,7 @@ service cloud.firestore {
       allow read, update, delete: if
         !gymOwnRuled(collection, rest) &&
         !(collection in ['chats', 'communityPosts', 'challenges', 'coachNotifications',
-                         'users', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
+                         'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
@@ -2864,7 +2864,7 @@ service cloud.firestore {
       allow create: if
         !gymOwnRuled(collection, rest) &&
         !(collection in ['chats', 'communityPosts', 'challenges', 'coachNotifications',
-                         'users', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
+                         'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.

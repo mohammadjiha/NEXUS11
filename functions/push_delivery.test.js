@@ -5,12 +5,13 @@ function harness(legacy, tokens) {
   const userData = {fcmToken: legacy};
   const records = tokens.map(token => ({token, exists: true}));
   const refs = records.map(data => ({data}));
-  const snap = ref => ({exists: ref === user ? true : ref.data.exists,
+  const snap = ref => ({exists: ref === user ? true : (ref.data?.exists ?? false),
     data: () => ref === user ? userData : ref.data});
   const user = {
+    id: "u",
     get: async () => snap(user),
     collection: () => ({get: async () => ({docs: refs.map(ref => ({...snap(ref), ref}))})}),
-    firestore: {runTransaction: async fn => fn({
+    firestore: {doc: () => ({get:async () => ({exists:false,data:() => undefined})}), runTransaction: async fn => fn({
       get: async ref => snap(ref),
       delete: ref => {ref.data.exists = false;},
       update: (_, data) => Object.assign(userData, data),

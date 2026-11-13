@@ -1,8 +1,10 @@
 import 'dart:math';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/foundation.dart';
+import 'package:cloud_functions/cloud_functions.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'device_id_service.dart';
 
 /// Registration belongs to this installation, not to every phone on an account.
 class PushDeviceRegistry {
@@ -20,61 +22,111 @@ class PushDeviceRegistry {
     final saved = prefs.getString('push_installation_id');
     if (saved != null) return saved;
     final random = Random.secure();
-    final id = List.generate(16, (_) => random.nextInt(256)
-        .toRadixString(16).padLeft(2, '0')).join();
+    final id = List.generate(
+      16,
+      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+    ).join();
     await prefs.setString('push_installation_id', id);
     return id;
   }();
 
-  static Future<bool> save(String uid, String token, {FirebaseFirestore? firestore}) async {
-    final db = firestore ?? FirebaseFirestore.instance;
+  static Future<void> _transition = Future<void>.value();
+
+  /// Rotate the transport token before reusing this installation for another account.
+  static Future<void> prepare(String uid) {
+    final run = _transition.then((_) async {
+      if (_activeUid != uid) return;
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString('push_last_uid') != uid) {
+        await FirebaseMessaging.instance.deleteToken();
+        if (_activeUid == uid) await prefs.setString('push_last_uid', uid);
+      }
+    });
+    _transition = run.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return run;
+  }
+
+  static Future<void> loggedOut() {
+    final run = _transition.then((_) async {
+      if (_activeUid == null) await FirebaseMessaging.instance.deleteToken();
+    });
+    _transition = run.then<void>((_) {}, onError: (Object _, StackTrace _) {});
+    return run;
+  }
+
+  static Future<bool> claim(String uid) async {
+    final session = _session;
+    final id = await installationId();
+    final device = await DeviceIdService.get();
+    if (_activeUid != uid || session != _session) return false;
+    final result = await _call({
+      'operation': 'claim',
+      'subjectUid': uid,
+      'installationId': id,
+      'deviceId': device,
+    });
+    return result is Map &&
+        result['saved'] == true &&
+        _activeUid == uid &&
+        session == _session;
+  }
+
+  static Future<Object?> _call(Map<String, dynamic> payload) async =>
+      (await FirebaseFunctions.instanceFor(
+        region: 'us-central1',
+      ).httpsCallable('registerPushDevice').call<dynamic>(payload)).data;
+
+  static Future<bool> save(
+    String uid,
+    String token, {
+    Future<Object?> Function(Map<String, dynamic>)? call,
+    Future<String> Function()? deviceIdentity,
+  }) async {
     final session = _session;
     if (_activeUid != uid) return false;
     final id = await installationId();
-    final user = db.collection('users').doc(uid);
-    final saved = await db.runTransaction<bool>((tx) async {
-      final profile = await tx.get(user);
-      if (!profile.exists || session != _session || _activeUid != uid) return false;
-      tx.set(user.collection('pushDevices').doc(id), {
-        'token': token,
-        'platform': defaultTargetPlatform == TargetPlatform.iOS ? 'ios'
-            : defaultTargetPlatform == TargetPlatform.android ? 'android' : 'other',
-        'updatedAt': FieldValue.serverTimestamp(),
-      });
-      // Compatibility with old senders/admin reachability indicators.
-      tx.update(user, {
-        'fcmToken': token,
-        'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-      });
-      return true;
+    final device = await (deviceIdentity ?? DeviceIdService.get)();
+    if (_activeUid != uid || session != _session) return false;
+    final result = await (call ?? _call)({
+      'operation': 'register',
+      'subjectUid': uid,
+      'installationId': id,
+      'deviceId': device,
+      'token': token,
     });
-    return saved && session == _session && _activeUid == uid;
+    return result is Map &&
+        result['saved'] == true &&
+        session == _session &&
+        _activeUid == uid;
   }
 
-  static Future<void> removeCurrent(String uid, {bool endingSession = true, FirebaseFirestore? firestore}) async {
-    final db = firestore ?? FirebaseFirestore.instance;
+  static Future<void> removeCurrent(
+    String uid, {
+    bool endingSession = true,
+    Future<Object?> Function(Map<String, dynamic>)? call,
+    Future<void> Function()? deleteToken,
+  }) async {
     startSession(endingSession ? null : uid);
-    final id = await installationId();
-    final user = db.collection('users').doc(uid);
-    final device = user.collection('pushDevices').doc(id);
-    final others = await user.collection('pushDevices')
-        .where(FieldPath.documentId, isNotEqualTo: id).limit(1).get();
-    final fallbackRef = others.docs.isEmpty ? null : others.docs.first.reference;
-    await db.runTransaction((tx) async {
-      final profile = await tx.get(user);
-      final registration = await tx.get(device);
-      final fallback = fallbackRef == null ? null : await tx.get(fallbackRef);
-      final fallbackToken = fallback?.data()?['token'];
-      final token = registration.data()?['token'];
-      tx.delete(device);
-      // Never remove a legacy token that belongs to another installation.
-      if (profile.exists && token != null && profile.data()?['fcmToken'] == token) {
-        tx.update(user, {
-          'fcmToken': fallbackToken is String && fallbackToken.isNotEmpty
-              ? fallbackToken : FieldValue.delete(),
-          'fcmTokenUpdatedAt': FieldValue.serverTimestamp(),
-        });
-      }
-    });
+    final session = _session;
+    try {
+      await (call ?? _call)({
+        'operation': 'remove',
+        'subjectUid': uid,
+        'installationId': await installationId(),
+        'endingSession': endingSession,
+      }).timeout(const Duration(seconds: 8));
+    } finally {
+      // Invalidate transport even if the server cannot be reached during logout.
+      final run = _transition.then((_) async {
+        if (session == _session) {
+          await (deleteToken ?? FirebaseMessaging.instance.deleteToken)();
+        }
+      });
+      _transition = run.then<void>(
+        (_) {},
+        onError: (Object _, StackTrace _) {},
+      );
+      await run;
+    }
   }
 }

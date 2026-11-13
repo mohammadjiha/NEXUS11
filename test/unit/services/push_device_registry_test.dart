@@ -1,54 +1,103 @@
-import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:nexus/src/core/services/push_device_registry.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  test('late logout response never deletes a new account token', () async {
+    SharedPreferences.setMockInitialValues({});
+    PushDeviceRegistry.startSession('old');
+    final response = Completer<Object?>();
+    final entered = Completer<void>();
+    var deleted = false;
+    final removing = PushDeviceRegistry.removeCurrent(
+      'old',
+      call: (p) {
+        entered.complete();
+        return response.future;
+      },
+      deleteToken: () async {
+        deleted = true;
+      },
+    );
+    await entered.future;
+    PushDeviceRegistry.startSession('new');
+    response.complete({'saved': true});
+    await removing;
+    expect(deleted, false);
+  });
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     PushDeviceRegistry.startSession(null);
   });
-  test('logout removes only this installation and preserves another phone', () async {
-    final db = FakeFirebaseFirestore();
-    final user = db.collection('users').doc('p1');
-    await user.set({'uid': 'p1'});
-    PushDeviceRegistry.startSession('p1');
-    expect(await PushDeviceRegistry.save('p1', 'local', firestore: db), isTrue);
-    await user.collection('pushDevices').doc('other').set({'token': 'other'});
-    await user.update({'fcmToken': 'other'});
-    await PushDeviceRegistry.removeCurrent('p1', firestore: db);
-    expect((await user.collection('pushDevices').get()).docs.length, 1);
-    expect((await user.get()).data()?['fcmToken'], 'other');
-    expect(await PushDeviceRegistry.save('p1', 'late-refresh', firestore: db), isFalse);
+  test('late callback from previous account is never registered', () async {
+    PushDeviceRegistry.startSession('player');
+    PushDeviceRegistry.startSession('coach');
+    var called = false;
+    expect(
+      await PushDeviceRegistry.save(
+        'player',
+        'token',
+        call: (p) async {
+          called = true;
+          return {'saved': true};
+        },
+      ),
+      false,
+    );
+    expect(called, false);
   });
-  test('rotation replaces this installation; logout clears its legacy mirror', () async {
-    final db = FakeFirebaseFirestore();
-    final user = db.collection('users').doc('p1');
-    await user.set({'uid': 'p1'});
-    PushDeviceRegistry.startSession('p1');
-    await PushDeviceRegistry.save('p1', 'old', firestore: db);
-    await PushDeviceRegistry.save('p1', 'new', firestore: db);
-    final docs = (await user.collection('pushDevices').get()).docs;
-    expect(docs.length, 1);
-    expect(docs.single.data()['token'], 'new');
-    await PushDeviceRegistry.removeCurrent('p1', firestore: db);
-    expect((await user.get()).data()!.containsKey('fcmToken'), isFalse);
+  test(
+    'account change while registration is in flight ignores old success',
+    () async {
+      PushDeviceRegistry.startSession('player');
+      final pending = Completer<Object?>();
+      final entered = Completer<void>();
+      final result = PushDeviceRegistry.save(
+        'player',
+        'token',
+        deviceIdentity: () async => 'device',
+        call: (p) {
+          expect(p['subjectUid'], 'player');
+          entered.complete();
+          return pending.future;
+        },
+      );
+      await entered.future;
+      PushDeviceRegistry.startSession('coach');
+      pending.complete({'saved': true});
+      expect(await result, false);
+    },
+  );
+  test('logout invalidates transport even when server cleanup fails', () async {
+    PushDeviceRegistry.startSession('player');
+    var deleted = false;
+    await expectLater(
+      PushDeviceRegistry.removeCurrent(
+        'player',
+        call: (p) async {
+          throw StateError('offline');
+        },
+        deleteToken: () async {
+          deleted = true;
+        },
+      ),
+      throwsStateError,
+    );
+    expect(deleted, true);
+    expect(await PushDeviceRegistry.save('player', 'late'), false);
   });
-  test('logout keeps the legacy reachability indicator for a remaining device', () async {
-    final db = FakeFirebaseFirestore();
-    final user = db.collection('users').doc('p1');
-    await user.set({'uid': 'p1'});
-    await user.collection('pushDevices').doc('other').set({'token': 'other'});
-    PushDeviceRegistry.startSession('p1');
-    await PushDeviceRegistry.save('p1', 'local', firestore: db);
-    await PushDeviceRegistry.removeCurrent('p1', firestore: db);
-    expect((await user.get()).data()?['fcmToken'], 'other');
-  });
-  test('recovery account without a profile does not create registration', () async {
-    final db = FakeFirebaseFirestore();
-    PushDeviceRegistry.startSession('missing');
-    expect(await PushDeviceRegistry.save('missing', 'token', firestore: db), isFalse);
-    expect((await db.collection('users').get()).docs, isEmpty);
+  test('server rejection does not mark token as registered', () async {
+    PushDeviceRegistry.startSession('player');
+    expect(
+      await PushDeviceRegistry.save(
+        'player',
+        'token',
+        deviceIdentity: () async => 'device',
+        call: (p) async => {'saved': false, 'reason': 'superseded_session'},
+      ),
+      false,
+    );
   });
 }

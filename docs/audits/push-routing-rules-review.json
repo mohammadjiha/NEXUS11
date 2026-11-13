@@ -1,0 +1,10 @@
+{
+  "score": 4,
+  "summary": "Scoped review: routing collections are server-owned and excluded from root and recursive gym-scoped fallback rules. Identity and session ordering are validated in the callable. This is not a full-app security certification.",
+  "findings": [{
+    "check": "Privileged override",
+    "severity": "minor",
+    "issue": "Existing global superadmin access can still read or alter routing documents outside callable validation.",
+    "recommendation": "Restrict privileged accounts; consider a separate audited change to the project's global superadmin override."
+  }]
+}
