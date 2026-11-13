@@ -118,7 +118,9 @@ class SignupController extends Notifier<SignupState> {
 
   void prevStep() {
     if (state.currentStep > 1) {
-      state = state.copyWith(currentStep: state.currentStep - 1);
+      // Step 2 (choose a role) is skipped — see createAccount.
+      final back = state.currentStep - 1 == 2 ? 1 : state.currentStep - 1;
+      state = state.copyWith(currentStep: back);
     }
   }
 
@@ -153,7 +155,9 @@ class SignupController extends Notifier<SignupState> {
         emailVerified: false,
         resendAvailableAt: DateTime.now().add(AppDurations.emailResendCooldown),
       );
-      nextStep();
+      // Straight to email verification: no role step. The club's allow-list
+      // already says what this email joins as (see verifyEmail).
+      state = state.copyWith(currentStep: 3);
       return true;
     } catch (e) {
       state = state.copyWith(isLoading: false, error: _friendlyError(e));
@@ -225,7 +229,15 @@ class SignupController extends Notifier<SignupState> {
         return false;
       }
 
-      state = state.copyWith(isLoading: false, emailVerified: true);
+      // The role the club allowed this email as — used by saveGym next.
+      final invitedRole = await ref
+          .read(authRepositoryProvider)
+          .inviteRoleForCurrentUser(gymId);
+      state = state.copyWith(
+        isLoading: false,
+        emailVerified: true,
+        selectedRole: invitedRole ?? state.selectedRole,
+      );
       nextStep();
       return true;
     } catch (e) {

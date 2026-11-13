@@ -263,6 +263,35 @@ class AuthRepository {
     }
   }
 
+  /// The role [gymId]'s allow-list gives the signed-in (verified) user, or
+  /// null when it has none for them. Used by sign-up to skip the role step.
+  Future<String?> inviteRoleForCurrentUser(String gymId) async {
+    final email = _auth.currentUser?.email;
+    if (email == null || email.trim().isEmpty) return null;
+    return _userRepo.gymInviteRole(gymId: gymId, email: email);
+  }
+
+  /// [profile] with its role replaced by the one the gym's allow-list gives
+  /// [user]'s email, when there is one.
+  Future<AuthProfileInput> _withInviteRole(
+    User user,
+    AuthProfileInput profile,
+  ) async {
+    final gymId = profile.gymId?.trim() ?? '';
+    final email = user.email?.trim() ?? '';
+    if (gymId.isEmpty || email.isEmpty) return profile;
+    final role = await _userRepo.gymInviteRole(gymId: gymId, email: email);
+    if (role == null) return profile;
+    return AuthProfileInput(
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      phone: profile.phone,
+      gymId: profile.gymId,
+      role: role,
+      termsAccepted: profile.termsAccepted,
+    );
+  }
+
   Future<bool> syncCurrentUserAfterEmailVerified({
     AuthProfileInput profile = const AuthProfileInput(),
   }) async {
@@ -280,8 +309,12 @@ class AuthRepository {
       return false;
     }
 
+    // The role is the one the club allowed this email as — the person no
+    // longer picks it, so a wrong pick can't lock them out of their club.
+    profile = await _withInviteRole(refreshedUser!, profile);
+
     await _ensureEmailCanJoinGym(
-      refreshedUser!,
+      refreshedUser,
       gymId: profile.gymId,
       role: profile.role,
     );

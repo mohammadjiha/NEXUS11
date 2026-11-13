@@ -59,8 +59,13 @@ extension _AuthRepositoryCheckLoginLock on AuthRepository {
           message: 'A new account needs its gym code.',
         );
       }
-      final role = (profile.role?.trim().isNotEmpty ?? false)
-          ? profile.role!.trim()
+      // The club's allow-list decides the role (Google/Apple sign-up too).
+      final invited = await _withInviteRole(
+        user,
+        AuthProfileInput(gymId: gymId, role: profile.role),
+      );
+      final role = (invited.role?.trim().isNotEmpty ?? false)
+          ? invited.role!.trim()
           : 'player';
       try {
         await _ensureEmailCanJoinGym(user, gymId: gymId, role: role);

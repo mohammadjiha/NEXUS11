@@ -332,6 +332,35 @@ class UserRepository {
     }
   }
 
+  /// The role [gymId] allowed [email] to join as (its memberEmails entry),
+  /// or null when there is no active entry or it can't be read yet (the rules
+  /// only let a user read their own entry once their email is verified).
+  Future<String?> gymInviteRole({
+    required String gymId,
+    required String email,
+  }) async {
+    final g = gymId.trim();
+    final e = emailKey(email);
+    if (g.isEmpty || e.isEmpty) return null;
+    try {
+      final doc = await _firestore
+          .collection('gyms')
+          .doc(g)
+          .collection('memberEmails')
+          .doc(e)
+          .get();
+      final data = doc.data();
+      if (!doc.exists || data == null) return null;
+      final status = data['status'];
+      if (status != null && status != 'active') return null;
+      final role = (data['role'] as String?)?.trim();
+      return (role == null || role.isEmpty) ? null : role;
+    } catch (err) {
+      debugPrint('Error reading gym invite role: $err');
+      return null;
+    }
+  }
+
   Future<bool> gymAllowsEmail({
     required String gymId,
     required String email,
