@@ -135,6 +135,17 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- Email sign-in confirmation link (Firebase Hosting). Opens the
+                 app so LoginVerificationScreen can consume the one-use code.
+                 Needs the app's SHA-256 fingerprints in the Firebase console
+                 so Hosting serves a matching assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="nexus-90e55.firebaseapp.com" android:pathPrefix="/__/auth/links" />
+                <data android:scheme="https" android:host="nexus-90e55.web.app" android:pathPrefix="/__/auth/links" />
+            </intent-filter>
             <intent-filter>
                 <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
             </intent-filter>
