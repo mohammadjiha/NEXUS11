@@ -9,7 +9,8 @@
 // Flow
 // ────
 // 1. Player signs in with the temporary password the coach shared.
-// 2. Phone verification completes before GoRouter sends them here.
+// 2. Sign-in verification (email link or phone code) completes before
+//    GoRouter sends them here.
 // 3. Player sets a new password (min 8 chars).
 // 4. On success:
 //      a. FirebaseAuth.updatePassword() updates the credential.
@@ -27,7 +28,10 @@ import 'package:sizer/sizer.dart';
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/router/app_router.dart'
-    show completeRequiredPasswordChange, isLogin2FAPending;
+    show
+        completeRequiredPasswordChange,
+        homeRouteForCurrentRole,
+        isLogin2FAPending;
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/required_password_change.dart';
@@ -114,7 +118,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       if (isLogin2FAPending) {
         context.go('/phone_2fa');
       } else {
-        context.go('/dashboard');
+        context.go(homeRouteForCurrentRole());
       }
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
