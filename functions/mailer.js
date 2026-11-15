@@ -17,9 +17,12 @@ const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
 })[c]);
 
-// Fills %NAME% placeholders with escaped values.
-function render(template, values) {
+// Fills %NAME% placeholders with escaped values. Blocks marked
+// <!--NAME-->…<!--/NAME--> are dropped unless options.keep lists NAME.
+function render(template, values, { keep = [] } = {}) {
   let html = fs.readFileSync(path.join(TEMPLATE_DIR, template), "utf8");
+  html = html.replace(/<!--([A-Z]+)-->([\s\S]*?)<!--\/\1-->\n?/g,
+    (_m, name, body) => (keep.includes(name) ? body : ""));
   for (const [key, value] of Object.entries(values)) {
     html = html.replaceAll(`%${key}%`, escapeHtml(value));
   }
