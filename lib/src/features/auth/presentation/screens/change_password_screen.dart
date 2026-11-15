@@ -35,6 +35,7 @@ import '../../../../core/router/app_router.dart'
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart';
 import '../../domain/required_password_change.dart';
+import '../../services/account_notice.dart';
 
 class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
@@ -113,6 +114,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       );
 
       completeRequiredPasswordChange();
+      sendAccountNotice(AccountNotice.passwordChanged);
 
       if (!mounted) return;
       if (isLogin2FAPending) {

@@ -1,0 +1,56 @@
+// Sends NEXUS's designed emails (templates/*.html, logo inline) through the
+// SMTP account kept in Secret Manager:
+//   firebase functions:secrets:set SMTP_USER   (you@gmail.com)
+//   firebase functions:secrets:set SMTP_PASS   (16-letter Google app password)
+// SMTP_HOST / SMTP_PORT may be set in functions/.env (default
+// smtp.gmail.com:465). A function that sends mail must list
+// MAIL_SECRETS in its runWith({ secrets }).
+
+const fs = require("node:fs");
+const path = require("node:path");
+const nodemailer = require("nodemailer");
+
+const MAIL_SECRETS = ["SMTP_USER", "SMTP_PASS"];
+const TEMPLATE_DIR = path.join(__dirname, "templates");
+
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
+})[c]);
+
+// Fills %NAME% placeholders with escaped values.
+function render(template, values) {
+  let html = fs.readFileSync(path.join(TEMPLATE_DIR, template), "utf8");
+  for (const [key, value] of Object.entries(values)) {
+    html = html.replaceAll(`%${key}%`, escapeHtml(value));
+  }
+  return html;
+}
+
+// Returns false when no account is configured, true once the mail is sent.
+async function sendMail({ to, subject, text, html }) {
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!user || !pass) return false;
+  const port = Number(process.env.SMTP_PORT || 465);
+  const transport = nodemailer.createTransport({
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
+  await transport.sendMail({
+    from: { name: "NEXUS", address: user },
+    to,
+    subject,
+    text,
+    html,
+    attachments: [{
+      filename: "nexus.png",
+      path: path.join(TEMPLATE_DIR, "nexus_logo_circle.png"),
+      cid: "nexus-logo",
+    }],
+  });
+  return true;
+}
+
+module.exports = { MAIL_SECRETS, escapeHtml, render, sendMail };

@@ -14,6 +14,8 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/router/app_router.dart'
     show completeLogin2FA, homeRouteForCurrentRole;
+import '../../../user/data/user_repository.dart'
+    show pendingGymCodeProvider, pendingGymIdProvider;
 import '../../data/auth_repository.dart' show authRepositoryProvider;
 import '../../services/email_login_service.dart';
 import 'verify_phone_2fa_screen.dart';
@@ -194,6 +196,8 @@ class _LoginVerificationScreenState
       if (!await service.check()) return;
       _poll?.cancel();
       if (!mounted || _phone) return;
+      ref.read(pendingGymIdProvider.notifier).set(null);
+      ref.read(pendingGymCodeProvider.notifier).set(null);
       completeLogin2FA();
       // The router sends a temporary password to /change_password first.
       context.go(homeRouteForCurrentRole());

@@ -9,6 +9,7 @@ import '../../../../core/router/app_router.dart'
     show finishSignInAttempt, appRouter;
 import '../../../../core/widgets/root_messenger.dart';
 import '../../data/auth_repository.dart';
+import '../../services/account_notice.dart';
 import '../mfa_challenge_dialog.dart';
 
 final authControllerProvider =
@@ -132,6 +133,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .signInWithGoogle(requiredGymId: requiredGymId),
     );
     completion.complete(!state.hasError);
+    if (!state.hasError) sendAccountNotice(AccountNotice.signedIn);
     _surfaceRejection();
   }
 
@@ -145,6 +147,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .signInWithApple(requiredGymId: requiredGymId),
     );
     completion.complete(!state.hasError);
+    if (!state.hasError) sendAccountNotice(AccountNotice.signedIn);
     _surfaceRejection();
   }
 

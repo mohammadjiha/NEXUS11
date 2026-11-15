@@ -47,6 +47,7 @@ function load({ user }) {
   };
   try {
     delete require.cache[require.resolve('./email_login')];
+    delete require.cache[require.resolve('./mailer')];
     return { fns: require('./email_login'), docs, updates, user, mails };
   } finally {
     Module._load = original;
