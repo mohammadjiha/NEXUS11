@@ -14,7 +14,6 @@ import '../../core/utils/subscription_dates.dart';
 import '../../features/admin/presentation/screens/admin_dashboard_screen.dart';
 import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart';
 import '../../features/app_tour/tour_practice.dart' show tourPracticeRoutine;
-import '../../features/auth/domain/email_login_attempt.dart';
 import '../../features/auth/domain/first_login_gate.dart';
 import '../../features/auth/presentation/screens/change_password_screen.dart';
 import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
@@ -23,7 +22,6 @@ import '../../features/auth/presentation/screens/login_verification_screen.dart'
 import '../../features/auth/presentation/screens/onboarding_gym_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/terms_consent_screen.dart';
-import '../../features/auth/services/email_login_service.dart';
 import '../../features/buddy/presentation/buddy_screen.dart';
 import '../../features/coach/presentation/screens/coach_dashboard_screen.dart';
 import '../../features/coach/presentation/screens/coach_monitoring_screen.dart';
@@ -140,21 +138,10 @@ final appRouter = GoRouter(
   //
   // Only UNMATCHED external locations are stopped. A deep link that resolves
   // to a real route has no error and is allowed through untouched.
-  //
-  // The email sign-in confirmation link (Firebase Hosting, /__/auth/links)
-  // is stopped the same way, for the same reason: the verification screen
-  // that asked for it must stay mounted. The link is handed to it through
-  // [emailLoginLink] instead of becoming a location.
-  onEnter: (_, _, next, _) {
-    if (_isEmailLoginLink(next.uri)) {
-      final link = next.uri;
-      scheduleMicrotask(() => emailLoginLink.value = link);
-      return const Block.stop();
-    }
-    return (next.error != null && _isExternalCallback(next.uri))
-        ? const Block.stop()
-        : const Allow();
-  },
+  onEnter: (_, _, next, _) =>
+      (next.error != null && _isExternalCallback(next.uri))
+          ? const Block.stop()
+          : const Allow(),
   // Catches any location GoRouter can't match — most commonly a native
   // auth-verification redirect leaking into app navigation (e.g. Firebase
   // Phone Auth's reCAPTCHA/App-Check fallback handing control back to the
@@ -568,13 +555,3 @@ final appRouter = GoRouter(
   routes: _appRoutes,
 );
 
-/// Whether [uri] is a Firebase email confirmation link for this project.
-bool _isEmailLoginLink(Uri uri) {
-  if (uri.scheme != 'https') return false;
-  try {
-    return emailLoginAction(uri, FirebaseAuth.instance.app.options.projectId) !=
-        null;
-  } catch (_) {
-    return false; // Firebase not initialised yet: not ours to judge.
-  }
-}

@@ -17,6 +17,7 @@ Object.assign(
   require("./ai"),
   require("./broadcasts"),
   require("./login_security"),
+  require("./email_login"),
   require("./meal_vendors"),
   require("./reminders"),
   require("./adaptive_coaching"),

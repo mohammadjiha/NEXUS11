@@ -1,158 +1,142 @@
 import 'dart:convert';
-import 'dart:math';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../domain/email_login_attempt.dart';
-
-/// Hand-back inbox for confirmation links opened from the email.
+/// Confirms an email + password sign-in through the email inbox.
 ///
-/// The router stops the link from becoming a navigation (see onEnter in
-/// app_router.dart) and drops it here instead, so the verification screen
-/// stays mounted and consumes it. Nothing underneath it flashes.
-final emailLoginLink = ValueNotifier<Uri?>(null);
-
-/// Sends and checks the email-link confirmation of a password sign-in.
+/// Firebase sends its standard "verify your email" message. Its link opens
+/// Firebase's own page on the project's firebaseapp.com domain, which needs
+/// no Hosting site, no app links and no setup, and works on any phone or
+/// computer. This app does not receive the link: it watches the account's
+/// emailVerified flag and continues as soon as it turns true.
 ///
-/// Every sign-in needs its own fresh link. An account whose email was
-/// verified long ago gets no shortcut: the gate opens only after Firebase
-/// successfully consumes a new code that this device requested for this
-/// session. Applying the code verifies the email and nothing else; the
-/// password is never touched here.
+/// An email verified earlier never counts for a new sign-in. The
+/// beginEmailLoginCheck function (functions/email_login.js) clears the flag
+/// for this session first, and gives it back if the check is cancelled or
+/// abandoned. Only completeEmailLoginCheck, which compares the session, can
+/// say the check is done. The password is never touched.
 class EmailLoginService {
-  EmailLoginService(this.auth, this.prefs, {String? projectId})
-    : _projectId = projectId;
+  EmailLoginService(this.auth, this.prefs, {FirebaseFunctions? functions})
+    : _functions = functions;
 
   final FirebaseAuth auth;
   final SharedPreferences prefs;
-  final String? _projectId;
+  final FirebaseFunctions? _functions;
 
-  static const _key = 'email_login_attempt_v1';
+  static const _key = 'email_login_sent_v2';
 
-  /// Minimum gap between two links, matching the screen's resend timer.
+  /// Minimum gap between two emails, matching the screen's resend timer.
   static const resendCooldown = Duration(seconds: 60);
 
-  /// The bundle / package the link opens. Same id on Android and iOS.
-  static const appId = 'com.veltrionnexus.core';
+  /// How long one email may be used, matching the server's record.
+  static const lifetime = Duration(minutes: 10);
 
-  String get projectId => _projectId ?? auth.app.options.projectId;
+  FirebaseFunctions get _fns =>
+      _functions ?? FirebaseFunctions.instanceFor(region: 'us-central1');
 
-  /// The attempt still waiting for its link, if it belongs to the signed-in
-  /// account and session and has not expired. Anything else is discarded.
-  Future<EmailLoginAttempt?> pending() async {
+  Future<int> _authTime(User user) async =>
+      (await user.getIdTokenResult()).authTime?.millisecondsSinceEpoch ?? 0;
+
+  /// When the email for THIS sign-in was sent, or null if none was or it has
+  /// expired. Lets the screen come back to "check your inbox" after a
+  /// restart without sending another one.
+  Future<DateTime?> sentAt() async {
     final user = auth.currentUser;
     final encoded = prefs.getString(_key);
-    if (user == null || encoded == null) {
-      if (encoded != null) await clear();
-      return null;
-    }
+    if (user == null || encoded == null) return null;
     try {
-      final attempt = EmailLoginAttempt.fromJson(
-        jsonDecode(encoded) as Map<String, dynamic>,
-      );
-      final token = await user.getIdTokenResult();
-      if (attempt != null &&
-          attempt.matches(
-            uid: user.uid,
-            email: user.email ?? '',
-            authTime: token.authTime?.millisecondsSinceEpoch ?? 0,
-            now: DateTime.now().millisecondsSinceEpoch,
-          )) {
-        return attempt;
+      final value = jsonDecode(encoded) as Map<String, dynamic>;
+      final sent = value['sentAt'];
+      final now = DateTime.now().millisecondsSinceEpoch;
+      if (value['uid'] == user.uid &&
+          value['authTime'] == await _authTime(user) &&
+          sent is int &&
+          now >= sent &&
+          now - sent < lifetime.inMilliseconds) {
+        return DateTime.fromMillisecondsSinceEpoch(sent);
       }
     } catch (_) {
-      // A malformed or stale attempt is not proof; keep the gate closed.
+      // A damaged record is not proof of anything; drop it.
     }
-    await clear();
+    await prefs.remove(_key);
     return null;
   }
 
-  Future<void> clear() async {
-    emailLoginLink.value = null;
-    await prefs.remove(_key);
-  }
-
-  /// Emails a new confirmation link for the current sign-in.
+  /// Starts the check on the server and emails a fresh link.
   Future<void> send() async {
     final user = auth.currentUser;
     final email = user?.email;
     if (user == null || email == null || email.isEmpty) {
       throw FirebaseAuthException(code: 'missing-user-email');
     }
-    final prior = await pending();
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (prior != null &&
-        now - prior.createdAt < resendCooldown.inMilliseconds) {
+    final prior = await sentAt();
+    final now = DateTime.now();
+    if (prior != null && now.difference(prior) < resendCooldown) {
       throw FirebaseAuthException(code: 'too-many-requests');
     }
-    final token = await user.getIdTokenResult();
-    final random = Random.secure();
-    final nonce = List.generate(
-      32,
-      (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
-    ).join();
-    final attempt = EmailLoginAttempt(
-      uid: user.uid,
-      email: email,
-      authTime: token.authTime?.millisecondsSinceEpoch ?? 0,
-      nonce: nonce,
-      createdAt: now,
-    );
-    // Saved before sending, so a fast hand-back or a restart of the app
-    // still finds the attempt the link belongs to. A new attempt replaces
-    // the old one, so only the latest link can complete the sign-in.
-    await prefs.setString(_key, jsonEncode(attempt.toJson()));
-    emailLoginLink.value = null;
+    await _fns.httpsCallable('beginEmailLoginCheck').call<dynamic>();
+    // The flag changed on the server; let the local copy catch up before
+    // Firebase is asked to send the message.
     try {
-      await user.sendEmailVerification(
-        ActionCodeSettings(
-          url:
-              'https://$projectId.firebaseapp.com$emailLoginContinuePath'
-              '?attempt=$nonce',
-          handleCodeInApp: true,
-          iOSBundleId: appId,
-          androidPackageName: appId,
-        ),
-      );
+      await user.reload();
+      await (auth.currentUser ?? user).sendEmailVerification();
     } catch (_) {
-      await clear();
+      await _release();
+      rethrow;
+    }
+    await prefs.setString(
+      _key,
+      jsonEncode({
+        'uid': user.uid,
+        'authTime': await _authTime(user),
+        'sentAt': now.millisecondsSinceEpoch,
+      }),
+    );
+  }
+
+  /// True once the link in the latest email was opened, on any device.
+  Future<bool> check() async {
+    final user = auth.currentUser;
+    if (user == null) throw FirebaseAuthException(code: 'user-token-expired');
+    await user.reload();
+    if (auth.currentUser?.emailVerified != true) return false;
+    try {
+      final result = await _fns
+          .httpsCallable('completeEmailLoginCheck')
+          .call<dynamic>();
+      final data = result.data;
+      final verified = data is Map && data['verified'] == true;
+      if (verified) await prefs.remove(_key);
+      return verified;
+    } on FirebaseFunctionsException catch (e) {
+      if (e.code == 'deadline-exceeded') {
+        await prefs.remove(_key);
+        throw FirebaseAuthException(code: 'expired-action-code');
+      }
+      if (e.code == 'not-found') {
+        await prefs.remove(_key);
+        throw FirebaseAuthException(code: 'invalid-action-code');
+      }
       rethrow;
     }
   }
 
-  /// Consumes the confirmation link [incoming]. Throws a
-  /// [FirebaseAuthException] unless it is the latest link sent for this
-  /// sign-in and Firebase accepts its code.
-  Future<void> verify(Uri incoming) async {
-    final attempt = await pending();
-    final action = emailLoginAction(incoming, projectId);
-    if (attempt == null ||
-        action == null ||
-        !emailActionMatchesAttempt(action, attempt, projectId)) {
-      throw FirebaseAuthException(code: 'invalid-action-code');
+  /// Ends the check without completing it (phone chosen, signed out), and
+  /// gives back an earlier verification. Best effort: the server also
+  /// releases abandoned checks by itself.
+  Future<void> cancel() async {
+    await prefs.remove(_key);
+    await _release();
+  }
+
+  Future<void> _release() async {
+    if (auth.currentUser == null) return;
+    try {
+      await _fns.httpsCallable('cancelEmailLoginCheck').call<dynamic>();
+    } catch (_) {
+      // releaseStaleEmailLoginChecks gives the flag back on its own.
     }
-    final code = action.queryParameters['oobCode']!;
-    final info = await auth.checkActionCode(code);
-    if (info.operation != ActionCodeInfoOperation.verifyEmail ||
-        info.data['email'] != attempt.email ||
-        auth.currentUser?.uid != attempt.uid) {
-      throw FirebaseAuthException(code: 'user-mismatch');
-    }
-    // A previously true emailVerified flag NEVER satisfies this gate:
-    // Firebase must successfully consume this fresh code.
-    await auth.applyActionCode(code);
-    final user = auth.currentUser;
-    if (user == null) throw FirebaseAuthException(code: 'user-token-expired');
-    await user.reload();
-    final reloaded = auth.currentUser;
-    if (reloaded?.uid != attempt.uid ||
-        reloaded?.email != attempt.email ||
-        reloaded?.emailVerified != true) {
-      throw FirebaseAuthException(code: 'user-mismatch');
-    }
-    await reloaded!.getIdToken(true);
-    await clear();
   }
 }

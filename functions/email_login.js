@@ -1,0 +1,123 @@
+// Cloud Functions: confirming an email + password sign-in by email link.
+// Loaded by index.js.
+//
+// The app asks Firebase to send its standard "verify your email" message. The
+// link in it opens Firebase's own page on <project>.firebaseapp.com, which
+// works with no Hosting site and on any phone or computer. The app watches
+// the account's emailVerified flag and continues as soon as it turns true.
+//
+// An email verified long ago must not count for a new sign-in, so the flag is
+// first cleared here (the client cannot clear it). The record in
+// emailLoginChecks/{uid} remembers the flag's earlier value, so a sign-in that
+// is cancelled or abandoned gives it back: on cancel, on the next sign-in, or
+// after STALE_MS by the scheduled sweep. The users/{uid} document's own
+// emailVerified field is never touched.
+
+const functions = require("firebase-functions");
+const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
+const { getAuth } = require("firebase-admin/auth");
+
+const COLLECTION = "emailLoginChecks";
+const LIFETIME_MS = 10 * 60 * 1000;
+const STALE_MS = 15 * 60 * 1000;
+
+function requireSignedIn(context) {
+  if (!context.auth) {
+    throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+  }
+  return context.auth;
+}
+
+// Gives back the flag a record took away, and deletes the record.
+async function release(uid, ref, record) {
+  if (record?.wasVerified === true) {
+    const user = await getAuth().getUser(uid).catch(() => null);
+    if (user && !user.emailVerified) {
+      await getAuth().updateUser(uid, { emailVerified: true });
+    }
+  }
+  await ref.delete();
+}
+
+// Starts (or restarts) the check for the caller's current session.
+exports.beginEmailLoginCheck = functions.runWith({ timeoutSeconds: 20 })
+  .https.onCall(async (_data, context) => {
+    const auth = requireSignedIn(context);
+    if (auth.token.firebase?.sign_in_provider !== "password") {
+      throw new functions.https.HttpsError(
+        "failed-precondition",
+        "Email confirmation is for email and password sign-in.",
+      );
+    }
+    const user = await getAuth().getUser(auth.uid);
+    if (!user.email) {
+      throw new functions.https.HttpsError("failed-precondition", "No email.");
+    }
+    if (user.multiFactor?.enrolledFactors?.length) {
+      // Native MFA keeps its own second factor; never weaken it.
+      throw new functions.https.HttpsError("failed-precondition", "Use MFA.");
+    }
+    const ref = getFirestore().collection(COLLECTION).doc(auth.uid);
+    const prior = (await ref.get()).data();
+    // While a record is open the flag may be false only because of it.
+    const wasVerified = prior?.wasVerified === true || user.emailVerified;
+    if (user.emailVerified) {
+      await getAuth().updateUser(auth.uid, { emailVerified: false });
+    }
+    await ref.set({
+      email: user.email,
+      authTime: auth.token.auth_time,
+      wasVerified,
+      startedAt: FieldValue.serverTimestamp(),
+      expiresAt: Timestamp.fromMillis(Date.now() + LIFETIME_MS),
+    });
+    return { started: true };
+  });
+
+// Answers whether this session's check is done. Closes it when it is.
+exports.completeEmailLoginCheck = functions.runWith({ timeoutSeconds: 20 })
+  .https.onCall(async (_data, context) => {
+    const auth = requireSignedIn(context);
+    const ref = getFirestore().collection(COLLECTION).doc(auth.uid);
+    const record = (await ref.get()).data();
+    if (!record || record.authTime !== auth.token.auth_time) {
+      throw new functions.https.HttpsError("not-found", "No check for this sign-in.");
+    }
+    if (record.expiresAt.toMillis() < Date.now()) {
+      await release(auth.uid, ref, record);
+      throw new functions.https.HttpsError("deadline-exceeded", "Link expired.");
+    }
+    const user = await getAuth().getUser(auth.uid);
+    if (!user.emailVerified || user.email !== record.email) {
+      return { verified: false };
+    }
+    await ref.delete();
+    return { verified: true };
+  });
+
+// The user chose the phone instead, signed out, or is signing in again.
+exports.cancelEmailLoginCheck = functions.runWith({ timeoutSeconds: 20 })
+  .https.onCall(async (_data, context) => {
+    const auth = requireSignedIn(context);
+    const ref = getFirestore().collection(COLLECTION).doc(auth.uid);
+    const record = (await ref.get()).data();
+    if (record) await release(auth.uid, ref, record);
+    return { released: Boolean(record) };
+  });
+
+// Abandoned checks give the flag back on their own.
+exports.releaseStaleEmailLoginChecks = functions.pubsub
+  .schedule("every 15 minutes")
+  .onRun(async () => {
+    const cutoff = Timestamp.fromMillis(Date.now() - (STALE_MS - LIFETIME_MS));
+    const stale = await getFirestore().collection(COLLECTION)
+      .where("expiresAt", "<", cutoff).limit(200).get();
+    for (const doc of stale.docs) {
+      try {
+        await release(doc.id, doc.ref, doc.data());
+      } catch (e) {
+        functions.logger.warn("releaseStaleEmailLoginChecks", doc.id, e.message);
+      }
+    }
+    return null;
+  });

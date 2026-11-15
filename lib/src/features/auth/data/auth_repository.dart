@@ -169,6 +169,26 @@ class AuthRepository {
               .call<dynamic>(payload))
           .data;
 
+  /// A sign-in confirmation by email that was left unfinished clears the
+  /// account's verified flag until it is released (functions/email_login.js).
+  /// Release it before the email-verified check, so an abandoned attempt
+  /// never locks the account out. Best effort; the server also sweeps.
+  Future<User> _releaseEmailLoginCheck(User user) async {
+    try {
+      final released = await FirebaseFunctions.instanceFor(region: 'us-central1')
+          .httpsCallable('cancelEmailLoginCheck')
+          .call<dynamic>();
+      final data = released.data;
+      if (data is Map && data['released'] == true) {
+        await user.reload();
+        return _auth.currentUser ?? user;
+      }
+    } catch (e) {
+      logIgnoredError(e, 'auth.releaseEmailLoginCheck');
+    }
+    return user;
+  }
+
   /// Emails [email] a link to set a new password.
   Future<void> sendPasswordResetEmail(String email) =>
       _auth.sendPasswordResetEmail(email: email);
@@ -186,14 +206,19 @@ class AuthRepository {
         ),
       );
 
+      var user = credential.user;
+      if (user != null && !user.emailVerified) {
+        user = await _releaseEmailLoginCheck(user);
+      }
+
       await _ensureCurrentUserBelongsToGym(
-        credential.user,
+        user,
         requiredGymId: requiredGymId,
         gymCodeRequired: true,
       );
-      await _ensureGymIsActive(credential.user);
+      await _ensureGymIsActive(user);
       await _syncFirebaseUser(
-        credential.user,
+        user,
         authProvider: 'password',
         registerGymId: requiredGymId,
       );

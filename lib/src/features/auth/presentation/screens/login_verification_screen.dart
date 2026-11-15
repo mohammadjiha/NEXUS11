@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,8 +19,10 @@ import 'verify_phone_2fa_screen.dart';
 /// The second step of an email + password sign-in (route /phone_2fa).
 ///
 /// The user picks how to confirm it is them:
-///  * by email — a fresh confirmation link for THIS sign-in, opened on this
-///    phone. An email that was verified before does not count.
+///  * by email — Firebase's standard verification email, sent fresh for THIS
+///    sign-in. Its link opens Firebase's own page, on any device; this screen
+///    checks the account every few seconds and continues by itself. An email
+///    verified before does not count (see EmailLoginService).
 ///  * by phone — the existing SMS code screen, unchanged.
 ///
 /// Accounts on native Firebase MFA skip the choice and keep their phone
@@ -37,27 +40,40 @@ class LoginVerificationScreen extends ConsumerStatefulWidget {
 }
 
 class _LoginVerificationScreenState
-    extends ConsumerState<LoginVerificationScreen> {
+    extends ConsumerState<LoginVerificationScreen>
+    with WidgetsBindingObserver {
   EmailLoginService? _email;
   bool _busy = true;
   bool _phone = false;
   bool _sent = false;
   String? _error;
   Timer? _timer;
+  Timer? _poll;
+  bool _checking = false;
   int _cooldown = 0;
+
+  /// How often the account is checked while the email is waiting.
+  static const _pollEvery = Duration(seconds: 3);
 
   @override
   void initState() {
     super.initState();
-    emailLoginLink.addListener(_onLink);
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_prepare());
   }
 
   @override
   void dispose() {
-    emailLoginLink.removeListener(_onLink);
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
+    _poll?.cancel();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Back from the mail app or the browser: look right away.
+    if (state == AppLifecycleState.resumed) unawaited(_check());
   }
 
   Future<bool> _requiresNativeMfa() async {
@@ -81,19 +97,20 @@ class _LoginVerificationScreenState
         await SharedPreferences.getInstance(),
       );
       if (await _requiresNativeMfa()) {
-        await service.clear();
         if (mounted) setState(() => _phone = true);
         return;
       }
-      final pending = await service.pending();
+      final sentAt = await service.sentAt();
       if (!mounted) return;
       setState(() {
         _email = service;
-        _sent = pending != null;
+        _sent = sentAt != null;
         _busy = false;
       });
-      if (pending != null) _startCooldown(pending.createdAt);
-      _onLink();
+      if (sentAt != null) {
+        _startCooldown(sentAt.millisecondsSinceEpoch);
+        _startPolling();
+      }
     } catch (e, st) {
       reportSilentError(e, st, 'auth.loginVerification.prepare');
       if (mounted) {
@@ -131,7 +148,6 @@ class _LoginVerificationScreenState
     });
     try {
       if (await _requiresNativeMfa()) {
-        await service.clear();
         if (mounted) setState(() => _phone = true);
         return;
       }
@@ -148,7 +164,11 @@ class _LoginVerificationScreenState
       if (!mounted) return;
       setState(() => _sent = true);
       _startCooldown(DateTime.now().millisecondsSinceEpoch);
+      _startPolling();
     } on FirebaseAuthException catch (e) {
+      if (mounted) setState(() => _error = _message(e.code));
+    } on FirebaseFunctionsException catch (e, st) {
+      reportSilentError(e, st, 'auth.loginVerification.begin');
       if (mounted) setState(() => _error = _message(e.code));
     } catch (e, st) {
       reportSilentError(e, st, 'auth.loginVerification.send');
@@ -158,51 +178,44 @@ class _LoginVerificationScreenState
     }
   }
 
-  void _onLink() {
-    final link = emailLoginLink.value;
-    if (!mounted ||
-        _busy ||
-        _phone ||
-        !_sent ||
-        _email == null ||
-        link == null) {
-      return;
-    }
-    unawaited(_verify(link));
+  void _startPolling() {
+    _poll?.cancel();
+    _poll = Timer.periodic(_pollEvery, (_) => unawaited(_check()));
   }
 
-  Future<void> _verify(Uri link) async {
-    final service = _email!;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    emailLoginLink.value = null;
+  /// Done once the link in the email was opened, on this phone or any other.
+  Future<void> _check() async {
+    final service = _email;
+    if (!mounted || _checking || _phone || !_sent || service == null) return;
+    _checking = true;
     try {
-      if (await _requiresNativeMfa()) {
-        await service.clear();
-        if (mounted) setState(() => _phone = true);
-        return;
-      }
-      await service.verify(link);
+      if (!await service.check()) return;
+      _poll?.cancel();
       if (!mounted || _phone) return;
       completeLogin2FA();
       // The router sends a temporary password to /change_password first.
       context.go(homeRouteForCurrentRole());
     } on FirebaseAuthException catch (e) {
-      if (mounted) setState(() => _error = _message(e.code));
+      _poll?.cancel();
+      if (mounted) {
+        setState(() {
+          _sent = false;
+          _error = _message(e.code);
+        });
+      }
     } catch (e, st) {
-      reportSilentError(e, st, 'auth.loginVerification.verify');
-      if (mounted) setState(() => _error = _message('unavailable'));
+      // A network hiccup: keep waiting, the next tick tries again.
+      reportSilentError(e, st, 'auth.loginVerification.check');
     } finally {
-      if (mounted) setState(() => _busy = false);
+      _checking = false;
     }
   }
 
   Future<void> _usePhone() async {
     if (_busy) return;
     setState(() => _busy = true);
-    await _email?.clear();
+    _poll?.cancel();
+    await _email?.cancel();
     if (mounted) {
       setState(() {
         _phone = true;
@@ -218,7 +231,8 @@ class _LoginVerificationScreenState
     _signingOut = true;
     setState(() => _busy = true);
     try {
-      await _email?.clear();
+      _poll?.cancel();
+      await _email?.cancel();
       // Sign out FIRST, clear the 2FA flag SECOND — see
       // VerifyPhone2FAScreen._abortAndGoLogin for why the order matters.
       await ref.read(authRepositoryProvider).endSession();
@@ -241,9 +255,13 @@ class _LoginVerificationScreenState
       'Wait a little before requesting another link.',
       'انتظر قليلاً قبل طلب رابط جديد.',
     ),
-    'invalid-action-code' || 'expired-action-code' || 'user-mismatch' => L.t(
-      'Open the latest link on the phone you requested it from, or request a new one.',
-      'افتح آخر رابط على نفس الهاتف اللي طلبته منه، أو اطلب رابطاً جديداً.',
+    'invalid-action-code' || 'expired-action-code' => L.t(
+      'That link has expired. Request a new one.',
+      'انتهت صلاحية الرابط. اطلب رابطاً جديداً.',
+    ),
+    'not-found' || 'unavailable' || 'internal' => L.t(
+      'Email verification is not available right now. Use your phone.',
+      'التحقق بالبريد مش متاح هلأ. استخدم الهاتف.',
     ),
     'device-locked' => L.t(
       'This account is open on another phone. Move it to this phone first.',
@@ -318,8 +336,8 @@ class _LoginVerificationScreenState
                   Text(
                     _sent
                         ? L.t(
-                            'Open the latest confirmation link from your email on this phone. You will continue here automatically.',
-                            'افتح آخر رابط تأكيد من بريدك على هذا الهاتف. رح تكمل هون تلقائياً.',
+                            'Open the latest link we emailed you, on any phone or computer. You will continue here automatically.',
+                            'افتح آخر رابط بعتناه على بريدك، من أي جهاز. رح تكمل هون تلقائياً.',
                           )
                         : L.t(
                             'Choose how to verify your account.',

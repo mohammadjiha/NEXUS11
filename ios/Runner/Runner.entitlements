@@ -30,15 +30,6 @@
 	     which also enables the capability on the App ID in the Apple Developer
 	     portal. See the notes handed over with this change.
 	     ================================================================== -->
-	<!-- Email sign-in confirmation link (Firebase Hosting) opens the app.
-	     Needs the Associated Domains capability on the App ID, and the Team
-	     ID + App Store ID set on the iOS app in the Firebase console so
-	     Hosting serves a matching apple-app-site-association file. -->
-	<key>com.apple.developer.associated-domains</key>
-	<array>
-		<string>applinks:nexus-90e55.firebaseapp.com</string>
-		<string>applinks:nexus-90e55.web.app</string>
-	</array>
 	<key>aps-environment</key>
 	<string>development</string>
 
