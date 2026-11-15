@@ -25,7 +25,8 @@ void endPhoneAuthFlow() => _authNotifier.endAuthFlow();
 bool get isPhoneAuthFlowPending => _authNotifier.authFlowPending;
 
 /// Mark 2FA as complete — router will then allow navigation to dashboard.
-void completeLogin2FA() => _authNotifier.markPhone2FADone();
+void completeLogin2FA({SignInMethod? method}) =>
+    _authNotifier.markPhone2FADone(method: method);
 
 /// Mark the required password change as complete before navigating to OTP.
 void completeRequiredPasswordChange() => _authNotifier.markPasswordChangeDone();

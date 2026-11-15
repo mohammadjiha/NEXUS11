@@ -269,6 +269,15 @@ exports.resetPasswordViaPhone = functions
       console.warn("[resetPasswordViaPhone] post-reset cleanup skipped:", e.message);
     }
 
+    // The staff screens show users/{uid}/credentials/current; it holds the
+    // password staff set earlier, which stopped working just now.
+    try {
+      await db.collection("users").doc(uid)
+        .collection("credentials").doc("current").delete();
+    } catch (e) {
+      console.warn("[resetPasswordViaPhone] stored password not cleared:", e.message);
+    }
+
     const email = (owners.find((o) => o.uid === uid) || {}).email || "";
     return { success: true, email };
   });

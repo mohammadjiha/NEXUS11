@@ -19,6 +19,7 @@ import '../../../../core/widgets/otp_code_boxes.dart';
 import '../../../user/data/user_repository.dart';
 import '../../data/auth_repository.dart'
     show authRepositoryProvider, currentUserModelProvider;
+import '../../services/account_notice.dart' show SignInMethod;
 
 part 'verify_phone_2fa_screen/ask_to_leave.dart';
 
@@ -469,7 +470,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     // The sign-in is done: the gym code kept for a retry is not needed now.
     ref.read(pendingGymIdProvider.notifier).set(null);
     ref.read(pendingGymCodeProvider.notifier).set(null);
-    completeLogin2FA();
+    completeLogin2FA(method: SignInMethod.sms);
     if (!mounted) return;
     final role = getAuthRole()?.toLowerCase();
 

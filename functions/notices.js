@@ -84,7 +84,37 @@ function deviceLabel(raw) {
 
 // Sends one notice to the account's own email. Best effort: returns false
 // when there is no email, the cooldown is running or no SMTP account is set.
-async function notifyAccount(uid, kind, { device, byRole, now = Date.now() } = {}) {
+const METHODS = {
+  password: "الإيميل وكلمة المرور",
+  password_email_link: "الإيميل وكلمة المرور + تأكيد بالإيميل",
+  password_sms: "الإيميل وكلمة المرور + رمز SMS",
+  google: "حساب Google",
+  apple: "Apple ID",
+};
+
+const clean = (v, max) => String(v || "").replace(/[\r\n]/g, " ").trim().slice(0, max);
+
+// The account holder's name: the profile's first and last name, else the
+// Auth display name.
+async function nameOf(uid, user) {
+  try {
+    const d = (await getFirestore().collection("users").doc(uid).get()).data() || {};
+    const full = [d.firstName, d.lastName].map((p) => clean(p, 40)).filter(Boolean).join(" ");
+    if (full) return full;
+    if (d.name) return clean(d.name, 60);
+  } catch (_) {
+    // The name is a nicety; the notice goes without it.
+  }
+  return clean(user.displayName, 60);
+}
+
+// Sends one notice to the account's own email. Best effort: returns false
+// when there is no real email, the cooldown is running or no SMTP account
+// is set. [method] says how a sign-in was confirmed; [ip] and [place] come
+// from the request when known.
+async function notifyAccount(uid, kind, {
+  device, byRole, method, ip, place, now = Date.now(),
+} = {}) {
   const base = KINDS[kind];
   if (!base) return false;
   const [by, enBy] = staffOf(byRole);
@@ -105,10 +135,26 @@ async function notifyAccount(uid, kind, { device, byRole, now = Date.now() } = {
   const resetText = link
     ? `\n\nإذا ما كنت إنت، غيّر كلمة المرور / If this wasn't you, reset your password:\n${link}`
     : `\n\n${copy.warn}\n${copy.enWarn}`;
+  const details = {
+    NAME: await nameOf(uid, user),
+    METHOD: METHODS[method] || "",
+    IP: clean(ip, 45),
+    PLACE: clean(place, 80),
+  };
+  const keep = Object.keys(details).filter((k) => details[k]);
+  if (link) keep.push("ACTION");
+  const lines = [
+    details.NAME && `الاسم: ${details.NAME}`,
+    `الوقت: ${formatTime(now)}`,
+    `الجهاز: ${deviceLabel(device)}`,
+    details.METHOD && `طريقة الدخول: ${details.METHOD}`,
+    details.IP && `IP: ${details.IP}`,
+    details.PLACE && `الموقع: ${details.PLACE}`,
+  ].filter(Boolean).join("\n");
   return sendMail({
     to: user.email,
     subject: copy.subject,
-    text: `${copy.body}\n${copy.enBody}${resetText}`,
+    text: `${copy.body}\n${copy.enBody}\n\n${lines}${resetText}`,
     html: render("notice_email.html", {
       TITLE: copy.title,
       BODY: copy.body,
@@ -120,8 +166,32 @@ async function notifyAccount(uid, kind, { device, byRole, now = Date.now() } = {
       TIME: formatTime(now),
       DEVICE: deviceLabel(device),
       LINK: link,
-    }, { keep: link ? ["ACTION"] : [] }),
+      ...details,
+    }, { keep }),
   });
 }
 
-module.exports = { KINDS, isMadeUpEmail, notifyAccount };
+// A password the user chose themselves is never kept in plain text, so the
+// staff screens must stop showing the one staff set earlier as soon as the
+// account's password changed after it: through «forgot password», the
+// Firebase reset page or the app. Firebase moves tokensValidAfterTime
+// forward on every password change; a stored credential older than that is
+// stale and is removed, along with the temporary-password flag.
+async function dropStaleStoredPassword(uid, user) {
+  const changedAt = Date.parse(user.tokensValidAfterTime || "");
+  if (!changedAt) return false;
+  const userRef = getFirestore().collection("users").doc(uid);
+  const credRef = userRef.collection("credentials").doc("current");
+  const cred = (await credRef.get()).data();
+  const setAt = cred?.setAt?.toMillis?.();
+  if (!cred || !setAt || changedAt <= setAt + 5000) return false;
+  await credRef.delete();
+  await userRef.set({
+    temporaryPasswordSet: false,
+    temporaryPassword: FieldValue.delete(),
+    updatedAt: FieldValue.serverTimestamp(),
+  }, { merge: true });
+  return true;
+}
+
+module.exports = { KINDS, dropStaleStoredPassword, isMadeUpEmail, notifyAccount };

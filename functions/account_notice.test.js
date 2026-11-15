@@ -18,14 +18,20 @@ function load(user = { email: 'p@x.com' }) {
       logger: { warn() {}, error() {} },
     },
     'firebase-admin/firestore': {
-      FieldValue: { serverTimestamp: () => 'now' },
+      FieldValue: { serverTimestamp: () => 'now', delete: () => undefined },
       getFirestore: () => ({
-        collection: () => ({
-          doc: id => ({
-            get: async () => ({ data: () => docs.get(id) }),
-            set: async (v, opts) => { docs.set(id, opts?.merge ? { ...docs.get(id), ...v } : v); },
-          }),
-        }),
+        collection: function coll(name) {
+          const doc = id => {
+            const key = `${name}/${id}`;
+            return {
+              get: async () => ({ data: () => docs.get(key) }),
+              set: async (v, opts) => { docs.set(key, opts?.merge ? { ...docs.get(key), ...v } : v); },
+              delete: async () => { docs.delete(key); },
+              collection: sub => coll(`${key}/${sub}`),
+            };
+          };
+          return { doc };
+        },
       }),
     },
     'firebase-admin/auth': {
@@ -119,4 +125,40 @@ test('without an SMTP account nothing is sent', async () => {
   const { fns, mails } = load();
   assert.deepEqual(await fns.sendAccountNotice({ kind: 'signed_in' }, ctx), { sent: false });
   assert.equal(mails.length, 0);
+});
+
+test('the sign-in notice lists the full details', withSmtp(async () => {
+  const { fns, mails } = load({ email: 'p@x.com', displayName: 'Sara K' });
+  const c = { ...ctx, rawRequest: { headers: {
+    'x-forwarded-for': '203.0.113.7, 10.0.0.1',
+    'x-appengine-city': 'amman', 'x-appengine-country': 'JO',
+  } } };
+  await fns.sendAccountNotice({ kind: 'signed_in', method: 'password_sms', device: 'Pixel 8 · Android' }, c);
+  const html = mails[0].html;
+  assert.match(html, /Sara K/);
+  assert.match(html, /رمز SMS/);
+  assert.match(html, /203\.0\.113\.7/);
+  assert.match(html, /amman, JO/);
+  assert.match(html, /Pixel 8/);
+  assert.match(mails[0].text, /الجهاز: Pixel 8/);
+}));
+
+test('unknown details leave their rows out', withSmtp(async () => {
+  const { fns, mails } = load();
+  await fns.sendAccountNotice({ kind: 'signed_in' }, ctx);
+  assert.doesNotMatch(mails[0].html, /طريقة الدخول|عنوان IP|الموقع التقريبي|👤/);
+}));
+
+test('a staff-set password older than the last password change is cleared', async () => {
+  const { notices, docs } = load();
+  const setAt = Date.parse('2026-11-15T20:00:00Z');
+  docs.set('users/u1/credentials/current', { password: 'old', setAt: { toMillis: () => setAt } });
+  docs.set('users/u1', { temporaryPasswordSet: true });
+  // Still current: changed before (or as) staff set it.
+  assert.equal(await notices.dropStaleStoredPassword('u1', { tokensValidAfterTime: 'Sat, 15 Nov 2026 20:00:02 GMT' }), false);
+  assert.ok(docs.has('users/u1/credentials/current'));
+  // Changed later by the user.
+  assert.equal(await notices.dropStaleStoredPassword('u1', { tokensValidAfterTime: 'Sat, 15 Nov 2026 21:00:00 GMT' }), true);
+  assert.ok(!docs.has('users/u1/credentials/current'));
+  assert.equal(docs.get('users/u1').temporaryPasswordSet, false);
 });
