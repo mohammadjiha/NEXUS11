@@ -18,6 +18,8 @@ const {
   _recentDeviceTransfers,
   phoneKeyOf,
 } = require("./shared");
+const { MAIL_SECRETS } = require("./mailer");
+const { notifyAccount } = require("./notices");
 
 // Enrollment is opt-in during rollout. Once enrolled, Firebase itself blocks
 // first-factor sign-in until the resolver accepts the second factor.
@@ -110,7 +112,7 @@ exports.syncPhoneKey = functions.firestore
 // admin_repository.dart / coach_repository.dart) and maps a phone number to
 // the Firebase Auth uid + email it belongs to.
 exports.resetPasswordViaPhone = functions
-  .runWith({ timeoutSeconds: 30 })
+  .runWith({ timeoutSeconds: 30, secrets: MAIL_SECRETS })
   .https.onCall(async (data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Phone OTP required.");
@@ -217,6 +219,13 @@ exports.resetPasswordViaPhone = functions
       throw _authUpdateError(e, uid);
     }
     console.log(`[resetPasswordViaPhone] Password reset: uid=${uid}`);
+    try {
+      await notifyAccount(uid, "password_changed", {
+        device: String((data && data.platform) || ""),
+      });
+    } catch (e) {
+      console.warn("[resetPasswordViaPhone] notice skipped:", e.message);
+    }
 
     // The player just set their own password — any admin-visible
     // temporaryPassword on file is now stale (wrong) and must never be shown

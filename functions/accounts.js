@@ -9,13 +9,15 @@ const {
   _authUpdateError,
   _isSuperAdminRole,
 } = require("./shared");
+const { MAIL_SECRETS } = require("./mailer");
+const { notifyAccount } = require("./notices");
 
 
 // ─── updatePlayerPassword ─────────────────────────────────────────────────────
 // Called by Admin to change a player's Firebase Auth password.
 // Only gym admins/coaches of that gym (or super admin) may call this.
 exports.updatePlayerPassword = functions
-  .runWith({ timeoutSeconds: 30 })
+  .runWith({ timeoutSeconds: 30, secrets: MAIL_SECRETS })
   .https.onCall(async (data, context) => {
     const { targetUid, newPassword, callerUid } = data;
     // Default true to preserve old behavior for existing callers that don't
@@ -127,6 +129,13 @@ exports.updatePlayerPassword = functions
         authEmail: updatedUser.email,   // the real Firebase Auth login email
         updatedAt: FieldValue.serverTimestamp(),
       });
+
+      // Tell the account's owner, by email, who changed it. Best effort.
+      try {
+        await notifyAccount(targetUid, "password_set_by_staff", { byRole: callerRole });
+      } catch (e) {
+        console.warn("[updatePlayerPassword] notice skipped:", e.message);
+      }
 
       return { success: true, uid: targetUid, authEmail: updatedUser.email };
     } catch (authErr) {

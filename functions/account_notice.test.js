@@ -43,7 +43,7 @@ function load(user = { email: 'p@x.com' }) {
     for (const m of ['./account_notice', './notices', './mailer']) {
       delete require.cache[require.resolve(m)];
     }
-    return { fns: require('./account_notice'), docs, mails };
+    return { fns: require('./account_notice'), notices: require('./notices'), docs, mails };
   } finally {
     Module._load = original;
   }
@@ -75,12 +75,30 @@ test('sends the designed notice to the account\'s own email', withSmtp(async () 
   assert.doesNotMatch(mails[0].html, /%[A-Z_]+%/);
 }));
 
-test('the sign-in notice has no password button', withSmtp(async () => {
+test('the sign-in notice carries the reset button', withSmtp(async () => {
   const { fns, mails } = load();
   await fns.sendAccountNotice({ kind: 'signed_in' }, ctx);
-  assert.doesNotMatch(mails[0].html, /oobCode|<a /);
+  assert.match(mails[0].html, /oobCode=R/);
   assert.doesNotMatch(mails[0].html, /%[A-Z_]+%|<!--/);
-  assert.match(mails[0].html, /من التطبيق/);
+}));
+
+test('a password set by staff names who set it, without a button', withSmtp(async () => {
+  const { notices, mails } = load();
+  assert.equal(await notices.notifyAccount('u1', 'password_set_by_staff', { byRole: 'coach' }), true);
+  assert.match(mails[0].html, /المدرب تبعك/);
+  assert.match(mails[0].html, /Your coach/);
+  assert.doesNotMatch(mails[0].html, /oobCode|<a |%[A-Z_]+%|<!--/);
+}));
+
+test('the app cannot ask for the staff notice', async () => {
+  const { fns } = load();
+  await assert.rejects(fns.sendAccountNotice({ kind: 'password_set_by_staff' }, ctx), { code: 'invalid-argument' });
+});
+
+test('made-up player addresses get no notice', withSmtp(async () => {
+  const { notices, mails } = load({ email: 'ahmad.ali.x7k2pq@gmail.com' });
+  assert.equal(await notices.notifyAccount('u1', 'password_changed'), false);
+  assert.equal(mails.length, 0);
 }));
 
 test('one notice of a kind a minute', withSmtp(async () => {
