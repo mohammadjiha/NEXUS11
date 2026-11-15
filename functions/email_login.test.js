@@ -11,12 +11,14 @@ function load({ user }) {
     constructor(code, message) { super(message); this.code = code; }
   }
   const ts = ms => ({ toMillis: () => ms });
+  const mails = [];
   const fakes = {
+    nodemailer: { createTransport: () => ({ sendMail: async (m) => { mails.push(m); } }) },
     'firebase-functions': {
       https: { HttpsError, onCall: fn => fn },
       runWith: () => ({ https: { onCall: fn => fn } }),
       pubsub: { schedule: () => ({ onRun: fn => fn }) },
-      logger: { warn() {} },
+      logger: { warn() {}, error() {} },
     },
     'firebase-admin/firestore': {
       FieldValue: { serverTimestamp: () => 'now' },
@@ -35,6 +37,7 @@ function load({ user }) {
       getAuth: () => ({
         getUser: async () => ({ ...user }),
         updateUser: async (_uid, data) => { updates.push(data); Object.assign(user, data); },
+        generateEmailVerificationLink: async (email) => `https://x.firebaseapp.com/__/auth/action?mode=verifyEmail&oobCode=C&e=${email}`,
       }),
     },
   };
@@ -44,7 +47,7 @@ function load({ user }) {
   };
   try {
     delete require.cache[require.resolve('./email_login')];
-    return { fns: require('./email_login'), docs, updates, user };
+    return { fns: require('./email_login'), docs, updates, user, mails };
   } finally {
     Module._load = original;
   }
@@ -88,4 +91,28 @@ test('accounts on native MFA and other providers are refused', async () => {
   const c = ctx();
   c.auth.token.firebase.sign_in_provider = 'google.com';
   await assert.rejects(google.fns.beginEmailLoginCheck({}, c), { code: 'failed-precondition' });
+});
+
+test('sends the designed email when an SMTP account is configured', async () => {
+  process.env.SMTP_USER = 'nexus@example.com';
+  process.env.SMTP_PASS = 'app-password';
+  try {
+    const { fns, mails } = load({ user: { email: 'p@x.com', emailVerified: true } });
+    const result = await fns.beginEmailLoginCheck({}, ctx());
+    assert.deepEqual(result, { started: true, sent: true });
+    assert.equal(mails.length, 1);
+    assert.equal(mails[0].to, 'p@x.com');
+    assert.match(mails[0].html, /oobCode=C/);
+    assert.match(mails[0].html, /cid:nexus-logo/);
+    assert.doesNotMatch(mails[0].html, /%LINK%|%EMAIL%/);
+  } finally {
+    delete process.env.SMTP_USER;
+    delete process.env.SMTP_PASS;
+  }
+});
+
+test('without an SMTP account the app sends Firebase\'s own email', async () => {
+  const { fns, mails } = load({ user: { email: 'p@x.com', emailVerified: true } });
+  assert.deepEqual(await fns.beginEmailLoginCheck({}, ctx()), { started: true, sent: false });
+  assert.equal(mails.length, 0);
 });

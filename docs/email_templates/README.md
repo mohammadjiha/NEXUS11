@@ -1,14 +1,28 @@
-# Firebase email templates
+# NEXUS sign-in confirmation email
 
-`verify_email.html` is the body for Firebase Console → Authentication →
-Templates → **Email address verification**. It is the email the sign-in
-confirmation (LoginVerificationScreen, "verify by email") sends.
+The designed email (`verify_email.html`, preview in `preview.png`) is sent by
+the `beginEmailLoginCheck` Cloud Function itself, with the logo attached
+inline. Nothing has to be pasted into the Firebase console.
 
-- Sender name: `NEXUS`, From: `noreply`
-- Subject: `🔐 تأكيد تسجيل الدخول إلى NEXUS`
-- Replace `LOGO_URL` with the Storage download URL of
-  `assets/resources/nexus_logo_circle.png` (the token link).
-- The Message box only becomes editable once custom **SMTP settings** are
-  configured in the same Templates page.
+## Turn it on
 
-`preview.png` shows how it renders.
+Store the account in Secret Manager (each command asks for the value):
+
+```
+firebase functions:secrets:set SMTP_USER
+firebase functions:secrets:set SMTP_PASS
+```
+
+`SMTP_PASS` is a Google **app password** (myaccount.google.com/apppasswords,
+needs 2-Step Verification), not the account password. Both secrets must exist
+before deploying, then:
+
+```
+firebase deploy --only functions:beginEmailLoginCheck
+```
+
+Other providers: also set (in `functions/.env`) `SMTP_HOST` and `SMTP_PORT` (465 = SSL, 587 = STARTTLS).
+
+Without `SMTP_USER`/`SMTP_PASS` the app falls back to Firebase's plain
+verification email. The function's copy of the template lives in
+`functions/templates/login_email.html`.
