@@ -133,7 +133,9 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .signInWithGoogle(requiredGymId: requiredGymId),
     );
     completion.complete(!state.hasError);
-    if (!state.hasError) sendAccountNotice(AccountNotice.signedIn);
+    if (!state.hasError) {
+      sendAccountNotice(AccountNotice.signedIn, method: SignInMethod.google);
+    }
     _surfaceRejection();
   }
 
@@ -147,7 +149,9 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .signInWithApple(requiredGymId: requiredGymId),
     );
     completion.complete(!state.hasError);
-    if (!state.hasError) sendAccountNotice(AccountNotice.signedIn);
+    if (!state.hasError) {
+      sendAccountNotice(AccountNotice.signedIn, method: SignInMethod.apple);
+    }
     _surfaceRejection();
   }
 

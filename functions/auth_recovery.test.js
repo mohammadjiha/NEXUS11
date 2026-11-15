@@ -13,6 +13,7 @@ function harness({owners = [{uid: 'victim', email: 'owner@example.com'}], mfa = 
   const proofs = new Map();
   const changes = [];
   const revoked = [];
+  const notices = [];
   let transactionTail = Promise.resolve();
   class HttpsError extends Error {
     constructor(code, message) { super(message); this.code = code; }
@@ -50,10 +51,12 @@ function harness({owners = [{uid: 'victim', email: 'owner@example.com'}], mfa = 
     FieldValue: {delete: () => null, serverTimestamp: () => 123},
     phoneKeyOf: phone => phone.replace(/\D/g, ''),
     _authUpdateError: e => e,
+    MAIL_SECRETS: [],
+    notifyAccount: async (uid, kind) => { notices.push({uid, kind}); return true; },
     ...security,
   };
   vm.runInNewContext(source.slice(start, end), context);
-  return {call: context.exports.resetPasswordViaPhone, changes, revoked, proofs};
+  return {call: context.exports.resetPasswordViaPhone, changes, revoked, proofs, notices};
 }
 
 const request = {newPassword: ' secure password '};

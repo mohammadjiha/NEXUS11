@@ -17,6 +17,7 @@ import '../../../../core/router/app_router.dart'
 import '../../../user/data/user_repository.dart'
     show pendingGymCodeProvider, pendingGymIdProvider;
 import '../../data/auth_repository.dart' show authRepositoryProvider;
+import '../../services/account_notice.dart' show SignInMethod;
 import '../../services/email_login_service.dart';
 import 'verify_phone_2fa_screen.dart';
 
@@ -198,7 +199,7 @@ class _LoginVerificationScreenState
       if (!mounted || _phone) return;
       ref.read(pendingGymIdProvider.notifier).set(null);
       ref.read(pendingGymCodeProvider.notifier).set(null);
-      completeLogin2FA();
+      completeLogin2FA(method: SignInMethod.emailLink);
       // The router sends a temporary password to /change_password first.
       context.go(homeRouteForCurrentRole());
     } on FirebaseAuthException catch (e) {
