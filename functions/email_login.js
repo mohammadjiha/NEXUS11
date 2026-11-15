@@ -16,6 +16,9 @@
 const functions = require("firebase-functions");
 const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
+const fs = require("node:fs");
+const path = require("node:path");
+const nodemailer = require("nodemailer");
 
 const COLLECTION = "emailLoginChecks";
 const LIFETIME_MS = 10 * 60 * 1000;
@@ -26,6 +29,48 @@ function requireSignedIn(context) {
     throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
   }
   return context.auth;
+}
+
+const TEMPLATE_DIR = path.join(__dirname, "templates");
+const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
+})[c]);
+
+// Sends the designed NEXUS email (templates/login_email.html, logo inline)
+// through the SMTP account in functions/.env:
+//   SMTP_USER=you@gmail.com
+//   SMTP_PASS=<16-letter Google app password>
+//   SMTP_HOST / SMTP_PORT (optional, default smtp.gmail.com:465)
+// Returns false when no account is configured, so the app falls back to
+// Firebase's plain verification email.
+async function sendDesignedEmail(email, link) {
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  if (!user || !pass) return false;
+  const port = Number(process.env.SMTP_PORT || 465);
+  const transport = nodemailer.createTransport({
+    host: process.env.SMTP_HOST || "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
+  const html = fs.readFileSync(path.join(TEMPLATE_DIR, "login_email.html"), "utf8")
+    .replaceAll("%LINK%", escapeHtml(link))
+    .replaceAll("%EMAIL%", escapeHtml(email));
+  await transport.sendMail({
+    from: { name: "NEXUS", address: user },
+    to: email,
+    subject: "🔐 تأكيد تسجيل الدخول إلى NEXUS",
+    text: `افتح هذا الرابط لتأكيد تسجيل الدخول إلى NEXUS:\n${link}\n\n` +
+      `Open this link to confirm your NEXUS sign-in:\n${link}`,
+    html,
+    attachments: [{
+      filename: "nexus.png",
+      path: path.join(TEMPLATE_DIR, "nexus_logo_circle.png"),
+      cid: "nexus-logo",
+    }],
+  });
+  return true;
 }
 
 // Gives back the flag a record took away, and deletes the record.
@@ -71,7 +116,16 @@ exports.beginEmailLoginCheck = functions.runWith({ timeoutSeconds: 20 })
       startedAt: FieldValue.serverTimestamp(),
       expiresAt: Timestamp.fromMillis(Date.now() + LIFETIME_MS),
     });
-    return { started: true };
+    // The designed email when an SMTP account is set up; otherwise the app
+    // sends Firebase's own. Either link opens Firebase's default page.
+    let sent = false;
+    try {
+      const link = await getAuth().generateEmailVerificationLink(user.email);
+      sent = await sendDesignedEmail(user.email, link);
+    } catch (e) {
+      functions.logger.error("beginEmailLoginCheck: designed email failed", e.message);
+    }
+    return { started: true, sent };
   });
 
 // Answers whether this session's check is done. Closes it when it is.

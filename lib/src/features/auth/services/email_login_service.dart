@@ -76,12 +76,18 @@ class EmailLoginService {
     if (prior != null && now.difference(prior) < resendCooldown) {
       throw FirebaseAuthException(code: 'too-many-requests');
     }
-    await _fns.httpsCallable('beginEmailLoginCheck').call<dynamic>();
+    final begun = await _fns
+        .httpsCallable('beginEmailLoginCheck')
+        .call<dynamic>();
+    final data = begun.data;
+    // The server sends the designed NEXUS email itself when an SMTP account
+    // is set up; otherwise Firebase's plain one goes out from here.
+    final serverSent = data is Map && data['sent'] == true;
     // The flag changed on the server; let the local copy catch up before
     // Firebase is asked to send the message.
     try {
       await user.reload();
-      await (auth.currentUser ?? user).sendEmailVerification();
+      if (!serverSent) await (auth.currentUser ?? user).sendEmailVerification();
     } catch (_) {
       await _release();
       rethrow;
