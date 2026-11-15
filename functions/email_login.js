@@ -37,12 +37,12 @@ const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({
 })[c]);
 
 // Sends the designed NEXUS email (templates/login_email.html, logo inline)
-// through the SMTP account in functions/.env:
-//   SMTP_USER=you@gmail.com
-//   SMTP_PASS=<16-letter Google app password>
-//   SMTP_HOST / SMTP_PORT (optional, default smtp.gmail.com:465)
-// Returns false when no account is configured, so the app falls back to
-// Firebase's plain verification email.
+// through the SMTP account kept in Secret Manager:
+//   firebase functions:secrets:set SMTP_USER   (you@gmail.com)
+//   firebase functions:secrets:set SMTP_PASS   (16-letter Google app password)
+// SMTP_HOST / SMTP_PORT may be set in functions/.env (default
+// smtp.gmail.com:465). Returns false when no account is configured, so the
+// app falls back to Firebase's plain verification email.
 async function sendDesignedEmail(email, link) {
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
@@ -85,7 +85,8 @@ async function release(uid, ref, record) {
 }
 
 // Starts (or restarts) the check for the caller's current session.
-exports.beginEmailLoginCheck = functions.runWith({ timeoutSeconds: 20 })
+exports.beginEmailLoginCheck = functions
+  .runWith({ timeoutSeconds: 20, secrets: ["SMTP_USER", "SMTP_PASS"] })
   .https.onCall(async (_data, context) => {
     const auth = requireSignedIn(context);
     if (auth.token.firebase?.sign_in_provider !== "password") {
