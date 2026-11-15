@@ -17,9 +17,12 @@ const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
 })[c]);
 
-// Fills %NAME% placeholders with escaped values.
-function render(template, values) {
+// Fills %NAME% placeholders with escaped values. Blocks marked
+// <!--NAME-->…<!--/NAME--> are dropped unless options.keep lists NAME.
+function render(template, values, { keep = [] } = {}) {
   let html = fs.readFileSync(path.join(TEMPLATE_DIR, template), "utf8");
+  html = html.replace(/<!--([A-Z]+)-->([\s\S]*?)<!--\/\1-->\n?/g,
+    (_m, name, body) => (keep.includes(name) ? body : ""));
   for (const [key, value] of Object.entries(values)) {
     html = html.replaceAll(`%${key}%`, escapeHtml(value));
   }
@@ -28,8 +31,10 @@ function render(template, values) {
 
 // Returns false when no account is configured, true once the mail is sent.
 async function sendMail({ to, subject, text, html }) {
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
+  // Pasted values often carry stray spaces or a newline; an app password is
+  // shown as four groups of four letters, and Gmail wants the 16 letters.
+  const user = (process.env.SMTP_USER || "").trim();
+  const pass = (process.env.SMTP_PASS || "").replace(/\s/g, "");
   if (!user || !pass) return false;
   const port = Number(process.env.SMTP_PORT || 465);
   const transport = nodemailer.createTransport({

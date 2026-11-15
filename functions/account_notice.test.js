@@ -75,6 +75,14 @@ test('sends the designed notice to the account\'s own email', withSmtp(async () 
   assert.doesNotMatch(mails[0].html, /%[A-Z_]+%/);
 }));
 
+test('the sign-in notice has no password button', withSmtp(async () => {
+  const { fns, mails } = load();
+  await fns.sendAccountNotice({ kind: 'signed_in' }, ctx);
+  assert.doesNotMatch(mails[0].html, /oobCode|<a /);
+  assert.doesNotMatch(mails[0].html, /%[A-Z_]+%|<!--/);
+  assert.match(mails[0].html, /من التطبيق/);
+}));
+
 test('one notice of a kind a minute', withSmtp(async () => {
   const { fns, mails } = load();
   await fns.sendAccountNotice({ kind: 'signed_in' }, ctx);

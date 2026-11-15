@@ -17,6 +17,9 @@ const KINDS = {
     body: "حدا سجّل دخول هلأ على حسابك في NEXUS. هاي رسالة تذكير بس.",
     enTitle: "New sign-in to your account",
     enBody: "Someone just signed in to your NEXUS account.",
+    warn: "إذا ما كنت إنت، غيّر كلمة المرور من التطبيق فوراً.",
+    enWarn: "If not, change your password in the app right away.",
+    resetButton: false,
   },
   password_changed: {
     subject: "🔑 تم تغيير كلمة المرور لحسابك على NEXUS",
@@ -24,6 +27,9 @@ const KINDS = {
     body: "كلمة المرور لحسابك في NEXUS تغيّرت هلأ. هاي رسالة تذكير بس.",
     enTitle: "Your password was changed",
     enBody: "The password of your NEXUS account was just changed.",
+    warn: "إذا ما كنت إنت، غيّر كلمة المرور فوراً من الزر تحت.",
+    enWarn: "If not, change your password now with the button above.",
+    resetButton: true,
   },
 };
 
@@ -51,22 +57,28 @@ async function notifyAccount(uid, kind, { device, now = Date.now() } = {}) {
   const last = (await ref.get()).data()?.[kind];
   if (typeof last === "number" && now - last < COOLDOWN_MS) return false;
   await ref.set({ [kind]: now, updatedAt: FieldValue.serverTimestamp() }, { merge: true });
-  const link = await getAuth().generatePasswordResetLink(user.email);
+  const link = copy.resetButton
+    ? await getAuth().generatePasswordResetLink(user.email)
+    : "";
+  const resetText = link
+    ? `\n\nإذا ما كنت إنت، غيّر كلمة المرور / If this wasn't you, reset your password:\n${link}`
+    : `\n\n${copy.warn}\n${copy.enWarn}`;
   return sendMail({
     to: user.email,
     subject: copy.subject,
-    text: `${copy.body}\n${copy.enBody}\n\n` +
-      `إذا ما كنت إنت، غيّر كلمة المرور / If this wasn't you, reset your password:\n${link}`,
+    text: `${copy.body}\n${copy.enBody}${resetText}`,
     html: render("notice_email.html", {
       TITLE: copy.title,
       BODY: copy.body,
       EN_TITLE: copy.enTitle,
       EN_BODY: copy.enBody,
+      WARN: copy.warn,
+      EN_WARN: copy.enWarn,
       EMAIL: user.email,
       TIME: formatTime(now),
       DEVICE: deviceLabel(device),
       LINK: link,
-    }),
+    }, { keep: link ? ["ACTION"] : [] }),
   });
 }
 
