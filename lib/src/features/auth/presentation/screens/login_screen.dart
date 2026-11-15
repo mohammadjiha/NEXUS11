@@ -138,8 +138,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           state.hasValue &&
           prev != null &&
           prev.isLoading) {
-        ref.read(pendingGymIdProvider.notifier).set(null);
-        ref.read(pendingGymCodeProvider.notifier).set(null);
+        // The gym code is NOT cleared here. The password was right, but the
+        // sign-in may still need its email or SMS confirmation, and backing
+        // out of that returns to this form with no gym screen in between:
+        // a cleared code made the same email and password fail with «enter
+        // your gym code first». The confirmation screens clear it once the
+        // sign-in is really done.
 
         // No navigation from here — the router decides where a fresh sign-in
         // goes, and it is the only one that can.

@@ -466,6 +466,9 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   }
 
   void _finishVerification() {
+    // The sign-in is done: the gym code kept for a retry is not needed now.
+    ref.read(pendingGymIdProvider.notifier).set(null);
+    ref.read(pendingGymCodeProvider.notifier).set(null);
     completeLogin2FA();
     if (!mounted) return;
     final role = getAuthRole()?.toLowerCase();

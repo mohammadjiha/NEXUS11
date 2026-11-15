@@ -210,6 +210,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 if (newTempFlag || (newPhone != null && newPhone.isNotEmpty)) {
                   _needsPhone2FA = true;
                   _setLocal2FAPending(true);
+                } else {
+                  // Nothing left to verify: this sign-in is complete.
+                  sendAccountNotice(AccountNotice.signedIn);
                 }
                 changed = true;
               }
@@ -626,6 +629,9 @@ class _AuthChangeNotifier extends ChangeNotifier {
   /// Called by VerifyPhone2FAScreen after OTP is confirmed (or after an
   /// abandoned attempt signs itself out — see _abortAndGoLogin).
   void markPhone2FADone() {
+    // Still signed in means verified; an abandoned attempt signs out first,
+    // and sendAccountNotice skips a signed-out device.
+    if (_needsPhone2FA) sendAccountNotice(AccountNotice.signedIn);
     _needsPhone2FA = false;
     _setLocal2FAPending(false);
     notifyListeners();

@@ -16,9 +16,7 @@
 const functions = require("firebase-functions");
 const { getFirestore, FieldValue, Timestamp } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
-const fs = require("node:fs");
-const path = require("node:path");
-const nodemailer = require("nodemailer");
+const { MAIL_SECRETS, render, sendMail } = require("./mailer");
 
 const COLLECTION = "emailLoginChecks";
 const LIFETIME_MS = 10 * 60 * 1000;
@@ -31,46 +29,16 @@ function requireSignedIn(context) {
   return context.auth;
 }
 
-const TEMPLATE_DIR = path.join(__dirname, "templates");
-const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({
-  "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
-})[c]);
-
-// Sends the designed NEXUS email (templates/login_email.html, logo inline)
-// through the SMTP account kept in Secret Manager:
-//   firebase functions:secrets:set SMTP_USER   (you@gmail.com)
-//   firebase functions:secrets:set SMTP_PASS   (16-letter Google app password)
-// SMTP_HOST / SMTP_PORT may be set in functions/.env (default
-// smtp.gmail.com:465). Returns false when no account is configured, so the
+// The designed sign-in email; false when no SMTP account is set up, so the
 // app falls back to Firebase's plain verification email.
-async function sendDesignedEmail(email, link) {
-  const user = process.env.SMTP_USER;
-  const pass = process.env.SMTP_PASS;
-  if (!user || !pass) return false;
-  const port = Number(process.env.SMTP_PORT || 465);
-  const transport = nodemailer.createTransport({
-    host: process.env.SMTP_HOST || "smtp.gmail.com",
-    port,
-    secure: port === 465,
-    auth: { user, pass },
-  });
-  const html = fs.readFileSync(path.join(TEMPLATE_DIR, "login_email.html"), "utf8")
-    .replaceAll("%LINK%", escapeHtml(link))
-    .replaceAll("%EMAIL%", escapeHtml(email));
-  await transport.sendMail({
-    from: { name: "NEXUS", address: user },
+function sendDesignedEmail(email, link) {
+  return sendMail({
     to: email,
     subject: "🔐 تأكيد تسجيل الدخول إلى NEXUS",
     text: `افتح هذا الرابط لتأكيد تسجيل الدخول إلى NEXUS:\n${link}\n\n` +
       `Open this link to confirm your NEXUS sign-in:\n${link}`,
-    html,
-    attachments: [{
-      filename: "nexus.png",
-      path: path.join(TEMPLATE_DIR, "nexus_logo_circle.png"),
-      cid: "nexus-logo",
-    }],
+    html: render("login_email.html", { LINK: link, EMAIL: email }),
   });
-  return true;
 }
 
 // Gives back the flag a record took away, and deletes the record.
@@ -86,7 +54,7 @@ async function release(uid, ref, record) {
 
 // Starts (or restarts) the check for the caller's current session.
 exports.beginEmailLoginCheck = functions
-  .runWith({ timeoutSeconds: 20, secrets: ["SMTP_USER", "SMTP_PASS"] })
+  .runWith({ timeoutSeconds: 20, secrets: MAIL_SECRETS })
   .https.onCall(async (_data, context) => {
     const auth = requireSignedIn(context);
     if (auth.token.firebase?.sign_in_provider !== "password") {

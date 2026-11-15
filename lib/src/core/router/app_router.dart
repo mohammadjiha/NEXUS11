@@ -22,6 +22,7 @@ import '../../features/auth/presentation/screens/login_verification_screen.dart'
 import '../../features/auth/presentation/screens/onboarding_gym_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/terms_consent_screen.dart';
+import '../../features/auth/services/account_notice.dart';
 import '../../features/buddy/presentation/buddy_screen.dart';
 import '../../features/coach/presentation/screens/coach_dashboard_screen.dart';
 import '../../features/coach/presentation/screens/coach_monitoring_screen.dart';
