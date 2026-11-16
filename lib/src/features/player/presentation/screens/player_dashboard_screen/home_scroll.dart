@@ -381,10 +381,13 @@ extension _PlayerDashboardScreenStateHomeScroll on _PlayerDashboardScreenState {
                           },
                           humanTitle:
                               liveName ?? 'dash_assigned_coach'.tr(context),
-                          humanSubtitle: coach != null && isCoachOnline
+                          humanSubtitle: coach == null
+                              ? 'dash_human_coach_preview'.tr(context)
+                              : isCoachOnline
                               ? L.t('Online now', 'متصل الآن')
-                              : 'dash_human_coach_preview'.tr(context),
-                          isCoachOnline: coach != null && isCoachOnline,
+                              : L.t('Offline', 'غير متصل'),
+                          isCoachOnline: isCoachOnline,
+                          showPresence: coach != null,
                           coach: coach,
                           onHumanTap: () =>
                               _openCoachChat(context, userModel, liveName),
