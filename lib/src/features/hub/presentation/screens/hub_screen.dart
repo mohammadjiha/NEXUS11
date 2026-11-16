@@ -320,7 +320,7 @@ class HubScreen extends ConsumerWidget {
         alignment: Alignment.center,
         child: AppIcon(
           iconAsset,
-          size: size * 0.72,
+          size: size * 0.5,
           // Full-colour artwork keeps its own palette; flat glyphs take one
           // colour — the same one on every tile.
           color: tint,
@@ -335,7 +335,7 @@ class HubScreen extends ConsumerWidget {
     required String subtitle,
     required String iconAsset,
     required VoidCallback onTap,
-    bool tintable = false,
+    bool tintable = true,
     bool locked = false,
   }) {
     return Pressable(
@@ -451,7 +451,7 @@ class HubScreen extends ConsumerWidget {
     required String subtitle,
     required String iconAsset,
     required VoidCallback onTap,
-    bool tintable = false,
+    bool tintable = true,
   }) {
     return Pressable(
       scale: 0.98,

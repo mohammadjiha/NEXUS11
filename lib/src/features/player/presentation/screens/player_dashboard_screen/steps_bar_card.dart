@@ -36,7 +36,11 @@ class _StepsBarCard extends ConsumerWidget {
           decoration: _softCard,
           child: Row(
             children: [
-              AppIcon(AppIcons.steps, size: NxIconSize.lg),
+              AppGlyph(
+                PhosphorIconsDuotone.personSimpleWalk,
+                size: NxIconSize.md,
+                color: reached ? _kOnline : _kBlue,
+              ),
               SizedBox(width: NxSpace.sm),
               Expanded(
                 child: SizedBox(
@@ -89,13 +93,9 @@ class _MonitorTile extends StatelessWidget {
     this.unit,
     this.statusColor,
     this.fill,
-    this.image,
   });
 
   final DuoIcon icon;
-
-  /// A photoreal icon from assets/icons, drawn instead of [icon] when given.
-  final String? image;
   final String label;
   final String? value;
   final String? unit;
@@ -124,20 +124,11 @@ class _MonitorTile extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      if (image != null)
-                        // Faded, like the glyph, until there is a reading.
-                        Opacity(
-                          opacity: hasValue ? 1 : 0.55,
-                          child: AppIcon(image!, size: NxIconSize.lg),
-                        )
-                      else
-                        AppGlyph(
-                          icon,
-                          size: NxIconSize.sm,
-                          color: hasValue
-                              ? color
-                              : _kMuted.withValues(alpha: 0.5),
-                        ),
+                      AppGlyph(
+                        icon,
+                        size: NxIconSize.sm,
+                        color: hasValue ? color : _kMuted.withValues(alpha: 0.5),
+                      ),
                       SizedBox(width: NxSpace.xxs),
                       Expanded(
                         child: Text(

@@ -14,9 +14,9 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
     final foodScanOpen = ref.read(proFeatureProvider(ProFeature.foodScan));
     final formOpen = ref.read(proFeatureProvider(ProFeature.formCheck));
 
-    final actions = <(String, String, bool, VoidCallback)>[
+    final actions = <(DuoIcon, String, bool, VoidCallback)>[
       (
-        AppIcons.foodScan,
+        PhosphorIconsDuotone.scan,
         'food_scanner'.tr(context),
         !foodScanOpen,
         () => pushIfPro(
@@ -27,7 +27,7 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
         ),
       ),
       (
-        AppIcons.formCoach,
+        PhosphorIconsDuotone.videoCamera,
         'form_coach'.tr(context),
         !formOpen,
         () => pushIfPro(
@@ -38,7 +38,7 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
         ),
       ),
       (
-        AppIcons.aiTracking,
+        PhosphorIconsDuotone.sparkle,
         'ai_tracking'.tr(context),
         // Gated on formCheck — the same gate the Hub gave it.
         !formOpen,
@@ -50,7 +50,7 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
         ),
       ),
       (
-        AppIcons.exercises,
+        PhosphorIconsDuotone.barbell,
         'exercises_label'.tr(context),
         false,
         () => ref.read(trialLockedProvider(TrialFeature.exerciseLibrary))
@@ -58,7 +58,7 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
             : push(const ExercisesScreen()),
       ),
       (
-        AppIcons.shop,
+        PhosphorIconsDuotone.shoppingBag,
         'nexus_shop'.tr(context),
         false,
         () => push(const NexusShopScreen()),
@@ -131,12 +131,12 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
                             alignment: WrapAlignment.center,
                             runSpacing: NxSpace.lg,
                             children: [
-                              for (final (image, label, locked, onTap)
+                              for (final (icon, label, locked, onTap)
                                   in actions)
                                 SizedBox(
                                   width: box.maxWidth / 3,
                                   child: _quickAction(
-                                    image: image,
+                                    icon: icon,
                                     label: label,
                                     locked: locked,
                                     onTap: () {
@@ -185,11 +185,10 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
     );
   }
 
-  /// One tile of the «+» card: a photoreal icon on a white disc, its name
-  /// under.
+  /// One tile of the «+» card: a dark glyph on a white disc, its name under.
   /// A PRO tool carries a small lock before the tap, as on the Hub.
   Widget _quickAction({
-    required String image,
+    required DuoIcon icon,
     required String label,
     required bool locked,
     required VoidCallback onTap,
@@ -213,8 +212,7 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
                   shape: BoxShape.circle,
                   boxShadow: _kCardShadow,
                 ),
-                alignment: Alignment.center,
-                child: AppIcon(image, size: 10.w),
+                child: AppGlyph(icon, size: NxIconSize.lg, color: _kInk),
               ),
               if (locked)
                 PositionedDirectional(
