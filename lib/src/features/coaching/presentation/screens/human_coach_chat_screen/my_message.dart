@@ -98,13 +98,15 @@ extension _HumanCoachChatScreenStateMyMessage on _HumanCoachChatScreenState {
         children: [
           Expanded(
             child: Container(
-              padding: EdgeInsetsDirectional.only(start: 4.w, end: 1.2.w),
+              // Equal top/bottom inset + centred row so the send circle sits
+              // in the vertical middle of the pill, not raised toward the top.
+              padding: EdgeInsetsDirectional.fromSTEB(4.w, 0.6.h, 1.2.w, 0.6.h),
               decoration: BoxDecoration(
                 color: Hp.fill,
                 borderRadius: BorderRadius.circular(28),
               ),
               child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Expanded(
                     child: TextField(
@@ -130,7 +132,7 @@ extension _HumanCoachChatScreenStateMyMessage on _HumanCoachChatScreenState {
                         border: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         enabledBorder: InputBorder.none,
-                        contentPadding: EdgeInsets.symmetric(vertical: 1.5.h),
+                        contentPadding: EdgeInsets.symmetric(vertical: 0.9.h),
                       ),
                       style: TextStyle(
                         fontSize: 16.sp,
@@ -141,7 +143,7 @@ extension _HumanCoachChatScreenStateMyMessage on _HumanCoachChatScreenState {
                   ),
                   SizedBox(width: 1.5.w),
                   Padding(
-                    padding: EdgeInsets.only(bottom: 0.7.h),
+                    padding: EdgeInsets.zero,
                     // Indigo when there is something to send, grey otherwise.
                     child: ValueListenableBuilder<TextEditingValue>(
                       valueListenable: _controller,
