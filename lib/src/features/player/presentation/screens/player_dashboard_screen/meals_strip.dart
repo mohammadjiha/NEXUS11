@@ -147,6 +147,8 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
             title: aiTitle,
             subtitle: aiSubtitle,
             subtitleColor: _kMuted,
+            // The AI never goes offline: always the green dot.
+            presenceDot: _kOnline,
             onTap: onAiTap,
           ),
         ),
@@ -251,7 +253,9 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: NxType.caption.copyWith(
-                      fontWeight: presenceDot != null
+                      // Bold only for a status line (online / offline),
+                      // not for the AI's plain description.
+                      fontWeight: subtitleColor != _kMuted
                           ? NxType.emphasis
                           : FontWeight.normal,
                       color: subtitleColor,
