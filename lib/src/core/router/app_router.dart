@@ -16,6 +16,7 @@ import '../../features/ai_tracking/presentation/screens/ai_tracking_screen.dart'
 import '../../features/app_tour/tour_practice.dart' show tourPracticeRoutine;
 import '../../features/auth/domain/first_login_gate.dart';
 import '../../features/auth/presentation/screens/change_password_screen.dart';
+import '../../features/auth/presentation/screens/forgot_email_screen.dart';
 import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
 import '../../features/auth/presentation/screens/login_verification_screen.dart';

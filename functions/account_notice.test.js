@@ -162,3 +162,48 @@ test('a staff-set password older than the last password change is cleared', asyn
   assert.ok(!docs.has('users/u1/credentials/current'));
   assert.equal(docs.get('users/u1').temporaryPasswordSet, false);
 });
+
+const ts = (iso) => ({ toMillis: () => Date.parse(iso) });
+
+test('a temporary-password flag with no stored copy clears after a later password change', async () => {
+  const { notices, docs } = load();
+  docs.set('users/u1', { temporaryPasswordSet: true });
+  const created = { creationTime: 'Sat, 15 Nov 2026 20:00:00 GMT' };
+  // Never changed: valid since the account was made.
+  assert.equal(await notices.dropStaleStoredPassword('u1', { metadata: created, tokensValidAfterTime: 'Sat, 15 Nov 2026 20:00:01 GMT' }), false);
+  assert.equal(docs.get('users/u1').temporaryPasswordSet, true);
+  // Reset by the emailed link an hour later.
+  assert.equal(await notices.dropStaleStoredPassword('u1', { metadata: created, tokensValidAfterTime: 'Sat, 15 Nov 2026 21:00:00 GMT' }), true);
+  assert.equal(docs.get('users/u1').temporaryPasswordSet, false);
+});
+
+test('a forced sign-out or a staff edit is not taken for a password change', async () => {
+  const { notices, docs } = load();
+  const user = { metadata: { creationTime: 'Sat, 15 Nov 2026 20:00:00 GMT' }, tokensValidAfterTime: 'Sat, 15 Nov 2026 21:00:00 GMT' };
+  docs.set('users/u1', { temporaryPasswordSet: true, forceSignOutAt: ts('2026-11-15T21:00:01Z') });
+  assert.equal(await notices.dropStaleStoredPassword('u1', user), false);
+  docs.set('users/u1', { temporaryPasswordSet: true, lastEditedAt: ts('2026-11-15T20:59:58Z') });
+  assert.equal(await notices.dropStaleStoredPassword('u1', user), false);
+  const setAt = Date.parse('2026-11-15T20:00:00Z');
+  docs.set('users/u1/credentials/current', { password: 'old', setAt: { toMillis: () => setAt } });
+  docs.set('users/u1', { temporaryPasswordSet: true, forceSignOutAt: ts('2026-11-15T21:00:01Z') });
+  assert.equal(await notices.dropStaleStoredPassword('u1', user), false);
+  assert.ok(docs.has('users/u1/credentials/current'));
+});
+
+test('no flag and no stored copy: nothing to do', async () => {
+  const { notices, docs } = load();
+  docs.set('users/u1', { temporaryPasswordSet: false });
+  assert.equal(await notices.dropStaleStoredPassword('u1', { metadata: { creationTime: 'Sat, 15 Nov 2026 20:00:00 GMT' }, tokensValidAfterTime: 'Sat, 15 Nov 2026 21:00:00 GMT' }), false);
+});
+
+test('syncMyPasswordState clears the stale copies for the caller only', async () => {
+  const { fns, docs } = load({ email: 'p@x.com', tokensValidAfterTime: 'Sat, 15 Nov 2026 21:00:00 GMT' });
+  const setAt = Date.parse('2026-11-15T20:00:00Z');
+  docs.set('users/u1/credentials/current', { password: 'old', setAt: { toMillis: () => setAt } });
+  docs.set('users/u1', { temporaryPasswordSet: true });
+  assert.deepEqual(await fns.syncMyPasswordState({}, ctx), { cleared: true });
+  assert.ok(!docs.has('users/u1/credentials/current'));
+  assert.deepEqual(await fns.syncMyPasswordState({}, ctx), { cleared: false });
+  await assert.rejects(fns.syncMyPasswordState({}, {}), { code: 'unauthenticated' });
+});

@@ -16,12 +16,131 @@ extension _LoginScreenStateClearFormError on _LoginScreenState {
     _rebuild(() => _formError = message);
   }
 
+  /// «Forgot password»: two ways back in. A code by SMS to the phone on the
+  /// account (ForgotPhoneScreen), or a link to the account's email
+  /// (ForgotEmailScreen). Either one sets the account's one password.
   Future<void> _showForgotPasswordDialog(BuildContext context) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      backgroundColor: Colors.white,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(6.w)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(5.w, 0, 5.w, 2.h),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                L.t('Reset your password', 'استعادة كلمة المرور'),
+                style: TextStyle(
+                  fontSize: 18.sp,
+                  fontWeight: FontWeight.w900,
+                  color: Hp.ink,
+                ),
+              ),
+              SizedBox(height: 0.6.h),
+              Text(
+                L.t('How do you want to get back in?', 'كيف بدك ترجع لحسابك؟'),
+                style: TextStyle(fontSize: 13.sp, color: Hp.muted),
+              ),
+              SizedBox(height: 2.h),
+              _forgotOption(
+                ctx,
+                value: 'phone',
+                icon: PhosphorIconsDuotone.deviceMobile,
+                title: L.t('Code to my phone (SMS)', 'رمز على رقم تلفوني (SMS)'),
+                subtitle: L.t(
+                  'Enter the code, then choose a new password here.',
+                  'بتكتب الرمز وبتختار كلمة مرور جديدة هون.',
+                ),
+              ),
+              SizedBox(height: 1.2.h),
+              _forgotOption(
+                ctx,
+                value: 'email',
+                icon: PhosphorIconsDuotone.envelopeSimple,
+                title: L.t('Link to my email', 'رابط على إيميلي'),
+                subtitle: L.t(
+                  'Open the link in the email and choose a new password.',
+                  'بتفتح الرابط اللي بيوصلك وبتختار كلمة مرور جديدة.',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!context.mounted || choice == null) return;
+    if (choice == 'email') {
+      final email = _emailController.text.trim();
+      context.go(
+        email.isEmpty
+            ? '/forgot_email'
+            : '/forgot_email?email=${Uri.encodeComponent(email)}',
+      );
+      return;
+    }
     // go (not push) so '/forgot_phone' becomes the canonical location. With
     // push, '/login' stays underneath and the router's refresh (fired when the
     // OTP step signs in via signInWithCredential) re-evaluates against '/login'
     // and yanks the user into the account BEFORE the new-password step shows.
     context.go('/forgot_phone');
+  }
+
+  Widget _forgotOption(
+    BuildContext ctx, {
+    required String value,
+    required DuoIcon icon,
+    required String title,
+    required String subtitle,
+  }) {
+    return Material(
+      color: Hp.fill,
+      borderRadius: BorderRadius.circular(3.5.w),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(3.5.w),
+        onTap: () => Navigator.pop(ctx, value),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.8.h),
+          child: Row(
+            children: [
+              AppGlyph(icon, color: Hp.orange, size: 22),
+              SizedBox(width: 3.w),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 14.sp,
+                        fontWeight: FontWeight.w800,
+                        color: Hp.ink,
+                      ),
+                    ),
+                    SizedBox(height: 0.3.h),
+                    Text(
+                      subtitle,
+                      style: TextStyle(fontSize: 12.sp, color: Hp.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const AppGlyph(
+                PhosphorIconsDuotone.caretRight,
+                matchTextDirection: true,
+                color: Hp.faint,
+                size: 18,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   void _submit(BuildContext context) {
