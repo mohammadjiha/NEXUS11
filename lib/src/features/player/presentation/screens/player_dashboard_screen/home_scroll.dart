@@ -355,11 +355,15 @@ extension _PlayerDashboardScreenStateHomeScroll on _PlayerDashboardScreenState {
 
                         final liveName = _coachLiveName(coach, userModel);
 
-                        // Online: lastLogin within last 2 hours.
-                        final isCoachOnline =
-                            coach?.lastLogin != null &&
-                            DateTime.now().difference(coach!.lastLogin!) <=
-                                const Duration(hours: 2);
+                        // Online: the coach has the app open right now
+                        // (see presence.dart) — not «signed in within the
+                        // last two hours», which it used to be.
+                        final isCoachOnline = coach != null &&
+                            (ref
+                                    .watch(userOnlineProvider(coach.uid))
+                                    .asData
+                                    ?.value ??
+                                false);
 
                         return _buildCoachCard(
                           aiTitle: L.t('Smart Coach', 'المدرب الذكي'),

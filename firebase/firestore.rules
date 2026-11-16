@@ -1195,6 +1195,33 @@ service cloud.firestore {
     //                  (cannot touch other coaches or admin/owner docs)
     //   Player       → own profile only + assigned coach's profile (read) + chat
     // ═══════════════════════════════════════════════════════════════════════════
+    // ── presence ──────────────────────────────────────────────────────────
+    //
+    // «متصل الآن» in chats: whether a member has the app open right now.
+    // Three fields and nothing else — online, lastSeen, gymId — written by
+    // the app's own lifecycle (lib/src/features/presence/presence.dart).
+    //
+    // Only the owner writes their document, only those three keys, only into
+    // their own gym, and lastSeen must be the server's clock — a client can't
+    // pin itself «online» with a timestamp in the future. Readers trust
+    // online:true only while lastSeen is fresh, so a stale document reads as
+    // offline on its own.
+    //
+    // Readable by the same gym only, like publicProfiles. Listed in the
+    // catch-all exclusions at the bottom so a gym mate can never write it.
+    match /presence/{uid} {
+      allow read: if isSuperAdmin();
+      allow read: if signedIn() &&
+        (request.auth.uid == uid || isSameGym(resource.data.gymId));
+      allow create, update: if signedIn() &&
+        request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['online', 'lastSeen', 'gymId']) &&
+        request.resource.data.online is bool &&
+        request.resource.data.lastSeen == request.time &&
+        request.resource.data.gymId == currentUserGymId();
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
     // ── publicProfiles ────────────────────────────────────────────────────
     //
     // What one gym member may see of another: a name, a picture, a score.
@@ -2773,7 +2800,7 @@ service cloud.firestore {
       allow read, update, delete: if
         !(collection in ['gyms', 'chats', 'communityPosts', 'challenges', 'coachNotifications',
                          'feedback', 'supportTickets', 'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs',
-                         'publicProfiles',
+                         'publicProfiles', 'presence',
                          // A kitchen is not a gym member, and an order holds
                          // a home address. Without these three the catch-all
                          // below would hand every member of a gym every other
@@ -2801,7 +2828,7 @@ service cloud.firestore {
       allow create: if
         !(collection in ['gyms', 'chats', 'communityPosts', 'challenges', 'coachNotifications',
                          'feedback', 'supportTickets', 'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs',
-                         'publicProfiles',
+                         'publicProfiles', 'presence',
                          // A kitchen is not a gym member, and an order holds
                          // a home address. Without these three the catch-all
                          // below would hand every member of a gym every other
@@ -2842,7 +2869,7 @@ service cloud.firestore {
       allow read, update, delete: if
         !gymOwnRuled(collection, rest) &&
         !(collection in ['chats', 'communityPosts', 'challenges', 'coachNotifications',
-                         'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
+                         'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles', 'presence',
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.
@@ -2864,7 +2891,7 @@ service cloud.firestore {
       allow create: if
         !gymOwnRuled(collection, rest) &&
         !(collection in ['chats', 'communityPosts', 'challenges', 'coachNotifications',
-                         'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles',
+                         'users', 'pushRouting', 'pushInstallations', 'pushTokenOwners', 'accountRecovery', 'usedRecoveryProofs', 'publicProfiles', 'presence',
                          'vendors', 'vendorProducts', 'mealOrders',
                          'vendorOffers', 'vendorSettlements',
                          // Has its own rules; same-gym must not override them.

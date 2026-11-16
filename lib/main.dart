@@ -37,6 +37,7 @@ import 'src/core/widgets/root_messenger.dart';
 import 'src/features/auth/data/auth_repository.dart';
 import 'src/features/feedback/presentation/global_feedback_overlay.dart';
 import 'src/features/nutrition/services/alarm_service.dart';
+import 'src/features/presence/presence.dart';
 import 'src/features/spotter/spot_incoming_watcher.dart';
 
 late final SharedPreferences globalSharedPrefs;
@@ -281,6 +282,11 @@ class NexusApp extends ConsumerWidget {
         _rebuildSubtree(context as Element);
       });
     });
+
+    // «متصل الآن» in chats: keep this user's own presence document in step
+    // with the app being open or not. listen, not watch: nothing here
+    // depends on it, so the whole app must not rebuild when it changes.
+    ref.listen(presenceTrackerProvider, (_, _) {});
 
     // Keep AdManager's cached user fresh so globally-triggered ads (App Open on
     // resume, interstitial on any tap) correctly skip premium subscribers.
