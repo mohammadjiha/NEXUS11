@@ -70,6 +70,13 @@ final List<RouteBase> _appRoutes = [
         _buildPageWithFastFade(state, const ForgotPhoneScreen()),
   ),
   GoRoute(
+    path: '/forgot_email',
+    pageBuilder: (context, state) => _buildPageWithFastFade(
+      state,
+      ForgotEmailScreen(initialEmail: state.uri.queryParameters['email']),
+    ),
+  ),
+  GoRoute(
     path: '/vendor_login',
     pageBuilder: (context, state) =>
         _buildPageWithFastFade(state, const VendorPhoneLoginScreen()),

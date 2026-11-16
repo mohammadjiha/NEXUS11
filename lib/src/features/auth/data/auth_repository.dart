@@ -25,6 +25,19 @@ import 'terms_version.dart';
 part 'auth_repository/check_login_lock.dart';
 part 'auth_repository/account_locked_exception.dart';
 
+/// What «forgot password» by email can answer.
+enum PasswordResetEmailResult {
+  /// The link is on its way (or the address has no account).
+  sent,
+
+  /// The account's email was made up by the app for a player who had none,
+  /// so recovery is by SMS code only.
+  usePhone,
+
+  /// Asked too often; wait a minute.
+  tooMany,
+}
+
 class AuthRepository {
   final FirebaseAuth _auth;
 
@@ -192,6 +205,67 @@ class AuthRepository {
   /// Emails [email] a link to set a new password.
   Future<void> sendPasswordResetEmail(String email) =>
       _auth.sendPasswordResetEmail(email: email);
+
+  /// «Forgot password» by email: asks the requestPasswordResetEmail function
+  /// (functions/password_reset.js) to send the reset link, and falls back to
+  /// Firebase's own reset email when the server has no mail account set up.
+  /// The link opens Firebase's page, where the new password becomes the
+  /// account's one password for every sign-in.
+  ///
+  /// Returns what the screen should say: [PasswordResetEmailResult.sent] also
+  /// covers an address with no account, so the answer never tells whether
+  /// one exists.
+  Future<PasswordResetEmailResult> requestPasswordResetEmail(
+    String email,
+  ) async {
+    final address = email.trim();
+    final result = await FirebaseFunctions.instanceFor(region: 'us-central1')
+        .httpsCallable('requestPasswordResetEmail')
+        .call<dynamic>({'email': address});
+    final data = result.data;
+    final status = data is Map ? data['status'] : null;
+    switch (status) {
+      case 'use_phone':
+        return PasswordResetEmailResult.usePhone;
+      case 'too_many':
+        return PasswordResetEmailResult.tooMany;
+      case 'fallback':
+        try {
+          await _auth.sendPasswordResetEmail(email: address);
+        } on FirebaseAuthException catch (e) {
+          // Same answer as the server's for an unknown address.
+          if (e.code != 'user-not-found') rethrow;
+        }
+        return PasswordResetEmailResult.sent;
+      default:
+        return PasswordResetEmailResult.sent;
+    }
+  }
+
+  /// Brings the copies the app keeps next to the password in line with it,
+  /// right after an email + password sign-in: a password reset through the
+  /// emailed link happens on Firebase's page, where no code of ours runs.
+  /// The syncMyPasswordState function (functions/account_notice.js) drops a
+  /// staff-set password that stopped working and the temporary-password flag
+  /// that would send the user to choose yet another password.
+  ///
+  /// True when something was cleared. Best effort: a failure never blocks
+  /// the sign-in, and the next sign-in tries again.
+  Future<bool> syncPasswordState() async {
+    try {
+      final result = await FirebaseFunctions.instanceFor(region: 'us-central1')
+          .httpsCallable(
+            'syncMyPasswordState',
+            options: HttpsCallableOptions(timeout: const Duration(seconds: 8)),
+          )
+          .call<dynamic>();
+      final data = result.data;
+      return data is Map && data['cleared'] == true;
+    } catch (e) {
+      logIgnoredError(e, 'auth.syncPasswordState');
+      return false;
+    }
+  }
 
   Future<UserCredential> signInWithEmail(
     String email,

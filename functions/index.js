@@ -19,6 +19,7 @@ Object.assign(
   require("./login_security"),
   require("./email_login"),
   require("./account_notice"),
+  require("./password_reset"),
   require("./meal_vendors"),
   require("./reminders"),
   require("./adaptive_coaching"),

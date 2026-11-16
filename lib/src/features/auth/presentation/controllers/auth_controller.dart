@@ -6,7 +6,7 @@ import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/router/app_router.dart'
-    show finishSignInAttempt, appRouter;
+    show completeRequiredPasswordChange, finishSignInAttempt, appRouter;
 import '../../../../core/widgets/root_messenger.dart';
 import '../../data/auth_repository.dart';
 import '../../services/account_notice.dart';
@@ -109,6 +109,18 @@ class AuthController extends Notifier<AsyncValue<void>> {
         }
       } catch (e, s) {
         reportSilentError(e, s, 'auth_controller.signIn');
+      }
+    }
+    // Before the router lets the account through: a password reset by the
+    // emailed link leaves the temporary-password flag and the staff-set copy
+    // behind, and the flag would send the user to /change_password to
+    // replace the password they had just chosen.
+    if (!state.hasError &&
+        await ref.read(authRepositoryProvider).syncPasswordState()) {
+      try {
+        completeRequiredPasswordChange();
+      } catch (caught) {
+        logIgnoredError(caught, 'auth.auth_controller.syncPassword');
       }
     }
     // Here, not only in LoginScreen's listener: the screen can be gone by now

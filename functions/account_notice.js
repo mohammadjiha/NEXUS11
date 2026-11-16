@@ -52,3 +52,20 @@ exports.sendAccountNotice = functions
     }
     return { sent };
   });
+
+// The app calls this right after an email + password sign-in, before the
+// router decides where the account goes. A password reset through the
+// emailed link happens on Firebase's page, where no code of ours runs, so
+// this is where the copies the app keeps next to the password catch up with
+// it: the stale staff-set password and the temporary-password flag (which
+// would otherwise send the user to /change_password to replace the password
+// they had just chosen). Answers whether anything was cleared.
+exports.syncMyPasswordState = functions
+  .runWith({ timeoutSeconds: 20 })
+  .https.onCall(async (_data, context) => {
+    if (!context.auth) {
+      throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
+    }
+    const uid = context.auth.uid;
+    return { cleared: await dropStaleStoredPassword(uid, await getAuth().getUser(uid)) };
+  });

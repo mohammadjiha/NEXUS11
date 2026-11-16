@@ -173,24 +173,57 @@ async function notifyAccount(uid, kind, {
 
 // A password the user chose themselves is never kept in plain text, so the
 // staff screens must stop showing the one staff set earlier as soon as the
-// account's password changed after it: through «forgot password», the
-// Firebase reset page or the app. Firebase moves tokensValidAfterTime
-// forward on every password change; a stored credential older than that is
-// stale and is removed, along with the temporary-password flag.
+// account's password changed after it: through «forgot password» (SMS or the
+// emailed link), the Firebase reset page or the app. Firebase moves
+// tokensValidAfterTime forward on every password change; a stored credential
+// older than that is stale and is removed, along with the temporary-password
+// flag.
+//
+// An account created with a temporary password but no stored copy (a coach
+// invited by the gym, a kitchen) has only the flag. Its tokensValidAfterTime
+// starts at the account's creation, so a later one means the password was
+// changed since, and the flag, which would send the user to choose yet
+// another password, is cleared.
+//
+// A super admin's «sign out everywhere» (superAdminForceSignOut) also moves
+// tokensValidAfterTime without touching the password; the forceSignOutAt it
+// stamps tells the two apart.
+const SAME_EVENT_MS = 60 * 1000;
+
 async function dropStaleStoredPassword(uid, user) {
   const changedAt = Date.parse(user.tokensValidAfterTime || "");
   if (!changedAt) return false;
   const userRef = getFirestore().collection("users").doc(uid);
   const credRef = userRef.collection("credentials").doc("current");
-  const cred = (await credRef.get()).data();
-  const setAt = cred?.setAt?.toMillis?.();
-  if (!cred || !setAt || changedAt <= setAt + 5000) return false;
-  await credRef.delete();
-  await userRef.set({
+  const [cred, profile] = await Promise.all([
+    credRef.get().then((s) => s.data()),
+    userRef.get().then((s) => s.data() || {}),
+  ]);
+  const signedOutAt = profile.forceSignOutAt?.toMillis?.();
+  if (signedOutAt && Math.abs(changedAt - signedOutAt) < SAME_EVENT_MS) return false;
+
+  const clearFlag = () => userRef.set({
     temporaryPasswordSet: false,
     temporaryPassword: FieldValue.delete(),
     updatedAt: FieldValue.serverTimestamp(),
   }, { merge: true });
+
+  if (cred) {
+    const setAt = cred.setAt?.toMillis?.();
+    if (!setAt || changedAt <= setAt + 5000) return false;
+    await credRef.delete();
+    await clearFlag();
+    return true;
+  }
+  if (profile.temporaryPasswordSet !== true && !profile.temporaryPassword) return false;
+  // An email change by staff may move the time too; staff edits stamp
+  // lastEditedAt (actor_stamp.dart, oversight.js), so one that close to the
+  // change leaves the flag alone.
+  const editedAt = profile.lastEditedAt?.toMillis?.();
+  if (editedAt && Math.abs(changedAt - editedAt) < SAME_EVENT_MS) return false;
+  const createdAt = Date.parse(user.metadata?.creationTime || "");
+  if (!createdAt || changedAt <= createdAt + SAME_EVENT_MS) return false;
+  await clearFlag();
   return true;
 }
 
