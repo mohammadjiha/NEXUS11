@@ -253,11 +253,8 @@ extension _ReviewStep on _SplitSetupWizardScreenState {
                   color: Hp.blueBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: AppGlyph(
-                  PhosphorIconsDuotone.timer,
-                  size: 18.sp,
-                  color: Hp.blueText,
-                ),
+                alignment: Alignment.center,
+                child: AppIcon(AppIcons.restTimer, size: 8.w),
               ),
               SizedBox(width: 3.w),
               Expanded(
@@ -389,11 +386,8 @@ extension _ReviewStep on _SplitSetupWizardScreenState {
               color: Hp.orangeBg,
               borderRadius: BorderRadius.circular(3.w),
             ),
-            child: AppGlyph(
-              PhosphorIconsDuotone.alarm,
-              size: 18.sp,
-              color: Hp.orangeText,
-            ),
+            alignment: Alignment.center,
+            child: AppIcon(AppIcons.restTimer, size: 8.w),
           ),
           SizedBox(width: 3.w),
           Expanded(

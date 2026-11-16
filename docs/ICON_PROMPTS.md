@@ -259,3 +259,133 @@ in front of it, and a few capsules beside it.
 - **أيقونات الطقس الصغيرة** وأرقام المدة والسيتات جوا الشرائح: نفس السبب.
 
 إذا بدك الشريط السفلي كمان يكون حقيقي، احكيلي وببعتلك 4 برومبتات إله.
+
+---
+---
+
+# الدفعة الثانية — 15 أيقونة جديدة
+
+نفس الطريقة بالزبط: نفس محادثة ChatGPT إذا لسا مفتوحة، ونفس **مقطع الستايل** بآخر كل برومبت، ونفس الحجم.
+ابعتهم بـ zip واحد، كل صورة باسمها.
+
+## د) معالج «جهّز خطتك» (11)
+
+### 29. `level-beginner.png`
+**وين:** خيار «مبتدئ».
+```
+A pair of small light-mint vinyl dumbbells, 2 kg each, lying side by side.
+```
+
+### 30. `level-intermediate.png`
+**وين:** خيار «متوسط».
+```
+A single medium cast-iron kettlebell with a smooth black finish and an
+indigo handle wrap.
+```
+
+### 31. `level-advanced.png`
+**وين:** خيار «متقدم».
+```
+A short olympic barbell segment loaded with thick red and black bumper
+plates on each side, heavy and powerful looking.
+```
+
+### 32. `split-ai.png`
+**وين:** «الذكاء يختار لك».
+```
+A clear glass light bulb glowing softly from inside with a small indigo
+four-pointed sparkle floating where the filament would be.
+```
+
+### 33. `split-full-body.png`
+**وين:** «الجسم كامل».
+```
+A matte white articulated fitness mannequin figurine standing in a strong
+athletic pose, whole body visible, all muscle groups subtly defined.
+```
+
+### 34. `split-upper-lower.png`
+**وين:** «علوي / سفلي».
+```
+A matte white articulated fitness mannequin figurine standing, its upper
+body painted glossy indigo and its lower body left matte white.
+```
+
+### 35. `split-ppl.png`
+**وين:** «دفع / سحب / أرجل» و «دفع/سحب/أرجل + علوي/سفلي».
+```
+Three small gym objects in a neat row: a black dumbbell, a chrome cable
+pull-down handle, and a squat barbell pad, evenly spaced.
+```
+
+### 36. `split-bro.png`
+**وين:** «برو سبليت».
+```
+A matte white sculpted figurine of a flexed bicep arm, strong and defined,
+with a thin indigo wristband.
+```
+
+### 37. `split-advanced.png`
+**وين:** «تقسيم متقدّم».
+```
+A polished gold trophy cup with two handles, a small gold dumbbell
+standing on its top lid.
+```
+
+### 38. `split-custom.png`
+**وين:** «ابنِ خطتك بنفسك».
+```
+A small brushed-aluminium mixing panel with three vertical sliders,
+each slider knob a different height, knobs glossy indigo.
+```
+
+### 39. `focus-muscle.png`
+**وين:** «في عضلة بدك تركّز عليها؟» بآخر المعالج.
+```
+A small anatomical muscle torso model (front view, chest and abs),
+realistic muscle fibers, the chest muscles highlighted in soft indigo.
+```
+
+## هـ) صفحة التمرين والرئيسية (4)
+
+### 40. `welcome-gym.png`
+**وين:** كرت «أهلاً فيك بالنادي» بالرئيسية.
+```
+A hand in a black fingerless gym glove raised in a friendly wave,
+palm facing forward, wrist only, no arm.
+```
+
+### 41. `plan-cycle.png`
+**وين:** كرت «خطتك» (الدورة والأسبوع) بصفحة التمرين.
+```
+A black clipboard with a sheet showing a rising indigo line chart,
+a small silver pen beside it.
+```
+
+### 42. `intro-week.png`
+**وين:** كرت «أسبوع التعرّف».
+```
+A classic brass compass with a white dial and an indigo needle,
+lid open.
+```
+
+### 43. `weekly-volume.png`
+**وين:** كرت «جولاتك هالأسبوع لكل عضلة».
+```
+A small glossy 3D bar chart of five rounded bars of rising height,
+the bars indigo glass on a thin white base.
+```
+
+---
+
+## اللي ركّبته من أيقوناتك الموجودة (بدون صور جديدة)
+
+- دائرة السعرات بالرئيسية: صارت `calories`.
+- كرت NEXUS Scan بأدوات الصالة: صار `machine-scan`.
+- كرت «بستقبل طلبات مساندة»: صار `spot-me` (باهت لما يكون مطفي).
+- «كم وقت عندك بالجلسة؟» و «تذكير التمرين» بالمعالج: صاروا `rest-timer`.
+
+## اللي ما رح نغيّره
+
+- أزرار الهيدر (السجل والإعدادات)، والأسهم، وشرائح «مريض / مسافر / رمضان»: صغيرة كتير على صورة حقيقية.
+- صور الأكل بصفحة «البحث عن طعام» (الخضرة والعلبة): هدول مش أيقونات، هدول صور الأكل نفسه، وإلهم نظام لحال (`FOOD_IMAGE_PROMPTS.md`).

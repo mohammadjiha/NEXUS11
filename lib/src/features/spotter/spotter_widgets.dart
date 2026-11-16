@@ -8,6 +8,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
+import '../../core/widgets/app_icon.dart';
 import '../../core/design/home_palette.dart';
 import '../../core/units/weight_unit.dart';
 import '../../core/widgets/app_snackbar.dart';

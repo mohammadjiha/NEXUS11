@@ -124,11 +124,7 @@ class _TodayRingsCard extends ConsumerWidget {
                                 '${(kcalFraction * 100).round()}%',
                                 style: _ringNumber,
                               )
-                            : AppGlyph(
-                                PhosphorIconsDuotone.fire,
-                                size: NxIconSize.md,
-                                color: _kCalories,
-                              ),
+                            : AppIcon(AppIcons.calories, size: 30.sp),
                         label: L.t('Calories', 'السعرات'),
                         sub: tKcal > 0
                             ? '${grouped(cKcal)} / ${grouped(tKcal)}'
