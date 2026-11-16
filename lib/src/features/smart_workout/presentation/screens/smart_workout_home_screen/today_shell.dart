@@ -10,6 +10,7 @@ extension _TodayShell on SmartWorkoutHomeScreen {
       context: context,
       tag: 'today_ai_coach_plan'.tr(context),
       icon: PhosphorIconsDuotone.moon,
+      image: AppIcons.restDay,
       iconColor: Hp.good,
       title: 'rest_day'.tr(context),
       subtitle: 'rest_day_desc'.tr(context),
@@ -65,6 +66,9 @@ extension _TodayShell on SmartWorkoutHomeScreen {
     required DuoIcon icon,
     required Color iconColor,
     required String title,
+    // A photoreal icon from assets/icons. When given it replaces [icon]; the
+    // glyph stays as the fallback for callers that have no image.
+    String? image,
     required String subtitle,
     Widget? extra,
     // Orange for a day still ahead of you; green once it's done. The pill is
@@ -136,12 +140,16 @@ extension _TodayShell on SmartWorkoutHomeScreen {
                   color: iconColor.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(4.w),
                 ),
-                child: AppGlyph(
-                  icon,
-                  // The accent for a glyph on a pale tile.
-                  color: iconColor == Hp.orange ? Hp.orangeText : iconColor,
-                  size: 24.sp,
-                ),
+                child: image != null
+                    ? AppIcon(image, size: 11.w)
+                    : AppGlyph(
+                        icon,
+                        // The accent for a glyph on a pale tile.
+                        color: iconColor == Hp.orange
+                            ? Hp.orangeText
+                            : iconColor,
+                        size: 24.sp,
+                      ),
               ),
               SizedBox(width: 3.4.w),
               Expanded(

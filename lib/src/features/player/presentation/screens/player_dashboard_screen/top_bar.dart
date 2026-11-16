@@ -411,6 +411,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
             Expanded(
               child: _MonitorTile(
                 icon: PhosphorIconsDuotone.fire,
+                image: AppIcons.calories,
                 label: L.t('Calories', 'السعرات'),
                 value: cKcal > 0 || tKcal > 0 ? _groupedInt(cKcal) : null,
                 unit: kcalUnit,
@@ -431,6 +432,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
             Expanded(
               child: _MonitorTile(
                 icon: PhosphorIconsDuotone.heart,
+                image: AppIcons.heartRate,
                 label: L.t('Heart rate', 'النبض'),
                 value: heartRate != null && heartRate > 0 ? '$heartRate' : null,
                 unit: L.t('bpm', 'ن/د'),
@@ -448,6 +450,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
             Expanded(
               child: _MonitorTile(
                 icon: PhosphorIconsDuotone.moon,
+                image: AppIcons.sleep,
                 label: L.t('Sleep', 'النوم'),
                 value: sleepText,
                 status: 'dash_sleep_last_night'.tr(context),
@@ -459,6 +462,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
             Expanded(
               child: _MonitorTile(
                 icon: PhosphorIconsDuotone.lightning,
+                image: AppIcons.activeEnergy,
                 label: L.t('Active energy', 'طاقة محروقة'),
                 value: burned > 0 ? _groupedInt(burned) : null,
                 unit: kcalUnit,

@@ -173,11 +173,7 @@ class _TodayRingsCard extends ConsumerWidget {
                                 '${(waterFraction * 100).round()}%',
                                 style: _ringNumber,
                               )
-                            : AppGlyph(
-                                PhosphorIconsDuotone.drop,
-                                size: NxIconSize.md,
-                                color: _kWater,
-                              ),
+                            : AppIcon(AppIcons.water, size: 30.sp),
                         label: L.t('Water', 'الماء'),
                         sub: '${grouped(water)} / ${grouped(waterGoal)} '
                             '${L.t('ml', 'مل')}',

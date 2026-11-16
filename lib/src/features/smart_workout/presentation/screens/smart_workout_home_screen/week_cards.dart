@@ -271,6 +271,7 @@ extension _WeekCards on SmartWorkoutHomeScreen {
       tag: isAr ? 'تمّ' : 'DONE',
       tagColor: Hp.goodText,
       icon: PhosphorIconsDuotone.checkCircle,
+      image: AppIcons.workoutDone,
       iconColor: Hp.good,
       title: isAr ? 'خلصت تمرين اليوم' : "Today's workout is done",
       subtitle: remainingCount == 0
