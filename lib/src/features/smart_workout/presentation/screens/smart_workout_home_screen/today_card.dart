@@ -21,6 +21,7 @@ extension _TodayCard on SmartWorkoutHomeScreen {
           ? (isArabic ? 'خطة مدرّبك' : "YOUR COACH'S PLAN")
           : 'today_ai_coach_plan'.tr(context),
       icon: PhosphorIconsDuotone.barbell,
+      image: AppIcons.workoutToday,
       iconColor: Hp.orangeText,
       title: routine.routineName,
       subtitle: routine.description,

@@ -15,6 +15,7 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/services/ad_manager.dart';
 import '../../../../core/units/weight_unit.dart';
 import '../../../../core/utils/image_decode.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/celebration_burst.dart';
 import '../../../achievements/models/achievement.dart';
 import '../../../achievements/presentation/achievement_card_screen.dart';

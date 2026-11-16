@@ -6,6 +6,7 @@ import '../../../../core/localization/app_localizations.dart';
 import '../../../core/design/app_glyph.dart';
 import '../../../core/design/nexus_athletic.dart';
 import '../../../core/design/nexus_tokens.dart';
+import '../../../core/widgets/app_icon.dart';
 import '../../../core/widgets/app_snackbar.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/machines_repository.dart';
@@ -73,11 +74,8 @@ class NexusScanBar extends ConsumerWidget {
         color: Ax.orangeBg,
         shape: BoxShape.circle,
       ),
-      child: AppGlyph(
-        PhosphorIconsDuotone.scan,
-        color: Ax.orangeText,
-        size: tile ? NxIconSize.sm : NxIconSize.md,
-      ),
+      alignment: Alignment.center,
+      child: AppIcon(AppIcons.machineScan, size: tile ? 7.5.w : 9.w),
     );
     final end = machines.isNotEmpty
         ? Tooltip(
