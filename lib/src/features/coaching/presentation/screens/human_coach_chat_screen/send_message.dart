@@ -61,7 +61,16 @@ extension _HumanCoachChatScreenStateSendMessage on _HumanCoachChatScreenState {
     return n.isNotEmpty ? n.substring(0, 1).toUpperCase() : '?';
   }
 
-  // Circle avatar with the participant's initial + optional green online dot.
+  /// The other participant's uid, from the chat id (`uidA_uidB`).
+  String _peerUid() {
+    final myUid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
+    if (myUid.isEmpty) return '';
+    return widget.chatId
+        .split('_')
+        .firstWhere((id) => id.isNotEmpty && id != myUid, orElse: () => '');
+  }
+
+  // Circle avatar with the participant's initial + optional online dot.
   //
   // The AI chat's avatar is a solid orange square holding the logo; this one
   // is a circle holding a letter. Deliberately different: the two chats sit
@@ -71,11 +80,13 @@ extension _HumanCoachChatScreenStateSendMessage on _HumanCoachChatScreenState {
   // The circle holds their real picture when they have one (a photo, else a
   // chosen avatar); the initial stays as the fallback while it loads or when
   // there is none.
-  Widget _participantAvatar(double size, {bool online = false}) {
+  //
+  // [online] null: no dot (message bubbles, empty state). Otherwise green
+  // while they have the app open, red when they don't — the same answer as
+  // the line under their name (see presence.dart).
+  Widget _participantAvatar(double size, {bool? online}) {
     final myUid = ref.watch(authStateProvider.select((u) => u.asData?.value?.uid)) ?? '';
-    final otherUid = widget.chatId
-        .split('_')
-        .firstWhere((id) => id.isNotEmpty && id != myUid, orElse: () => '');
+    final otherUid = _peerUid();
     final pic = myUid.isEmpty
         ? ''
         : ref.watch(chatPeerPictureProvider(otherUid)).asData?.value ?? '';
@@ -104,7 +115,7 @@ extension _HumanCoachChatScreenStateSendMessage on _HumanCoachChatScreenState {
               ),
             ),
           ),
-        if (online)
+        if (online != null)
           PositionedDirectional(
             bottom: 0,
             start: 0,
@@ -112,7 +123,7 @@ extension _HumanCoachChatScreenStateSendMessage on _HumanCoachChatScreenState {
               width: size * 0.3,
               height: size * 0.3,
               decoration: BoxDecoration(
-                color: Hp.goodText,
+                color: online ? Hp.goodText : Hp.danger,
                 shape: BoxShape.circle,
                 border: Border.all(color: Colors.white, width: 2),
               ),
@@ -123,6 +134,13 @@ extension _HumanCoachChatScreenStateSendMessage on _HumanCoachChatScreenState {
   }
 
   PreferredSizeWidget _buildAppBar() {
+    // Real presence, not a constant: green «متصل الآن» only while they have
+    // the app open in the foreground, red «غير متصل» otherwise.
+    final online =
+        ref.watch(userOnlineProvider(_peerUid())).asData?.value ?? false;
+    final statusText = online
+        ? L.t('Online now', 'متصل الآن')
+        : L.t('Offline', 'غير متصل');
     return AppBar(
       backgroundColor: Hp.surface,
       surfaceTintColor: Colors.transparent,
@@ -160,7 +178,7 @@ extension _HumanCoachChatScreenStateSendMessage on _HumanCoachChatScreenState {
       titleSpacing: 0,
       title: Row(
         children: [
-          _participantAvatar(11.w, online: true),
+          _participantAvatar(11.w, online: online),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(
@@ -181,17 +199,15 @@ extension _HumanCoachChatScreenStateSendMessage on _HumanCoachChatScreenState {
                 SizedBox(height: 0.1.h),
                 Text(
                   widget.isCoachView
-                      ? '${L.t('Your player', 'لاعبك')} · ${'online_now'.tr(context)}'
-                      : 'online_now'.tr(context),
+                      ? '${L.t('Your player', 'لاعبك')} · $statusText'
+                      : statusText,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 12.5.sp,
                     fontWeight: FontWeight.w800,
-                    // Green, matching the AI chat's "Online" line and the dot
-                    // on the avatar right beside it — which was already green
-                    // while this text was grey.
-                    color: Hp.goodText,
+                    // Same colour as the dot on the avatar right beside it.
+                    color: online ? Hp.goodText : Hp.danger,
                   ),
                 ),
               ],

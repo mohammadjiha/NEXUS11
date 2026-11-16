@@ -12,6 +12,7 @@ import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../community/data/repositories/community_repository.dart';
+import '../../../presence/presence.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../data/chat_repository.dart';
 import '../../models/message_model.dart';

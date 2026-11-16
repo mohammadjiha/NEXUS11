@@ -41,6 +41,7 @@ import '../../../../features/hub/presentation/screens/hub_screen.dart';
 import '../../../../features/meal_vendors/presentation/widgets/meal_market_entry.dart';
 import '../../../../features/nutrition/presentation/screens/ai_food_scanner_screen.dart';
 import '../../../../features/nutrition/presentation/screens/nutrition_flow_coordinator.dart';
+import '../../../../features/presence/presence.dart';
 import '../../../../features/profile/presentation/screens/profile_screen.dart';
 import '../../../../features/profile/providers/body_metrics_provider.dart';
 import '../../../../features/shop/presentation/screens/nexus_shop_screen.dart';
