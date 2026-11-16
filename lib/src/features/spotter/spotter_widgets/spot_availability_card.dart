@@ -101,10 +101,11 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
         color: on ? Hp.goodBg : Hp.fill,
         shape: BoxShape.circle,
       ),
-      child: AppGlyph(
-        PhosphorIconsDuotone.hand,
-        size: 16.sp,
-        color: on ? Hp.goodText : Hp.muted,
+      alignment: Alignment.center,
+      // Full colour while on; faded while off, as the grey glyph was.
+      child: Opacity(
+        opacity: on ? 1 : 0.55,
+        child: AppIcon(AppIcons.spotMe, size: 7.5.w),
       ),
     );
     final titleRow = Row(

@@ -124,11 +124,7 @@ class _TodayRingsCard extends ConsumerWidget {
                                 '${(kcalFraction * 100).round()}%',
                                 style: _ringNumber,
                               )
-                            : AppGlyph(
-                                PhosphorIconsDuotone.fire,
-                                size: NxIconSize.md,
-                                color: _kCalories,
-                              ),
+                            : AppIcon(AppIcons.calories, size: 30.sp),
                         label: L.t('Calories', 'السعرات'),
                         sub: tKcal > 0
                             ? '${grouped(cKcal)} / ${grouped(tKcal)}'
@@ -173,11 +169,7 @@ class _TodayRingsCard extends ConsumerWidget {
                                 '${(waterFraction * 100).round()}%',
                                 style: _ringNumber,
                               )
-                            : AppGlyph(
-                                PhosphorIconsDuotone.drop,
-                                size: NxIconSize.md,
-                                color: _kWater,
-                              ),
+                            : AppIcon(AppIcons.water, size: 30.sp),
                         label: L.t('Water', 'الماء'),
                         sub: '${grouped(water)} / ${grouped(waterGoal)} '
                             '${L.t('ml', 'مل')}',

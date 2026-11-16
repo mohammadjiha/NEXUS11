@@ -50,13 +50,23 @@ class _StatusPills extends ConsumerWidget {
         ),
     };
 
+    // The photoreal icon for today's state; null while loading keeps the
+    // tinted glyph disc as a quiet placeholder.
+    final String? image = switch (state) {
+      TodayWorkoutState.scheduled => AppIcons.workoutToday,
+      TodayWorkoutState.restDay => AppIcons.restDay,
+      TodayWorkoutState.coachEmpty => AppIcons.humanCoach,
+      TodayWorkoutState.noPlan => AppIcons.workoutAiPlan,
+      TodayWorkoutState.loading => null,
+    };
+
     return Row(
       children: [
         Expanded(
           flex: 3,
           child: _pill(
             onTap: () => ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-            disc: _disc(tint, icon),
+            disc: image != null ? _imageDisc(image) : _disc(tint, icon),
             title: title,
             sub: sub,
             trailing: AppGlyph(
@@ -101,6 +111,18 @@ class _StatusPills extends ConsumerWidget {
       ],
     );
   }
+
+  /// A pill's round badge holding a photoreal icon, on white so the
+  /// artwork keeps its own colours.
+  Widget _imageDisc(String image) => Container(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white,
+      boxShadow: _kCardShadow,
+    ),
+    alignment: Alignment.center,
+    child: AppIcon(image, size: 7.5.w),
+  );
 
   /// A pill's round badge: a white glyph on a soft gradient of [tint].
   Widget _disc(Color tint, DuoIcon icon) => Container(

@@ -231,6 +231,7 @@ extension _RoutineDetails on SmartWorkoutHomeScreen {
       tagLabel: L.t('DONE', 'تم'),
       tag: 'today_workout_completed'.tr(context),
       icon: PhosphorIconsDuotone.check,
+      image: AppIcons.workoutDone,
       iconColor: green,
       title: session.routineName,
       note: !fromOtherPlan
