@@ -111,6 +111,8 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
     required String humanTitle,
     required String humanSubtitle,
     required bool isCoachOnline,
+    // False when no coach is assigned: no dot, the preview line stays.
+    bool showPresence = false,
     UserModel? coach,
     required VoidCallback onHumanTap,
   }) {
@@ -166,8 +168,18 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
             iconBg: _kFill,
             title: humanTitle,
             subtitle: humanSubtitle,
-            subtitleColor: isCoachOnline ? _kOnline : _kMuted,
-            showOnlineDot: isCoachOnline,
+            subtitleColor: !showPresence
+                ? _kMuted
+                : isCoachOnline
+                ? _kOnline
+                : Hp.danger,
+            // Green while the coach has the app open, red when not — the
+            // same signal as the chat header (see presence.dart).
+            presenceDot: !showPresence
+                ? null
+                : isCoachOnline
+                ? _kOnline
+                : Hp.danger,
             onTap: onHumanTap,
           ),
         ),
@@ -181,7 +193,7 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
     required String title,
     required String subtitle,
     required Color subtitleColor,
-    bool showOnlineDot = false,
+    Color? presenceDot,
     required VoidCallback onTap,
   }) {
     return Pressable(
@@ -206,7 +218,7 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
                 ),
                 // Presence sits ON the avatar, where every messaging app
                 // puts it.
-                if (showOnlineDot)
+                if (presenceDot != null)
                   PositionedDirectional(
                     bottom: 0,
                     end: 0,
@@ -214,7 +226,7 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
                       width: 3.4.w,
                       height: 3.4.w,
                       decoration: BoxDecoration(
-                        color: _kOnline,
+                        color: presenceDot,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 2),
                       ),
@@ -239,7 +251,7 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: NxType.caption.copyWith(
-                      fontWeight: showOnlineDot
+                      fontWeight: presenceDot != null
                           ? NxType.emphasis
                           : FontWeight.normal,
                       color: subtitleColor,
