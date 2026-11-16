@@ -1,0 +1,261 @@
+# أيقونات NEXUS الحقيقية (3D واقعية) — البرومبتات
+
+28 أيقونة: 9 لصفحة التمرين، 6 للصفحة الرئيسية، و13 أيقونة عامة (موجودة هلق وبدنا نبدّلها).
+
+---
+
+## كيف تشتغل
+
+1. افتح محادثة **وحدة** جديدة في ChatGPT واعمل فيها كل الأيقونات. هيك بضل الستايل نفسه.
+2. أول رسالة ابعتله **مقطع الستايل** تحت، واكتبله:
+   `Use this exact style for every icon I ask for in this chat.`
+3. بعدها لكل أيقونة: انسخ البرومبت تبعها، وألصق مقطع الستايل بآخره.
+4. إذا طلعت الخلفية بيضا أو مربعات رمادي (مش شفافة فعلاً)، اكتبله:
+   `Same image, but with a truly transparent background (PNG alpha).`
+5. احفظ كل صورة **بنفس الاسم المكتوب** وابعتلي إياهم كلهم. أنا بقصّهم وبصغّرهم وبحطهم بمكانهم.
+
+### الأحجام
+
+- **ابعتلي:** PNG مربع، 1024×1024، خلفية شفافة. (هاد الحجم الطبيعي لـ ChatGPT، ما تغيّر شي.)
+- **أنا بحوّلهم** لـ 512×512 وبحطهم في `assets/icons/`. التطبيق بعرضهم بين 24 و 56 نقطة، فـ 512 كافي لأوضح شاشة.
+
+---
+
+## مقطع الستايل (ألصقه بآخر كل برومبت)
+
+```
+Style: photorealistic 3D product render of ONE single object, used as an app icon.
+Three-quarter view from slightly above, centered, the object fills about 80% of the
+square with even empty padding on all sides. Soft studio lighting: key light from the
+top-left, gentle rim light, subtle cool indigo (#4F46E5) reflection on the edges.
+Real materials (rubber, chrome, glass, fabric, metal) with fine surface detail.
+Clean, premium, minimal, like an Apple product shot.
+Fully transparent background (PNG with alpha channel). No floor, no backdrop,
+no cast shadow, no frame, no circle behind it.
+No text, no letters, no numbers, no logos, no watermark.
+Square 1:1, 1024x1024.
+```
+
+**ليش هيك:** ألوان التطبيق كحلي غامق `#252B5C` وبنفسجي-أزرق `#4F46E5` على خلفية فاتحة.
+الانعكاس البنفسجي الخفيف بربط كل الصور بلون التطبيق، والزاوية والإضاءة الثابتة بخلّوهم يبينوا مجموعة وحدة مش صور من مواقع مختلفة.
+
+---
+
+## أ) صفحة التمرين (9)
+
+### 1. `workout-today.png`
+**وين:** بطاقة «تمرين اليوم» بصفحة التمرين، وشارة «يوم تمرين» بالرئيسية.
+```
+A single black rubber hexagonal dumbbell with a knurled chrome handle,
+lying slightly angled.
+```
+
+### 2. `rest-day.png`
+**وين:** بطاقة «يوم راحة» بصفحة التمرين، وشارة «يوم راحة» بالرئيسية.
+```
+A neatly rolled soft white gym towel with a small matte white ceramic
+crescent moon resting on top of it.
+```
+
+### 3. `workout-ai-plan.png`
+**وين:** لما ما يكون عند اللاعب خطة: «اعمل خطتك بالذكاء الاصطناعي».
+```
+A sleek dark clipboard with a blank glowing sheet, and a translucent indigo
+glass four-pointed sparkle floating just above it.
+```
+
+### 4. `workout-done.png`
+**وين:** بطاقة «خلصت تمرين اليوم» وشاشة نهاية التمرين.
+```
+A polished gold medal with a short emerald-green ribbon, the medal face
+showing a small embossed dumbbell.
+```
+
+### 5. `rest-timer.png`
+**وين:** «وقت الراحة» بقائمة أدوات التمرين، وتذكير موعد التمرين.
+```
+A classic chrome mechanical stopwatch with a white dial and a single
+indigo hand, top crown button visible.
+```
+
+### 6. `plate-calculator.png`
+**وين:** «حاسبة الأوزان» بقائمة أدوات التمرين.
+```
+A short stack of three black rubber weight plates of decreasing size,
+the top one slightly offset, metal center rings visible.
+```
+
+### 7. `spot-me.png`
+**وين:** زر «سنّدني» أثناء التمرين.
+```
+Two chalk-dusted hands gripping a knurled steel barbell bar from below,
+close-up, no arms or body visible beyond the wrists.
+```
+
+### 8. `machine-scan.png`
+**وين:** زر مسح جهاز النادي أثناء التمرين.
+```
+A modern smartphone standing upright, its screen showing indigo scanning
+corner brackets framing a small cable gym machine.
+```
+
+### 9. `watch-form.png`
+**وين:** زر «شاهد الأداء» تحت اسم التمرين.
+```
+A modern smartphone in landscape orientation, its screen showing a blurred
+athlete mid-squat with a round white play button in the middle.
+```
+
+---
+
+## ب) الصفحة الرئيسية للاعب (6)
+
+### 10. `calories.png`
+**وين:** كرت «السعرات».
+```
+A realistic small orange-red flame burning cleanly, soft glowing core,
+no fuel or object under it.
+```
+
+### 11. `heart-rate.png`
+**وين:** كرت «النبض».
+```
+A glossy deep-red stylized heart made of smooth soft rubber, with a thin
+embossed heartbeat line across its front.
+```
+
+### 12. `sleep.png`
+**وين:** كرت «النوم».
+```
+A small plush white pillow with a soft indigo satin sleep mask resting on it.
+```
+
+### 13. `active-energy.png`
+**وين:** كرت «طاقة محروقة».
+```
+A glossy amber-yellow lightning bolt made of translucent resin, slightly
+glowing from inside.
+```
+
+### 14. `steps.png`
+**وين:** كرت «الخطوات».
+```
+A single modern white running sneaker with an indigo sole accent,
+side three-quarter view.
+```
+
+### 15. `water.png`
+**وين:** كرت «المي».
+```
+A clear frosted glass water bottle half-filled with water, condensation
+droplets on the outside, brushed steel cap.
+```
+
+---
+
+## ج) الأيقونات العامة (13 — بتبدّل الموجود بنفس الاسم)
+
+هدول موجودين هلق في `assets/icons/` وبظهروا بقائمة «+» بالرئيسية، وبصفحة الأدوات، وبصفحة اختيار التغذية.
+لأنهم بنفس الاسم، أول ما أحطهم بطلعوا بكل مكان لحالهم.
+
+### 16. `food-scan.png`
+**وين:** «ماسح الأكل» (قائمة +).
+```
+A smartphone held upright with its camera viewfinder showing a colourful
+healthy salad bowl framed by indigo scanning brackets.
+```
+
+### 17. `form-coach.png`
+**وين:** «مدرّب الأداء» بالكاميرا (قائمة +).
+```
+A small modern tripod holding a smartphone, its screen showing a glowing
+indigo skeleton pose-tracking outline of a person doing a squat.
+```
+
+### 18. `ai-tracking.png`
+**وين:** «التتبع الذكي» (قائمة +).
+```
+A sleek dark smartwatch with an indigo band, its screen showing a small
+rising bar chart with a tiny sparkle.
+```
+
+### 19. `ai-chat.png`
+**وين:** «المدرب الذكي» (المحادثة).
+```
+Two overlapping glossy speech bubbles, the front one indigo glass and the
+back one frosted white, with three small dots in the front bubble.
+```
+
+### 20. `exercises.png`
+**وين:** «مكتبة التمارين» (قائمة +).
+```
+A cast-iron kettlebell and a small black dumbbell side by side, the
+kettlebell slightly behind.
+```
+
+### 21. `profile.png`
+**وين:** «ملفي».
+```
+A minimal smooth white ceramic bust of a neutral person (head and shoulders),
+no facial details, wearing a small indigo athletic collar.
+```
+
+### 22. `shop.png`
+**وين:** «متجر NEXUS» (قائمة +).
+```
+A sturdy matte navy shopping bag with rope handles, a protein tub and a
+shaker bottle peeking out of the top.
+```
+
+### 23. `human-coach.png`
+**وين:** «مدرّب حقيقي» وبطاقة الوجبات لما الخطة من المدرب.
+```
+A silver coach whistle on an indigo lanyard resting on a small black
+clipboard.
+```
+
+### 24. `ai-plan.png`
+**وين:** «خطة غذائية بالذكاء الاصطناعي».
+```
+A white ceramic plate with a balanced healthy meal (grilled chicken, rice,
+greens), and a small translucent indigo glass sparkle floating above it.
+```
+
+### 25. `coach-plan.png`
+**وين:** «خطة من المدرّب» (التغذية).
+```
+A black clipboard holding a meal plan sheet with blurred lines, a silver
+pen lying across it, and a green apple beside it.
+```
+
+### 26. `custom-plan.png`
+**وين:** «خطة بتعملها بإيدك» (التغذية).
+```
+A small notebook open on a page with blurred handwritten lines, an indigo
+pencil on top, and a few almonds beside it.
+```
+
+### 27. `food-search.png`
+**وين:** «ابحث عن أكل».
+```
+A silver magnifying glass with a wooden handle, lens over a fresh red apple,
+the apple slightly magnified through the glass.
+```
+
+### 28. `supplements.png`
+**وين:** «المكملات».
+```
+A matte black protein powder tub with an unlabeled lid, a scoop of powder
+in front of it, and a few capsules beside it.
+```
+
+---
+
+## اللي ما رح نبدّله (وليش)
+
+- **الشريط السفلي** (الرئيسية، التمرين، التغذية، المجتمع) وأزرار مثل ✕ ✓ والأسهم والقلم:
+  هاي بتنعرض بحجم 13–24 نقطة وبتتلوّن حسب إذا محددة أو لأ. الصورة الحقيقية بهالحجم بتصير بقعة،
+  وما بتقدر تتلوّن. بنخليها أيقونات خطية نظيفة.
+- **أيقونات الطقس الصغيرة** وأرقام المدة والسيتات جوا الشرائح: نفس السبب.
+
+إذا بدك الشريط السفلي كمان يكون حقيقي، احكيلي وببعتلك 4 برومبتات إله.

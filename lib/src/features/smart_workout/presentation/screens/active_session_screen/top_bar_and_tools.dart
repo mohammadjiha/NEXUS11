@@ -262,13 +262,16 @@ extension _TopBarAndTools on _ActiveSessionScreenState {
       DuoIcon icon,
       String label, {
       Widget? trailing,
+      String? image,
     }) {
       return PopupMenuItem<String>(
         value: value,
         height: 6.h,
         child: Row(
           children: [
-            AppGlyph(icon, size: 17.sp, color: Hp.ink),
+            image != null
+                ? AppIcon(image, size: 22.sp)
+                : AppGlyph(icon, size: 17.sp, color: Hp.ink),
             SizedBox(width: 3.w),
             Expanded(
               child: Text(
@@ -365,12 +368,14 @@ extension _TopBarAndTools on _ActiveSessionScreenState {
             'rest',
             PhosphorIconsDuotone.timer,
             '${L.t('Rest time', 'وقت الراحة')} · \u2066${_fmtRest(rest)}\u2069',
+            image: AppIcons.restTimer,
           ),
         if (!widget.practice)
           item(
             'plates',
             PhosphorIconsDuotone.calculator,
             L.t('Plates', 'حاسبة الأوزان'),
+            image: AppIcons.plateCalculator,
           ),
         item(
           'why',
@@ -486,6 +491,7 @@ extension _TopBarAndTools on _ActiveSessionScreenState {
       VoidCallback onTap, {
       bool lit = false,
       bool primary = false,
+      String? image,
     }) {
       final fg = primary
           ? Hp.onOrange
@@ -514,7 +520,9 @@ extension _TopBarAndTools on _ActiveSessionScreenState {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppGlyph(icon, size: 14.sp, color: fg),
+              image != null
+                  ? AppIcon(image, size: 18.sp)
+                  : AppGlyph(icon, size: 14.sp, color: fg),
               SizedBox(width: 1.2.w),
               ConstrainedBox(
                 constraints: BoxConstraints(maxWidth: 30.w),
@@ -546,6 +554,7 @@ extension _TopBarAndTools on _ActiveSessionScreenState {
             L.t('Watch form', 'شاهد الأداء'),
             () => _watchForm(current.name),
             primary: true,
+            image: AppIcons.watchForm,
           ),
           // «معلومات الجهاز»: only when the coach wrote some for this club.
           // A dialog over the session, so the timer and the logged sets are
@@ -561,6 +570,7 @@ extension _TopBarAndTools on _ActiveSessionScreenState {
               PhosphorIconsDuotone.hand,
               L.t('Spot me', 'سنّدني'),
               _askForSpot,
+              image: AppIcons.spotMe,
             ),
             SizedBox(width: 1.8.w),
             // NEXUS Scan: which machine this is done on, named once scanned.
@@ -569,6 +579,7 @@ extension _TopBarAndTools on _ActiveSessionScreenState {
               machine?.name ?? 'Scan',
               _scanMachine,
               lit: machine != null,
+              image: AppIcons.machineScan,
             ),
             SizedBox(width: 1.8.w),
             tool(
