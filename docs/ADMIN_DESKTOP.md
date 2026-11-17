@@ -35,3 +35,5 @@
   ```
   ثم سكّر الشباك وافتح واحد جديد، و`flutter clean` وابنِ من جديد.
   (بديل: ضيف `add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)` بعد سطر `cmake_policy(...)` بـ `windows\CMakeLists.txt`؛ الـ workflow بيعمل هيك.)
+- مجرّبة: Windows 10 + VS Build Tools 2026 (MSVC 14.51) بنت `build\windows\x64\runner\Release\nexus.exe` بنجاح بعد ATL (`Microsoft.VisualStudio.Component.VC.ATL`) و NuGet و `setx CL ...`.
+  بالبناء المحلي اسم البرنامج `nexus.exe` (الـ workflow بيسمّيه `NEXUS_Admin.exe`). لنقله لكمبيوتر النادي: انسخ مجلد `Release` كامل، وحط جنبه `msvcp140.dll` و `vcruntime140.dll` و `vcruntime140_1.dll` من `C:\Windows\System32`.
