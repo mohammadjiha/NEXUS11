@@ -29,18 +29,12 @@ extension _WeekStep on _SplitSetupWizardScreenState {
               ),
               child: Row(
                 children: [
-                  Container(
+                  // The app's round mark, as on the plan preview's coach note.
+                  Image.asset(
+                    'assets/images/nexus_logo_circle.png',
                     width: 7.w,
                     height: 7.w,
-                    decoration: BoxDecoration(
-                      color: Hp.ink,
-                      borderRadius: BorderRadius.circular(2.w),
-                    ),
-                    child: AppGlyph(
-                      PhosphorIconsDuotone.sparkle,
-                      color: Colors.white,
-                      size: 14.sp,
-                    ),
+                    fit: BoxFit.contain,
                   ),
                   SizedBox(width: 3.w),
                   Expanded(
