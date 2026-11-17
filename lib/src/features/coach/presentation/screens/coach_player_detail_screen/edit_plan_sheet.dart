@@ -406,11 +406,7 @@ class _EditPlanSheetState extends ConsumerState<_EditPlanSheet> {
                       ),
                       child: Row(
                         children: [
-                          AppGlyph(
-                            PhosphorIconsDuotone.calendarBlank,
-                            size: 16.sp,
-                            color: Hp.ink,
-                          ),
+                          AppIcon(AppIcons.calendar, size: (16.sp) * 1.3),
                           SizedBox(width: 3.w),
                           Text(
                             DateFormat('EEEE, MMMM d, yyyy').format(_startDate),

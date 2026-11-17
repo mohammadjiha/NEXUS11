@@ -199,11 +199,7 @@ extension _ExerciseSection on _ActiveSessionScreenState {
                             errorBuilder: (c, e, st) {
                               final url = hero.thumbnailUrl;
                               if (url == null) {
-                                return AppGlyph(
-                                  PhosphorIconsDuotone.barbell,
-                                  color: Hp.faint,
-                                  size: 18.sp,
-                                );
+                                return AppIcon(AppIcons.workoutToday, size: (18.sp) * 1.3);
                               }
                               return Image(
                                 image: netImage(url, cacheWidth: 300),
@@ -608,7 +604,7 @@ extension _ExerciseSection on _ActiveSessionScreenState {
             Row(
               children: [
                 if (resting) ...[
-                  AppGlyph(PhosphorIconsDuotone.timer, color: Hp.orange, size: 15.sp),
+                  AppIcon(AppIcons.restTimer, size: (15.sp) * 1.3),
                   SizedBox(width: 1.4.w),
                 ],
                 Text(

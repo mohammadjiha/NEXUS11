@@ -16,6 +16,7 @@ import '../../../coaching/domain/models/ai_coach_plan.dart';
 import '../../../coaching/providers/ai_coach_plan_provider.dart';
 import '../../services/alarm_service.dart';
 import '../widgets/nutrition_settings_sheet.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'ai_coach_plan_screen/ai_box.dart';
 part 'ai_coach_plan_screen/food_item.dart';

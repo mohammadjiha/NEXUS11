@@ -5,11 +5,11 @@ import 'package:nexus/src/core/design/home_palette.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/app_back_button.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../widgets/machine_info_sheet.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 class RoutineOverviewScreen extends ConsumerWidget {
   final RoutineModel routine;
@@ -65,11 +65,7 @@ class RoutineOverviewScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(3.w),
                     ),
                     alignment: Alignment.center,
-                    child: AppGlyph(
-                      PhosphorIconsDuotone.barbell,
-                      color: Hp.ink,
-                      size: 20.sp,
-                    ),
+                    child: AppIcon(AppIcons.workoutToday, size: (20.sp) * 1.3),
                   ),
                   SizedBox(width: 4.w),
                   Expanded(

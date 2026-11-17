@@ -21,6 +21,7 @@ import '../data/machines_repository.dart';
 import '../models/machine_models.dart';
 import 'machine_exercise_editor.dart';
 import 'machine_stickers.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'gym_machines_screen/machine_photo.dart';
 part 'gym_machines_screen/machine_edit_screen_state.dart';

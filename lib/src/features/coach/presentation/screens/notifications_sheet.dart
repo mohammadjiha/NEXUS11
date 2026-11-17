@@ -16,6 +16,7 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/push_permission_banner.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/coach/providers/notifications_provider.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// "3 hours ago" in the reader's language.
 ///
@@ -207,11 +208,7 @@ class NotificationsSheet extends ConsumerWidget {
                             color: p.fill,
                             shape: BoxShape.circle,
                           ),
-                          child: AppGlyph(
-                            PhosphorIconsDuotone.bell,
-                            size: NxIconSize.lg,
-                            color: p.muted,
-                          ),
+                          child: AppIcon(AppIcons.notifications, size: (NxIconSize.lg) * 1.3),
                         ),
                         SizedBox(height: NxSpace.md),
                         Text(
@@ -284,11 +281,7 @@ class NotificationsSheet extends ConsumerWidget {
                                     color: isNew ? Colors.white : p.fill,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: AppGlyph(
-                                    PhosphorIconsDuotone.bell,
-                                    size: NxIconSize.sm,
-                                    color: isNew ? p.orangeText : p.muted,
-                                  ),
+                                  child: AppIcon(AppIcons.notifications, size: (NxIconSize.sm) * 1.3),
                                 ),
                                 // Unread: a dot ON the icon, where every app
                                 // puts it — not a stray dot at the far edge.

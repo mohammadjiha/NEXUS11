@@ -31,6 +31,7 @@ import '../../domain/models/comment_model.dart';
 import '../../domain/models/post_model.dart';
 import '../widgets/player_profile_sheet.dart';
 import 'create_post_screen.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'community_screen/challenges.dart';
 part 'community_screen/comments_sheet.dart';

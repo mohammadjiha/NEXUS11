@@ -19,6 +19,7 @@ import '../../../nutrition/domain/models/coach_nutrition_plan.dart';
 import '../../../nutrition/domain/models/daily_meal_tracking.dart';
 import '../widgets/nutrition_settings_sheet.dart';
 import 'meal_tracking_screen.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'coach_plan_screen/round_button.dart';
 part 'coach_plan_screen/meals_section.dart';

@@ -15,6 +15,7 @@ import '../../profile/data/avatar_catalog.dart';
 import '../data/buddy_repository.dart';
 import '../models/buddy_pair.dart';
 import 'buddy_schedule_screen.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'buddy_screen/repo.dart';
 part 'buddy_screen/plan.dart';

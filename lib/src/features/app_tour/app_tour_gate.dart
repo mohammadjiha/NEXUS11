@@ -8,6 +8,7 @@ import '../../core/design/nexus_athletic.dart';
 import '../auth/data/auth_repository.dart';
 import 'app_tour_state.dart';
 import 'tour_practice.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// Starts «جولة NEXUS» by itself once, for a new player (tourAutoOpens) —
 /// on the dashboard's first frame, straight on the live app. Draws nothing.
@@ -70,7 +71,7 @@ class TourHomeCard extends ConsumerWidget {
       ),
       child: Row(
         children: [
-          AppGlyph(PhosphorIconsDuotone.compass, color: Ax.orange, size: 20.sp),
+          AppIcon(AppIcons.introWeek, size: (20.sp) * 1.3),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(

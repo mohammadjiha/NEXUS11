@@ -15,6 +15,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../data/supplements_repository.dart';
 import '../../domain/models/supplement_model.dart';
 import '../../providers/supplements_provider.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'supplements_tracker_screen/add_supplement_sheet.dart';
 
@@ -440,7 +441,7 @@ class _SupplementsTrackerScreenState extends ConsumerState<SupplementsTrackerScr
               height: 22.w,
               decoration: BoxDecoration(color: Hp.orangeBg, borderRadius: BorderRadius.circular(7.w)),
               alignment: Alignment.center,
-              child: AppGlyph(PhosphorIconsDuotone.pill, size: 32.sp, color: Hp.orange),
+              child: AppIcon(AppIcons.supplements, size: (32.sp) * 1.3),
             ),
             SizedBox(height: 3.h),
             Text(

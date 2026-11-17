@@ -12,6 +12,7 @@ import '../../core/router/app_router.dart';
 import '../../core/utils/report_error.dart';
 import 'data/spotter_repository.dart';
 import 'spotter_service.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// While the app is OPEN, a spot request for this member pops up as a box in
 /// the middle of the screen:
@@ -103,7 +104,7 @@ class _SpotIncomingWatcherState extends State<SpotIncomingWatcher> {
             Container(
               padding: EdgeInsets.all(3.w),
               decoration: const BoxDecoration(color: Ax.orangeBg, shape: BoxShape.circle),
-              child: AppGlyph(PhosphorIconsDuotone.hand, color: Ax.orange, size: 24.sp),
+              child: AppIcon(AppIcons.spotMe, size: (24.sp) * 1.3),
             ),
             SizedBox(height: 1.6.h),
             Text(

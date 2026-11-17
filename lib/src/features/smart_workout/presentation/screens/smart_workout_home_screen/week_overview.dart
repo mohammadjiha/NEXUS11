@@ -194,7 +194,7 @@ extension _WeekOverview on SmartWorkoutHomeScreen {
               color: Colors.white.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(3.w),
             ),
-            child: AppGlyph(PhosphorIconsDuotone.alarm, color: Colors.white, size: 18.sp),
+            child: AppIcon(AppIcons.restTimer, size: (18.sp) * 1.3),
           ),
           SizedBox(width: 3.w),
           Expanded(

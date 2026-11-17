@@ -14,6 +14,7 @@ import '../../../core/services/store_review_service.dart';
 import '../../auth/data/auth_repository.dart';
 import '../../support/support_chat.dart';
 import '../data/feedback_repository.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// App-wide feedback / support form. Reachable from the floating button on
 /// every player, coach and admin screen. Submissions land in the top-level
@@ -159,8 +160,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
                             height: 11.w,
                             decoration: const BoxDecoration(
                                 color: Hp.orange, shape: BoxShape.circle),
-                            child: AppGlyph(PhosphorIconsDuotone.chats,
-                                color: Colors.white, size: 17.sp),
+                            child: AppIcon(AppIcons.aiChat, size: (17.sp) * 1.3),
                           ),
                           SizedBox(width: 3.w),
                           Expanded(
@@ -461,11 +461,7 @@ class _FeedbackScreenState extends ConsumerState<FeedbackScreen> {
               color: Hp.orange,
               borderRadius: BorderRadius.circular(3.5.w),
             ),
-            child: AppGlyph(
-              PhosphorIconsDuotone.chats,
-              size: 17.sp,
-              color: Hp.onOrange,
-            ),
+            child: AppIcon(AppIcons.aiChat, size: (17.sp) * 1.3),
           ),
         ],
       ),

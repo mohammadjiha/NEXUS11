@@ -317,11 +317,7 @@ class _AddPlayerFormState extends ConsumerState<AddPlayerForm> {
                       decoration: _inputDec(
                         'coach_coach_name_resp_person'.tr(context),
                       ).copyWith(
-                        suffixIcon: const AppGlyph(
-                          PhosphorIconsDuotone.user,
-                          color: Hp.muted,
-                          size: 20,
-                        ),
+                        suffixIcon: AppIcon(AppIcons.profile, size: (20) * 1.3),
                       ),
                     ),
                   ),

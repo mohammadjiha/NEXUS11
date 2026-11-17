@@ -23,6 +23,7 @@ import '../../../profile/data/avatar_catalog.dart';
 import '../../../profile/data/body_data.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'members_management_screen/phone_accepted.dart';
 part 'members_management_screen/valid_value.dart';

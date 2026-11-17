@@ -102,11 +102,7 @@ extension _AiCoachDashboardScreenStateGetCategoryForDay on _AiCoachDashboardScre
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    AppGlyph(
-                      PhosphorIconsDuotone.bell,
-                      color: Hp.ink,
-                      size: 16.sp,
-                    ),
+                    AppIcon(AppIcons.notifications, size: (16.sp) * 1.3),
                     PositionedDirectional(
                       top: 1.5.w,
                       end: 1.5.w,
@@ -216,11 +212,7 @@ extension _AiCoachDashboardScreenStateGetCategoryForDay on _AiCoachDashboardScre
             ),
             child: Row(
               children: [
-                AppGlyph(
-                  PhosphorIconsDuotone.personSimpleWalk,
-                  color: Hp.blue,
-                  size: 24.sp,
-                ),
+                AppIcon(AppIcons.steps, size: (24.sp) * 1.3),
                 SizedBox(width: 3.w),
                 Expanded(
                   child: Column(

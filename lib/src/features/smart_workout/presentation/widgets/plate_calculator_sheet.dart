@@ -6,6 +6,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/units/weight_unit.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// Works in the lifter's unit: kilograms with 20/15/10 kg bars and 2.5 kg
 /// steps, or pounds with 45/35/25 lb bars and 5 lb steps. Pure arithmetic,
@@ -93,11 +94,7 @@ class _PlateCalculatorSheetState extends ConsumerState<PlateCalculatorSheet> {
                   color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(3.5.w),
                 ),
-                child: AppGlyph(
-                  PhosphorIconsDuotone.barbell,
-                  color: Hp.orangeText,
-                  size: 17.sp,
-                ),
+                child: AppIcon(AppIcons.workoutToday, size: (17.sp) * 1.3),
               ),
               SizedBox(width: 3.w),
               Expanded(

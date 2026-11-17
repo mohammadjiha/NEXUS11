@@ -11,6 +11,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// Per-player attendance history. Shows how many times a player checked in
 /// over a chosen period (week / 2w / 3w / month / custom range), a monthly
@@ -340,7 +341,7 @@ class _PlayerAttendanceHistoryScreenState
       ),
       child: Row(
         children: [
-          AppGlyph(PhosphorIconsDuotone.calendarCheck, color: _green, size: 18.sp),
+          AppIcon(AppIcons.calendar, size: (18.sp) * 1.3),
           SizedBox(width: 3.w),
           Expanded(
             child: Text(d != null ? _fmtDateLong(d) : '—',

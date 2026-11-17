@@ -183,11 +183,7 @@ extension _RestOverlay on _ActiveSessionScreenState {
                                     color: Colors.white.withValues(alpha: 0.10),
                                     shape: BoxShape.circle,
                                   ),
-                                  child: AppGlyph(
-                                    PhosphorIconsDuotone.timer,
-                                    size: 17.sp,
-                                    color: Colors.white,
-                                  ),
+                                  child: AppIcon(AppIcons.restTimer, size: (17.sp) * 1.3),
                                 ),
                               ),
                             ),
@@ -320,11 +316,7 @@ extension _RestOverlay on _ActiveSessionScreenState {
                                   color: Hp.orange.withValues(alpha: 0.25),
                                   borderRadius: BorderRadius.circular(3.5.w),
                                 ),
-                                child: AppGlyph(
-                                  PhosphorIconsDuotone.barbell,
-                                  color: const Color(0xFFC7C9FF),
-                                  size: 17.sp,
-                                ),
+                                child: AppIcon(AppIcons.workoutToday, size: (17.sp) * 1.3),
                               ),
                               SizedBox(width: 3.w),
                               Expanded(

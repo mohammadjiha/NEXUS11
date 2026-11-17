@@ -265,7 +265,7 @@ extension _AifoodScannerScreenStatePickImage on _AIFoodScannerScreenState {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                AppGlyph(PhosphorIconsDuotone.lightbulb, size: 15.sp, color: Hp.orange),
+                AppIcon(AppIcons.splitAi, size: (15.sp) * 1.3),
                 SizedBox(width: 2.5.w),
                 Expanded(
                   child: Text('scan_photo_tip'.tr(context), style: TextStyle(fontSize: 11.5.sp, color: Hp.inkSoft, height: 1.45)),

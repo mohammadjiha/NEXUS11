@@ -11,6 +11,7 @@ import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// Renewals: who is about to lapse, who just did, and whether they come back.
 ///
@@ -247,8 +248,7 @@ class _RenewalsBoardScreenState extends ConsumerState<RenewalsBoardScreen> {
               ),
               child: Row(
                 children: [
-                  AppGlyph(PhosphorIconsDuotone.bellRinging,
-                      color: _amber, size: 20.sp),
+                  AppIcon(AppIcons.notifications, size: (20.sp) * 1.3),
                   SizedBox(width: 3.w),
                   Expanded(
                     child: Text(

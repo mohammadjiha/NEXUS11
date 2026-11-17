@@ -13,6 +13,7 @@ import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/workout_history_provider.dart';
 import '../widgets/routine_edit_bottom_sheet.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'ai_coach_dashboard_screen/get_category_for_day.dart';
 part 'ai_coach_dashboard_screen/muscle_chip.dart';

@@ -11,6 +11,7 @@ import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../../profile/data/avatar_catalog.dart';
 import '../../data/repositories/community_repository.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// One gym member, as another gym member may see them.
 ///
@@ -275,11 +276,7 @@ class PlayerProfileSheet extends ConsumerWidget {
                       ),
                       child: Row(
                         children: [
-                          AppGlyph(
-                            PhosphorIconsDuotone.barbell,
-                            size: NxIconSize.sm,
-                            color: Hp.faint,
-                          ),
+                          AppIcon(AppIcons.workoutToday, size: (NxIconSize.sm) * 1.3),
                           SizedBox(width: NxSpace.xs),
                           Text(
                             L.t('No lifts logged yet', 'ما سجّل أرقام بعد'),
@@ -450,8 +447,7 @@ class PlayerProfileSheet extends ConsumerWidget {
               borderRadius: BorderRadius.circular(3.w),
             ),
             alignment: Alignment.center,
-            child: AppGlyph(PhosphorIconsDuotone.barbell,
-                size: 16.sp, color: Hp.orangeText),
+            child: AppIcon(AppIcons.workoutToday, size: (16.sp) * 1.3),
           ),
           SizedBox(width: 3.w),
           Expanded(

@@ -403,7 +403,7 @@ class _SpotRequestBodyState extends ConsumerState<SpotRequestBody> {
         SizedBox(height: 1.4.h),
         Row(
           children: [
-            AppGlyph(PhosphorIconsDuotone.timer, size: 15.sp, color: Hp.muted),
+            AppIcon(AppIcons.restTimer, size: (15.sp) * 1.3),
             SizedBox(width: 1.5.w),
             Text(
               '\u2066${_mmss(left)}\u2069 ${L.t('left', 'باقي')}',

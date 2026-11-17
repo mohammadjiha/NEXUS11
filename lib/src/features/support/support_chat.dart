@@ -10,6 +10,7 @@ import '../../core/widgets/app_snackbar.dart';
 import '../../core/widgets/pressable.dart';
 import '../auth/data/auth_repository.dart';
 import 'data/support_repository.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Live support chat — any signed-in user ↔ the super admin.
@@ -470,8 +471,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      AppGlyph(PhosphorIconsDuotone.chats,
-                          color: Hp.onOrange, size: 17.sp),
+                      AppIcon(AppIcons.aiChat, size: (17.sp) * 1.3),
                       SizedBox(width: 2.w),
                       Text(L.t('Start a new chat', 'ابدأ محادثة جديدة'),
                           style: TextStyle(
@@ -599,7 +599,7 @@ class _SupportChatScreenState extends ConsumerState<SupportChatScreen> {
           height: 20.w,
           decoration: const BoxDecoration(color: Hp.orangeBg, shape: BoxShape.circle),
           alignment: Alignment.center,
-          child: AppGlyph(PhosphorIconsDuotone.chats, color: Hp.orangeText, size: 30.sp),
+          child: AppIcon(AppIcons.aiChat, size: (30.sp) * 1.3),
         ),
         SizedBox(height: 2.h),
         Text(L.t('How can we help?', 'كيف فينا نساعدك؟'),
