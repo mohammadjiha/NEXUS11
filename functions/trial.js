@@ -46,7 +46,10 @@ async function _pushToToken(token, title, body, data = {}) {
         priority: "high",
         notification: { channelId: "nexus_push_channel", sound: "default" },
       },
-      apns: { headers: { "apns-priority": "10" }, payload: { aps: { sound: "default" } } },
+      apns: {
+        headers: { "apns-priority": "10", "apns-push-type": "alert" },
+        payload: { aps: { sound: "default" } },
+      },
     });
     return "sent";
   } catch (e) {

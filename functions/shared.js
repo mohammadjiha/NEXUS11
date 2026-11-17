@@ -124,8 +124,11 @@ async function sendFcmToUser(uid, title, body, data = {}) {
           // silent lookup miss.
         },
       },
+      // iPhone. A visible alert, sent now, with sound. `apns-push-type:
+      // alert` is what Apple requires for a banner on iOS 13+; FCM usually
+      // infers it, but saying it outright removes the guess.
       apns: {
-        headers: { "apns-priority": "10" },
+        headers: { "apns-priority": "10", "apns-push-type": "alert" },
         payload: { aps: { sound: "default", badge: 1 } },
       },
     });
