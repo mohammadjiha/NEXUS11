@@ -113,6 +113,10 @@ workflows:
           flutter build ipa --release --no-tree-shake-icons \
             --build-number=$NEXT \
             --export-options-plist=/Users/builder/export_options.plist
+      - name: Verify exported iOS push configuration
+        script: |
+          set -e
+          python3 tool/ci/verify_ios_push.py build/ios/ipa/*.ipa --bundle-id "$BUNDLE_ID"
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
