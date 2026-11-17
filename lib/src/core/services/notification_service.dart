@@ -74,11 +74,18 @@ class NotificationService {
     // Background handler — registered before any stream listen.
     FirebaseMessaging.onBackgroundMessage(_onBackgroundMessage);
 
-    // Local notification plugin — used to show banners in the foreground.
-    await _initLocalPlugin();
+    // Remote registration must not depend on foreground banner setup.
+    // A local plugin failure previously prevented the auth/token listeners
+    // from ever starting, leaving the server with no delivery address.
+    _watchToken();
+    _lifecycle ??= AppLifecycleListener(onResume: _onResume);
 
-    // Android notification channel (no-op on iOS).
-    await _ensureAndroidChannel();
+    try {
+      await _initLocalPlugin().timeout(const Duration(seconds: 10));
+      await _ensureAndroidChannel().timeout(const Duration(seconds: 10));
+    } catch (error, stack) {
+      reportSilentError(error, stack, 'push.localInitialization');
+    }
 
     // ── FCM foreground ────────────────────────────────────────────────────────
     // When the app is open and a push arrives the FCM SDK does NOT display a
@@ -95,13 +102,6 @@ class NotificationService {
             debugPrint('NotificationService: onMessageOpenedApp stream failed: $error');
         },
     );
-
-    // ── Keep the device token alive ───────────────────────────────────────────
-    _watchToken();
-
-    // Retry the token on the way back from the background, but only while
-    // there still isn't one. See [_onResume].
-    _lifecycle ??= AppLifecycleListener(onResume: _onResume);
 
     // ── Terminated → app launched via notification tap ────────────────────────
     final initial = await FirebaseMessaging.instance.getInitialMessage();
