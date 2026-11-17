@@ -29,5 +29,9 @@
   ```
   الناتج: `build\windows\x64\runner\Release\`.
 - لازم يكون **NuGet** على الـ PATH (مكتبة WebView بتحتاجه)، و**Developer Mode** مفعّل بالويندوز.
-- مع Visual Studio الجديد (MSVC 14.4x أو أحدث) ضيف (بيغطي كل المكتبات لأنه على مستوى المشروع) بعد سطر `cmake_policy(...)` بـ `windows\CMakeLists.txt`:
-  `add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)`
+- مع Visual Studio الجديد (MSVC 14.4x أو أحدث، مثل VS 18 Build Tools) بيطلع خطأ STL1011 من مكتبات WebView والإشعارات. الطريقة اللي اشتغلت فعلياً: مرة وحدة بالـ CMD/PowerShell
+  ```
+  setx CL /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
+  ```
+  ثم سكّر الشباك وافتح واحد جديد، و`flutter clean` وابنِ من جديد.
+  (بديل: ضيف `add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)` بعد سطر `cmake_policy(...)` بـ `windows\CMakeLists.txt`؛ الـ workflow بيعمل هيك.)
