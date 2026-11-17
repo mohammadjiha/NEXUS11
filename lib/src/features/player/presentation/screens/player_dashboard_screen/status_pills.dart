@@ -55,7 +55,7 @@ class _StatusPills extends ConsumerWidget {
     final String? image = switch (state) {
       TodayWorkoutState.scheduled => AppIcons.workoutToday,
       TodayWorkoutState.restDay => AppIcons.restDay,
-      TodayWorkoutState.coachEmpty => AppIcons.humanCoach,
+      TodayWorkoutState.coachEmpty => AppIcons.humanCoach3d,
       TodayWorkoutState.noPlan => AppIcons.workoutAiPlan,
       TodayWorkoutState.loading => null,
     };
@@ -124,7 +124,7 @@ class _StatusPills extends ConsumerWidget {
       boxShadow: _kCardShadow,
     ),
     alignment: Alignment.center,
-    child: AppIcon(image, size: 7.5.w),
+    child: AppIcon(image, size: 7.5.w, tintable: false),
   );
 
   /// A pill's round badge: a white glyph on a soft gradient of [tint].

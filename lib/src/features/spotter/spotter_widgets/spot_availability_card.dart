@@ -101,11 +101,10 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
         color: on ? Hp.goodBg : Hp.fill,
         shape: BoxShape.circle,
       ),
-      alignment: Alignment.center,
-      // Full colour while on; faded while off, as the grey glyph was.
-      child: Opacity(
-        opacity: on ? 1 : 0.55,
-        child: AppIcon(AppIcons.spotMe, size: 7.5.w),
+      child: AppGlyph(
+        PhosphorIconsDuotone.hand,
+        size: 16.sp,
+        color: on ? Hp.goodText : Hp.muted,
       ),
     );
     final titleRow = Row(
@@ -154,7 +153,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
       tooltip: L.t('Spotting chats', 'محادثات المساندة'),
       onPressed: () => context.push('/spot_chats'),
       visualDensity: widget.tile ? VisualDensity.compact : null,
-      icon: AppIcon(AppIcons.aiChat, size: (19.sp) * 1.3),
+      icon: AppIcon(AppIcons.aiChat3d, size: (19.sp) * 1.3, tintable: false),
     );
     final toggle = _busy
         ? SizedBox(

@@ -75,7 +75,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
             onTap: () => setState(() => _open = !_open),
             child: Row(
               children: [
-                AppIcon(AppIcons.weeklyVolume, size: 22.sp),
+                AppIcon(AppIcons.weeklyVolume, size: 22.sp, tintable: false),
                 SizedBox(width: 2.4.w),
                 Expanded(
                   child: Text(

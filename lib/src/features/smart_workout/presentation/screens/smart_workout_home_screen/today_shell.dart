@@ -10,7 +10,6 @@ extension _TodayShell on SmartWorkoutHomeScreen {
       context: context,
       tag: 'today_ai_coach_plan'.tr(context),
       icon: PhosphorIconsDuotone.moon,
-      image: AppIcons.restDay,
       iconColor: Hp.good,
       title: 'rest_day'.tr(context),
       subtitle: 'rest_day_desc'.tr(context),
@@ -141,7 +140,7 @@ extension _TodayShell on SmartWorkoutHomeScreen {
                   borderRadius: BorderRadius.circular(4.w),
                 ),
                 child: image != null
-                    ? AppIcon(image, size: 11.w)
+                    ? AppIcon(image, size: 11.w, tintable: false)
                     : AppGlyph(
                         icon,
                         // The accent for a glyph on a pale tile.

@@ -195,7 +195,7 @@ extension _HistoryAndUpcoming on SmartWorkoutHomeScreen {
         ),
         child: Row(
           children: [
-            AppIcon(AppIcons.calendar, size: 22.sp),
+            AppGlyph(PhosphorIconsDuotone.calendarBlank, color: Hp.blueText, size: 17.sp),
             SizedBox(width: 2.5.w),
             Expanded(
               child: Text(

@@ -35,7 +35,8 @@ class MachinePhoto extends StatelessWidget {
       height: size,
       color: Ax.fill,
       alignment: Alignment.center,
-      child: AppIcon(AppIcons.workoutToday, size: (size * 0.45) * 1.3),
+      child: AppGlyph(PhosphorIconsDuotone.barbell,
+          color: Ax.muted, size: size * 0.45),
     );
     return ClipRRect(
       borderRadius: BorderRadius.circular(radius ?? size * 0.22),

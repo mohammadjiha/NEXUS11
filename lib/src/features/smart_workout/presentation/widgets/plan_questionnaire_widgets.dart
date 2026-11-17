@@ -203,7 +203,8 @@ class _InviteSheet extends StatelessWidget {
                 color: Ax.orangeBg,
                 shape: BoxShape.circle,
               ),
-              child: AppIcon(AppIcons.planCycle, size: (24.sp) * 1.3),
+              child: AppGlyph(PhosphorIconsDuotone.clipboardText,
+                  color: Ax.orangeText, size: 24.sp),
             ),
           ),
           SizedBox(height: 2.h),
@@ -687,7 +688,7 @@ class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
               due
                   ? AppGlyph(PhosphorIconsDuotone.clock,
                       size: 17.sp, color: Ax.warn)
-                  : AppIcon(AppIcons.planCycle, size: 22.sp),
+                  : AppIcon(AppIcons.planCycle, size: 22.sp, tintable: false),
               SizedBox(width: 2.4.w),
               Expanded(
                 child: Text(

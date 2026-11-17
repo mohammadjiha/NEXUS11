@@ -9,7 +9,6 @@ import '../../../core/design/home_palette.dart';
 import '../../auth/data/auth_repository.dart';
 import '../data/buddy_repository.dart';
 import '../models/buddy_pair.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// «رفيق الالتزام» in one line, on the community and profile screens: an
 /// invitation to start, an invite waiting, what needs an answer, the next
@@ -103,7 +102,11 @@ class BuddyCard extends ConsumerWidget {
                   color: Hp.orangeBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: AppIcon(AppIcons.spotMe, size: (17.sp) * 1.3),
+                child: AppGlyph(
+                  PhosphorIconsDuotone.handshake,
+                  color: Hp.orangeText,
+                  size: 17.sp,
+                ),
               ),
               SizedBox(width: 3.w),
               Expanded(

@@ -16,7 +16,11 @@ extension _StepsDetailScreenStateStatsCard on _StepsDetailScreenState {
         children: [
           Row(
             children: [
-              AppIcon(AppIcons.weeklyVolume, size: (15.sp) * 1.3),
+              AppGlyph(
+                PhosphorIconsDuotone.chartBar,
+                size: 15.sp,
+                color: Hp.orange,
+              ),
               SizedBox(width: 2.w),
               Text(
                 L.t('Steps Stats', 'إحصاءات الخطوات'),
@@ -229,7 +233,11 @@ extension _StepsDetailScreenStateStatsCard on _StepsDetailScreenState {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AppIcon(AppIcons.weeklyVolume, size: (24.sp) * 1.3),
+              AppGlyph(
+                PhosphorIconsDuotone.chartBar,
+                size: 24.sp,
+                color: Hp.orange,
+              ),
               SizedBox(height: 1.2.h),
               Text(
                 L.t('No history yet', 'لا يوجد سجلّ بعد'),

@@ -18,7 +18,6 @@ import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
 import 'coach_template_editor_screen.dart';
 import 'coach_workout_builder_screen.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// Standalone "My Templates" screen for the coach: view every saved workout
 /// template, preview its days/exercises, rename or delete it, and send it to a
@@ -386,7 +385,7 @@ class _TemplateCardState extends ConsumerState<_TemplateCard> {
                   width: 11.w,
                   height: 11.w,
                   decoration: BoxDecoration(color: Hp.orangeBg, borderRadius: NxRadius.mdAll),
-                  child: AppIcon(AppIcons.workoutToday, size: (NxIconSize.md) * 1.3),
+                  child: AppGlyph(PhosphorIconsDuotone.barbell, color: Hp.orangeText, size: NxIconSize.md),
                 ),
                 SizedBox(width: NxSpace.sm),
                 Expanded(

@@ -498,7 +498,7 @@ extension _AdminOverviewViewTopbar on AdminOverviewView {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            AppIcon(AppIcons.calendar, size: (NxIconSize.lg) * 1.3),
+                            AppGlyph(PhosphorIconsDuotone.calendarCheck, color: Hp.muted, size: NxIconSize.lg),
                             SizedBox(height: 1.h),
                             Text('admin_no_attendance_today'.tr(context), style: Hp.caption),
                           ],

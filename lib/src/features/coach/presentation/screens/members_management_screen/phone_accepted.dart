@@ -220,7 +220,8 @@ extension _AddPlayerFormStatePhoneAccepted on _AddPlayerFormState {
             ),
             child: Row(
               children: [
-                AppIcon(AppIcons.calendar, size: (22) * 1.3),
+                const AppGlyph(PhosphorIconsDuotone.calendarCheck,
+                    color: Colors.green, size: 22),
                 SizedBox(width: 2.w),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

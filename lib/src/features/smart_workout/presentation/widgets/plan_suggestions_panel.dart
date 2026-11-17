@@ -20,7 +20,6 @@ import '../../providers/coach_plan_provider.dart';
 import '../../providers/routines_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../services/workout_plan_engine.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// A catalog muscle's name in the reader's language.
 String muscleLabel(String muscle) => switch (muscle) {
@@ -107,7 +106,7 @@ class PlanSuggestionsPanel extends ConsumerWidget {
         children: [
           Row(
             children: [
-              AppIcon(AppIcons.splitAi, size: (20) * 1.3),
+              const AppGlyph(PhosphorIconsDuotone.lightbulb, size: 20, color: AppGlyphs.brand),
               SizedBox(width: 1.5.w),
               Text(
                 coachView

@@ -6,7 +6,6 @@ import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import 'mirror_data.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 String mirrorDate(DateTime d) => '${d.day}/${d.month}/${d.year}';
 
@@ -196,7 +195,7 @@ class _MirrorCompareScreenState extends State<MirrorCompareScreen> {
                   borderRadius: BorderRadius.circular(4.w),
                 ),
                 child: Row(children: [
-                  AppIcon(AppIcons.workoutToday, size: (22.sp) * 1.3),
+                  AppGlyph(PhosphorIconsDuotone.barbell, color: Hp.onHeroAccent, size: 22.sp),
                   SizedBox(width: 3.w),
                   Expanded(
                     child: Text(

@@ -173,7 +173,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Row(children: [
-                  AppIcon(AppIcons.calendar, size: (16) * 1.3),
+                  const AppGlyph(PhosphorIconsDuotone.calendarBlank, color: Hp.muted, size: 16),
                   const SizedBox(width: 10),
                   Expanded(child: Text(
                     dt != null ? '${dt.day}/${dt.month}/${dt.year}' : label,

@@ -13,7 +13,6 @@ import 'bmi_detail_screen.dart';
 import 'calorie_detail_screen.dart';
 import 'steps_detail_screen.dart';
 import 'water_detail_screen.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 const Color _kInk = Hp.ink;
 const Color _kMuted = Hp.muted;
@@ -429,7 +428,11 @@ class _NotEnoughData extends StatelessWidget {
                 borderRadius: BorderRadius.circular(4.w),
               ),
             ),
-            icon: AppIcon(AppIcons.aiTracking, size: (15.sp) * 1.3),
+            icon: AppGlyph(
+              PhosphorIconsDuotone.watch,
+              size: 15.sp,
+              color: Hp.onOrange,
+            ),
             label: Text(
               L.t('Connect a device', 'اربط جهازاً'),
               style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),

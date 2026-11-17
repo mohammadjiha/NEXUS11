@@ -36,7 +36,7 @@ class _StepsBarCard extends ConsumerWidget {
           decoration: _softCard,
           child: Row(
             children: [
-              AppIcon(AppIcons.steps, size: NxIconSize.lg),
+              AppIcon(AppIcons.steps, size: NxIconSize.lg, tintable: false),
               SizedBox(width: NxSpace.sm),
               Expanded(
                 child: SizedBox(
@@ -128,7 +128,7 @@ class _MonitorTile extends StatelessWidget {
                         // Faded, like the glyph, until there is a reading.
                         Opacity(
                           opacity: hasValue ? 1 : 0.55,
-                          child: AppIcon(image!, size: NxIconSize.lg),
+                          child: AppIcon(image!, size: NxIconSize.lg, tintable: false),
                         )
                       else
                         AppGlyph(

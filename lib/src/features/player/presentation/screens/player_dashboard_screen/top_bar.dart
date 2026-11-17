@@ -277,7 +277,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
           alignment: Alignment.center,
           children: [
             if (image != null)
-              AppIcon(image, size: 7.5.w)
+              AppIcon(image, size: 7.5.w, tintable: false)
             else
               AppGlyph(icon, color: _kInk, size: NxIconSize.md),
             ?badge,
@@ -499,7 +499,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
-                  child: AppIcon(AppIcons.aiTracking, size: 8.w),
+                  child: AppIcon(AppIcons.aiTracking3d, size: 8.w, tintable: false),
                 ),
                 SizedBox(width: NxSpace.sm),
                 Expanded(

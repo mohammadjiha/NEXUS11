@@ -85,7 +85,11 @@ extension _CoachPlanScreenStateRoundButton on _CoachPlanScreenState {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      AppIcon(AppIcons.aiChat, size: (NxIconSize.sm) * 1.3),
+                      AppGlyph(
+                        PhosphorIconsDuotone.chatCircle,
+                        size: NxIconSize.sm,
+                        color: Hp.onOrange,
+                      ),
                       SizedBox(width: NxSpace.xs),
                       Text(
                         L.t('Message your coach', 'راسل مدرّبك'),
@@ -217,7 +221,11 @@ extension _CoachPlanScreenStateRoundButton on _CoachPlanScreenState {
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: AppIcon(AppIcons.profile, size: (24.sp) * 1.3),
+                child: AppGlyph(
+                  PhosphorIconsDuotone.user,
+                  size: 24.sp,
+                  color: Hp.orangeText,
+                ),
               ),
               SizedBox(width: 3.5.w),
               Expanded(

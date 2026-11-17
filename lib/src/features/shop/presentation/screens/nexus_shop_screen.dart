@@ -12,7 +12,6 @@ import '../../../auth/data/auth_repository.dart';
 import '../../data/shop_product_model.dart';
 import '../../data/shop_service.dart';
 import 'my_shop_orders_screen.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 class NexusShopScreen extends ConsumerWidget {
   const NexusShopScreen({super.key});
@@ -103,7 +102,8 @@ class NexusShopScreen extends ConsumerWidget {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            AppIcon(AppIcons.shop, size: (42.sp) * 1.3),
+                            AppGlyph(PhosphorIconsDuotone.storefront,
+                                size: 42.sp, color: Ax.faint),
                             SizedBox(height: 2.h),
                             Text(
                               'shop_no_products'.tr(context),
@@ -188,7 +188,8 @@ class _ProductCard extends StatelessWidget {
                             errorBuilder: (_, _, _) => AppGlyph(
                                 PhosphorIconsDuotone.imageBroken,
                                 color: Ax.faint, size: 26.sp))
-                        : AppIcon(AppIcons.shop, size: (30.sp) * 1.3),
+                        : AppGlyph(PhosphorIconsDuotone.shoppingBag,
+                            color: Ax.faint, size: 30.sp),
                   ),
                   if (product.hasDiscount)
                     PositionedDirectional(
@@ -350,7 +351,8 @@ class _ProductDetailSheetState extends ConsumerState<_ProductDetailSheet> {
                             errorBuilder: (_, _, _) => AppGlyph(
                                 PhosphorIconsDuotone.imageBroken,
                                 color: Ax.faint, size: 32.sp))
-                        : AppIcon(AppIcons.shop, size: (36.sp) * 1.3),
+                        : AppGlyph(PhosphorIconsDuotone.shoppingBag,
+                            color: Ax.faint, size: 36.sp),
                   ),
                 ),
               ),

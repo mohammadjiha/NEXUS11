@@ -439,7 +439,7 @@ extension _AiCoachPlanScreenAiBox on AiCoachPlanScreen {
                       borderRadius: BorderRadius.circular(2.5.w),
                     ),
                     alignment: Alignment.center,
-                    child: AppIcon(AppIcons.restTimer, size: (15.sp) * 1.3),
+                    child: AppGlyph(PhosphorIconsDuotone.alarm, color: color, size: 15.sp),
                   ),
                 ),
               ],

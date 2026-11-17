@@ -24,7 +24,6 @@ import '../../providers/body_metrics_provider.dart';
 import '../../providers/profile_provider.dart';
 import '../../services/inbody_ai_service.dart';
 import 'avatar_picker_screen.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'profile_screen/top_bar.dart';
 part 'profile_screen/stats_tab.dart';
