@@ -30,10 +30,7 @@ class DefaultFirebaseOptions {
           'you can reconfigure this by running the FlutterFire CLI again.',
         );
       case TargetPlatform.windows:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for windows - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return windows;
       case TargetPlatform.linux:
         throw UnsupportedError(
           'DefaultFirebaseOptions have not been configured for linux - '
@@ -47,6 +44,20 @@ class DefaultFirebaseOptions {
   }
 
   static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyBcVcL560bl4OwjTjRPrRNUL-EEHT05Eqg',
+    appId: '1:266704213953:web:bbd15a6df2c8fff19c8140',
+    messagingSenderId: '266704213953',
+    projectId: 'nexus-90e55',
+    authDomain: 'nexus-90e55.firebaseapp.com',
+    databaseURL: 'https://nexus-90e55-default-rtdb.firebaseio.com',
+    storageBucket: 'nexus-90e55.firebasestorage.app',
+    measurementId: 'G-0HSYZG04QS',
+  );
+
+  // The club admin desktop program (lib/main_admin.dart). Firebase's desktop
+  // SDK registers as a web app, so this reuses the web app's registration,
+  // exactly as `flutterfire configure` would generate it.
+  static const FirebaseOptions windows = FirebaseOptions(
     apiKey: 'AIzaSyBcVcL560bl4OwjTjRPrRNUL-EEHT05Eqg',
     appId: '1:266704213953:web:bbd15a6df2c8fff19c8140',
     messagingSenderId: '266704213953',
