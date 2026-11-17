@@ -52,3 +52,10 @@ test("invalid payload does not delete a token; missing token is explicit", async
   assert.equal(h.records[0].exists, true);
   assert.equal(await deliverPush(harness(null, []).user, async () => {}, () => null), "no_token");
 });
+test("Apple refusing Firebase's APNs credentials is reported as apns_key", async () => {
+  for (const code of ["messaging/third-party-auth-error", "messaging/invalid-apns-credentials"]) {
+    const h = harness("a", []);
+    assert.equal(await deliverPush(h.user, async () => { throw {code}; }, () => null), "apns_key");
+    assert.equal(h.userData.fcmToken, "a");
+  }
+});

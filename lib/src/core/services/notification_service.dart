@@ -180,12 +180,33 @@ class NotificationService {
   static Future<void> _startRegistration(String uid, int epoch) async {
     try {
       if (epoch != _registrationEpoch) return;
-      if (!await PushDeviceRegistry.claim(uid)) {
+      // Claim this phone for the account first, so a new sign-in takes over
+      // routing before the permission prompt is answered.
+      var claimed = false;
+      try {
+        claimed = await PushDeviceRegistry.claim(uid);
+      } catch (error, stack) {
+        reportSilentError(error, stack, 'push.claim');
+      }
+      if (epoch != _registrationEpoch) return;
+      // Ask for permission WHATEVER the claim said.
+      //
+      // This used to return before asking when the claim failed (server not
+      // reachable, function not deployed, a retry pending). On Android that
+      // cost nothing: notifications are allowed by default there. On iPhone
+      // nothing is allowed until the person taps "Allow" on the system
+      // prompt, so an iPhone that never got as far as the prompt could not
+      // show a single notification outside the app, ever.
+      final settings = await FirebaseMessaging.instance.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+      if (epoch != _registrationEpoch) return;
+      if (!claimed) {
         _scheduleRegistrationRetry(uid);
         return;
       }
-      final settings = await FirebaseMessaging.instance.requestPermission();
-      if (epoch != _registrationEpoch) return;
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         await _clearToken(uid);
         return;
@@ -268,6 +289,18 @@ class NotificationService {
           // Not fatal, and not the end of it: the resume handler tries again.
           debugPrint('NotificationService: APNs token still absent — '
               'retrying FCM token registration');
+          // Said once per run, so Crashlytics shows it. An iPhone that never
+          // gets an APNs token is almost always a build signed without the
+          // Push Notifications capability (aps-environment), and nothing
+          // else in the app would ever reveal that.
+          if (!_apnsMissingReported) {
+            _apnsMissingReported = true;
+            reportSilentError(
+              StateError('APNs device token never arrived'),
+              StackTrace.current,
+              'push.apnsMissing',
+            );
+          }
           return;
         }
       }
@@ -291,6 +324,8 @@ class NotificationService {
   /// Ten tries at 500ms. The token normally lands well inside the first
   /// second; the budget is for a cold start on a slow network. Returning null
   /// schedules a bounded retry; resuming the app starts a fresh retry budget.
+  static bool _apnsMissingReported = false;
+
   static Future<String?> _awaitApnsToken() async {
     for (var i = 0; i < 10; i++) {
       final t = await FirebaseMessaging.instance.getAPNSToken();

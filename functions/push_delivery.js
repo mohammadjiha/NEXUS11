@@ -51,8 +51,14 @@ async function deliverPush(userRef, send, deleteField) {
         return "token_dead";
       }
       // Invalid payloads are not evidence that a registration token is dead.
-      if (error.code === "messaging/third-party-auth-error") return "apns_key";
-      console.warn("[FCM] send failed:", error.code || "unknown");
+      // Apple refused Firebase's credentials: no APNs key uploaded, or the
+      // wrong key / team / bundle id. Every iPhone fails the same way.
+      if (["messaging/third-party-auth-error",
+           "messaging/invalid-apns-credentials"].includes(error.code)) {
+        console.warn("[FCM] APNs refused:", error.code, error.message || "");
+        return "apns_key";
+      }
+      console.warn("[FCM] send failed:", error.code || "unknown", error.message || "");
       return "failed";
     }
   }));
