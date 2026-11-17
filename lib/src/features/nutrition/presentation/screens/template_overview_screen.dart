@@ -14,7 +14,6 @@ import '../../../../core/theme/nexus_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../domain/models/diet_template_model.dart';
 import 'daily_meal_plan_screen.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 class TemplateOverviewScreen extends ConsumerWidget {
   final DietTemplateModel template;
@@ -110,7 +109,7 @@ class TemplateOverviewScreen extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    AppIcon(AppIcons.calendar, size: (20.sp) * 1.3),
+                    AppGlyph(PhosphorIconsDuotone.calendar, color: Ax.onOrange, size: 20.sp),
                     SizedBox(width: 3.w),
                     Text(
                       'see_my_meal_plan'.tr(context),

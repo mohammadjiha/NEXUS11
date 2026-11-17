@@ -10,7 +10,6 @@ import '../../../../core/widgets/app_back_button.dart';
 import '../../models/routine_model.dart';
 import '../../providers/routines_provider.dart';
 import '../../services/exercise_substitution_service.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 class ExerciseSelectionScreen extends ConsumerWidget {
   final RoutineModel routine;
@@ -67,7 +66,11 @@ class ExerciseSelectionScreen extends ConsumerWidget {
                       color: Hp.fill,
                       borderRadius: BorderRadius.circular(2.w),
                     ),
-                    child: AppIcon(AppIcons.workoutToday, size: (18.sp) * 1.3),
+                    child: AppGlyph(
+                      PhosphorIconsDuotone.barbell,
+                      color: Hp.muted,
+                      size: 18.sp,
+                    ),
                   ),
                   SizedBox(width: 4.w),
                   Expanded(

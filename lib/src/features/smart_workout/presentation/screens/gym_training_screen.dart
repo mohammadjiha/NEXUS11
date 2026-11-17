@@ -13,7 +13,6 @@ import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
 import '../../providers/gym_training_provider.dart';
 import '../../services/exercise_alternatives.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// «أجهزة وبدائل النادي» — for the gym's owner and coaches.
 ///
@@ -587,7 +586,8 @@ class GymTrainingTile extends ConsumerWidget {
                 color: Ax.fill,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: AppIcon(AppIcons.workoutToday, size: (16.sp) * 1.3),
+              child: AppGlyph(PhosphorIconsDuotone.barbell,
+                  color: Ax.orangeText, size: 16.sp),
             ),
             SizedBox(width: 3.w),
             Expanded(

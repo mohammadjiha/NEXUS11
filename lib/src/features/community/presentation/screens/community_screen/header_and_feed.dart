@@ -228,7 +228,11 @@ extension _HeaderAndFeed on CommunityScreen {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      AppIcon(AppIcons.aiChat, size: (40.sp) * 1.3),
+                      AppGlyph(
+                        PhosphorIconsDuotone.chats,
+                        size: 40.sp,
+                        color: Hp.line,
+                      ),
                       SizedBox(height: 2.h),
                       Text(
                         'no_posts_yet'.tr(context),

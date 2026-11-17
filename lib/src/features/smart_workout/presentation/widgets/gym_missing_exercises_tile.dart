@@ -7,7 +7,6 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../gym/models/exercise_model.dart' show cleanExerciseName;
 import '../../providers/exercise_prefs_provider.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// For the gym's staff: exercises members reported as "not at this gym".
 /// At [kMissingVotesToHide] reports an exercise leaves every plan the app
@@ -36,7 +35,11 @@ class GymMissingExercisesTile extends ConsumerWidget {
                 color: Ax.fill,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: AppIcon(AppIcons.shop, size: (16.sp) * 1.3),
+              child: AppGlyph(
+                PhosphorIconsDuotone.storefront,
+                color: Ax.orangeText,
+                size: 16.sp,
+              ),
             ),
             SizedBox(width: 3.w),
             Expanded(

@@ -13,7 +13,6 @@ import '../../../../core/widgets/pressable.dart';
 import '../../../profile/providers/body_metrics_provider.dart';
 import '../../../wearables/providers/wearables_provider.dart';
 import '../../../wearables/steps/step_service.dart' show StepBackground;
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'steps_detail_screen/top_bar.dart';
 part 'steps_detail_screen/stats_card.dart';

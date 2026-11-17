@@ -7,7 +7,6 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/nexus_athletic.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 class TrophyAnimationOverlay extends StatefulWidget {
   final int amount;
@@ -125,7 +124,11 @@ class _TrophyAnimationOverlayState extends State<TrophyAnimationOverlay> with Si
                           ),
                         ),
                         // Trophy Icon
-                        AppIcon(AppIcons.splitAdvanced, size: (50.sp) * 1.3),
+                        AppGlyph(
+                          PhosphorIconsDuotone.trophy,
+                          size: 50.sp,
+                          color: AppGlyphs.gold,
+                        ),
                       ],
                     ),
                     SizedBox(height: 2.h),

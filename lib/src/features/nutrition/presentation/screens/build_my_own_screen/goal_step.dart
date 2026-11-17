@@ -358,8 +358,12 @@ extension _GoalStep on _BuildMyOwnScreenState {
                         _buildGoalCard(
                           'bulk',
                           Padding(
-                            padding: EdgeInsets.all(1.6.w),
-                            child: AppIcon(AppIcons.goalBulk, size: 11.w),
+                            padding: EdgeInsets.all(3.2.w),
+                            child: Image.asset(
+                              'assets/images/gym.png',
+                              fit: BoxFit.contain,
+                              cacheWidth: decodePx(context, 8.6.w),
+                            ),
                           ),
                           // The tile tints stay: four different goals, four
                           // pieces of full-colour artwork. They identify the
@@ -373,8 +377,12 @@ extension _GoalStep on _BuildMyOwnScreenState {
                         _buildGoalCard(
                           'fat',
                           Padding(
-                            padding: EdgeInsets.all(1.6.w),
-                            child: AppIcon(AppIcons.goalFatLoss, size: 11.w),
+                            padding: EdgeInsets.all(3.2.w),
+                            child: Image.asset(
+                              'assets/images/burn.png',
+                              fit: BoxFit.contain,
+                              cacheWidth: decodePx(context, 8.6.w),
+                            ),
                           ),
                           NexusPalette.scoreLowBg,
                           'fat_loss'.tr(context),
@@ -383,9 +391,10 @@ extension _GoalStep on _BuildMyOwnScreenState {
                         ),
                         _buildGoalCard(
                           'maint',
-                          Padding(
-                            padding: EdgeInsets.all(1.6.w),
-                            child: AppIcon(AppIcons.goalMaintain, size: 11.w),
+                          AppGlyph(
+                            PhosphorIconsDuotone.scales,
+                            size: 24.sp,
+                            color: NexusPalette.scoreHigh,
                           ),
                           NexusPalette.scoreHighBg,
                           'maintenance_goal'.tr(context),
@@ -395,8 +404,12 @@ extension _GoalStep on _BuildMyOwnScreenState {
                         _buildGoalCard(
                           'custom',
                           Padding(
-                            padding: EdgeInsets.all(1.6.w),
-                            child: AppIcon(AppIcons.goalCustom, size: 11.w),
+                            padding: EdgeInsets.all(3.2.w),
+                            child: Image.asset(
+                              'assets/images/customization.png',
+                              fit: BoxFit.contain,
+                              cacheWidth: decodePx(context, 8.6.w),
+                            ),
                           ),
                           Hp.blueBg,
                           'custom_goal'.tr(context),

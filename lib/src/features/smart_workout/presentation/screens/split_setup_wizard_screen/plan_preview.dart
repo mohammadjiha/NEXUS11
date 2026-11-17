@@ -240,7 +240,8 @@ extension _PlanPreview on _SplitSetupWizardScreenState {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(children: [
-            AppIcon(AppIcons.splitAi, size: (18.sp) * 1.3),
+            AppGlyph(PhosphorIconsDuotone.lightbulb,
+                color: Hp.orangeText, size: 18.sp),
             SizedBox(width: 2.w),
             Text(
               L.t('Why this plan?', 'ليش هيك؟'),

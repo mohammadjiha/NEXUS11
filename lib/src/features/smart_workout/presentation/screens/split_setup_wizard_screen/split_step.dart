@@ -114,7 +114,7 @@ extension _SplitStep on _SplitSetupWizardScreenState {
               ),
               alignment: Alignment.center,
               child: switch (_splitImage(id)) {
-                final String image => AppIcon(image, size: 8.w),
+                final String image => AppIcon(image, size: 8.w, tintable: false),
                 null => AppGlyph(icon, size: 18.sp, color: Hp.inkSoft),
               },
             ),
@@ -357,15 +357,10 @@ extension _SplitStep on _SplitSetupWizardScreenState {
     return Hp.inkSoft;
   }
 
-  /// The photoreal icon for a split card, by split id.
+  /// The photoreal icon for a split card, where one exists.
   String? _splitImage(String id) => switch (id) {
     'ai_decide' => AppIcons.splitAi,
-    'fb' => AppIcons.splitFullBody,
-    'ul' => AppIcons.splitUpperLower,
-    'ppl' || 'ppl_ul' => AppIcons.splitPpl,
-    'bro_split' => AppIcons.splitBro,
     'advanced' => AppIcons.splitAdvanced,
-    'custom' => AppIcons.splitCustom,
     _ => null,
   };
 }

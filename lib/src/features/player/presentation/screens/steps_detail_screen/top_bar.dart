@@ -103,7 +103,11 @@ extension _StepsDetailScreenStateTopBar on _StepsDetailScreenState {
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: AppIcon(AppIcons.steps, size: (17.sp) * 1.3),
+                        child: AppGlyph(
+                          PhosphorIconsDuotone.personSimpleWalk,
+                          size: 17.sp,
+                          color: Hp.orange,
+                        ),
                       ),
                       SizedBox(height: 1.h),
                       FittedBox(

@@ -194,7 +194,7 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                         size: 15.sp,
                         color: Ax.blueText,
                       )
-                    : AppIcon(AppIcons.planCycle, size: 7.w),
+                    : AppIcon(AppIcons.planCycle, size: 7.w, tintable: false),
               ),
               SizedBox(width: 2.8.w),
               Expanded(

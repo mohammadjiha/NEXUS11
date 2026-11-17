@@ -12,7 +12,6 @@ import '../../../gym/models/exercise_model.dart';
 import '../../../gym/presentation/screens/exercises_screen.dart'
     show localizeMuscleGroup;
 import '../../providers/my_plan_provider.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// The player's saved exercises, grouped by muscle.
 ///
@@ -290,7 +289,11 @@ class FavoritesScreen extends ConsumerWidget {
                 color: Hp.orangeBg,
                 borderRadius: BorderRadius.circular(4.w),
               ),
-              child: AppIcon(AppIcons.workoutToday, size: (19.sp) * 1.3),
+              child: AppGlyph(
+                PhosphorIconsDuotone.barbell,
+                color: Hp.orangeText,
+                size: 19.sp,
+              ),
             ),
             SizedBox(width: 3.4.w),
             Expanded(

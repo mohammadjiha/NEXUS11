@@ -8,7 +8,6 @@ import '../../../../core/design/home_palette.dart';
 import '../../../smart_workout/presentation/widgets/exercise_feedback_sheet.dart';
 import '../../domain/models/ai_coach_report.dart';
 import 'ai_coach_live_screen.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// The form check's result, in the home palette: light page, white cards,
 /// indigo for the score and anything you press.
@@ -470,7 +469,7 @@ class AICoachReportScreen extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppIcon(AppIcons.splitAi, size: (15.sp) * 1.3),
+                  AppGlyph(PhosphorIconsDuotone.lightbulb, color: Hp.goodText, size: 15.sp),
                   SizedBox(width: 2.5.w),
                   Expanded(
                     child: Text.rich(

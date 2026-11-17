@@ -22,7 +22,6 @@ import '../../../library_submissions/presentation/suggest_food_screen.dart';
 import '../../data/food_repository.dart';
 import '../../domain/models/meal_scan.dart';
 import '../../providers/ai_food_provider.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'ai_food_scanner_screen/pick_image.dart';
 part 'ai_food_scanner_screen/totals_card.dart';

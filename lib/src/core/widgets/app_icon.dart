@@ -2,99 +2,77 @@ import 'package:flutter/material.dart';
 import 'package:nexus/src/core/design/home_palette.dart';
 import '../utils/image_decode.dart';
 
-/// Paths to the icon images under assets/icons/.
+/// Paths to the PNG icons under assets/icons/.
 ///
 /// Kept in one place so a swapped file only has to be renamed on disk, and so
 /// a typo'd path fails here rather than silently rendering an empty box.
-///
-/// Every file is a photoreal 3D render on a transparent background, 256x256
-/// WebP (10-25 KB each). They carry their own colours, so [AppIcon] does not
-/// tint them.
 class AppIcons {
   const AppIcons._();
 
   static const _base = 'assets/icons';
 
   // Nutrition
-  static const aiPlan = '$_base/ai-plan.webp';
-  static const coachPlan = '$_base/coach-plan.webp';
-  static const customPlan = '$_base/custom-plan.webp';
-  static const foodSearch = '$_base/food-search.webp';
-  static const supplements = '$_base/supplements.webp';
+  static const aiPlan = '$_base/ai-plan.png';
+  static const coachPlan = '$_base/coach-plan.png';
+  static const customPlan = '$_base/custom-plan.png';
+  static const foodSearch = '$_base/food-search.png';
+  static const supplements = '$_base/supplements.png';
 
-  // Hub and the «+» sheet
-  static const foodScan = '$_base/food-scan.webp';
-  static const formCoach = '$_base/form-coach.webp';
-  static const aiTracking = '$_base/ai-tracking.webp';
-  static const aiChat = '$_base/ai-chat.webp';
-  static const exercises = '$_base/exercises.webp';
-  static const profile = '$_base/profile.webp';
-  static const shop = '$_base/shop.webp';
-  static const humanCoach = '$_base/human-coach.webp';
+  // Hub
+  static const foodScan = '$_base/food-scan.png';
+  static const formCoach = '$_base/form-coach.png';
+  static const aiTracking = '$_base/ai-tracking.png';
+  static const aiChat = '$_base/ai-chat.png';
+  static const exercises = '$_base/exercises.png';
+  static const profile = '$_base/profile.png';
+  static const shop = '$_base/shop.png';
+  static const humanCoach = '$_base/human-coach.png';
 
-  // Workout
+  // Photoreal 3D renders (WebP, full colour: pass tintable: false).
   static const workoutToday = '$_base/workout-today.webp';
   static const restDay = '$_base/rest-day.webp';
   static const workoutAiPlan = '$_base/workout-ai-plan.webp';
   static const workoutDone = '$_base/workout-done.webp';
-  static const restTimer = '$_base/rest-timer.webp';
-  static const plateCalculator = '$_base/plate-calculator.webp';
-  static const spotMe = '$_base/spot-me.webp';
-  static const machineScan = '$_base/machine-scan.webp';
-  static const watchForm = '$_base/watch-form.webp';
-
-  // Home metrics
+  static const humanCoach3d = '$_base/human-coach.webp';
+  static const aiChat3d = '$_base/ai-chat.webp';
+  static const aiTracking3d = '$_base/ai-tracking.webp';
+  static const steps = '$_base/steps.webp';
   static const calories = '$_base/calories.webp';
   static const heartRate = '$_base/heart-rate.webp';
   static const sleep = '$_base/sleep.webp';
   static const activeEnergy = '$_base/active-energy.webp';
-  static const steps = '$_base/steps.webp';
-  static const water = '$_base/water.webp';
-
-  // Plan wizard
-  static const levelBeginner = '$_base/level-beginner.webp';
-  static const levelAdvanced = '$_base/level-advanced.webp';
-  static const splitAi = '$_base/split-ai.webp';
-  static const splitFullBody = '$_base/split-full-body.webp';
-  static const splitUpperLower = '$_base/split-upper-lower.webp';
-  static const splitPpl = '$_base/split-ppl.webp';
-  static const splitBro = '$_base/split-bro.webp';
-  static const splitAdvanced = '$_base/split-advanced.webp';
-  static const splitCustom = '$_base/split-custom.webp';
-  static const focusMuscle = '$_base/focus-muscle.webp';
-
-  // Workout tab and home cards
-  static const welcomeGym = '$_base/welcome-gym.webp';
-  static const planCycle = '$_base/plan-cycle.webp';
-  static const introWeek = '$_base/intro-week.webp';
-  static const weeklyVolume = '$_base/weekly-volume.webp';
-
-  // Nutrition: «build my own» goals and macros
-  static const goalBulk = '$_base/goal-bulk.webp';
-  static const goalFatLoss = '$_base/goal-fat-loss.webp';
-  static const goalMaintain = '$_base/goal-maintain.webp';
-  static const goalCustom = '$_base/goal-custom.webp';
-  static const macroProtein = '$_base/macro-protein.webp';
-  static const macroCarbs = '$_base/macro-carbs.webp';
-  static const macroFat = '$_base/macro-fat.webp';
-
-  // Home: weather and the header
   static const weatherClear = '$_base/weather-clear.webp';
   static const weatherPartlyCloudy = '$_base/weather-partly-cloudy.webp';
   static const weatherSnow = '$_base/weather-snow.webp';
   static const weatherStorm = '$_base/weather-storm.webp';
-  static const notifications = '$_base/notifications.webp';
+  static const weatherCloudy = '$_base/weather-cloudy.webp';
+  static const weatherRain = '$_base/weather-rain.webp';
   static const calendar = '$_base/calendar.webp';
+  static const splitAi = '$_base/split-ai.webp';
+  static const splitAdvanced = '$_base/split-advanced.webp';
+  static const planCycle = '$_base/plan-cycle.webp';
+  static const introWeek = '$_base/intro-week.webp';
+  static const weeklyVolume = '$_base/weekly-volume.webp';
 }
 
-/// Renders an image from assets/icons at a consistent size.
+
+/// Renders a PNG icon from assets/icons at a consistent size.
 ///
-/// The set is full-colour artwork, so tinting is off by default: a [color]
-/// on a photoreal render would flatten it into a coloured blob. [tintable]
-/// stays for a future flat glyph that should take its card's colour.
+/// The set is deliberately mixed: some files are flat monochrome glyphs, some
+/// are thin outlines, some are full-colour 3D clipart. That's a design choice
+/// the app owner made knowingly.
 ///
-/// [scale] lets a subject that sits small inside its canvas be nudged up
-/// per-icon without touching the file.
+/// This widget does what can still be normalised without editing the artwork:
+///
+///  • **One size for all.** The source files are 512×512 but their subjects
+///    occupy very different fractions of the canvas, so identical box sizes
+///    still read as different weights. [scale] lets a too-small subject be
+///    nudged up per-icon without touching the file.
+///  • **Tint only where it's safe.** Monochrome glyphs are recoloured to match
+///    their card ([color]); colourful clipart is left alone, because tinting it
+///    would flatten it into a coloured blob.
+///
+/// Set [tintable] false for any icon that carries its own colours.
 class AppIcon extends StatelessWidget {
   final String asset;
   final double size;
@@ -114,7 +92,7 @@ class AppIcon extends StatelessWidget {
     super.key,
     this.size = 26,
     this.color,
-    this.tintable = false,
+    this.tintable = true,
     this.scale = 1.0,
   });
 
@@ -128,8 +106,9 @@ class AppIcon extends StatelessWidget {
           asset,
           width: size * scale,
           height: size * scale,
-          // Decode at the drawn size, not the file's 256x256, so a 24-point
-          // icon costs a few KB of RAM.
+          // Every icon file is 512x512 — 1 MB of RAM each once decoded, for a
+          // glyph drawn at about 24 points. Thirteen of them on the hub was
+          // thirteen megabytes of artwork that needs well under one.
           cacheWidth: decodePx(context, size * scale),
           fit: BoxFit.contain,
           color: tintable ? color : null,

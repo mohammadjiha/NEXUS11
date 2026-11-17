@@ -9,11 +9,11 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/services/reminder_defaults.dart';
 import '../../../../core/utils/report_error.dart';
 import '../../../../core/utils/subscription_action.dart';
-import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../features/auth/data/auth_repository.dart';

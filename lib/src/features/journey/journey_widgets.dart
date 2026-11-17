@@ -6,7 +6,6 @@ import 'package:sizer/sizer.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/nexus_athletic.dart';
-import '../../core/widgets/app_icon.dart';
 import '../../core/widgets/whatsapp_dues_button.dart';
 import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
@@ -245,17 +244,12 @@ class PlayerJourneyCard extends ConsumerWidget {
       decoration: Ax.card,
       child: Row(
         children: [
-          // The welcome card gets its photoreal wave; other messages keep
-          // their emoji badge.
-          if (emoji == '👋')
-            AppIcon(AppIcons.welcomeGym, size: 12.w)
-          else
-            AppGlyph.emoji(
-              emoji,
-              size: 6.w,
-              badge: true,
-              badgeSize: 12.w,
-            ),
+          AppGlyph.emoji(
+            emoji,
+            size: 6.w,
+            badge: true,
+            badgeSize: 12.w,
+          ),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(

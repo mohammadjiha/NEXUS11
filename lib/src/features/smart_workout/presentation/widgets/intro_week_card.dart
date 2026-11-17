@@ -31,7 +31,7 @@ class IntroWeekCard extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppIcon(AppIcons.introWeek, size: 9.w),
+          AppIcon(AppIcons.introWeek, size: 9.w, tintable: false),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(

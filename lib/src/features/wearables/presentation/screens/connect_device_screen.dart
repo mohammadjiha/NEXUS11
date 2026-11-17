@@ -11,7 +11,6 @@ import '../../providers/wearables_provider.dart';
 import '../../services/health_service.dart';
 import '../../services/health_sync_service.dart';
 import 'wearables_dashboard_screen.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// Connects to whichever watch the player already uses via its own
 /// companion app — Apple Watch, Samsung Galaxy Watch, Garmin, Fitbit, Wear
@@ -193,7 +192,7 @@ class _ConnectDeviceScreenState extends ConsumerState<ConnectDeviceScreen> {
               borderRadius: BorderRadius.circular(5.w),
             ),
             alignment: Alignment.center,
-            child: AppIcon(AppIcons.aiTracking, size: (28.sp) * 1.3),
+            child: AppGlyph(PhosphorIconsDuotone.watch, size: 28.sp, color: Hp.orange),
           ),
           SizedBox(height: 2.2.h),
           Text(

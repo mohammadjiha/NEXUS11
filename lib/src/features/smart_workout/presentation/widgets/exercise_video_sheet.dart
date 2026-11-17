@@ -15,7 +15,6 @@ import '../../../../core/widgets/ad_native_widget.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../gym/data/exercises_repository.dart';
 import '../../../gym/models/exercise_model.dart';
-import 'package:nexus/src/core/widgets/app_icon.dart';
 
 class ExerciseVideoSheet extends ConsumerStatefulWidget {
   final String exerciseName;
@@ -456,7 +455,11 @@ class _ExerciseVideoSheetState extends ConsumerState<ExerciseVideoSheet> {
                                     color: Hp.orangeBg,
                                     borderRadius: BorderRadius.circular(2.8.w),
                                   ),
-                                  child: AppIcon(AppIcons.splitAi, size: (15.sp) * 1.3),
+                                  child: AppGlyph(
+                                    PhosphorIconsDuotone.lightbulb,
+                                    size: 15.sp,
+                                    color: Hp.orangeText,
+                                  ),
                                 ),
                                 SizedBox(width: 2.8.w),
                                 Text(

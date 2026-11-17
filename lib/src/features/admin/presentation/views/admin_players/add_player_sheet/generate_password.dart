@@ -206,7 +206,11 @@ extension _AddPlayerSheetStateGeneratePassword on _AddPlayerSheetState {
             ),
             child: Row(
               children: [
-                AppIcon(AppIcons.calendar, size: (18.sp) * 1.3),
+                AppGlyph(
+                  PhosphorIconsDuotone.calendarCheck,
+                  color: Hp.goodText,
+                  size: 18.sp,
+                ),
                 SizedBox(width: 3.w),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,

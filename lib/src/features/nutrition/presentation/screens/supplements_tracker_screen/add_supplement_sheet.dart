@@ -263,7 +263,7 @@ class _AddSupplementSheetState extends State<_AddSupplementSheet> {
                         padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.7.h),
                         child: Row(
                           children: [
-                            AppIcon(AppIcons.notifications, size: (16.sp) * 1.3),
+                            AppGlyph(PhosphorIconsDuotone.bellRinging, size: 16.sp, color: Hp.orange),
                             SizedBox(width: 2.5.w),
                             Expanded(
                               child: Text(

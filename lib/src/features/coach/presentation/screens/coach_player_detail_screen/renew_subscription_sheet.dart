@@ -411,7 +411,11 @@ class _RenewSubscriptionSheetState
                       ),
                       child: Row(
                         children: [
-                          AppIcon(AppIcons.calendar, size: (20) * 1.3),
+                          const AppGlyph(
+                            PhosphorIconsDuotone.calendarCheck,
+                            color: Hp.good,
+                            size: 20,
+                          ),
                           SizedBox(width: 3.w),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
