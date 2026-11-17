@@ -112,7 +112,11 @@ extension _SplitStep on _SplitSetupWizardScreenState {
                 color: iconBg,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: AppGlyph(icon, size: 18.sp, color: Hp.inkSoft),
+              alignment: Alignment.center,
+              child: switch (_splitImage(id)) {
+                final String image => AppIcon(image, size: 8.w),
+                null => AppGlyph(icon, size: 18.sp, color: Hp.inkSoft),
+              },
             ),
             SizedBox(width: 3.w),
             Expanded(
@@ -352,4 +356,16 @@ extension _SplitStep on _SplitSetupWizardScreenState {
     if (category.contains('Triceps')) return Hp.warn;
     return Hp.inkSoft;
   }
+
+  /// The photoreal icon for a split card, by split id.
+  String? _splitImage(String id) => switch (id) {
+    'ai_decide' => AppIcons.splitAi,
+    'fb' => AppIcons.splitFullBody,
+    'ul' => AppIcons.splitUpperLower,
+    'ppl' || 'ppl_ul' => AppIcons.splitPpl,
+    'bro_split' => AppIcons.splitBro,
+    'advanced' => AppIcons.splitAdvanced,
+    'custom' => AppIcons.splitCustom,
+    _ => null,
+  };
 }

@@ -221,7 +221,16 @@ extension _LevelStep on _SplitSetupWizardScreenState {
                 color: iconBg,
                 borderRadius: BorderRadius.circular(3.w),
               ),
-              child: AppGlyph(icon, size: 18.sp, color: iconColor),
+              alignment: Alignment.center,
+              child: AppIcon(
+                switch (id) {
+                  'beginner' => AppIcons.levelBeginner,
+                  'advanced' => AppIcons.levelAdvanced,
+                  // Stand-in until a level-intermediate render exists.
+                  _ => AppIcons.exercises,
+                },
+                size: 8.w,
+              ),
             ),
             SizedBox(width: 3.w),
             Expanded(

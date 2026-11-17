@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/split_setup_provider.dart';
@@ -186,13 +187,14 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                   color: pos.deload ? Ax.blueBg : Ax.orangeBg,
                   shape: BoxShape.circle,
                 ),
-                child: AppGlyph(
-                  pos.deload
-                      ? PhosphorIconsDuotone.flowerLotus
-                      : PhosphorIconsDuotone.chartLine,
-                  size: 15.sp,
-                  color: pos.deload ? Ax.blueText : Ax.orangeText,
-                ),
+                alignment: Alignment.center,
+                child: pos.deload
+                    ? AppGlyph(
+                        PhosphorIconsDuotone.flowerLotus,
+                        size: 15.sp,
+                        color: Ax.blueText,
+                      )
+                    : AppIcon(AppIcons.planCycle, size: 7.w),
               ),
               SizedBox(width: 2.8.w),
               Expanded(

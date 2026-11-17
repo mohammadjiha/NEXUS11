@@ -50,6 +50,24 @@ class AppIcons {
   static const activeEnergy = '$_base/active-energy.webp';
   static const steps = '$_base/steps.webp';
   static const water = '$_base/water.webp';
+
+  // Plan wizard
+  static const levelBeginner = '$_base/level-beginner.webp';
+  static const levelAdvanced = '$_base/level-advanced.webp';
+  static const splitAi = '$_base/split-ai.webp';
+  static const splitFullBody = '$_base/split-full-body.webp';
+  static const splitUpperLower = '$_base/split-upper-lower.webp';
+  static const splitPpl = '$_base/split-ppl.webp';
+  static const splitBro = '$_base/split-bro.webp';
+  static const splitAdvanced = '$_base/split-advanced.webp';
+  static const splitCustom = '$_base/split-custom.webp';
+  static const focusMuscle = '$_base/focus-muscle.webp';
+
+  // Workout tab and home cards
+  static const welcomeGym = '$_base/welcome-gym.webp';
+  static const planCycle = '$_base/plan-cycle.webp';
+  static const introWeek = '$_base/intro-week.webp';
+  static const weeklyVolume = '$_base/weekly-volume.webp';
 }
 
 /// Renders an image from assets/icons at a consistent size.
