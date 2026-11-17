@@ -17,13 +17,14 @@ import '../user/models/user_model.dart';
 import 'admin_desktop_login_screen.dart';
 import 'admin_desktop_shell.dart';
 
-/// Widest the content area of the desktop layout is drawn.
+/// Width of the frame the phone's admin views and sheets are measured in.
 ///
-/// Every admin screen sizes itself with Sizer — paddings, fonts and icons are
-/// a percentage of the area it is measured in. Up to this width that reads
-/// like a roomy tablet; across a 1920px monitor it would be enormous, so the
-/// content stops growing here and the rest is background.
-const double kAdminDesktopMaxWidth = 820;
+/// Those widgets size themselves with Sizer — paddings, fonts and icons are a
+/// percentage of the frame. At this width they read like a small tablet;
+/// across a 1920px monitor they would be enormous. The desktop pages
+/// themselves (overview, players, finance) use fixed sizes and fill the
+/// window.
+const double kAdminDesktopMaxWidth = 640;
 
 /// Roles allowed into the desktop admin program.
 bool isClubAdminRole(String? role) {

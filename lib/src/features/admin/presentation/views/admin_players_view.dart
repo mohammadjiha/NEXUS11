@@ -142,3 +142,26 @@ class _AdminPlayersViewState extends ConsumerState<AdminPlayersView> {
   /// Lets the extensions in the part files call [setState].
   void _rebuild(VoidCallback fn) => setState(fn);
 }
+
+/// Opens the phone app's player sheet (details, subscription, payments,
+/// freeze, password…) for [player]. Public so the desktop admin program's
+/// players table can open exactly the same sheet as the phone.
+void showAdminPlayerDetailSheet(
+  BuildContext context,
+  WidgetRef ref,
+  UserModel player,
+  String gymId,
+) {
+  showModalBottomSheet<void>(
+    useSafeArea: true,
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => _PlayerDetailSheet(
+      player: player,
+      gymId: gymId,
+      adminRepo: ref.read(adminRepositoryProvider),
+      onRefresh: () => ref.invalidate(adminPlayersProvider(gymId)),
+    ),
+  );
+}

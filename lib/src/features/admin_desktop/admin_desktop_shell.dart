@@ -6,28 +6,25 @@ import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/locale_provider.dart';
 import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
-import '../../core/widgets/fade_indexed_stack.dart';
 import '../admin/presentation/screens/admin_dashboard_screen.dart'
     show adminBottomNavProvider;
-import '../admin/presentation/views/admin_finance_view.dart';
 import '../admin/presentation/views/admin_more_view.dart';
 import '../admin/presentation/views/admin_notifications_view.dart';
-import '../admin/presentation/views/admin_overview_view.dart';
-import '../admin/presentation/views/admin_players_view.dart';
 import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
 import 'admin_desktop_app.dart' show kAdminDesktopMaxWidth;
+import 'desktop_finance_page.dart';
+import 'desktop_overview_page.dart';
+import 'desktop_players_page.dart';
 
-/// The desktop layout of the club admin: a fixed sidebar for the five
-/// sections instead of the phone's floating bottom bar, and the section
-/// itself in a wide content area.
+/// The desktop layout of the club admin: a fixed sidebar instead of the
+/// phone's floating bottom bar, and desktop pages built for a wide window —
+/// Overview, Players and Finance are tables and stat tiles made for the
+/// desktop; Notifications and «More» are still the phone views, framed.
 ///
-/// The sections are the phone app's own admin views, unchanged. They are
-/// measured by Sizer against the content area only (never the sidebar or the
-/// whole window), so on a desktop they lay out like a roomy tablet. They
-/// switch sections through [adminBottomNavProvider], the same provider the
-/// phone's bottom bar uses, so a card that jumps to «Players» moves the
-/// sidebar's selection too.
+/// Sections switch through [adminBottomNavProvider], the same provider the
+/// phone's bottom bar uses, so anything that jumps to a section (a stat tile,
+/// a card in a phone view) moves the sidebar's selection too.
 class AdminDesktopShell extends ConsumerWidget {
   const AdminDesktopShell({super.key, required this.user});
 
@@ -51,50 +48,77 @@ class AdminDesktopShell extends ConsumerWidget {
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
-                final width = constraints.maxWidth < kAdminDesktopMaxWidth
-                    ? constraints.maxWidth
-                    : kAdminDesktopMaxWidth;
                 final height = constraints.maxHeight;
-                final mq = MediaQuery.of(context);
-                return Align(
-                  alignment: Alignment.topCenter,
-                  child: SizedBox(
-                    width: width,
-                    height: height,
-                    child: MediaQuery(
-                      // Screens that read MediaQuery.size see the content
-                      // area, not the whole window.
-                      data: mq.copyWith(
-                        size: Size(width, height),
-                        padding: EdgeInsets.zero,
-                        viewPadding: EdgeInsets.zero,
-                      ),
-                      child: ClipRect(
+                return Stack(
+                  children: [
+                    // Sizer has to be measured somewhere before any phone
+                    // sheet or dialog opens (player details, add player…),
+                    // because they size themselves with it. This invisible
+                    // box gives them the same tablet-sized frame as the two
+                    // phone views below.
+                    Offstage(
+                      child: SizedBox(
+                        width: kAdminDesktopMaxWidth,
+                        height: height,
                         child: Sizer(
-                          builder: (context, orientation, deviceType) =>
-                              FadeIndexedStack(
-                                // Re-create the views when the language changes,
-                                // as the phone dashboard does.
-                                key: ValueKey(lang),
-                                index: index,
-                                children: const [
-                                  AdminOverviewView(),
-                                  AdminPlayersView(),
-                                  AdminFinanceView(),
-                                  AdminNotificationsView(),
-                                  AdminMoreView(),
-                                ],
-                              ),
+                          builder: (_, _, _) => const SizedBox.shrink(),
                         ),
                       ),
                     ),
-                  ),
+                    IndexedStack(
+                      key: ValueKey(lang),
+                      index: index,
+                      sizing: StackFit.expand,
+                      children: [
+                        DesktopOverviewPage(user: user),
+                        DesktopPlayersPage(user: user),
+                        DesktopFinancePage(user: user),
+                        const _PhoneFrame(child: AdminNotificationsView()),
+                        const _PhoneFrame(child: AdminMoreView()),
+                      ],
+                    ),
+                  ],
                 );
               },
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Notifications and «More» are still the phone views: drawn centred in a
+/// tablet-wide frame, measured by Sizer against that frame only.
+class _PhoneFrame extends StatelessWidget {
+  const _PhoneFrame({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth < kAdminDesktopMaxWidth
+            ? constraints.maxWidth
+            : kAdminDesktopMaxWidth;
+        final height = constraints.maxHeight;
+        final mq = MediaQuery.of(context);
+        return Align(
+          alignment: Alignment.topCenter,
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: MediaQuery(
+              data: mq.copyWith(
+                size: Size(width, height),
+                padding: EdgeInsets.zero,
+                viewPadding: EdgeInsets.zero,
+              ),
+              child: ClipRect(child: Sizer(builder: (_, _, _) => child)),
+            ),
+          ),
+        );
+      },
     );
   }
 }
