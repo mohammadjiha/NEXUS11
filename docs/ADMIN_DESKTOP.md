@@ -28,3 +28,6 @@
   flutter build windows --release -t lib/main_admin.dart
   ```
   الناتج: `build\windows\x64\runner\Release\`.
+- لازم يكون **NuGet** على الـ PATH (مكتبة WebView بتحتاجه)، و**Developer Mode** مفعّل بالويندوز.
+- مع Visual Studio الجديد (MSVC 14.4x أو أحدث) ضيف بعد سطر `cmake_policy(...)` بـ `windows\CMakeLists.txt`:
+  `add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)`

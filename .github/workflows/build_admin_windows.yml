@@ -62,7 +62,8 @@ jobs:
           # Exe name.
           $cmake = "windows/CMakeLists.txt"
           (Get-Content $cmake -Raw) `
-            -replace 'set\(BINARY_NAME "nexus"\)', 'set(BINARY_NAME "NEXUS_Admin")' |
+            -replace 'set\(BINARY_NAME "nexus"\)', 'set(BINARY_NAME "NEXUS_Admin")' `
+            -replace 'cmake_policy\(VERSION 3\.14\.\.\.3\.25\)', "cmake_policy(VERSION 3.14...3.25)`n# flutter_inappwebview_windows (pulled in by youtube_player_flutter) still`n# uses <experimental/coroutine>, which MSVC 14.4x+ turns into a hard error.`nadd_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)" |
             Set-Content $cmake
 
           # File properties shown by Windows.
