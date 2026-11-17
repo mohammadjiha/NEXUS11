@@ -147,13 +147,12 @@ class _StatusPills extends ConsumerWidget {
     child: AppGlyph(icon, size: NxIconSize.sm, color: Colors.white),
   );
 
-  /// The photoreal render for a WMO weather code, where one exists. Cloudy,
-  /// fog and rain have none yet and keep the tinted glyph disc.
+  /// The photoreal render for a WMO weather code; fog shares the cloudy one.
   static String? _weatherImage(int code) => switch (code) {
     0 => AppIcons.weatherClear,
     1 || 2 => AppIcons.weatherPartlyCloudy,
-    3 || 45 || 48 => null,
-    >= 51 && <= 67 || >= 80 && <= 82 => null,
+    3 || 45 || 48 => AppIcons.weatherCloudy,
+    >= 51 && <= 67 || >= 80 && <= 82 => AppIcons.weatherRain,
     >= 71 && <= 77 || 85 || 86 => AppIcons.weatherSnow,
     >= 95 => AppIcons.weatherStorm,
     _ => AppIcons.weatherPartlyCloudy,

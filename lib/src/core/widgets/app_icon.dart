@@ -45,6 +45,11 @@ class AppIcons {
   static const weatherPartlyCloudy = '$_base/weather-partly-cloudy.webp';
   static const weatherSnow = '$_base/weather-snow.webp';
   static const weatherStorm = '$_base/weather-storm.webp';
+  static const weatherCloudy = '$_base/weather-cloudy.webp';
+  static const weatherRain = '$_base/weather-rain.webp';
+  static const calendar = '$_base/calendar.webp';
+  static const splitAi = '$_base/split-ai.webp';
+  static const splitAdvanced = '$_base/split-advanced.webp';
   static const planCycle = '$_base/plan-cycle.webp';
   static const introWeek = '$_base/intro-week.webp';
   static const weeklyVolume = '$_base/weekly-volume.webp';
