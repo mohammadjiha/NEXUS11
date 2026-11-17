@@ -6,6 +6,7 @@ import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
 import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/design/nexus_athletic.dart';
+import '../../../../core/design/home_palette.dart';
 import '../../providers/coach_plan_provider.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/workout_history_provider.dart';
@@ -184,7 +185,7 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                 width: 9.w,
                 height: 9.w,
                 decoration: BoxDecoration(
-                  color: pos.deload ? Ax.blueBg : Ax.orangeBg,
+                  color: pos.deload ? Ax.blueBg : Hp.blueBg,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -234,7 +235,7 @@ class _PlanBlockCardState extends ConsumerState<PlanBlockCard> {
                       color: w < pos.week
                           ? Ax.ink
                           : w == pos.week
-                              ? (pos.deload ? Ax.blue : Ax.orange)
+                              ? (pos.deload ? Ax.blue : Hp.blue)
                               : Ax.fill,
                       borderRadius: BorderRadius.circular(99),
                     ),
