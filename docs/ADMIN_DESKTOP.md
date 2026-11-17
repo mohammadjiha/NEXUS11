@@ -22,12 +22,12 @@
 - المدخل: `lib/main_admin.dart`. ما بيشغّل إعلانات، Stripe، إشعارات، عدّاد خطوات، App Check ولا Crashlytics.
 - الشاشات معروضة بعمود بعرض 500 بكسل بنص الشباك، لأن كل شاشات الأدمن مبنية بـ Sizer (نِسَب من الشاشة).
 - المستودع ما فيه مجلد `windows/`: الـ workflow بيولّده وقت البناء ويضبط اسم البرنامج والأيقونة وحجم الشباك.
-- بناء محلي على جهاز ويندوز فيه Flutter و Visual Studio (Desktop development with C++):
+- بناء محلي على جهاز ويندوز فيه Flutter و Visual Studio (Desktop development with C++)، ومن Individual components علّم كمان على **C++ ATL for latest build tools** (مكتبات الإشعارات والتخزين الآمن بدها atlbase.h):
   ```
   flutter create --platforms=windows --project-name nexus --org com.nexus .
   flutter build windows --release -t lib/main_admin.dart
   ```
   الناتج: `build\windows\x64\runner\Release\`.
 - لازم يكون **NuGet** على الـ PATH (مكتبة WebView بتحتاجه)، و**Developer Mode** مفعّل بالويندوز.
-- مع Visual Studio الجديد (MSVC 14.4x أو أحدث) ضيف بعد سطر `cmake_policy(...)` بـ `windows\CMakeLists.txt`:
+- مع Visual Studio الجديد (MSVC 14.4x أو أحدث) ضيف (بيغطي كل المكتبات لأنه على مستوى المشروع) بعد سطر `cmake_policy(...)` بـ `windows\CMakeLists.txt`:
   `add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)`
