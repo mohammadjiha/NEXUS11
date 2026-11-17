@@ -19,6 +19,7 @@ import '../../../../core/design/home_palette.dart';
 import '../../../../core/utils/debounce.dart';
 import '../../../../core/utils/phone_utils.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../../core/widgets/side_panel_scope.dart';
 import '../../../../core/widgets/skeleton.dart';
 import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
@@ -165,3 +166,17 @@ void showAdminPlayerDetailSheet(
     ),
   );
 }
+
+/// The player sheet itself, for hosts that present it their own way (the
+/// desktop admin program shows it in a side panel).
+Widget adminPlayerDetailSheet(WidgetRef ref, UserModel player, String gymId) =>
+    _PlayerDetailSheet(
+      player: player,
+      gymId: gymId,
+      adminRepo: ref.read(adminRepositoryProvider),
+      onRefresh: () => ref.invalidate(adminPlayersProvider(gymId)),
+    );
+
+/// The add-player form itself, for hosts that present it their own way.
+Widget addPlayerSheetForGym({required String gymId, VoidCallback? onAdded}) =>
+    _AddPlayerSheet(gymId: gymId, onAdded: onAdded ?? () {});

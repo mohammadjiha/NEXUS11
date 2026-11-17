@@ -154,3 +154,33 @@ class AdminMoreView extends ConsumerWidget {
 }
 
 // ─── Coach Detail Sheet ───────────────────────────────────────────────────────
+
+/// The phone sheets of «More», for hosts that present them their own way
+/// (the desktop admin program shows them in a side panel).
+Widget adminCoachDetailSheet(
+  WidgetRef ref,
+  UserModel coach,
+  List<UserModel> allPlayers,
+  String gymId,
+) => _CoachDetailSheet(
+  coach: coach,
+  assignedPlayers:
+      allPlayers.where((p) => p.assignedCoachUid == coach.uid).toList(),
+  allPlayers: allPlayers,
+  gymId: gymId,
+  adminRepo: ref.read(adminRepositoryProvider),
+  onRefresh: () {
+    ref.invalidate(adminCoachesProvider(gymId));
+    ref.invalidate(adminPlayersProvider(gymId));
+  },
+);
+
+Widget adminGymSettingsSheet(WidgetRef ref, String gymId) => _GymSettingsSheet(
+  gymId: gymId,
+  adminRepo: ref.read(adminRepositoryProvider),
+);
+
+Widget adminInviteCoachSheet(WidgetRef ref, String gymId) => _InviteCoachSheet(
+  gymId: gymId,
+  onInvited: () => ref.invalidate(adminCoachesProvider(gymId)),
+);

@@ -51,15 +51,27 @@ PlayerStatus statusOf(UserModel p, [DateTime? now]) {
   )) {
     return PlayerStatus.frozen;
   }
-  final end = p.subscriptionEnd;
+  final end = validEnd(p);
   if (end == null) return PlayerStatus.noPlan;
   if (isSubscriptionOver(end, n)) return PlayerStatus.expired;
   if (daysLeft(p, n)! <= 7) return PlayerStatus.expiring;
   return PlayerStatus.active;
 }
 
-int? daysLeft(UserModel p, [DateTime? now]) {
+/// The subscription end, or null when there is none or it is a typo such as
+/// the year 0226 — a mistyped year would otherwise read as «ended 657,000
+/// days ago».
+DateTime? validEnd(UserModel p) {
   final end = p.subscriptionEnd;
+  if (end == null || end.year < 2000 || end.year > 2100) return null;
+  return end;
+}
+
+/// Whether the player has an end date that cannot be right (see [validEnd]).
+bool hasBadEnd(UserModel p) => p.subscriptionEnd != null && validEnd(p) == null;
+
+int? daysLeft(UserModel p, [DateTime? now]) {
+  final end = validEnd(p);
   if (end == null) return null;
   final n = now ?? DateTime.now();
   return effectiveSubscriptionEnd(end).difference(n).inDays;
@@ -322,12 +334,23 @@ class DesktopTable extends StatelessWidget {
     required this.rows,
     this.onRowTap,
     this.emptyText,
+    this.sortColumn,
+    this.sortAscending = true,
+    this.onSort,
   });
 
   final List<(String, int)> columns;
   final List<List<Widget>> rows;
   final void Function(int index)? onRowTap;
   final String? emptyText;
+
+  /// The column the rows are sorted by, shown with an arrow in its header.
+  final int? sortColumn;
+  final bool sortAscending;
+
+  /// Called with a column index when its header is clicked; null makes the
+  /// headers plain labels.
+  final void Function(int column)? onSort;
 
   @override
   Widget build(BuildContext context) {
@@ -359,15 +382,7 @@ class DesktopTable extends StatelessWidget {
             borderRadius: BorderRadius.circular(10),
           ),
           child: row([
-            for (final c in columns)
-              Text(
-                c.$1,
-                style: const TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: Hp.muted,
-                ),
-              ),
+            for (var i = 0; i < columns.length; i++) _header(i),
           ], header: true),
         ),
         if (rows.isEmpty)
@@ -390,6 +405,41 @@ class DesktopTable extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+extension on DesktopTable {
+  Widget _header(int i) {
+    final sorted = sortColumn == i;
+    final label = Text(
+      columns[i].$1,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w800,
+        color: sorted ? Hp.ink : Hp.muted,
+      ),
+    );
+    if (onSort == null || columns[i].$1.isEmpty) return label;
+    return InkWell(
+      borderRadius: BorderRadius.circular(6),
+      onTap: () => onSort!(i),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Flexible(child: label),
+          const SizedBox(width: 4),
+          Icon(
+            sorted
+                ? (sortAscending ? Icons.arrow_upward : Icons.arrow_downward)
+                : Icons.unfold_more,
+            size: 14,
+            color: sorted ? Hp.ink : Hp.muted,
+          ),
+        ],
+      ),
     );
   }
 }

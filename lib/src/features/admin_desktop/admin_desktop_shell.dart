@@ -8,19 +8,19 @@ import '../../core/design/app_glyph.dart';
 import '../../core/design/home_palette.dart';
 import '../admin/presentation/screens/admin_dashboard_screen.dart'
     show adminBottomNavProvider;
-import '../admin/presentation/views/admin_more_view.dart';
-import '../admin/presentation/views/admin_notifications_view.dart';
 import '../auth/data/auth_repository.dart';
 import '../user/models/user_model.dart';
 import 'admin_desktop_app.dart' show kAdminDesktopMaxWidth;
 import 'desktop_finance_page.dart';
+import 'desktop_notifications_page.dart';
 import 'desktop_overview_page.dart';
 import 'desktop_players_page.dart';
+import 'desktop_settings_page.dart';
 
 /// The desktop layout of the club admin: a fixed sidebar instead of the
-/// phone's floating bottom bar, and desktop pages built for a wide window —
-/// Overview, Players and Finance are tables and stat tiles made for the
-/// desktop; Notifications and «More» are still the phone views, framed.
+/// phone's floating bottom bar, and pages built for a wide window — tables,
+/// stat tiles and side panels instead of the phone's lists and bottom
+/// sheets.
 ///
 /// Sections switch through [adminBottomNavProvider], the same provider the
 /// phone's bottom bar uses, so anything that jumps to a section (a stat tile,
@@ -52,10 +52,9 @@ class AdminDesktopShell extends ConsumerWidget {
                 return Stack(
                   children: [
                     // Sizer has to be measured somewhere before any phone
-                    // sheet or dialog opens (player details, add player…),
-                    // because they size themselves with it. This invisible
-                    // box gives them the same tablet-sized frame as the two
-                    // phone views below.
+                    // widget builds, because they size themselves with it.
+                    // Side panels measure their own frame; this invisible
+                    // box covers anything else.
                     Offstage(
                       child: SizedBox(
                         width: kAdminDesktopMaxWidth,
@@ -73,8 +72,8 @@ class AdminDesktopShell extends ConsumerWidget {
                         DesktopOverviewPage(user: user),
                         DesktopPlayersPage(user: user),
                         DesktopFinancePage(user: user),
-                        const _PhoneFrame(child: AdminNotificationsView()),
-                        const _PhoneFrame(child: AdminMoreView()),
+                        DesktopNotificationsPage(user: user),
+                        DesktopSettingsPage(user: user),
                       ],
                     ),
                   ],
@@ -88,53 +87,23 @@ class AdminDesktopShell extends ConsumerWidget {
   }
 }
 
-/// Notifications and «More» are still the phone views: drawn centred in a
-/// tablet-wide frame, measured by Sizer against that frame only.
-class _PhoneFrame extends StatelessWidget {
-  const _PhoneFrame({required this.child});
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final width = constraints.maxWidth < kAdminDesktopMaxWidth
-            ? constraints.maxWidth
-            : kAdminDesktopMaxWidth;
-        final height = constraints.maxHeight;
-        final mq = MediaQuery.of(context);
-        return Align(
-          alignment: Alignment.topCenter,
-          child: SizedBox(
-            width: width,
-            height: height,
-            child: MediaQuery(
-              data: mq.copyWith(
-                size: Size(width, height),
-                padding: EdgeInsets.zero,
-                viewPadding: EdgeInsets.zero,
-              ),
-              child: ClipRect(child: Sizer(builder: (_, _, _) => child)),
-            ),
-          ),
-        );
-      },
-    );
-  }
-}
-
 class _NavEntry {
-  const _NavEntry(this.icon, this.labelKey);
+  const _NavEntry(this.icon, this.en, this.ar);
   final DuoIcon icon;
-  final String labelKey;
+  final String en;
+  final String ar;
 }
 
 const _entries = [
-  _NavEntry(PhosphorIconsDuotone.chartPieSlice, 'admin_nav_overview'),
-  _NavEntry(PhosphorIconsDuotone.users, 'admin_nav_players'),
-  _NavEntry(PhosphorIconsDuotone.wallet, 'admin_nav_finance'),
-  _NavEntry(PhosphorIconsDuotone.bell, 'admin_nav_notifs'),
-  _NavEntry(PhosphorIconsDuotone.squaresFour, 'admin_nav_more'),
+  _NavEntry(PhosphorIconsDuotone.chartPieSlice, 'Overview', 'الملخص'),
+  _NavEntry(PhosphorIconsDuotone.users, 'Players', 'اللاعبين'),
+  _NavEntry(PhosphorIconsDuotone.wallet, 'Finance', 'المالية'),
+  _NavEntry(PhosphorIconsDuotone.bell, 'Notifications', 'الإشعارات'),
+  _NavEntry(
+    PhosphorIconsDuotone.storefront,
+    'Club & settings',
+    'النادي والإعدادات',
+  ),
 ];
 
 class _Sidebar extends ConsumerWidget {
@@ -193,7 +162,7 @@ class _Sidebar extends ConsumerWidget {
               for (var i = 0; i < _entries.length; i++)
                 _NavItem(
                   icon: _entries[i].icon,
-                  label: _entries[i].labelKey.tr(context),
+                  label: L.t(_entries[i].en, _entries[i].ar),
                   selected: i == selected,
                   onTap: () =>
                       ref.read(adminBottomNavProvider.notifier).setIndex(i),

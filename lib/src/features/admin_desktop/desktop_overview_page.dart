@@ -6,9 +6,8 @@ import '../../core/design/home_palette.dart';
 import '../admin/data/admin_repository.dart';
 import '../admin/presentation/screens/admin_dashboard_screen.dart'
     show adminBottomNavProvider;
-import '../admin/presentation/views/admin_players_view.dart'
-    show showAdminPlayerDetailSheet;
 import '../user/models/user_model.dart';
+import 'desktop_players_page.dart';
 import 'desktop_widgets.dart';
 
 /// «الملخص» on the desktop: the club's numbers at a glance, then the two
@@ -35,6 +34,11 @@ class DesktopOverviewPage extends ConsumerWidget {
         ref.watch(todayCheckInsProvider(gymId)).asData?.value ?? const [];
 
     void goTo(int i) => ref.read(adminBottomNavProvider.notifier).setIndex(i);
+    // A players tile opens the table filtered to the players it counts.
+    void goToPlayers(PlayerStatus? s) {
+      ref.read(desktopPlayersFilterProvider.notifier).set(s);
+      goTo(1);
+    }
 
     final name = (user.firstName ?? '').trim();
     return DesktopPage(
@@ -86,7 +90,7 @@ class DesktopOverviewPage extends ConsumerWidget {
                       label: L.t('Players', 'اللاعبين'),
                       value: '${players.length}',
                       icon: Icons.groups_outlined,
-                      onTap: () => goTo(1),
+                      onTap: () => goToPlayers(null),
                     ),
                     StatTile(
                       label: L.t('Active', 'فعّالين'),
@@ -94,7 +98,7 @@ class DesktopOverviewPage extends ConsumerWidget {
                       icon: Icons.check_circle_outline,
                       color: Hp.goodText,
                       background: Hp.goodBg,
-                      onTap: () => goTo(1),
+                      onTap: () => goToPlayers(PlayerStatus.active),
                     ),
                     StatTile(
                       label: L.t('Expiring in 7 days', 'بينتهوا خلال ٧ أيام'),
@@ -102,7 +106,7 @@ class DesktopOverviewPage extends ConsumerWidget {
                       icon: Icons.schedule,
                       color: Hp.warn,
                       background: Hp.warnBg,
-                      onTap: () => goTo(1),
+                      onTap: () => goToPlayers(PlayerStatus.expiring),
                     ),
                     StatTile(
                       label: L.t('Expired', 'منتهي اشتراكهم'),
@@ -110,7 +114,7 @@ class DesktopOverviewPage extends ConsumerWidget {
                       icon: Icons.event_busy_outlined,
                       color: Hp.danger,
                       background: Hp.dangerBg,
-                      onTap: () => goTo(1),
+                      onTap: () => goToPlayers(PlayerStatus.expired),
                     ),
                     StatTile(
                       label: L.t('Revenue this month', 'إيرادات هالشهر'),
@@ -163,15 +167,17 @@ class DesktopOverviewPage extends ConsumerWidget {
                             [
                               cellText(playerName(p), bold: true),
                               cellText(dmy(p.subscriptionEnd)),
-                              cellText('${daysLeft(p, now)}', color: Hp.warn),
+                              cellText(
+                                L.t(
+                                  '${daysLeft(p, now)} d',
+                                  '${daysLeft(p, now)} يوم',
+                                ),
+                                color: Hp.warn,
+                              ),
                             ],
                         ],
-                        onRowTap: (i) => showAdminPlayerDetailSheet(
-                          context,
-                          ref,
-                          expiring[i],
-                          gymId,
-                        ),
+                        onRowTap: (i) =>
+                            openPlayerPanel(context, ref, expiring[i], gymId),
                       ),
                     );
                     final paymentsCard = DesktopCard(
