@@ -85,10 +85,13 @@ class _StatusPills extends ConsumerWidget {
           child: weather != null
               ? _pill(
                   onTap: () => ref.invalidate(todayWeatherProvider),
-                  disc: _disc(
-                    _weatherLook(weather.code).$2,
-                    _weatherLook(weather.code).$1,
-                  ),
+                  disc: switch (_weatherImage(weather.code)) {
+                    final String image => _imageDisc(image),
+                    null => _disc(
+                      _weatherLook(weather.code).$2,
+                      _weatherLook(weather.code).$1,
+                    ),
+                  },
                   // Embedded left-to-right, so Arabic keeps the ° after
                   // the number.
                   title: '\u202A${weather.celsius}°\u202C',
@@ -143,6 +146,18 @@ class _StatusPills extends ConsumerWidget {
     ),
     child: AppGlyph(icon, size: NxIconSize.sm, color: Colors.white),
   );
+
+  /// The photoreal render for a WMO weather code, where one exists. Cloudy,
+  /// fog and rain have none yet and keep the tinted glyph disc.
+  static String? _weatherImage(int code) => switch (code) {
+    0 => AppIcons.weatherClear,
+    1 || 2 => AppIcons.weatherPartlyCloudy,
+    3 || 45 || 48 => null,
+    >= 51 && <= 67 || >= 80 && <= 82 => null,
+    >= 71 && <= 77 || 85 || 86 => AppIcons.weatherSnow,
+    >= 95 => AppIcons.weatherStorm,
+    _ => AppIcons.weatherPartlyCloudy,
+  };
 
   /// Glyph, tint and name for a WMO weather code.
   static (DuoIcon, Color, String) _weatherLook(int code) => switch (code) {

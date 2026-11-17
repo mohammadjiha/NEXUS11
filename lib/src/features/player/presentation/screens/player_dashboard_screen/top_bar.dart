@@ -162,6 +162,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
           ),
           _circleAction(
             icon: PhosphorIconsDuotone.bell,
+            image: AppIcons.notifications,
             onTap: () => _showNotificationsModal(context, ref),
             badge: Consumer(
               builder: (context, ref, child) {
@@ -263,6 +264,7 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
     required DuoIcon icon,
     required VoidCallback onTap,
     Widget? badge,
+    String? image,
   }) {
     return Pressable(
       onTap: onTap,
@@ -275,7 +277,10 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            AppGlyph(icon, color: _kInk, size: NxIconSize.md),
+            if (image != null)
+              AppIcon(image, size: 7.5.w)
+            else
+              AppGlyph(icon, color: _kInk, size: NxIconSize.md),
             ?badge,
           ],
         ),

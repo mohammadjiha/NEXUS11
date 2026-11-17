@@ -10,7 +10,14 @@ extension _MacrosStep on _BuildMyOwnScreenState {
     Color color,
     void Function(double) onChanged, {
     VoidCallback? onInfoTap,
+    String? image,
   }) {
+    // The translated titles start with an emoji («💪 بروتين»). With a
+    // photoreal icon beside the title, drop the emoji so it isn't doubled.
+    final space = title.indexOf(' ');
+    final shownTitle = image != null && space > 0 && space <= 3
+        ? title.substring(space + 1)
+        : title;
     double safeMax = max.toDouble();
     if (value.toDouble() > safeMax) safeMax = value.toDouble();
 
@@ -31,8 +38,12 @@ extension _MacrosStep on _BuildMyOwnScreenState {
                 children: [
                   Row(
                     children: [
+                      if (image != null) ...[
+                        AppIcon(image, size: 22.sp),
+                        SizedBox(width: 1.6.w),
+                      ],
                       Text(
-                        title,
+                        shownTitle,
                         style: TextStyle(
                           fontSize: 16.sp,
                           fontWeight: FontWeight.w800,
@@ -316,6 +327,7 @@ extension _MacrosStep on _BuildMyOwnScreenState {
                         });
                         _recalcTotalKcal();
                       },
+                      image: AppIcons.macroProtein,
                     ),
                     _buildMacroSlider(
                       'carbs_slider'.tr(context),
@@ -329,6 +341,7 @@ extension _MacrosStep on _BuildMyOwnScreenState {
                         });
                         _recalcTotalKcal();
                       },
+                      image: AppIcons.macroCarbs,
                     ),
                     _buildMacroSlider(
                       'fat_slider'.tr(context),
@@ -342,6 +355,7 @@ extension _MacrosStep on _BuildMyOwnScreenState {
                         });
                         _recalcTotalKcal();
                       },
+                      image: AppIcons.macroFat,
                     ),
 
                     SizedBox(height: 2.h),
