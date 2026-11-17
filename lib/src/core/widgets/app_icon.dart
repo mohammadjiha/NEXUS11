@@ -68,6 +68,23 @@ class AppIcons {
   static const planCycle = '$_base/plan-cycle.webp';
   static const introWeek = '$_base/intro-week.webp';
   static const weeklyVolume = '$_base/weekly-volume.webp';
+
+  // Nutrition: «build my own» goals and macros
+  static const goalBulk = '$_base/goal-bulk.webp';
+  static const goalFatLoss = '$_base/goal-fat-loss.webp';
+  static const goalMaintain = '$_base/goal-maintain.webp';
+  static const goalCustom = '$_base/goal-custom.webp';
+  static const macroProtein = '$_base/macro-protein.webp';
+  static const macroCarbs = '$_base/macro-carbs.webp';
+  static const macroFat = '$_base/macro-fat.webp';
+
+  // Home: weather and the header
+  static const weatherClear = '$_base/weather-clear.webp';
+  static const weatherPartlyCloudy = '$_base/weather-partly-cloudy.webp';
+  static const weatherSnow = '$_base/weather-snow.webp';
+  static const weatherStorm = '$_base/weather-storm.webp';
+  static const notifications = '$_base/notifications.webp';
+  static const calendar = '$_base/calendar.webp';
 }
 
 /// Renders an image from assets/icons at a consistent size.
