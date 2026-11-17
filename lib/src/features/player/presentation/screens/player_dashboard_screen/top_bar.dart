@@ -162,7 +162,6 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
           ),
           _circleAction(
             icon: PhosphorIconsDuotone.bell,
-            image: AppIcons.notifications,
             onTap: () => _showNotificationsModal(context, ref),
             badge: Consumer(
               builder: (context, ref, child) {

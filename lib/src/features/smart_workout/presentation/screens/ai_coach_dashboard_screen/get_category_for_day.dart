@@ -102,7 +102,11 @@ extension _AiCoachDashboardScreenStateGetCategoryForDay on _AiCoachDashboardScre
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    AppIcon(AppIcons.notifications, size: (16.sp) * 1.3),
+                    AppGlyph(
+                      PhosphorIconsDuotone.bell,
+                      color: Hp.ink,
+                      size: 16.sp,
+                    ),
                     PositionedDirectional(
                       top: 1.5.w,
                       end: 1.5.w,

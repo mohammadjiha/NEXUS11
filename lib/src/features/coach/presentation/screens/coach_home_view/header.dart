@@ -123,7 +123,7 @@ class _Header extends ConsumerWidget {
                   clipBehavior: Clip.none,
                   alignment: Alignment.center,
                   children: [
-                    AppIcon(AppIcons.notifications, size: (NxIconSize.md) * 1.3),
+                    AppGlyph(PhosphorIconsDuotone.bell, color: Hp.ink, size: NxIconSize.md),
                     if (unread > 0)
                       PositionedDirectional(
                         top: -NxSpace.xxs,
