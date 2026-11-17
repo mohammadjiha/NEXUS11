@@ -267,6 +267,75 @@ async function _repairOnePlayer(db, uid, data) {
   return newEmail;
 }
 
+// ─── Health data on delete ────────────────────────────────────────────────────
+// What a player told the app about their body and their pain. A soft delete
+// keeps the user document and the money (payments, invoices, credit) for the
+// club's accounts; it has no reason to keep any of this, so it goes.
+// See docs/training/HEALTH_DATA_RETENTION_POLICY.md.
+const HEALTH_SUBCOLLECTIONS = Object.freeze([
+  "workoutHistory", // sets, pain flags, effort, readiness, warm-up
+  "weeklyReviews", // pain region, energy, illness
+  "planSuggestions", // carry the pain reason
+  "cycleReviews",
+  "healthMetrics",
+  "metrics", // InBody / body composition / weight
+  "aiTracking",
+  "aiNotes",
+  "trainingSignals",
+  "exerciseHistory",
+  "exercise_feedback",
+  "progressPhotos", // the documents; the files in Storage are not touched here
+  "progressMirror",
+]);
+const HEALTH_USER_FIELDS = Object.freeze(["healthScreen", "healthClearance"]);
+
+/** Removes a player's health records and keeps everything else. */
+async function _purgePlayerHealth(db, userRef) {
+  for (const name of HEALTH_SUBCOLLECTIONS) {
+    await db.recursiveDelete(userRef.collection(name));
+  }
+  const clear = {};
+  for (const f of HEALTH_USER_FIELDS) clear[f] = FieldValue.delete();
+  await userRef.set(clear, { merge: true });
+}
+
+const _STAFF_ROLES = ["coach", "owner", "admin", "gym_admin"];
+
+/**
+ * Deletes the notices about [uid] ("your player felt pain", "marked
+ * themselves ill", plan suggestions) from the inboxes of the club's staff,
+ * so their name and pain area don't outlive the account.
+ */
+async function _dropPlayerNotices(db, gymId, uid, alsoUid) {
+  const inboxes = new Set();
+  if (alsoUid) inboxes.add(String(alsoUid));
+  if (gymId) {
+    const staff = await db.collection("users")
+      .where("gymId", "==", gymId)
+      .where("role", "in", _STAFF_ROLES)
+      .get();
+    for (const d of staff.docs) inboxes.add(d.id);
+  }
+  inboxes.delete(uid);
+  let dropped = 0;
+  for (const s of inboxes) {
+    const notes = await db.collection("users").doc(s).collection("notifications")
+      .where("playerId", "==", uid)
+      .get();
+    for (const n of notes.docs) {
+      await n.ref.delete();
+      dropped++;
+    }
+  }
+  return dropped;
+}
+
+/** Only the club's owner or admin (or the super admin) removes a player. */
+function _canDeletePlayers(role) {
+  return _isSuperAdminRole(role) ||
+    ["owner", "admin", "gym_admin"].includes(String(role || "").toLowerCase());
+}
+
 // ─── deletePlayerAccount ──────────────────────────────────────────────────────
 // Fully deletes a player, server-side, in a way the client SDK cannot:
 //   1. recursiveDelete() of users/{uid} INCLUDING every subcollection
@@ -288,9 +357,11 @@ async function _repairOnePlayer(db, uid, data) {
 // the previous two-step (batch.commit() then userRef.delete()) flow could
 // leave behind.
 //
-// Authorization mirrors the Firestore rules: any gym manager (coach/admin/
-// owner) may delete a player in their OWN gym; super admin may delete across
-// gyms. A player belonging to a different gym is rejected for non-super callers.
+// Authorization mirrors the Firestore rules: the club's owner or admin may
+// delete a player in their OWN gym; super admin may delete across gyms. A
+// coach may not (the project owner's decision: deleting a player deletes
+// their health records). A player belonging to a different gym is rejected
+// for non-super callers.
 exports.deletePlayerAccount = functions
   .runWith({ timeoutSeconds: 120, memory: "256MB" })
   .https.onCall(async (data, context) => {
@@ -314,9 +385,14 @@ exports.deletePlayerAccount = functions
     // Caller must manage this gym (coach/admin/owner) or be super admin.
     await _assertCanManageGym(db, context.auth.uid, gymId);
     const callerDoc = await db.collection("users").doc(context.auth.uid).get();
-    const callerIsSuper = _isSuperAdminRole(
-      callerDoc.exists ? callerDoc.data().role : ""
-    );
+    const callerRole = callerDoc.exists ? callerDoc.data().role : "";
+    const callerIsSuper = _isSuperAdminRole(callerRole);
+    if (!_canDeletePlayers(callerRole)) {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "Only the club's owner or admin can delete a player."
+      );
+    }
 
     // Load the target so we can (a) confirm same-gym scope and (b) resolve the
     // email/phone needed for the allow-list + accountRecovery cleanup.
@@ -376,10 +452,23 @@ exports.deletePlayerAccount = functions
         },
         { merge: true }
       );
+      // The record is kept for the money, not for the health data.
+      await _purgePlayerHealth(db, targetRef);
+      result.healthPurged = true;
     } else {
       await db.recursiveDelete(targetRef);
     }
     result.firestore = true;
+
+    try {
+      result.noticesDropped = await _dropPlayerNotices(
+        db, gymId, playerUid, target && target.assignedCoachUid);
+    } catch (e) {
+      functions.logger.warn("deletePlayerAccount: dropping notices failed", {
+        playerUid,
+        message: e && e.message,
+      });
+    }
 
     // 2. Remove gym allow-list entry + member link (best-effort batch).
     const batch = db.batch();
@@ -499,6 +588,17 @@ exports.deleteMyAccount = functions
     // 1. Recursively delete the user doc + ALL subcollections.
     await db.recursiveDelete(selfRef);
     result.firestore = true;
+
+    // 1b. The notices about this player in their coach's and the club
+    //     staff's inboxes (name + pain area).
+    try {
+      await _dropPlayerNotices(db, gymId, uid, self.assignedCoachUid);
+    } catch (e) {
+      functions.logger.warn("deleteMyAccount: dropping notices failed", {
+        uid,
+        message: e && e.message,
+      });
+    }
 
     // 2. Remove gym allow-list entry + member link (if the user is in a gym).
     if (gymId) {
@@ -704,5 +804,10 @@ Object.defineProperty(exports, "_internals", {
     _isBadEmail,
     _uniqueEmail,
     _repairOnePlayer,
+    HEALTH_SUBCOLLECTIONS,
+    HEALTH_USER_FIELDS,
+    _purgePlayerHealth,
+    _dropPlayerNotices,
+    _canDeletePlayers,
   },
 });

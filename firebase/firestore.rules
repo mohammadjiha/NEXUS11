@@ -339,6 +339,31 @@ service cloud.firestore {
         get(/databases/$(database)/documents/users/$(userId)).data.assignedCoachUid == request.auth.uid;
     }
 
+    /// A staff write to a player's document that touches the health answers
+    /// (healthScreen: the pre-plan screening, "healed", the specialist's
+    /// clearance as the player reported it) or the staff clearance and
+    /// return-to-training instructions (healthClearance) is only for the
+    /// staff member the player is assigned to — the same person who reads
+    /// their pain records (canReadPlayerHealth). Other staff keep every other
+    /// field (membership, subscription, profile).
+    function healthWriteOk() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['healthScreen', 'healthClearance']) ||
+        resource.data.get('assignedCoachUid', '') == request.auth.uid;
+    }
+
+    /// A coach may not move a player who is assigned to someone else onto
+    /// themselves (or anyone): that would hand them the player's pain records
+    /// and health answers. Claiming a player with NO coach yet stays allowed
+    /// — the coach's own add/edit form does exactly that. Reassigning is the
+    /// owner's or admin's job (players_and_coaches.dart).
+    function coachAssignmentOk() {
+      return !request.resource.data.diff(resource.data).affectedKeys()
+          .hasAny(['assignedCoachUid']) ||
+        (resource.data.get('assignedCoachUid', '') == '' &&
+         request.resource.data.assignedCoachUid == request.auth.uid);
+    }
+
     // The full "is this player's account actually usable right now" check —
     // subscription not expired, not suspended, not frozen — evaluated
     // server-side against request.time/the stored flags rather than the
@@ -1687,6 +1712,7 @@ service cloud.firestore {
         isSameGym(resource.data.gymId) &&
         request.resource.data.gymId == resource.data.gymId &&
         actorStampOk() &&
+        healthWriteOk() &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(proUserFields().concat(gamificationUserFields())
             .concat(saOnlyUserFields()));
@@ -1711,6 +1737,8 @@ service cloud.firestore {
         resource.data.role == 'player' &&
         request.resource.data.gymId == resource.data.gymId &&
         actorStampOk() &&
+        healthWriteOk() &&
+        (canAdminGym() || coachAssignmentOk()) &&
         !request.resource.data.diff(resource.data).affectedKeys()
           .hasAny(proUserFields().concat(gamificationUserFields())
             .concat(saOnlyUserFields())) &&
@@ -1718,9 +1746,9 @@ service cloud.firestore {
             .hasAny(moneyUserFields()) ||
          ledgerBacked(userId));
 
-      allow delete: if canManageGym() &&
-        isSameGym(resource.data.gymId) &&
-        resource.data.role == 'player';
+      // No coach delete: removing a player (and with them their health
+      // records) is the owner's or admin's call, and goes through the
+      // deletePlayerAccount function, which checks the same.
 
       // ── 5. Player reads their assigned coach's profile ──────────────────────
       //
@@ -1899,9 +1927,9 @@ service cloud.firestore {
            docId.matches('^mealtrack_[0-9]{4}-[0-9]{2}-[0-9]{2}$') ||
            docId.matches('^session_[0-9]+$')) &&
           withinSizeLimit(60000);
-        // Coach & admin may READ (so a coach can see what the AI is telling
-        // their player) but never write the player's AI space.
-        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+        // The player's assigned staff member may READ (so their coach can see
+        // what the AI is telling them) but never write the player's AI space.
+        allow read: if canReadPlayerHealth(userId);
       }
 
       match /appData/{documentId} {
@@ -1999,8 +2027,10 @@ service cloud.firestore {
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'decidedAt', 'decidedBy', 'applied']) &&
           request.resource.data.status in ['approved', 'edited', 'rejected'];
-        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
-        allow update: if canManageGym() && userGymId(userId) == currentUserGymId() &&
+        // Suggestions carry the pain reason: the player's assigned staff
+        // member only, like the training log they come from.
+        allow read: if canReadPlayerHealth(userId);
+        allow update: if canReadPlayerHealth(userId) &&
           request.resource.data.diff(resource.data).affectedKeys()
             .hasOnly(['status', 'decidedAt', 'decidedBy', 'applied']) &&
           request.resource.data.status in ['approved', 'edited', 'rejected'];
@@ -2082,7 +2112,7 @@ service cloud.firestore {
       match /cycleReviews/{blockId} {
         allow read: if isSuperAdmin();
         allow read: if signedIn() && request.auth.uid == userId;
-        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow read: if canReadPlayerHealth(userId);
         allow create, update: if signedIn() && request.auth.uid == userId &&
           accountUsable(userId) &&
           blockId.matches('^[0-9]{1,4}$') &&
@@ -2230,7 +2260,7 @@ service cloud.firestore {
         allow read, write: if isSuperAdmin();
         // See accountUsable() above — blocked while suspended/frozen/expired.
         allow read, write: if signedIn() && request.auth.uid == userId && accountUsable(userId);
-        allow read: if canManageGym() && userGymId(userId) == currentUserGymId();
+        allow read: if canReadPlayerHealth(userId);
       }
 
       // Plaintext temporary passwords set by staff during account creation
