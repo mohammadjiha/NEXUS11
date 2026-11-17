@@ -389,3 +389,128 @@ the bars indigo glass on a thin white base.
 
 - أزرار الهيدر (السجل والإعدادات)، والأسهم، وشرائح «مريض / مسافر / رمضان»: صغيرة كتير على صورة حقيقية.
 - صور الأكل بصفحة «البحث عن طعام» (الخضرة والعلبة): هدول مش أيقونات، هدول صور الأكل نفسه، وإلهم نظام لحال (`FOOD_IMAGE_PROMPTS.md`).
+
+---
+---
+
+# الدفعة الثالثة — 16 أيقونة
+
+نفس الطريقة: نفس **مقطع الستايل** بآخر كل برومبت، وابعتهم بـ zip واحد كل صورة باسمها.
+ولا تنسى `level-intermediate.png` (رقم 30) من الدفعة الماضية، حطها بنفس الـ zip.
+
+## و) هدف التغذية — «ابنِ خطتك» (4)
+
+### 44. `goal-bulk.png`
+**وين:** «تضخيم نظيف».
+```
+A matte black hexagonal dumbbell lying next to a white bowl of rice and
+grilled chicken, compact arrangement.
+```
+
+### 45. `goal-fat-loss.png`
+**وين:** «خسارة دهون».
+```
+A yellow measuring tape loosely coiled around a small glass of water
+with a lemon slice.
+```
+
+### 46. `goal-maintain.png`
+**وين:** «المحافظة على الوزن».
+```
+A small polished brass balance scale with two pans perfectly level.
+```
+
+### 47. `goal-custom.png`
+**وين:** «هدف مخصّص».
+```
+A small brushed-steel dial knob with fine tick marks around it and a
+glossy indigo pointer.
+```
+
+## ز) الماكروز — «ابنِ خطتك» (4)
+
+### 48. `macro-protein.png`
+**وين:** سلايدر «بروتين».
+```
+A raw salmon fillet beside two brown eggs, fresh and glistening.
+```
+
+### 49. `macro-carbs.png`
+**وين:** سلايدر «كارب».
+```
+A small white bowl of steamed white rice with a few grains scattered
+beside it.
+```
+
+### 50. `macro-fat.png`
+**وين:** سلايدر «دهون».
+```
+A halved ripe avocado with the pit in one half, and three almonds beside it.
+```
+
+### 51. `macro-fiber.png`
+**وين:** «ألياف».
+```
+A small bundle of golden wheat ears tied with twine, beside a sprig of
+fresh broccoli.
+```
+
+## ح) الطقس بالرئيسية (6)
+
+### 52. `weather-clear.png`
+```
+A glossy 3D sun, warm golden-yellow sphere with soft rounded rays.
+```
+
+### 53. `weather-partly-cloudy.png`
+```
+A glossy 3D golden sun half hidden behind a soft fluffy white cloud.
+```
+
+### 54. `weather-cloudy.png`
+**وين:** غايم وضباب.
+```
+Two soft fluffy white-grey clouds overlapping, glossy 3D.
+```
+
+### 55. `weather-rain.png`
+```
+A soft grey 3D cloud with three glossy blue raindrops falling below it.
+```
+
+### 56. `weather-snow.png`
+```
+A soft white 3D cloud with three small crystal snowflakes below it.
+```
+
+### 57. `weather-storm.png`
+```
+A dark grey 3D storm cloud with a glossy yellow lightning bolt below it.
+```
+
+## ط) أيقونات عامة (2)
+
+### 58. `notifications.png`
+**وين:** جرس الإشعارات بالهيدر.
+```
+A polished gold desk bell with a small indigo button on top.
+```
+
+### 59. `calendar.png`
+**وين:** «الجاي» بصفحة التمرين وتذكير الأيام.
+```
+A small desk calendar block with white pages and an indigo top band,
+spiral rings, pages blank.
+```
+
+---
+
+## ركّبتهم من الموجود (بدون صور جديدة)
+
+- «اربط ساعتك» بالرئيسية: صارت `ai-tracking` (الساعة).
+- «بيانات خطتك» (اللوح الأخضر): صار `plan-cycle`.
+- صفوف التمارين الجاية بصفحة التمرين (الدمبل البنفسجي): صارت `workout-today`.
+
+## ما رح نغيّرها
+
+- دوائر ✓ و ✕ بشريط الأسبوع: هاي حالة اليوم (تمرّنت أو فاتك)، ولونها هو المعلومة نفسها. لو صارت صورة بيضيع المعنى.

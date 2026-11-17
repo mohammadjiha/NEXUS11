@@ -494,11 +494,8 @@ extension _PlayerDashboardScreenStateTopBar on _PlayerDashboardScreenState {
                     color: _kFill,
                     shape: BoxShape.circle,
                   ),
-                  child: AppGlyph(
-                    PhosphorIconsDuotone.watch,
-                    size: NxIconSize.md,
-                    color: _kInk,
-                  ),
+                  alignment: Alignment.center,
+                  child: AppIcon(AppIcons.aiTracking, size: 8.w),
                 ),
                 SizedBox(width: NxSpace.sm),
                 Expanded(
