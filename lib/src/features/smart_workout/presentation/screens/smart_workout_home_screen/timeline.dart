@@ -57,15 +57,18 @@ extension _Timeline on SmartWorkoutHomeScreen {
                               : Hp.orange.withValues(alpha: 0.14),
                           shape: BoxShape.circle,
                         ),
-                        child: AppGlyph(
-                          onTimeTap == null
-                              ? PhosphorIconsDuotone.clock
-                              : PhosphorIconsDuotone.calendarPlus,
-                          size: 13.sp,
-                          color: onTimeTap == null
-                              ? Hp.muted
-                              : Hp.orangeText,
-                        ),
+                        alignment: Alignment.center,
+                        child: onTimeTap == null
+                            ? AppGlyph(
+                                PhosphorIconsDuotone.clock,
+                                size: 13.sp,
+                                color: Hp.muted,
+                              )
+                            : AppIcon(
+                                AppIcons.calendar,
+                                size: 6.w,
+                                tintable: false,
+                              ),
                       ),
                       SizedBox(height: 0.5.h),
                       Text(
