@@ -212,3 +212,7 @@ class _MissingSheet extends ConsumerWidget {
     );
   }
 }
+
+/// The list of exercises members reported missing, for hosts that present
+/// it their own way (the desktop admin program shows it in a side panel).
+Widget gymMissingExercisesSheet(String gymId) => _MissingSheet(gymId: gymId);

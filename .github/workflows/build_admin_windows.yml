@@ -1,0 +1,125 @@
+# .github/workflows/build_admin_windows.yml
+#
+# Builds "NEXUS Admin" — the club admin screens (finance, players, renewals,
+# notifications…) as an installed Windows program for the club's computer.
+# Entry point: lib/main_admin.dart.
+#
+# HOW TO GET THE INSTALLER
+#   GitHub → Actions → "Build NEXUS Admin (Windows)" → Run workflow.
+#   When it finishes (~15–25 min), open the run and download the artifact
+#   "NEXUS-Admin-Windows". Inside:
+#     NEXUS-Admin-Setup-<version>.exe   ← double-click on the club PC to install
+#     NEXUS-Admin-portable.zip          ← same program, no install: unzip, run NEXUS_Admin.exe
+#
+# The repo does not keep a windows/ folder: the phone app has no Windows
+# build, so the runner generates the standard Flutter Windows project here and
+# only sets the window title, size, icon and exe name.
+
+name: Build NEXUS Admin (Windows)
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - lib/main_admin.dart
+      - lib/src/features/admin_desktop/**
+      - tool/admin_desktop/**
+      - .github/workflows/build_admin_windows.yml
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Windows admin build
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate the Windows project
+        shell: pwsh
+        run: |
+          flutter config --enable-windows-desktop
+          flutter create --platforms=windows --project-name nexus --org com.nexus .
+
+          # Window: title and a size for the sidebar + content layout.
+          $main = "windows/runner/main.cpp"
+          (Get-Content $main -Raw) `
+            -replace 'Win32Window::Size size\(1280, 720\);', 'Win32Window::Size size(1280, 800);' `
+            -replace 'window.Create\(L"nexus"', 'window.Create(L"NEXUS Admin"' |
+            Set-Content $main
+
+          # Exe name.
+          $cmake = "windows/CMakeLists.txt"
+          (Get-Content $cmake -Raw) `
+            -replace 'set\(BINARY_NAME "nexus"\)', 'set(BINARY_NAME "NEXUS_Admin")' `
+            -replace 'cmake_policy\(VERSION 3\.14\.\.\.3\.25\)', "cmake_policy(VERSION 3.14...3.25)`n# flutter_inappwebview_windows (pulled in by youtube_player_flutter) still`n# uses <experimental/coroutine>, which MSVC 14.4x+ turns into a hard error.`nadd_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)" |
+            Set-Content $cmake
+
+          # File properties shown by Windows.
+          $rc = "windows/runner/Runner.rc"
+          (Get-Content $rc -Raw) `
+            -replace '"nexus\.exe"', '"NEXUS_Admin.exe"' `
+            -replace '"nexus"', '"NEXUS Admin"' |
+            Set-Content $rc
+
+          Copy-Item tool/admin_desktop/app_icon.ico windows/runner/resources/app_icon.ico -Force
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build
+        run: flutter build windows --release -t lib/main_admin.dart --no-tree-shake-icons
+
+      - name: Bundle the Visual C++ runtime
+        # Flutter's exe needs these three DLLs. Many PCs already have them,
+        # a freshly installed one may not — shipping them avoids a
+        # "VCRUNTIME140_1.dll was not found" error on the club PC.
+        shell: pwsh
+        run: |
+          $out = "build/windows/x64/runner/Release"
+          foreach ($dll in "msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll") {
+            Copy-Item "$env:WINDIR/System32/$dll" $out -Force
+          }
+          Get-ChildItem $out
+
+      - name: Read app version
+        id: version
+        shell: pwsh
+        run: |
+          $line = Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)' | Select-Object -First 1
+          $v = $line.Matches[0].Groups[1].Value
+          "value=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force build/installer | Out-Null
+          Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath build/installer/NEXUS-Admin-portable.zip -Force
+
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DAppVersion=${{ steps.version.outputs.value }}" "/DSourceDir=$PWD\build\windows\x64\runner\Release" tool/admin_desktop/nexus_admin.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-Admin-Windows
+          path: build/installer/*
+          retention-days: 30

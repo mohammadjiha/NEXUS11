@@ -5,11 +5,13 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
   Future<void> _resetPlayerPassword(BuildContext context, UserModel p) async {
     _rebuild(() => _savingPw = true);
     // Fresh 8-char password.
+    // Random.secure: the old clock-seeded pattern made consecutive resets
+    // guessable from the time they were done.
     const chars = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-    final seed = DateTime.now().microsecondsSinceEpoch;
+    final rnd = Random.secure();
     final newPw = List.generate(
       8,
-      (i) => chars[(seed + i * 7919) % chars.length],
+      (_) => chars[rnd.nextInt(chars.length)],
     ).join();
     try {
       final authEmail = await ref.read(adminRepositoryProvider).setPlayerPassword(
@@ -327,8 +329,8 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
 
   // ── No password card (old data / no temporaryPassword saved) ─────────────────
   Widget _buildNoPasswordCard(BuildContext context, UserModel p) {
-    return StatefulBuilder(
-      builder: (ctx, setSt) {
+    return Builder(
+      builder: (ctx) {
         return Container(
           padding: EdgeInsets.all(4.w),
           decoration: BoxDecoration(
@@ -361,37 +363,7 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
               SizedBox(height: 1.5.h),
               // Option 1: Send reset email
               GestureDetector(
-                onTap: () async {
-                  try {
-                    await ref
-                        .read(authRepositoryProvider)
-                        .sendPasswordResetEmail(p.email);
-                    if (ctx.mounted) {
-                      _sheetMessengerKey.currentState?.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            L.t('Reset link sent to ${p.email}', 'تم إرسال رابط إعادة التعيين إلى ${p.email}'),
-                            style: TextStyle(fontSize: 15.sp),
-                          ),
-                          backgroundColor: Hp.good,
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-                  } catch (e) {
-                    if (ctx.mounted) {
-                      _sheetMessengerKey.currentState?.showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            L.t('Error: $e', 'خطأ: $e'),
-                            style: TextStyle(fontSize: 15.sp),
-                          ),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-                  }
-                },
+                onTap: () => _sendResetLink(p),
                 child: Container(
                   width: double.infinity,
                   padding: EdgeInsets.symmetric(vertical: 1.6.h),
@@ -480,7 +452,7 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
                           );
                           return;
                         }
-                        setSt(() => _savingPw = true);
+                        _rebuild(() => _savingPw = true);
                         try {
                           // Call Cloud Function — only Admin SDK can change
                           // another user's Firebase Auth password.
@@ -535,7 +507,9 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
                             );
                           }
                         } finally {
-                          setSt(() => _savingPw = false);
+                          // The save swaps this card for the password card,
+                          // so the sheet (not this card) clears the spinner.
+                          if (mounted) _rebuild(() => _savingPw = false);
                         }
                       },
                 child: Container(
@@ -584,6 +558,64 @@ extension _PlayerDetailSheetStateResetPlayerPassword on _PlayerDetailSheetState 
         );
       },
     );
+  }
+
+  /// Emails the player the same designed NEXUS reset link as «forgot
+  /// password» on the sign-in screen (requestPasswordResetEmail), sent to the
+  /// email they actually sign in with.
+  Future<void> _sendResetLink(UserModel p) async {
+    final email = (p.authEmail ?? '').trim().isNotEmpty
+        ? p.authEmail!.trim()
+        : p.email.trim();
+    void say(String text, Color color) =>
+        _sheetMessengerKey.currentState?.showSnackBar(
+          SnackBar(
+            content: Text(text, style: TextStyle(fontSize: 15.sp)),
+            backgroundColor: color,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+    if (email.isEmpty) {
+      say(
+        L.t('This player has no email.', 'هاللاعب ما عنده إيميل.'),
+        Hp.danger,
+      );
+      return;
+    }
+    try {
+      final result = await ref
+          .read(authRepositoryProvider)
+          .requestPasswordResetEmail(email);
+      if (!mounted) return;
+      switch (result) {
+        case PasswordResetEmailResult.sent:
+          say(
+            L.t(
+              'Reset link sent to $email',
+              'تم إرسال رابط إعادة التعيين إلى $email',
+            ),
+            Hp.good,
+          );
+        case PasswordResetEmailResult.usePhone:
+          say(
+            L.t(
+              "This player has no real email (the app made one up), so a link can't reach them. Type a new password below instead.",
+              'هاللاعب ما عنده إيميل حقيقي (التطبيق عمله إيميل وهمي)، فالرابط ما رح يوصله. اكتب له كلمة مرور جديدة تحت.',
+            ),
+            Hp.danger,
+          );
+        case PasswordResetEmailResult.tooMany:
+          say(
+            L.t(
+              'A link was just sent. Wait a minute before sending another.',
+              'انبعت رابط قبل شوي. استنى دقيقة قبل ما تبعت غيره.',
+            ),
+            Hp.danger,
+          );
+      }
+    } catch (e) {
+      if (mounted) say(L.t('Error: $e', 'خطأ: $e'), Hp.danger);
+    }
   }
 
   Widget _actionBtn({

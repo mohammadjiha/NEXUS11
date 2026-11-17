@@ -59,14 +59,16 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
     // percentages fighting with the keyboard. Wrapped in a Scaffold so its
     // SnackBars (via _sheetMessengerKey) render ON TOP of the sheet's own
     // content instead of behind it — keep that part as-is.
+    final inPanel = SidePanelScope.isIn(context);
     return ScaffoldMessenger(
       key: _sheetMessengerKey,
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: DraggableScrollableSheet(
-          initialChildSize: 0.6,
-          minChildSize: 0.4,
-          maxChildSize: 0.95,
+          // In the desktop side panel the sheet fills the panel.
+          initialChildSize: inPanel ? 1 : 0.6,
+          minChildSize: inPanel ? 1 : 0.4,
+          maxChildSize: inPanel ? 1 : 0.95,
           builder: (context, scrollController) {
             return Container(
               padding: EdgeInsets.fromLTRB(5.w, 2.h, 5.w, 4.h),
@@ -79,6 +81,7 @@ class _PlayerDetailSheetState extends ConsumerState<_PlayerDetailSheet> {
                 child: Column(
                   children: [
                     // Drag handle
+                    if (!inPanel)
                     Container(
                       width: 12.w,
                       height: 4,
