@@ -175,8 +175,7 @@ class _AddExpenseSheetState extends State<_AddExpenseSheet> {
                 ),
                 child: Row(
                   children: [
-                    AppGlyph(PhosphorIconsDuotone.calendarBlank,
-                        color: Hp.muted, size: 18.sp),
+                    AppIcon(AppIcons.calendar, size: (18.sp) * 1.3),
                     SizedBox(width: 2.w),
                     Text(
                       DateFormat('MMM d, yyyy').format(_date),

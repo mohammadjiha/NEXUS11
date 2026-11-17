@@ -23,6 +23,7 @@ import '../../services/return_guide.dart';
 import '../../services/workout_plan_engine.dart';
 import 'plan_suggestions_panel.dart' show muscleLabel;
 import 'training_profile_form.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// For the coach, on a player's training tab: their health-check answers
 /// (with the "clear" that lets the automatic plan run after a "yes") and
@@ -303,7 +304,7 @@ class _PlayerHealthPanelState extends ConsumerState<PlayerHealthPanel> {
           if (situation.isNotEmpty) ...[
             Row(
               children: [
-                AppGlyph(PhosphorIconsDuotone.calendarBlank, size: 17.sp, color: Ax.blueText),
+                AppIcon(AppIcons.calendar, size: (17.sp) * 1.3),
                 SizedBox(width: 2.4.w),
                 Expanded(
                   child: Text(

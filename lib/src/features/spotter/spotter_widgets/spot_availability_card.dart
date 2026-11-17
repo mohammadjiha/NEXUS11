@@ -154,7 +154,7 @@ class _SpotAvailabilityCardState extends ConsumerState<SpotAvailabilityCard> {
       tooltip: L.t('Spotting chats', 'محادثات المساندة'),
       onPressed: () => context.push('/spot_chats'),
       visualDensity: widget.tile ? VisualDensity.compact : null,
-      icon: AppGlyph(PhosphorIconsDuotone.chats, color: Hp.inkSoft, size: 19.sp),
+      icon: AppIcon(AppIcons.aiChat, size: (19.sp) * 1.3),
     );
     final toggle = _busy
         ? SizedBox(

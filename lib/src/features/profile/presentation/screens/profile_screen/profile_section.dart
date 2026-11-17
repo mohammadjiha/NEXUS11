@@ -319,8 +319,7 @@ class _HeroStatsState extends State<_HeroStats> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         if (s.$3)
-                          AppGlyph(PhosphorIconsDuotone.fire,
-                              size: numberSize * 0.85, color: Hp.orange),
+                          AppIcon(AppIcons.calories, size: (numberSize * 0.85) * 1.3),
                         Text(
                           s.$1,
                           textDirection: TextDirection.ltr,

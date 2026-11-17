@@ -19,6 +19,7 @@ import '../../../coaching/providers/chat_provider.dart';
 import '../../../profile/data/avatar_catalog.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/coach_repository.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// «الرسائل» — the coach's chats, in the player's clean-athletic look.
 ///
@@ -71,7 +72,7 @@ class CoachMessagesView extends ConsumerWidget {
                             width: 20.w,
                             height: 20.w,
                             decoration: const BoxDecoration(color: Hp.fill, shape: BoxShape.circle),
-                            child: AppGlyph(PhosphorIconsDuotone.chatsCircle, size: NxIconSize.lg, color: Hp.muted),
+                            child: AppIcon(AppIcons.aiChat, size: (NxIconSize.lg) * 1.3),
                           ),
                           SizedBox(height: NxSpace.md),
                           Text('no_active_conversations'.tr(context),
@@ -472,7 +473,7 @@ class _NewChatSheetState extends ConsumerState<_NewChatSheet> {
                             ),
                             SizedBox(width: NxSpace.sm),
                             Expanded(child: Text(name, style: Hp.heading)),
-                            AppGlyph(PhosphorIconsDuotone.chatCircle, color: Hp.blueText, size: NxIconSize.sm),
+                            AppIcon(AppIcons.aiChat, size: (NxIconSize.sm) * 1.3),
                           ],
                         ),
                       ),

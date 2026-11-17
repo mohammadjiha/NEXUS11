@@ -42,6 +42,7 @@ import '../../providers/coach_monitoring_provider.dart';
 import '../widgets/coach_player_workouts_panel.dart';
 import 'coach_player_nutrition_detail_screen.dart';
 import 'coach_workout_builder_screen.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'coach_player_detail_screen/coach_plan_tab.dart';
 part 'coach_player_detail_screen/edit_plan_sheet.dart';

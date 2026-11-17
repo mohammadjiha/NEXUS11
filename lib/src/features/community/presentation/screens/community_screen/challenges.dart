@@ -113,11 +113,7 @@ extension _Challenges on CommunityScreen {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  AppGlyph(
-                    PhosphorIconsDuotone.trophy,
-                    size: 42.sp,
-                    color: Hp.line,
-                  ),
+                  AppIcon(AppIcons.splitAdvanced, size: (42.sp) * 1.3),
                   SizedBox(height: 2.h),
                   Text(
                     'no_challenges_yet'.tr(context),
@@ -163,11 +159,7 @@ extension _Challenges on CommunityScreen {
                 children: [
                   Row(
                     children: [
-                      AppGlyph(
-                        PhosphorIconsDuotone.trophy,
-                        size: 18.sp,
-                        color: Hp.orangeText,
-                      ),
+                      AppIcon(AppIcons.splitAdvanced, size: (18.sp) * 1.3),
                       SizedBox(width: 2.w),
                       Expanded(
                         child: Text(

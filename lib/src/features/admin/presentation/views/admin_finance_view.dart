@@ -19,6 +19,7 @@ import '../../../../core/widgets/whatsapp_dues_button.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/models/user_model.dart';
 import '../../data/admin_repository.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'admin_finance_view/expenses_tab.dart';
 part 'admin_finance_view/export.dart';

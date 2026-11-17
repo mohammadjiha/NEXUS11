@@ -13,6 +13,7 @@ import '../../../auth/data/auth_repository.dart';
 import '../../data/resources_repository.dart';
 import '../../domain/models/resource_model.dart';
 import 'resources_tab.dart' show ResourceCover;
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// One article, workshop or tip, read in full.
 class ResourceDetailScreen extends ConsumerWidget {
@@ -310,21 +311,13 @@ class ResourceDetailScreen extends ConsumerWidget {
             clipBehavior: Clip.antiAlias,
             alignment: Alignment.center,
             child: item.authorPhotoUrl.isEmpty
-                ? AppGlyph(
-                    PhosphorIconsDuotone.user,
-                    size: 20.sp,
-                    color: Hp.orangeText,
-                  )
+                ? AppIcon(AppIcons.profile, size: (20.sp) * 1.3)
                 : Image(
                     image: netImage(item.authorPhotoUrl, cacheWidth: 200),
                     fit: BoxFit.cover,
                     width: 12.w,
                     height: 12.w,
-                    errorBuilder: (_, _, _) => AppGlyph(
-                      PhosphorIconsDuotone.user,
-                      size: 20.sp,
-                      color: Hp.orangeText,
-                    ),
+                    errorBuilder: (_, _, _) => AppIcon(AppIcons.profile, size: (20.sp) * 1.3),
                   ),
           ),
           SizedBox(width: 3.w),

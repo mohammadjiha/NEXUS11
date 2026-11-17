@@ -30,6 +30,7 @@ import '../widgets/coach_priority_list.dart';
 import 'coach_broadcast_screen.dart';
 import 'coach_dashboard_screen.dart' show coachBottomNavProvider;
 import 'notifications_sheet.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 part 'coach_home_view/header.dart';
 part 'coach_home_view/quick_send_sheet_state.dart';

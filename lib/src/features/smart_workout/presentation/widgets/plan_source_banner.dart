@@ -9,6 +9,7 @@ import '../../../../core/design/home_palette.dart';
 import '../../../auth/data/auth_repository.dart';
 import '../../../user/data/user_repository.dart';
 import '../../providers/coach_plan_provider.dart';
+import 'package:nexus/src/core/widgets/app_icon.dart';
 
 /// Lets the player choose / switch which plan they follow: their coach's plan
 /// or their own. Shows a first-time chooser, then a compact switcher. Renders
@@ -128,11 +129,7 @@ class PlanSourceBanner extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const AppGlyph(
-              PhosphorIconsDuotone.chalkboardTeacher,
-              color: Hp.onHeroAccent,
-              size: 26,
-            ),
+            AppIcon(AppIcons.humanCoach, size: (26) * 1.3),
             SizedBox(height: 0.8.h),
             Text(
               isAr ? 'مدرّبك جهّز لك خطة!' : 'Your coach set you a plan!',

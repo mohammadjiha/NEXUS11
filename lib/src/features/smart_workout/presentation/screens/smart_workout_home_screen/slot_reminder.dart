@@ -85,11 +85,7 @@ extension _SlotReminder on SmartWorkoutHomeScreen {
                         color: Hp.orangeBg,
                         borderRadius: BorderRadius.circular(3.5.w),
                       ),
-                      child: AppGlyph(
-                        PhosphorIconsDuotone.alarm,
-                        color: Hp.orangeText,
-                        size: 18.sp,
-                      ),
+                      child: AppIcon(AppIcons.restTimer, size: (18.sp) * 1.3),
                     ),
                     SizedBox(width: 3.w),
                     Expanded(

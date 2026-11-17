@@ -272,11 +272,7 @@ extension _PlayerDashboardScreenStateMealsStrip on _PlayerDashboardScreenState {
                 color: _kFill,
                 shape: BoxShape.circle,
               ),
-              child: AppGlyph(
-                PhosphorIconsDuotone.chatCircle,
-                size: NxIconSize.sm,
-                color: _kInk,
-              ),
+              child: AppIcon(AppIcons.aiChat, size: (NxIconSize.sm) * 1.3),
             ),
           ],
         ),

@@ -23,11 +23,7 @@ extension _CoachPlayerDetailScreenStateBodyTab on _CoachPlayerDetailScreenState 
                 children: [
                   Row(
                     children: [
-                      const AppGlyph(
-                        PhosphorIconsDuotone.watch,
-                        color: Hp.muted,
-                        size: 18,
-                      ),
+                      AppIcon(AppIcons.aiTracking, size: (18) * 1.3),
                       SizedBox(width: 2.w),
                       Text(
                         L.t('Heart rate and sleep', 'ضربات القلب والنوم'),
@@ -128,11 +124,7 @@ extension _CoachPlayerDetailScreenStateBodyTab on _CoachPlayerDetailScreenState 
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const AppGlyph(
-                            PhosphorIconsDuotone.heart,
-                            color: Colors.white,
-                            size: 16,
-                          ),
+                          AppIcon(AppIcons.heartRate, size: (16) * 1.3),
                           SizedBox(height: 1.h),
                           Text(
                             heartRate != null ? '${heartRate.toInt()}' : '--',

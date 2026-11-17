@@ -222,7 +222,7 @@ extension _BuddyScreenStateRepo on _BuddyScreenState {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          AppGlyph(PhosphorIconsDuotone.handshake, size: 34.sp, color: Hp.orangeText),
+          AppIcon(AppIcons.spotMe, size: (34.sp) * 1.3),
           SizedBox(height: 1.h),
           Text(
             L.t('Train with a buddy', 'تمرّن مع رفيق'),

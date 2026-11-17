@@ -326,8 +326,7 @@ extension _RevenueTab on _AdminFinanceViewState {
         ),
         child: Row(
           children: [
-            AppGlyph(PhosphorIconsDuotone.calendarBlank,
-                color: Hp.goodText, size: 15.sp),
+            AppIcon(AppIcons.calendar, size: (15.sp) * 1.3),
             SizedBox(width: 3.w),
             Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(label,
