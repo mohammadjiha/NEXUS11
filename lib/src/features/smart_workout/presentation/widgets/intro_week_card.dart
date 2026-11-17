@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
-import '../../../../core/design/app_glyph.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../providers/intro_week_provider.dart';
 
@@ -31,7 +31,7 @@ class IntroWeekCard extends ConsumerWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppGlyph(PhosphorIconsDuotone.compass, color: Ax.blueText, size: 20.sp),
+          AppIcon(AppIcons.introWeek, size: 9.w),
           SizedBox(width: 3.w),
           Expanded(
             child: Column(

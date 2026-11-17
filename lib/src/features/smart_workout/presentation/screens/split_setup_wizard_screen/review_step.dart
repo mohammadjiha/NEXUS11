@@ -152,11 +152,8 @@ extension _ReviewStep on _SplitSetupWizardScreenState {
                   color: Hp.goodBg,
                   borderRadius: BorderRadius.circular(3.w),
                 ),
-                child: AppGlyph(
-                  PhosphorIconsDuotone.trendUp,
-                  size: 18.sp,
-                  color: Hp.goodText,
-                ),
+                alignment: Alignment.center,
+                child: AppIcon(AppIcons.focusMuscle, size: 8.w),
               ),
               SizedBox(width: 3.w),
               Expanded(

@@ -4,6 +4,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../providers/split_setup_provider.dart';
 import '../../providers/weekly_volume_provider.dart';
@@ -74,8 +75,7 @@ class _WeeklyVolumeCardState extends ConsumerState<WeeklyVolumeCard> {
             onTap: () => setState(() => _open = !_open),
             child: Row(
               children: [
-                AppGlyph(PhosphorIconsDuotone.chartBar,
-                    size: 17.sp, color: Hp.orangeText),
+                AppIcon(AppIcons.weeklyVolume, size: 22.sp),
                 SizedBox(width: 2.4.w),
                 Expanded(
                   child: Text(
