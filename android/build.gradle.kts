@@ -9,9 +9,9 @@ allprojects {
     // of them together, so the family never mixes versions.
     configurations.all {
         resolutionStrategy.eachDependency {
-            if (requested.group == "androidx.lifecycle" &&
-                requested.version?.startsWith("2.11") == true
-            ) {
+            // Unconditional: the plugin asks for a range/"+", not "2.11.0",
+            // so a check on the requested version never matched.
+            if (requested.group == "androidx.lifecycle") {
                 useVersion("2.10.0")
                 because("2.11 needs compileSdk 37 and AGP 9.1")
             }
