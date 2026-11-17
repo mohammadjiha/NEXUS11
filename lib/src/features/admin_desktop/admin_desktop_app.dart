@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:sizer/sizer.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/providers/locale_provider.dart';
@@ -12,19 +11,19 @@ import '../../core/design/home_palette.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/role_utils.dart';
 import '../../core/widgets/root_messenger.dart';
-import '../admin/presentation/screens/admin_dashboard_screen.dart';
 import '../auth/data/auth_repository.dart';
 import '../feedback/presentation/contact_developer_screen.dart';
 import '../user/models/user_model.dart';
 import 'admin_desktop_login_screen.dart';
+import 'admin_desktop_shell.dart';
 
-/// Widest the admin screens are drawn on a desktop window.
+/// Widest the content area of the desktop layout is drawn.
 ///
 /// Every admin screen sizes itself with Sizer — paddings, fonts and icons are
-/// a percentage of the screen. Drawn across a 1920px monitor they would be
-/// enormous, so the screens are laid out in a centred column of this width,
-/// exactly as on a large phone, and the rest of the window is background.
-const double kAdminDesktopMaxWidth = 500;
+/// a percentage of the area it is measured in. Up to this width that reads
+/// like a roomy tablet; across a 1920px monitor it would be enormous, so the
+/// content stops growing here and the rest is background.
+const double kAdminDesktopMaxWidth = 820;
 
 /// Roles allowed into the desktop admin program.
 bool isClubAdminRole(String? role) {
@@ -32,14 +31,9 @@ bool isClubAdminRole(String? role) {
   return r == AppRole.admin || r == AppRole.owner || r == AppRole.gymAdmin;
 }
 
-/// The whole desktop program: a phone-width column in the middle of the
-/// window, running the app's theme, languages and an admin-only router.
-///
-/// MaterialApp sits INSIDE the column on purpose. WidgetsApp only creates a
-/// MediaQuery from the window when none exists above it, so the one built
-/// here (the column's size) is what every screen, dialog and bottom sheet
-/// sees — including dialogs on the root navigator, which would otherwise be
-/// drawn across the whole window.
+/// The whole desktop program: the app's theme, languages and an admin-only
+/// router across the full window. The admin pages themselves are laid out by
+/// AdminDesktopShell (sidebar + content area).
 class AdminDesktopApp extends ConsumerStatefulWidget {
   const AdminDesktopApp({super.key, this.firebaseError});
 
@@ -64,41 +58,7 @@ class _AdminDesktopAppState extends ConsumerState<AdminDesktopApp> {
   Widget build(BuildContext context) {
     final locale = ref.watch(localeProvider);
     L.code = locale.languageCode;
-
-    return MediaQuery.fromView(
-      view: View.of(context),
-      child: ColoredBox(
-        color: Hp.ink,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth < kAdminDesktopMaxWidth
-                ? constraints.maxWidth
-                : kAdminDesktopMaxWidth;
-            final height = constraints.maxHeight;
-            final mq = MediaQuery.of(context);
-            return Center(
-              child: SizedBox(
-                width: width,
-                height: height,
-                child: MediaQuery(
-                  data: mq.copyWith(
-                    size: Size(width, height),
-                    padding: EdgeInsets.zero,
-                    viewPadding: EdgeInsets.zero,
-                  ),
-                  child: ClipRect(
-                    child: Sizer(
-                      builder: (context, orientation, deviceType) =>
-                          _app(locale),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
+    return _app(locale);
   }
 
   Widget _app(Locale locale) {
@@ -110,8 +70,9 @@ class _AdminDesktopAppState extends ConsumerState<AdminDesktopApp> {
     ];
     const locales = [Locale('en', ''), Locale('ar', '')];
     Widget wrap(BuildContext context, Widget? child) => Directionality(
-      textDirection:
-          locale.languageCode == 'ar' ? TextDirection.rtl : TextDirection.ltr,
+      textDirection: locale.languageCode == 'ar'
+          ? TextDirection.rtl
+          : TextDirection.ltr,
       child: child ?? const SizedBox.shrink(),
     );
 
@@ -158,16 +119,10 @@ GoRouter _buildRouter(_AuthListenable auth) {
         path: '/login',
         builder: (_, _) => const AdminDesktopLoginScreen(),
       ),
-      GoRoute(
-        path: '/admin',
-        builder: (_, _) => const _AdminGate(),
-      ),
+      GoRoute(path: '/admin', builder: (_, _) => const _AdminGate()),
       // The phone app's home. Admin screens send a non-admin there; here the
       // redirect above turns it back into /admin, whose gate refuses them.
-      GoRoute(
-        path: '/dashboard',
-        builder: (_, _) => const _AdminGate(),
-      ),
+      GoRoute(path: '/dashboard', builder: (_, _) => const _AdminGate()),
       GoRoute(
         path: '/contact_developer',
         builder: (_, _) => const ContactDeveloperScreen(),
@@ -228,13 +183,10 @@ class _AdminGate extends ConsumerWidget {
         }
         if (!user.isActive) {
           return _Refused(
-            message: L.t(
-              'This account is disabled.',
-              'هذا الحساب موقوف.',
-            ),
+            message: L.t('This account is disabled.', 'هذا الحساب موقوف.'),
           );
         }
-        return const AdminDashboardScreen();
+        return AdminDesktopShell(user: user);
       },
     );
   }

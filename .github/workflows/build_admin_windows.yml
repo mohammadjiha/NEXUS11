@@ -52,10 +52,10 @@ jobs:
           flutter config --enable-windows-desktop
           flutter create --platforms=windows --project-name nexus --org com.nexus .
 
-          # Window: title and a size that fits a 1366×768 laptop.
+          # Window: title and a size for the sidebar + content layout.
           $main = "windows/runner/main.cpp"
           (Get-Content $main -Raw) `
-            -replace 'Win32Window::Size size\(1280, 720\);', 'Win32Window::Size size(1000, 720);' `
+            -replace 'Win32Window::Size size\(1280, 720\);', 'Win32Window::Size size(1280, 800);' `
             -replace 'window.Create\(L"nexus"', 'window.Create(L"NEXUS Admin"' |
             Set-Content $main
 
