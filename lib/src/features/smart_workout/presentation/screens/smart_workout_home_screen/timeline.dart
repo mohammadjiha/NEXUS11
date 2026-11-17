@@ -117,7 +117,10 @@ extension _Timeline on SmartWorkoutHomeScreen {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(3.w),
                       ),
-                      child: AppGlyph(icon, size: 18.sp, color: accent),
+                      alignment: Alignment.center,
+                      // Every row is a workout, so it shows the dumbbell
+                      // render; [icon] stays for the API.
+                      child: AppIcon(AppIcons.workoutToday, size: 8.5.w),
                     ),
                     SizedBox(width: 3.w),
                     Expanded(

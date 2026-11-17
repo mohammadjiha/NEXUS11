@@ -6,6 +6,7 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
+import '../../../../core/widgets/app_icon.dart';
 import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/widgets/app_snackbar.dart';
@@ -684,11 +685,10 @@ class PlanQuestionnaireUpdatedLine extends ConsumerWidget {
           ),
           child: Row(
             children: [
-              AppGlyph(
-                due ? PhosphorIconsDuotone.clock : PhosphorIconsDuotone.clipboardText,
-                size: 17.sp,
-                color: due ? Ax.warn : Ax.goodText,
-              ),
+              due
+                  ? AppGlyph(PhosphorIconsDuotone.clock,
+                      size: 17.sp, color: Ax.warn)
+                  : AppIcon(AppIcons.planCycle, size: 22.sp),
               SizedBox(width: 2.4.w),
               Expanded(
                 child: Text(
