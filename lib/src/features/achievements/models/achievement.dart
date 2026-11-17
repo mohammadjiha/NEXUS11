@@ -74,6 +74,30 @@ class Achievement {
         AchievementKind.buddyGoal => '🤝',
       };
 
+  /// A one- or two-word label for the kind, shown as a tag.
+  String tag({required bool ar}) => switch (kind) {
+        AchievementKind.workouts => ar ? 'تمارين' : 'Workouts',
+        AchievementKind.streak => ar ? 'التزام' : 'Streak',
+        AchievementKind.pr => ar ? 'رقم شخصي' : 'Personal record',
+        AchievementKind.level => ar ? 'مستوى جديد' : 'New level',
+        AchievementKind.buddyGoal => ar ? 'مع رفيقك' : 'With a buddy',
+      };
+
+  /// A short title for a small tile, next to [tag] (so it does not repeat
+  /// it): the exercise for a PR, the count otherwise.
+  String title({required bool ar}) => switch (kind) {
+        AchievementKind.workouts =>
+          ar ? '$count تمرين خلصتهم' : '$count workouts done',
+        AchievementKind.streak =>
+          ar ? '$count يوم ورا بعض' : '$count days in a row',
+        AchievementKind.pr => exercise,
+        AchievementKind.level => ar
+            ? 'مستوى ${_levelAr[level] ?? level}'
+            : '${_levelEn[level] ?? level} level',
+        AchievementKind.buddyGoal =>
+          ar ? 'تمرّنا سوا $count مرات' : 'Trained together $count times',
+      };
+
   /// The big line on the card, in [ar] or English.
   String headline({required bool ar}) => switch (kind) {
         AchievementKind.workouts => ar
