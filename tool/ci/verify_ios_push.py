@@ -36,6 +36,25 @@ def firebase_options_ios(source):
     return {"BUNDLE_ID": fields.get("iosBundleId"), "PROJECT_ID": fields.get("projectId")}
 
 
+def signed_entitlements(app):
+    """The entitlements the app's executable is signed with, as a dict.
+
+    `--entitlements :-` is deprecated and its output format has changed
+    between macOS releases; `--xml` asks for the plist explicitly. Fall back
+    to the old spelling on a codesign that does not know `--xml`.
+    """
+    for command in (["codesign", "-d", "--entitlements", "-", "--xml", str(app)],
+                    ["codesign", "-d", "--entitlements", ":-", str(app)]):
+        result = subprocess.run(command, capture_output=True)
+        out = result.stdout.strip()
+        if result.returncode == 0 and out:
+            try:
+                return plistlib.loads(out)
+            except Exception:  # not a plist on this codesign: try the next form
+                continue
+    raise ValueError("Could not read the signed app's entitlements with codesign")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ipa", type=Path)
@@ -56,12 +75,16 @@ def main():
             firebase = plistlib.loads(bundled.read_bytes())
         else:
             firebase = firebase_options_ios(args.firebase_options.read_text())
-        entitlements = plistlib.loads(subprocess.check_output([
-            "codesign", "-d", "--entitlements", ":-", str(app),
-        ]))
+        entitlements = signed_entitlements(app)
         profile = plistlib.loads(subprocess.check_output([
             "security", "cms", "-D", "-i", str(app / "embedded.mobileprovision"),
         ]))
+        # Print what was actually found, so a failure says WHICH value is wrong
+        # (missing, or "development") instead of only that one is.
+        print("Signed app entitlements:", ", ".join(sorted(entitlements)) or "(none)")
+        print("  aps-environment (signed app):", entitlements.get("aps-environment"))
+        print("  aps-environment (profile):   ", profile.get("Entitlements", {}).get("aps-environment"))
+        print("  profile name:", profile.get("Name"), "| team:", profile.get("TeamIdentifier"))
         validate(info, firebase, entitlements, profile, args.bundle_id)
         print(f"iOS push signing verified: {info['CFBundleShortVersionString']} ({info['CFBundleVersion']})")
         print("Device registration, Firebase APNs credentials and delivery still require a real-device test.")
