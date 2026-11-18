@@ -1,6 +1,7 @@
 """Check the exported IPA, not just the source entitlements, before publishing."""
 import argparse
 import plistlib
+import re
 import subprocess
 import tempfile
 import zipfile
@@ -21,10 +22,26 @@ def validate(info, firebase, entitlements, profile, bundle_id):
         raise ValueError("; ".join(errors))
 
 
+def firebase_options_ios(source):
+    """BUNDLE_ID/PROJECT_ID of the iOS block in lib/firebase_options.dart.
+
+    The app starts Firebase with DefaultFirebaseOptions, not from a bundled
+    GoogleService-Info.plist (the plist is not in the Xcode target), so the
+    Dart options are what the shipped app actually uses.
+    """
+    block = re.search(r"FirebaseOptions\s+ios\s*=\s*FirebaseOptions\((.*?)\);", source, re.S)
+    if not block:
+        raise ValueError("No iOS FirebaseOptions in firebase_options.dart")
+    fields = dict(re.findall(r"(\w+):\s*'([^']*)'", block.group(1)))
+    return {"BUNDLE_ID": fields.get("iosBundleId"), "PROJECT_ID": fields.get("projectId")}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("ipa", type=Path)
     parser.add_argument("--bundle-id", required=True)
+    parser.add_argument("--firebase-options", type=Path,
+                        default=Path(__file__).resolve().parents[2] / "lib" / "firebase_options.dart")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as directory:
         with zipfile.ZipFile(args.ipa) as archive:
@@ -34,7 +51,11 @@ def main():
             raise ValueError("Expected one app in exported IPA")
         app = apps[0]
         info = plistlib.loads((app / "Info.plist").read_bytes())
-        firebase = plistlib.loads((app / "GoogleService-Info.plist").read_bytes())
+        bundled = app / "GoogleService-Info.plist"
+        if bundled.exists():
+            firebase = plistlib.loads(bundled.read_bytes())
+        else:
+            firebase = firebase_options_ios(args.firebase_options.read_text())
         entitlements = plistlib.loads(subprocess.check_output([
             "codesign", "-d", "--entitlements", ":-", str(app),
         ]))

@@ -1,7 +1,9 @@
 import copy
 import unittest
 
-from verify_ios_push import validate
+from pathlib import Path
+
+from verify_ios_push import firebase_options_ios, validate
 
 
 class PushArchiveValidationTest(unittest.TestCase):
@@ -39,6 +41,15 @@ class PushArchiveValidationTest(unittest.TestCase):
                 values[index][key] = value
                 with self.assertRaises(ValueError):
                     validate(*values, self.bundle)
+
+    def test_reads_ios_block_of_the_real_firebase_options(self):
+        source = (Path(__file__).resolve().parents[2] / "lib" / "firebase_options.dart").read_text()
+        self.assertEqual(firebase_options_ios(source),
+                         {"BUNDLE_ID": self.bundle, "PROJECT_ID": "nexus-90e55"})
+
+    def test_missing_ios_options_fails(self):
+        with self.assertRaisesRegex(ValueError, "No iOS FirebaseOptions"):
+            firebase_options_ios("class X {}")
 
 
 if __name__ == "__main__":
