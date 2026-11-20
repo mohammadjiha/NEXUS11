@@ -230,15 +230,50 @@ const GEMINI_RATE_MAX_CALLS = 20; // per user, per window — generous for norma
 // The super admin's two AI switches: config/app.aiEnabled (the whole
 // platform) and users/{uid}.aiDisabled (one person who abuses it). Cached for
 // a minute, like the blocked words, so it costs no extra read per call.
-let _aiSwitchCache = { at: 0, on: true };
+let _aiSwitchCache = { at: 0, on: true, caps: null };
+
+// ─── AI spend limits ──────────────────────────────────────────────────────────
+// The per-minute window above stops a runaway loop, but on its own it still
+// lets one account make 20 × 60 × 24 calls a day, and nothing caps the whole
+// platform. Two daily ceilings close that, both editable by the super admin in
+// config/app without a deploy:
+//   aiDailyPerUser   — calls one person may make per day (Amman day).
+//   aiDailyGlobalCap — calls the whole platform may make per day; past it
+//                      every AI feature pauses until midnight, so a bug or an
+//                      attack can never run the bill past a known amount.
+// Counted in /aiUsage/{day} (Admin SDK only, closed in firestore.rules).
+const AI_DAILY_PER_USER_DEFAULT = 150;
+const AI_DAILY_GLOBAL_DEFAULT = 5000;
+
+function _positiveInt(v, fallback) {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : fallback;
+}
+
+// The two daily ceilings, read from the config/app document's data.
+function _aiCaps(cfg) {
+  const d = cfg || {};
+  return {
+    perUser: _positiveInt(d.aiDailyPerUser, AI_DAILY_PER_USER_DEFAULT),
+    global: _positiveInt(d.aiDailyGlobalCap, AI_DAILY_GLOBAL_DEFAULT),
+  };
+}
+
+// "YYYY-MM-DD" in Amman time, so the daily limits reset at the users' midnight.
+function _aiDayKey(ms) {
+  return new Date(ms + 3 * 3600 * 1000).toISOString().slice(0, 10);
+}
+
 async function _assertAiAllowed(db, uid) {
   if (Date.now() - _aiSwitchCache.at > 60 * 1000) {
     let on = true;
+    let cfgData = null;
     try {
       const cfg = await db.collection("config").doc("app").get();
-      on = !(cfg.exists && cfg.data().aiEnabled === false);
+      cfgData = cfg.exists ? cfg.data() : null;
+      on = !(cfgData && cfgData.aiEnabled === false);
     } catch (_) {}
-    _aiSwitchCache = { at: Date.now(), on };
+    _aiSwitchCache = { at: Date.now(), on, caps: _aiCaps(cfgData) };
   }
   if (!_aiSwitchCache.on) {
     throw new functions.https.HttpsError("unavailable", "AI_DISABLED_GLOBAL");
@@ -247,18 +282,32 @@ async function _assertAiAllowed(db, uid) {
   if (me.exists && me.data().aiDisabled === true) {
     throw new functions.https.HttpsError("permission-denied", "AI_DISABLED_USER");
   }
+  return _aiSwitchCache.caps || _aiCaps(null);
 }
 
 async function _enforceGeminiRateLimit(uid, kind = "other") {
   const db = getFirestore();
-  await _assertAiAllowed(db, uid);
+  const caps = await _assertAiAllowed(db, uid);
   const ref = db.collection("geminiRateLimits").doc(uid);
   const now = Date.now();
   const month = new Date(now).toISOString().slice(0, 7);
+  const day = _aiDayKey(now);
+  const globalRef = db.collection("aiUsage").doc(day);
 
   await db.runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
+    const [snap, globalSnap] = await Promise.all([tx.get(ref), tx.get(globalRef)]);
     const d = snap.exists ? snap.data() : {};
+
+    // Platform-wide daily budget first: past it nobody gets a call today.
+    const globalCalls = globalSnap.exists ? (globalSnap.data().calls || 0) : 0;
+    if (globalCalls >= caps.global) {
+      throw new functions.https.HttpsError("resource-exhausted", "AI_BUDGET_REACHED");
+    }
+    // Then this person's daily allowance.
+    const dayCalls = d.day === day ? (d.dayCalls || 0) : 0;
+    if (dayCalls >= caps.perUser) {
+      throw new functions.https.HttpsError("resource-exhausted", "AI_DAILY_LIMIT");
+    }
     const windowStartMs = d.windowStart ? d.windowStart.toMillis() : 0;
     const windowExpired = now - windowStartMs > GEMINI_RATE_WINDOW_MS;
 
@@ -291,11 +340,18 @@ async function _enforceGeminiRateLimit(uid, kind = "other") {
           ? { [kind]: FieldValue.increment(1) }
           : { [kind]: 1 },
         lastCallAt: FieldValue.serverTimestamp(),
+        day,
+        dayCalls: dayCalls + 1,
       },
       sameMonth ? { merge: true } : { mergeFields: [
         "count", "windowStart", "updatedAt", "totalCalls", "month",
-        "monthCalls", "byKind", "lastCallAt",
+        "monthCalls", "byKind", "lastCallAt", "day", "dayCalls",
       ] }
+    );
+    tx.set(
+      globalRef,
+      { calls: FieldValue.increment(1), updatedAt: FieldValue.serverTimestamp() },
+      { merge: true }
     );
   });
 }
@@ -698,6 +754,10 @@ Object.defineProperty(exports, "_internals", {
     GEMINI_RATE_MAX_CALLS,
     _aiSwitchCache,
     _assertAiAllowed,
+    _aiCaps,
+    _aiDayKey,
+    AI_DAILY_PER_USER_DEFAULT,
+    AI_DAILY_GLOBAL_DEFAULT,
     _enforceGeminiRateLimit,
     AI_TRAINING_SYSTEM,
     _aiTrainingPrompt,

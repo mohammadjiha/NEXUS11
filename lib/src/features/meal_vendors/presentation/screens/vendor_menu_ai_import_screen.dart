@@ -134,6 +134,8 @@ class _VendorMenuAiImportScreenState extends ConsumerState<VendorMenuAiImportScr
           final m when m.startsWith('AI_RATE_LIMITED') =>
             L.t('Too many tries — wait a minute', 'محاولات كثير — استنى دقيقة'),
           'AI_QUOTA_EXCEEDED' => L.t('Reading is unavailable right now', 'القراءة مش متاحة هلأ'),
+          'AI_DAILY_LIMIT' || 'AI_BUDGET_REACHED' =>
+            L.t('Daily AI limit reached — try again tomorrow', 'وصلت حد الذكاء الاصطناعي اليومي — جرّب بكرا'),
           _ => L.t('Could not read the menu (${e.code})', 'ما قدرنا نقرأ المنيو (${e.code})'),
         };
       });

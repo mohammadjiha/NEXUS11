@@ -34,4 +34,5 @@ Object.assign(
   require("./trial"),
   require("./oversight"),
   require("./attendance"),
+  require("./backups"),
 );
