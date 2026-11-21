@@ -303,6 +303,22 @@ service cloud.firestore {
              (signedIn() && currentUser().role == 'super_admin');
     }
 
+    /// The roles a club may hand out. Everything else — super_admin (any
+    /// spelling), dev, vendor — is a platform role: isSuperAdmin() and the
+    /// Cloud Functions trust users/{uid}.role, so a club that could write one
+    /// of those would own the whole platform. Those are set only by the super
+    /// admin (isSuperAdmin() branches) or the Admin SDK.
+    function isClubRole(r) {
+      return r in ['player', 'coach', 'admin', 'owner'];
+    }
+
+    /// For an update by club staff: the role stays as it is, or becomes a
+    /// club role.
+    function clubRoleChangeOk() {
+      return request.resource.data.get('role', '') == resource.data.get('role', '') ||
+        isClubRole(request.resource.data.get('role', ''));
+    }
+
     /// A role value that makes a super admin (both spellings in use).
     function isSuperAdminRoleValue(r) {
       return r == 'SuperAdmin' || r == 'super_admin' || r == 'superadmin';
@@ -810,8 +826,15 @@ service cloud.firestore {
           request.resource.data.role == 'player' &&
           request.resource.data.status == 'active' &&
           request.resource.data.addedBy == request.auth.uid;
-        allow update: if canManageGym() && gymId == currentUserGymId();
-        allow write: if canAdminGym() && gymId == currentUserGymId();
+        // …but not the role on it: a coach who could turn an invite into
+        // 'super_admin' would then "join" with it (the join-gym rule on
+        // users/{uid}). A player's invite stays a player's invite.
+        allow update: if canManageGym() && gymId == currentUserGymId() &&
+          resource.data.get('role', 'player') == 'player' &&
+          request.resource.data.get('role', 'player') == 'player';
+        // Owner/admin: any club role, never a platform one.
+        allow write: if canAdminGym() && gymId == currentUserGymId() &&
+          (request.resource == null || isClubRole(request.resource.data.get('role', 'player')));
       }
 
       // Broadcast notifications sent by the gym admin — history log.
@@ -963,12 +986,14 @@ service cloud.firestore {
           request.auth.uid == userId &&
           request.resource.data.gymId == gymId &&
           request.resource.data.email == authEmailKey() &&
+          isClubRole(request.resource.data.role) &&
           roleMatchesInvite(gymId, request.resource.data.role) &&
           !request.resource.data.keys().hasAny(moneyUserFields());
         allow update: if signedIn() &&
           request.auth.uid == userId &&
           request.resource.data.gymId == gymId &&
           request.resource.data.email == authEmailKey() &&
+          isClubRole(request.resource.data.role) &&
           roleMatchesInvite(gymId, request.resource.data.role) &&
           !request.resource.data.diff(resource.data).affectedKeys()
             .hasAny(moneyUserFields());
@@ -982,9 +1007,11 @@ service cloud.firestore {
           request.resource.data.status == 'active';
         allow update: if canManageGym() &&
           gymId == currentUserGymId() &&
-          resource.data.role == 'player';
+          resource.data.role == 'player' &&
+          request.resource.data.get('role', 'player') == 'player';
         // Only admin/owner can manage member records (suspend, role change, etc.)
-        allow write: if canAdminGym() && gymId == currentUserGymId();
+        allow write: if canAdminGym() && gymId == currentUserGymId() &&
+          (request.resource == null || isClubRole(request.resource.data.get('role', 'player')));
       }
     }
 
@@ -1626,6 +1653,7 @@ service cloud.firestore {
         'gymId' in request.resource.data &&
         request.resource.data.gymId is string &&
         request.resource.data.gymId.size() > 0 &&
+        isClubRole(request.resource.data.role) &&
         roleMatchesInvite(request.resource.data.gymId, request.resource.data.role);
 
       // Super Admin bootstrap account (one-time).
@@ -1695,6 +1723,7 @@ service cloud.firestore {
         request.resource.data.email == resource.data.email &&
         request.resource.data.emailVerified == resource.data.emailVerified &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gymId', 'role', 'updatedAt']) &&
+        isClubRole(request.resource.data.role) &&
         roleMatchesInvite(request.resource.data.gymId, request.resource.data.role);
 
       // ── 3. Owner / Admin — full control over their gym ──────────────────────
@@ -1711,6 +1740,7 @@ service cloud.firestore {
       allow update: if canAdminGym() &&
         isSameGym(resource.data.gymId) &&
         request.resource.data.gymId == resource.data.gymId &&
+        clubRoleChangeOk() &&
         actorStampOk() &&
         healthWriteOk() &&
         !request.resource.data.diff(resource.data).affectedKeys()
@@ -1736,6 +1766,8 @@ service cloud.firestore {
         isSameGym(resource.data.gymId) &&
         resource.data.role == 'player' &&
         request.resource.data.gymId == resource.data.gymId &&
+        (canAdminGym() || request.resource.data.get('role', '') == 'player') &&
+        clubRoleChangeOk() &&
         actorStampOk() &&
         healthWriteOk() &&
         (canAdminGym() || coachAssignmentOk()) &&
