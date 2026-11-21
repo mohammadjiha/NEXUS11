@@ -145,40 +145,16 @@ class CommissionService {
     return data['verified'] == true;
   }
 
-  // ── Save credit-only invoice (no Stripe) ──────────────────────────────────
-  static Future<void> saveCreditInvoice({
-    double creditUsed = 0,
-    String gymId = '',
-    String playerName = '',
-    String operationType = '',
-    int months = 0,
-    double monthlyPrice = 0,
-    double rate = 0,
-    double commissionJod = 0,
-  }) async {
-    await _repo.call('saveCreditInvoice', {
-      'userUid': _currentUid,
-      'gymId': gymId,
-      'playerName': playerName,
-      'operationType': operationType,
-      'months': months,
-      'monthlyPrice': monthlyPrice,
-      'rate': rate,
-      'commissionJod': commissionJod,
-      'creditUsed': creditUsed,
-    });
-  }
-
   // ── Add credit (after player delete) ──────────────────────────────────────
-  static Future<void> addCredit({
-    required double amount,
-    required String reason,
+  // The server computes the amount from the player's own record and grants
+  // it once per player; the app only says which player.
+  static Future<void> addCreditForDeletedPlayer({
+    required String playerUid,
   }) async {
-    if (amount <= 0) return;
     await _repo.call('addCommissionCredit', {
       'userUid': _currentUid,
-      'creditAmount': amount,
-      'reason': reason,
+      'playerUid': playerUid,
+      'reason': 'player_deleted:$playerUid',
     });
   }
 

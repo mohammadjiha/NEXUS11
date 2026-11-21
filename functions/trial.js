@@ -1,6 +1,7 @@
 // Cloud Functions: trial. Loaded by index.js.
 
 const functions = require("firebase-functions");
+const phoneLookupLimit = require("./phone_lookup_limit");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const admin = require("firebase-admin");
 const trialRules = require("./trial_requests");
@@ -89,11 +90,15 @@ async function _phoneHasAccount(db, phone, key, exceptUid) {
 // ok / account / limit / invalid — nothing about whose number it is.
 exports.checkTrialPhone = functions
   .runWith({ timeoutSeconds: 15, memory: "256MB" })
-  .https.onCall(async (data) => {
+  .https.onCall(async (data, context) => {
+    phoneLookupLimit.requireAppCheckIfOn(context);
     const phone = normalizePhone(String((data && data.phone) || ""));
     const key = phoneKeyOf(phone);
     if (!/^\+\d{10,15}$/.test(phone) || !key) return { status: "invalid" };
     const db = getFirestore();
+    // Over the limit: the same answer as a number past its trial allowance,
+    // which says nothing about whether it has an account.
+    if (!(await phoneLookupLimit.allowPhoneLookup(db, key))) return { status: "limit" };
     if (await _phoneHasAccount(db, phone, key, null)) return { status: "account" };
     const [counter, open] = await Promise.all([
       db.collection("trialPhones").doc(key).get(),

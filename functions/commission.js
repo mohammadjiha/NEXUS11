@@ -42,6 +42,86 @@ function _assertOwnUid(context, userUid) {
   }
 }
 
+// ─── Credit: read and spend in one transaction ────────────────────────────────
+// The balance used to be read, decided on, and decremented in three separate
+// steps, so two payments at once both saw the same credit and both spent it.
+// Everything that decides on the balance now happens inside one transaction,
+// and the balance never goes below zero.
+
+function _invoiceNumber(now = new Date()) {
+  return `INV-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}` +
+    `${String(now.getDate()).padStart(2, "0")}-${Math.floor(Math.random() * 90000 + 10000)}`;
+}
+
+async function _payerInfo(db, uid, gymId) {
+  let paidByRole = "admin";
+  let paidByName = "";
+  let gymName = "";
+  try {
+    const u = await db.collection("users").doc(uid).get();
+    if (u.exists) {
+      const ud = u.data();
+      paidByRole = ud.role || "admin";
+      paidByName = `${ud.firstName || ""} ${ud.lastName || ""}`.trim() || ud.email || "";
+    }
+  } catch (_) {}
+  if (gymId) {
+    try {
+      const g = await db.collection("gyms").doc(gymId).get();
+      if (g.exists) gymName = g.data().gymName || g.data().name || "";
+    } catch (_) {}
+  }
+  return { paidByRole, paidByName, gymName };
+}
+
+/**
+ * Decides, inside one transaction, how much of [commissionJod] the caller's
+ * credit covers. When it covers all of it (Stripe can't charge the rest),
+ * the credit is spent and the paid_by_credit invoice is written in the same
+ * transaction, from server numbers only. Otherwise nothing is spent yet: the
+ * credit shown is reserved in the PaymentIntent and spent on verification.
+ */
+async function _settleWithCredit(db, uid, commissionJod, invoiceFields) {
+  const userRef = db.collection("users").doc(uid);
+  const info = await _payerInfo(db, uid, invoiceFields.gymId);
+  return db.runTransaction(async (tx) => {
+    const snap = await tx.get(userRef);
+    const credit = Math.max(0, Number((snap.exists && snap.data().commissionCredit) || 0));
+    const creditToUse = Math.round(Math.min(credit, commissionJod) * 1000) / 1000;
+    const remainingJod = Math.max(0, commissionJod - creditToUse);
+    const remainingUsdCents = Math.round(remainingJod * JOD_TO_USD * 100);
+    const covered = remainingJod <= 0 || remainingUsdCents < 50;
+    if (!covered) return { covered, creditToUse, remainingJod, remainingUsdCents };
+
+    let invoiceNumber = null;
+    if (creditToUse > 0) {
+      tx.update(userRef, { commissionCredit: FieldValue.increment(-creditToUse) });
+    }
+    invoiceNumber = _invoiceNumber();
+    const invoice = {
+      invoiceNumber,
+      paymentIntentId: "CREDIT",
+      stripeAmount: 0,
+      currency: "credit",
+      paidByUid: uid,
+      paidByRole: info.paidByRole,
+      paidByName: info.paidByName,
+      gymName: info.gymName,
+      ...invoiceFields,
+      commissionJod,
+      creditUsed: creditToUse,
+      status: "paid_by_credit",
+      createdAt: new Date(),
+    };
+    tx.set(userRef.collection("commissionInvoices").doc(), invoice);
+    if (invoiceFields.gymId) {
+      tx.set(db.collection("gyms").doc(invoiceFields.gymId).collection("commissionInvoices").doc(), invoice);
+    }
+    tx.set(db.collection("commissionInvoices").doc(), invoice);
+    return { covered, creditToUse, remainingJod, remainingUsdCents, invoiceNumber };
+  });
+}
+
 // ─── _invoiceFields ───────────────────────────────────────────────────────────
 // The invoice's money fields come from the PaymentIntent's metadata, which the
 // server wrote when it priced the payment. The request's own values are only
@@ -83,24 +163,19 @@ exports.createCommissionPayment = functions
     const { rate, subscriptionTotal, commissionJod, commissionUsdCents } =
       calcCommission(Number(monthlyPrice), Number(months));
 
-    // Check user's credit balance
     const db = getFirestore();
-    const userDoc = await db.collection("users").doc(userUid).get();
-    const currentCredit = userDoc.exists
-      ? (userDoc.data().commissionCredit || 0)
-      : 0;
+    const settled = await _settleWithCredit(db, userUid, commissionJod, {
+      gymId,
+      playerName: playerName || "",
+      operationType: operationType || "",
+      months: Number(months) || 0,
+      monthlyPrice: Number(monthlyPrice) || 0,
+      rate,
+    });
+    const { creditToUse, remainingJod, remainingUsdCents } = settled;
 
-    const creditToUse = Math.min(currentCredit, commissionJod);
-    const remainingJod = Math.max(0, commissionJod - creditToUse);
-    const remainingUsdCents = Math.round(remainingJod * JOD_TO_USD * 100);
-
-    // If credit covers full commission, deduct and return without Stripe
-    if (remainingJod <= 0 || remainingUsdCents < 50) {
-      if (creditToUse > 0) {
-        await db.collection("users").doc(userUid).update({
-          commissionCredit: FieldValue.increment(-creditToUse),
-        });
-      }
+    // Credit covered it: already spent and invoiced, in one transaction.
+    if (settled.covered) {
       return {
         fullyPaidByCredit: true,
         creditUsed: creditToUse,
@@ -109,6 +184,7 @@ exports.createCommissionPayment = functions
         rate,
         clientSecret: null,
         paymentIntentId: null,
+        invoiceNumber: settled.invoiceNumber,
       };
     }
 
@@ -263,17 +339,24 @@ exports.verifyCommissionPayment = functions
       if (done.exists) {
         return { verified: true, invoiceNumber: done.data().invoiceNumber || "", duplicate: true };
       }
+      // Spend what the server reserved, but never more than the balance
+      // holds now: another payment may have used the credit since.
+      const payerRef = db.collection("users").doc(payerUid);
+      const payer = await tx.get(payerRef);
+      const balance = Math.max(0, Number((payer.exists && payer.data().commissionCredit) || 0));
+      const use = Math.round(Math.min(balance, f.creditUsed) * 1000) / 1000;
+      invoice.creditUsed = use;
+
+      if (use > 0) {
+        tx.update(payerRef, { commissionCredit: FieldValue.increment(-use) });
+      }
       tx.create(marker, {
         invoiceNumber: invoiceNum,
         uid: payerUid,
         amount: paymentIntent.amount,
         createdAt: FieldValue.serverTimestamp(),
       });
-      if (f.creditUsed > 0) {
-        tx.update(db.collection("users").doc(payerUid), {
-          commissionCredit: FieldValue.increment(-f.creditUsed),
-        });
-      }
+
       tx.set(db.collection("users").doc(payerUid).collection("commissionInvoices").doc(), invoice);
       if (resolvedGymId) {
         tx.set(db.collection("gyms").doc(resolvedGymId).collection("commissionInvoices").doc(), invoice);
@@ -287,119 +370,93 @@ exports.verifyCommissionPayment = functions
   });
 
 // ─── saveCreditInvoice ────────────────────────────────────────────────────────
-// Called when payment is fully covered by credit (no Stripe charge).
+// Kept so older app builds don't error, but it writes nothing any more: the
+// paid_by_credit invoice is written by createCommissionPayment /
+// createBulkCommissionPayment in the same transaction that spends the credit.
+// It used to write an invoice from the caller's own numbers, with no credit
+// checked or spent.
 exports.saveCreditInvoice = functions
-  .runWith({ timeoutSeconds: 30 })
+  .runWith({ timeoutSeconds: 10 })
   .https.onCall(async (data, context) => {
-    const {
-      userUid, gymId, gymName: gymNameArg, playerName, operationType,
-      months, monthlyPrice, rate, commissionJod, creditUsed,
-    } = data;
-
-    _assertOwnUid(context, userUid);
-    const db = getFirestore();
-    if (gymId) {
-      await _assertCanManageGym(db, context.auth.uid, gymId);
-    }
-
-    // Auto-fetch user info
-    let paidByRole = 'admin';
-    let paidByName = '';
-    if (userUid) {
-      try {
-        const userDoc = await db.collection("users").doc(userUid).get();
-        if (userDoc.exists) {
-          const ud = userDoc.data();
-          paidByRole = ud.role || 'admin';
-          paidByName = `${ud.firstName || ''} ${ud.lastName || ''}`.trim() || ud.email || '';
-        }
-      } catch (_) {}
-    }
-
-    // Auto-fetch gym name
-    let gymName = gymNameArg || '';
-    if (!gymName && gymId) {
-      try {
-        const gymDoc = await db.collection("gyms").doc(gymId).get();
-        if (gymDoc.exists) {
-          const gd = gymDoc.data();
-          gymName = gd.gymName || gd.name || '';
-        }
-      } catch (_) {}
-    }
-
-    const now = new Date();
-    const invoiceNum = `INV-${now.getFullYear()}${String(now.getMonth()+1).padStart(2,'0')}${String(now.getDate()).padStart(2,'0')}-${Math.floor(Math.random()*90000+10000)}`;
-
-    const invoice = {
-      invoiceNumber: invoiceNum,
-      paymentIntentId: 'CREDIT',
-      stripeAmount: 0,
-      currency: 'credit',
-      paidByUid: userUid || '',
-      paidByRole,
-      paidByName,
-      gymId: gymId || '',
-      gymName,
-      playerName: playerName || '',
-      operationType: operationType || '',
-      months: Number(months) || 0,
-      monthlyPrice: Number(monthlyPrice) || 0,
-      rate: Number(rate) || 0,
-      commissionJod: Number(commissionJod) || 0,
-      creditUsed: Number(creditUsed) || 0,
-      status: 'paid_by_credit',
-      createdAt: now,
-    };
-
-    if (userUid) {
-      await db.collection("users").doc(userUid)
-        .collection("commissionInvoices").add(invoice);
-    }
-    if (gymId) {
-      await db.collection("gyms").doc(gymId)
-        .collection("commissionInvoices").add(invoice);
-    }
-    await db.collection("commissionInvoices").add(invoice);
-
-    return { invoiceNumber: invoiceNum };
+    _assertOwnUid(context, data && data.userUid);
+    return { invoiceNumber: null, savedByServer: true };
   });
 
 // ─── addCommissionCredit ──────────────────────────────────────────────────────
-// Adds credit to a user's account (called when player is deleted).
+// Credits back the unused part of the commission paid on a player who is
+// being deleted. The amount is computed here from the player's own record
+// (commissionPaid and the subscription dates, which staff cannot write), and
+// it is granted once per player. The caller's own number is ignored: it used
+// to be taken as is, so any staff member could mint unlimited credit.
+function _toDate(v) {
+  if (!v) return null;
+  if (typeof v.toDate === "function") return v.toDate();
+  const d = new Date(v);
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function calcDeleteCredit(commissionPaid, start, end, now) {
+  const day = 24 * 60 * 60 * 1000;
+  const paid = Number(commissionPaid) || 0;
+  if (paid <= 0 || !start || !end) return 0;
+  const totalDays = Math.floor((end - start) / day);
+  if (totalDays <= 0) return 0;
+  const usedDays = Math.min(Math.max(Math.floor((now - start) / day), 0), totalDays);
+  const refund = paid - paid * (usedDays / totalDays);
+  return Math.max(0, Math.round(refund * 1000) / 1000);
+}
+
 exports.addCommissionCredit = functions
   .runWith({ timeoutSeconds: 30 })
   .https.onCall(async (data, context) => {
-    const { userUid, creditAmount, reason } = data;
-
-    if (!userUid || !creditAmount) {
+    const { userUid, reason } = data || {};
+    if (!userUid) {
       throw new functions.https.HttpsError("invalid-argument", "Missing required fields");
     }
-    if (Number(creditAmount) <= 0) {
-      throw new functions.https.HttpsError("invalid-argument", "creditAmount must be positive");
-    }
     _assertOwnUid(context, userUid);
+    // Older apps send only reason "player_deleted:<uid>".
+    let playerUid = String((data && data.playerUid) || "");
+    const m = String(reason || "").match(/^player_deleted:([A-Za-z0-9_-]{1,128})$/);
+    if (!playerUid && m) playerUid = m[1];
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(playerUid)) {
+      throw new functions.https.HttpsError("invalid-argument", "playerUid required");
+    }
 
     const db = getFirestore();
     const callerDoc = await db.collection("users").doc(context.auth.uid).get();
-    const callerRole = (callerDoc.exists ? (callerDoc.data().role || "") : "").toLowerCase();
-    if (!callerRole || callerRole === "player") {
+    const caller = callerDoc.exists ? callerDoc.data() : {};
+    const callerRole = String(caller.role || "").toLowerCase();
+    if (!["owner", "admin"].includes(callerRole) || !caller.gymId) {
       throw new functions.https.HttpsError("permission-denied", "Not allowed");
     }
 
-    await db.collection("users").doc(userUid).update({
-      commissionCredit: FieldValue.increment(Number(creditAmount)),
+    const playerRef = db.collection("users").doc(playerUid);
+    const userRef = db.collection("users").doc(userUid);
+    const credited = await db.runTransaction(async (tx) => {
+      const ps = await tx.get(playerRef);
+      if (!ps.exists) {
+        throw new functions.https.HttpsError("not-found", "Player not found");
+      }
+      const p = ps.data();
+      if (p.gymId !== caller.gymId || String(p.role || "").toLowerCase() !== "player") {
+        throw new functions.https.HttpsError("permission-denied", "Not your gym's player");
+      }
+      if (p.commissionCreditGrantedAt) return 0;
+      const amount = calcDeleteCredit(p.commissionPaid,
+        _toDate(p.subscriptionStart), _toDate(p.subscriptionEnd), new Date());
+      tx.update(playerRef, { commissionCreditGrantedAt: new Date() });
+      if (amount > 0) {
+        tx.update(userRef, { commissionCredit: FieldValue.increment(amount) });
+        tx.set(userRef.collection("creditHistory").doc(), {
+          amount,
+          reason: `player_deleted:${playerUid}`,
+          timestamp: new Date(),
+        });
+      }
+      return amount;
     });
 
-    // Log the credit transaction
-    await db.collection("users").doc(userUid)
-      .collection("creditHistory").add({
-        amount: Number(creditAmount),
-        reason: reason || "player_deleted",
-        timestamp: new Date(),
-      });
-
-    return { success: true, creditAdded: creditAmount };
+    return { success: true, creditAdded: credited };
   });
 
 // ─── createBulkCommissionPayment ─────────────────────────────────────────────
@@ -429,23 +486,18 @@ exports.createBulkCommissionPayment = functions
     });
     totalCommissionJod = Math.round(totalCommissionJod * 1000) / 1000;
 
-    // Check user's credit
     const db = getFirestore();
-    const userDoc = await db.collection("users").doc(userUid).get();
-    const currentCredit = userDoc.exists
-      ? (userDoc.data().commissionCredit || 0)
-      : 0;
+    const settled = await _settleWithCredit(db, userUid, totalCommissionJod, {
+      gymId,
+      playerName: `Bulk Import (${players.length} players)`,
+      operationType: "bulk_import",
+      months: 0,
+      monthlyPrice: 0,
+      rate: 0,
+    });
+    const { creditToUse, remainingJod, remainingUsdCents } = settled;
 
-    const creditToUse = Math.min(currentCredit, totalCommissionJod);
-    const remainingJod = Math.max(0, totalCommissionJod - creditToUse);
-    const remainingUsdCents = Math.round(remainingJod * JOD_TO_USD * 100);
-
-    if (remainingJod <= 0 || remainingUsdCents < 50) {
-      if (creditToUse > 0) {
-        await db.collection("users").doc(userUid).update({
-          commissionCredit: FieldValue.increment(-creditToUse),
-        });
-      }
+    if (settled.covered) {
       return {
         fullyPaidByCredit: true,
         creditUsed: creditToUse,
@@ -453,6 +505,7 @@ exports.createBulkCommissionPayment = functions
         breakdown,
         clientSecret: null,
         paymentIntentId: null,
+        invoiceNumber: settled.invoiceNumber,
       };
     }
 
@@ -489,6 +542,7 @@ Object.defineProperty(exports, "_internals", {
   value: {
     getCommissionRate,
     calcCommission,
+    calcDeleteCredit,
     _assertOwnUid,
     _invoiceFields,
   },

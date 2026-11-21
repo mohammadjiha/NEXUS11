@@ -509,10 +509,7 @@ extension _PlayerDetailSheetStateFreezeDialog on _PlayerDetailSheetState {
           deleteDate: DateTime.now(),
         );
         if (credit > 0) {
-          await CommissionService.addCredit(
-            amount: credit,
-            reason: 'player_deleted:${p.uid}',
-          );
+          await CommissionService.addCreditForDeletedPlayer(playerUid: p.uid);
         }
       }
       // ─────────────────────────────────────────────────────────────────

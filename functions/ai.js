@@ -377,6 +377,9 @@ exports.geminiGenerate = functions
     const prompt = data && data.prompt ? String(data.prompt) : "";
     const fileBase64 = data && data.fileBase64 ? String(data.fileBase64) : "";
     const mimeType = data && data.mimeType ? String(data.mimeType) : "";
+    if (geminiConfig.overLimit({ prompt, fileBase64 })) {
+      throw new functions.https.HttpsError("invalid-argument", "Request too large.");
+    }
     // The form check may run on its own, cheaper model (GEMINI_FORM_MODEL).
     const model = geminiConfig.formCheckModel({
       requestedModel: data && data.model ? String(data.model) : "",
@@ -688,13 +691,20 @@ exports.geminiChat = functions
     }
     await _enforceGeminiRateLimit(context.auth.uid, "chat");
 
-    const model = (data && data.model ? String(data.model) : "") || GEMINI_DEFAULT_MODEL;
+    // Only the server's own model: a caller must not pick a pricier one.
+    const model = GEMINI_DEFAULT_MODEL;
     const message = data && data.message ? String(data.message) : "";
     if (!message) {
       throw new functions.https.HttpsError("invalid-argument", "Empty message.");
     }
 
     const history = Array.isArray(data && data.history) ? data.history : [];
+    if (geminiConfig.overLimit({
+      message, history,
+      systemInstruction: data && data.systemInstruction ? String(data.systemInstruction) : "",
+    })) {
+      throw new functions.https.HttpsError("invalid-argument", "Request too large.");
+    }
     const contents = [];
     for (const h of history) {
       if (!h) continue;
@@ -704,7 +714,10 @@ exports.geminiChat = functions
     }
     contents.push({ role: "user", parts: [{ text: message }] });
 
-    const body = { contents };
+    const body = {
+      contents,
+      generationConfig: { maxOutputTokens: geminiConfig.CHAT_MAX_OUTPUT_TOKENS },
+    };
     const sys = data && data.systemInstruction ? String(data.systemInstruction) : "";
     if (sys) body.systemInstruction = { parts: [{ text: sys }] };
 

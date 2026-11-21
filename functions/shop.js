@@ -139,9 +139,17 @@ exports.verifyShopPayment = functions
     const productId = meta.productId;
     const quantity = Number(meta.quantity) || 1;
     const productRef = db.collection("shopProducts").doc(productId);
-    const orderRef = db.collection("shopOrders").doc();
+    // The PaymentIntent id IS the order id, and the check happens inside
+    // the transaction: two verify calls racing for one payment can no
+    // longer both pass the lookup above and write two orders (and take the
+    // stock twice). The second one finds the first one's order and stops.
+    if (!/^[A-Za-z0-9_]{1,200}$/.test(String(paymentIntentId))) {
+      throw new functions.https.HttpsError("invalid-argument", "Bad paymentIntentId");
+    }
+    const orderRef = db.collection("shopOrders").doc(String(paymentIntentId));
 
-    await db.runTransaction(async (tx) => {
+    const already = await db.runTransaction(async (tx) => {
+      if ((await tx.get(orderRef)).exists) return true;
       const productSnap = await tx.get(productRef);
       const currentStock = productSnap.exists ? Number(productSnap.data().stock) || 0 : 0;
 
@@ -168,18 +176,21 @@ exports.verifyShopPayment = functions
         // The charge already succeeded, so the sale must still be recorded
         // — flagged for manual admin follow-up rather than silently going
         // negative or losing the payment.
-        tx.set(orderRef, { ...orderData, stockIssue: true });
-        return;
+        tx.create(orderRef, { ...orderData, stockIssue: true });
+        return false;
       }
 
       tx.update(productRef, {
         stock: FieldValue.increment(-quantity),
         updatedAt: FieldValue.serverTimestamp(),
       });
-      tx.set(orderRef, orderData);
+      tx.create(orderRef, orderData);
+      return false;
     });
 
-    return { verified: true, orderId: orderRef.id };
+    return already
+      ? { verified: true, orderId: orderRef.id, alreadyProcessed: true }
+      : { verified: true, orderId: orderRef.id };
   });
 
 // ─── markShopOrderDelivered ────────────────────────────────────────────────

@@ -57,11 +57,23 @@ exports.updatePlayerPassword = functions
     // here missed the real bootstrap super-admin account entirely, which
     // silently forced the "same gym" restriction onto super admin calls.
     if (!_isSuperAdminRole(callerData.role)) {
+      // Only gym staff reset passwords, and only inside a real gym. A
+      // gymless caller (a meal kitchen) used to pass the same-gym check
+      // against any other gymless account — another kitchen, or the
+      // bootstrap super admin — because undefined === undefined.
+      if (!["owner", "admin", "coach"].includes(callerRole) ||
+          typeof callerData.gymId !== "string" || !callerData.gymId) {
+        throw new functions.https.HttpsError("permission-denied", "Not allowed");
+      }
       const targetDoc = await db.collection("users").doc(targetUid).get();
       if (!targetDoc.exists) {
         throw new functions.https.HttpsError("not-found", "Target user not found");
       }
       const targetData = targetDoc.data();
+      if (_isSuperAdminRole(targetData.role) ||
+          (targetData.role || "").toLowerCase() === "vendor") {
+        throw new functions.https.HttpsError("permission-denied", "Not allowed");
+      }
       if (targetData.gymId !== callerData.gymId) {
         throw new functions.https.HttpsError("permission-denied", "Different gym");
       }
@@ -728,8 +740,10 @@ exports.auditPlayerAccounts = functions
     }
     const db = getFirestore();
     const callerDoc = await db.collection("users").doc(context.auth.uid).get();
-    const role = (callerDoc.exists ? (callerDoc.data().role || "") : "").toLowerCase();
-    if (!role || role === "player") {
+    // Lists and deletes Auth accounts across EVERY gym, so it is the super
+    // admin's alone. Any non-player used to pass, which let a kitchen or
+    // one gym's coach read other gyms' login emails and delete accounts.
+    if (!callerDoc.exists || !_isSuperAdminRole(callerDoc.data().role)) {
       throw new functions.https.HttpsError("permission-denied", "Not allowed");
     }
 

@@ -19,10 +19,12 @@ test("a form check video thinks at low on Gemini 3", () => {
 test("photos and text keep Gemini's default thinking", () => {
   assert.deepEqual(
     g.generateConfig({ model: "gemini-3.8-flash", mimeType: "image/jpeg", hasFile: true, jsonOnly: true }),
-    { responseMimeType: "application/json" });
-  assert.equal(g.generateConfig({ model: "gemini-3.8-flash", hasFile: false }), null);
+    { responseMimeType: "application/json", maxOutputTokens: 16384 });
+  assert.deepEqual(g.generateConfig({ model: "gemini-3.8-flash", hasFile: false }),
+    { maxOutputTokens: 16384 });
   // A video mime type without the file is not a video call.
-  assert.equal(g.generateConfig({ model: "gemini-3.8-flash", mimeType: "video/mp4", hasFile: false }), null);
+  assert.deepEqual(g.generateConfig({ model: "gemini-3.8-flash", mimeType: "video/mp4", hasFile: false }),
+    { maxOutputTokens: 16384 });
 });
 
 test("older models never get thinkingLevel, which they reject", () => {
@@ -47,7 +49,7 @@ test("the text form check (pose angles) also thinks at low", () => {
   assert.deepEqual(
     g.generateConfig({ model: "gemini-3.8-flash", hasFile: false, jsonOnly: true,
       prompt: "You are an elite, highly critical AI personal trainer" }),
-    { responseMimeType: "application/json" });
+    { responseMimeType: "application/json", maxOutputTokens: 16384 });
 });
 
 test("the form check prompt is not routed to NEXUS's own model", () => {
@@ -73,7 +75,7 @@ test("the form check picture is read at low resolution, other photos are not", (
   assert.deepEqual(
     g.generateConfig({ model: "gemini-3.8-flash", mimeType: "image/jpeg", hasFile: true,
       jsonOnly: true, prompt: "Read this InBody sheet" }),
-    { responseMimeType: "application/json" });
+    { responseMimeType: "application/json", maxOutputTokens: 16384 });
   // A video keeps its own sampling.
   assert.equal(
     g.generateConfig({ model: "gemini-3.8-flash", mimeType: "video/mp4", hasFile: true, prompt })
@@ -90,8 +92,23 @@ test("GEMINI_FORM_MODEL takes the form check only", () => {
   // Everything else, and a model the app asked for, are left alone.
   assert.equal(pick({ prompt: "Read this InBody sheet", hasFile: true, mimeType: "image/jpeg" }),
     "gemini-3.8-flash");
-  assert.equal(pick({ prompt: form, requestedModel: "gemini-3.8-pro" }), "gemini-3.8-pro");
+  // A model the app asks for counts only when the server has it configured:
+  // a caller cannot move the bill to a pricier model.
+  assert.equal(pick({ prompt: "x", requestedModel: "gemini-3.8-pro" }), "gemini-3.8-flash");
+  assert.equal(pick({ prompt: form, requestedModel: "gemini-3.8-pro" }), "gemini-3.8-flash-lite");
+  assert.equal(pick({ prompt: form, requestedModel: "gemini-3.8-flash" }), "gemini-3.8-flash");
   // Unset: the default.
   assert.equal(g.formCheckModel({ defaultModel: "gemini-3.8-flash", env: {}, prompt: form }),
     "gemini-3.8-flash");
+});
+
+test("every call has an output cap and oversized input is refused", () => {
+  assert.equal(g.generateConfig({ model: "gemini-3.8-flash", prompt: "plan" }).maxOutputTokens,
+    g.GENERATE_MAX_OUTPUT_TOKENS);
+  assert.equal(g.overLimit({ prompt: "x".repeat(100) }), null);
+  assert.equal(g.overLimit({ prompt: "x".repeat(g.LIMITS.prompt + 1) }), "prompt");
+  assert.equal(g.overLimit({ message: "x".repeat(g.LIMITS.message + 1) }), "message");
+  assert.equal(g.overLimit({ history: new Array(g.LIMITS.historyTurns + 1).fill({ text: "a" }) }), "history");
+  assert.equal(g.overLimit({ history: [{ text: "x".repeat(g.LIMITS.historyTurn + 1) }] }), "history");
+  assert.equal(g.overLimit({ fileBase64: "x".repeat(g.LIMITS.fileBase64 + 1) }), "fileBase64");
 });

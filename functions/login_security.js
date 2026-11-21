@@ -80,6 +80,14 @@ exports.syncPhoneKey = functions.firestore
     const after = change.after.data() || {};
     const before = change.before.exists ? change.before.data() || {} : {};
 
+    // A phone changed by staff (not stamped by this write) is no longer the
+    // user's own unverified entry: drop the old stamp so recovery trusts it.
+    const stampMs = (t) => (t && typeof t.toMillis === "function" ? t.toMillis() : null);
+    if ((before.phone || "") !== (after.phone || "") && after.phoneSelfSetAt &&
+        stampMs(after.phoneSelfSetAt) === stampMs(before.phoneSelfSetAt)) {
+      await change.after.ref.update({ phoneSelfSetAt: FieldValue.delete() });
+    }
+
     const want = phoneKeyOf(after.phone || "");
     const have = after.phoneKey || "";
     if (want === have) return null;
@@ -168,9 +176,22 @@ exports.resetPasswordViaPhone = functions
     // can ask the source directly — the client still cannot, which is why the
     // collection exists at all.
     const q = await db.collection("users").where("phoneKey", "==", key).get();
-    const owners = q.docs
+    const listed = q.docs
       .filter((d) => d.data().isDeleted !== true)
       .map((d) => ({ ...d.data(), uid: d.id }));
+    // A number the user typed on their own account (phoneSelfSetAt) counts
+    // only when that same account has verified it by SMS. Otherwise anyone
+    // with a moment on an account could put their own number on it and
+    // keep a way back in, or put someone else's number on theirs to block
+    // that person's recovery.
+    const owners = [];
+    for (const o of listed) {
+      if (!o.phoneSelfSetAt) { owners.push(o); continue; }
+      try {
+        const au = await admin.auth().getUser(o.uid);
+        if (au.phoneNumber && au.phoneNumber === verifiedPhone) owners.push(o);
+      } catch (_) { /* no Auth account: not an owner */ }
+    }
 
     if (owners.length === 0) {
       throw new functions.https.HttpsError("not-found", "No account linked to this phone number.");

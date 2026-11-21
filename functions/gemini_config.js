@@ -52,14 +52,19 @@ function isFormCheck({ prompt, mimeType, hasFile }) {
 }
 
 function formCheckModel({ requestedModel, defaultModel, prompt, mimeType, hasFile, env = process.env }) {
-  if (requestedModel) return requestedModel;
   const formModel = String(env.GEMINI_FORM_MODEL || "").trim();
+  // The caller pays nothing for the model it names, the platform does: only
+  // the models configured on the server may be asked for. Anything else
+  // (a pricier "pro" model) is ignored.
+  if (requestedModel && (requestedModel === defaultModel || requestedModel === formModel)) {
+    return requestedModel;
+  }
   if (formModel && isFormCheck({ prompt, mimeType, hasFile })) return formModel;
   return defaultModel;
 }
 
-// Returns the generationConfig for one geminiGenerate call, or null when the
-// call needs none (Gemini's defaults).
+// Returns the generationConfig for one geminiGenerate call. Every call gets
+// an output cap.
 function generateConfig({ model, mimeType, hasFile, jsonOnly, prompt }) {
   const cfg = {};
   if (jsonOnly) cfg.responseMimeType = "application/json";
@@ -69,13 +74,47 @@ function generateConfig({ model, mimeType, hasFile, jsonOnly, prompt }) {
     cfg.thinkingConfig = { thinkingLevel: VIDEO_THINKING_LEVEL };
   }
   if (formCheck && hasFile && !video) cfg.mediaResolution = FORM_PICTURE_RESOLUTION;
-  if (formCheck) cfg.maxOutputTokens = FORM_CHECK_MAX_OUTPUT_TOKENS;
-  return Object.keys(cfg).length ? cfg : null;
+  cfg.maxOutputTokens = formCheck ? FORM_CHECK_MAX_OUTPUT_TOKENS : GENERATE_MAX_OUTPUT_TOKENS;
+  return cfg;
+}
+
+// A cap on every other answer. A full workout or nutrition plan in JSON is
+// the longest thing the app asks for (a few thousand tokens); thinking
+// counts against the cap too, so this leaves ample room and only stops a
+// runaway, billed-by-the-token answer.
+const GENERATE_MAX_OUTPUT_TOKENS = 16384;
+const CHAT_MAX_OUTPUT_TOKENS = 4096;
+
+// What one call may send. The app's own prompts are far below these; they
+// stop a signed-in caller from sending a context-sized input on every call.
+const LIMITS = {
+  prompt: 60000,          // characters
+  systemInstruction: 30000,
+  message: 8000,
+  historyTurns: 80,       // the app keeps the last 80
+  historyTurn: 8000,
+  fileBase64: 8 * 1024 * 1024, // about 6 MB of file
+};
+
+// Returns the name of the first field over its limit, or null.
+function overLimit({ prompt = "", systemInstruction = "", message = "", history = [], fileBase64 = "" }) {
+  if (String(prompt).length > LIMITS.prompt) return "prompt";
+  if (String(systemInstruction).length > LIMITS.systemInstruction) return "systemInstruction";
+  if (String(message).length > LIMITS.message) return "message";
+  if (Array.isArray(history)) {
+    if (history.length > LIMITS.historyTurns) return "history";
+    for (const h of history) {
+      if (h && String(h.text || "").length > LIMITS.historyTurn) return "history";
+    }
+  }
+  if (String(fileBase64).length > LIMITS.fileBase64) return "fileBase64";
+  return null;
 }
 
 module.exports = {
   generateConfig, supportsThinkingLevel, isVideo, isFormCheckPrompt, isFormCheck,
-  formCheckModel,
+  formCheckModel, overLimit, LIMITS,
+  GENERATE_MAX_OUTPUT_TOKENS, CHAT_MAX_OUTPUT_TOKENS,
   FORM_CHECK_PROMPT_START, VIDEO_THINKING_LEVEL, FORM_PICTURE_RESOLUTION,
   FORM_CHECK_MAX_OUTPUT_TOKENS,
 };
