@@ -201,3 +201,34 @@ jobs:
       - name: Run rules tests
         working-directory: firebase/isolation_tests
         run: PATH="$PWD/node_modules/.bin:$PATH" npm run test:all
+
+  # ── 5. Cloud Functions: unit tests + dependency audit ──────────────────────
+  #
+  # npm audit fails the build on any high or critical advisory in the
+  # packages that actually ship (devDependencies are skipped). Moderate ones
+  # are reported but don't block. See docs/LAUNCH_CHECKLIST.md, item 6.
+  functions:
+    name: functions tests + npm audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        working-directory: functions
+        run: npm ci --no-fund
+
+      - name: Run unit tests
+        working-directory: functions
+        run: npm test
+
+      - name: npm audit (high and critical fail the build)
+        working-directory: functions
+        run: npm audit --omit=dev --audit-level=high

@@ -62,3 +62,28 @@ test("payment calls refuse missing fields and other people's accounts", async ()
   await refuses(mod.saveCreditInvoice, {}, {}, "unauthenticated");
   await refuses(mod.saveCreditInvoice, { userUid: "u2" }, signedIn("u1"), "permission-denied");
 });
+
+test("invoice money fields come from Stripe metadata, not from the request", () => {
+  const meta = {
+    gymId: "g1", userUid: "u1", playerName: "Ali", operationType: "add_player",
+    months: "3", monthlyPrice: "30", commissionJod: "4.5", creditUsed: "2", rate: "0.05",
+  };
+  // A request that tries to relabel the payment and skip the credit it used.
+  const req = { playerName: "X", months: 12, monthlyPrice: 1, commissionJod: 0.01, rate: 0.03, creditUsed: 0 };
+  assert.deepEqual(t._invoiceFields(meta, req), {
+    playerName: "Ali", operationType: "add_player", months: 3, monthlyPrice: 30,
+    rate: 0.05, commissionJod: 4.5, creditUsed: 2,
+  });
+});
+
+test("bulk payments use the total commission and fall back for display fields", () => {
+  const meta = { userUid: "u1", operationType: "bulk_import", totalCommissionJod: "12.6", creditUsed: "0" };
+  const f = t._invoiceFields(meta, { playerName: "5 players", creditUsed: 99 });
+  assert.equal(f.commissionJod, 12.6);
+  assert.equal(f.playerName, "5 players");
+  assert.equal(f.creditUsed, 0, "the request can never set the credit");
+});
+
+test("a credit amount is never negative", () => {
+  assert.equal(t._invoiceFields({ creditUsed: "-5" }, {}).creditUsed, 0);
+});

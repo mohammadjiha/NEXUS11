@@ -4,12 +4,13 @@
   "description": "Club isolation, sign-up and account rules on the Firestore emulator: who may read or change whose data.",
   "scripts": {
     "test": "cd ../.. && firebase emulators:exec --only firestore --project demo-isolation \"node --test --test-concurrency=1 firebase/isolation_tests/rules.test.js\"",
-    "test:all": "cd ../.. && NODE_PATH=firebase/isolation_tests/node_modules firebase emulators:exec --only firestore --project demo-rules \"node --test --test-concurrency=1 firebase/isolation_tests/rules.test.js firebase/isolation_tests/chat.test.js firebase/isolation_tests/health.test.js firebase/isolation_tests/coach_link_audit.test.js firebase/isolation_tests/coach_attendance.test.js firebase/isolation_tests/presence.test.js firebase/isolation_tests/security_audit.test.js firebase/finance_tests/rules.test.js firebase/oversight_tests/rules.test.js firebase/trial_tests/rules.test.js\"",
+    "test:all": "cd ../.. && NODE_PATH=firebase/isolation_tests/node_modules firebase emulators:exec --only firestore --project demo-rules \"node --test --test-concurrency=1 firebase/isolation_tests/rules.test.js firebase/isolation_tests/privilege_escalation.test.js firebase/isolation_tests/chat.test.js firebase/isolation_tests/health.test.js firebase/isolation_tests/coach_link_audit.test.js firebase/isolation_tests/coach_attendance.test.js firebase/isolation_tests/presence.test.js firebase/isolation_tests/security_audit.test.js firebase/finance_tests/rules.test.js firebase/oversight_tests/rules.test.js firebase/trial_tests/rules.test.js\"",
     "test:chat": "cd ../.. && firebase emulators:exec --only firestore --project demo-chat \"node --test --test-concurrency=1 firebase/isolation_tests/chat.test.js\"",
     "test:health": "cd ../.. && firebase emulators:exec --only firestore --project demo-health \"node --test --test-concurrency=1 firebase/isolation_tests/health.test.js\"",
     "test:links": "cd ../.. && node --test firebase/isolation_tests/coach_link_audit.test.js",
     "test:attendance": "cd ../.. && firebase emulators:exec --only firestore --project demo-attendance \"node --test --test-concurrency=1 firebase/isolation_tests/coach_attendance.test.js\"",
     "test:presence": "cd ../.. && firebase emulators:exec --only firestore --project demo-presence \"node --test --test-concurrency=1 firebase/isolation_tests/presence.test.js\"",
+    "test:roles": "cd ../.. && firebase emulators:exec --only firestore --project demo-roles \"node --test --test-concurrency=1 firebase/isolation_tests/privilege_escalation.test.js\"",
     "test:audit": "cd ../.. && firebase emulators:exec --only firestore --project demo-audit \"node --test --test-concurrency=1 firebase/isolation_tests/security_audit.test.js\""
   },
   "devDependencies": {

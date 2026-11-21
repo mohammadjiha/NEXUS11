@@ -191,6 +191,17 @@ class GeminiProxy {
           // quota/credit exhaustion (nothing the user can do). They're told
           // apart by the server's sentinel message.
           final msg = e.message ?? '';
+          // The daily ceilings (functions/ai.js _aiCaps).
+          if (msg == 'AI_DAILY_LIMIT') {
+            return AiServiceException(
+              L.t("You've used today's AI allowance. It resets at midnight.", 'خلّصت حصتك اليومية من الذكاء الاصطناعي. بتتجدّد الساعة 12 بالليل.'),
+            );
+          }
+          if (msg == 'AI_BUDGET_REACHED') {
+            return AiServiceException(
+              L.t('AI features are paused for the rest of today. Try again tomorrow.', 'ميزات الذكاء الاصطناعي موقوفة لباقي اليوم. جرّب بكرا.'),
+            );
+          }
           if (msg.startsWith('AI_RATE_LIMITED')) {
             final secs = msg.split(':').length > 1 ? msg.split(':')[1] : '';
             return AiServiceException(

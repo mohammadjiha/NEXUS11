@@ -93,3 +93,22 @@ test("every AI call refuses a signed-out caller, and empty input", async () => {
   await refuses(mod.analyzeFoodPhoto, {}, signedIn(), "invalid-argument");
   await refuses(mod.aiTrainingText, { kind: "poem" }, signedIn(), "invalid-argument");
 });
+
+test("daily AI limits fall back to safe defaults and accept the admin's numbers", () => {
+  assert.deepEqual(t._aiCaps(null), {
+    perUser: t.AI_DAILY_PER_USER_DEFAULT,
+    global: t.AI_DAILY_GLOBAL_DEFAULT,
+  });
+  assert.deepEqual(t._aiCaps({ aiDailyPerUser: 40, aiDailyGlobalCap: "900" }), { perUser: 40, global: 900 });
+  // Nonsense never turns the ceiling off.
+  assert.deepEqual(t._aiCaps({ aiDailyPerUser: 0, aiDailyGlobalCap: "abc" }), {
+    perUser: t.AI_DAILY_PER_USER_DEFAULT,
+    global: t.AI_DAILY_GLOBAL_DEFAULT,
+  });
+});
+
+test("the AI day rolls over at Amman midnight, not UTC midnight", () => {
+  // 22:30 UTC on Jan 1 is 01:30 on Jan 2 in Amman (UTC+3).
+  assert.equal(t._aiDayKey(Date.UTC(2026, 0, 1, 22, 30)), "2026-01-02");
+  assert.equal(t._aiDayKey(Date.UTC(2026, 0, 1, 20, 59)), "2026-01-01");
+});
