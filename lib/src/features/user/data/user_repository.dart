@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:nexus/src/core/utils/report_error.dart';
@@ -75,6 +76,17 @@ class UserRepository {
 
   String emailKey(String email) => email.trim().toLowerCase();
 
+  /// A number a user types on their OWN account is stamped phoneSelfSetAt
+  /// (the rules require it): it isn't trusted for SMS password recovery until
+  /// the account verifies it. Staff edits of a player's number are not.
+  bool _isSelf(String uid) {
+    try {
+      return FirebaseAuth.instance.currentUser?.uid == uid;
+    } catch (_) {
+      return false; // Firebase not initialised (tests)
+    }
+  }
+
   Future<void> createUser(UserModel user) async {
     try {
       await _users.doc(user.uid).set(user.toMap());
@@ -116,6 +128,11 @@ class UserRepository {
       }
       if (user.phone != null && user.phone!.trim().isNotEmpty) {
         data['phone'] = _normalizeRepoPhone(user.phone);
+        if (existingDoc.exists &&
+            existingDoc.data()?['phone'] != data['phone'] &&
+            _isSelf(user.uid)) {
+          data['phoneSelfSetAt'] = FieldValue.serverTimestamp();
+        }
       }
       if (user.gymId != null && user.gymId!.trim().isNotEmpty) {
         data['gymId'] = user.gymId!.trim();
@@ -166,6 +183,12 @@ class UserRepository {
       }
       if (phone != null && phone.trim().isNotEmpty) {
         updates['phone'] = _normalizeRepoPhone(phone);
+        if (_isSelf(uid)) {
+          final current = await _users.doc(uid).get();
+          if (current.data()?['phone'] != updates['phone']) {
+            updates['phoneSelfSetAt'] = FieldValue.serverTimestamp();
+          }
+        }
       }
       if (gymId != null && gymId.trim().isNotEmpty) {
         updates['gymId'] = gymId.trim();

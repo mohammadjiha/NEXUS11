@@ -110,3 +110,30 @@ test("a player cannot comment under another gym's post", async () => {
   await assertSucceeds(setDoc(doc(db, "communityPosts/post1/comments/c1"),
     { userId: "p1", gymId: "g1", text: "hi", userName: "x" }));
 });
+
+// ── Commission credit is the server's to move ─────────────────────────────
+test("staff cannot write commission credit or what a refund is computed from", async () => {
+  const owner = as("owner1");
+  await assertFails(updateDoc(doc(owner, "users/owner1"), { commissionCredit: 1000 }));
+  await assertFails(updateDoc(doc(owner, "users/p1b"), { commissionPaid: 1000 }));
+  await assertFails(updateDoc(doc(owner, "users/p1b"), { commissionCreditGrantedAt: null }));
+  await assertFails(setDoc(doc(owner, "users/newp"),
+    user("newp", "player", "g1", { commissionPaid: 1000 })));
+  await assertFails(updateDoc(doc(as("p1"), "users/p1"), { commissionCredit: 1000 }));
+  // Ordinary staff edits still pass.
+  await assertSucceeds(updateDoc(doc(owner, "users/p1b"), { firstName: "B" }));
+  await assertSucceeds(setDoc(doc(owner, "users/newp2"), user("newp2", "player", "g1")));
+});
+
+// ── A phone typed on one's own account is stamped ─────────────────────────
+test("changing one's own phone must stamp phoneSelfSetAt; staff edits need not", async () => {
+  const { serverTimestamp } = require("firebase/firestore");
+  const p1 = as("p1");
+  await assertFails(updateDoc(doc(p1, "users/p1"), { phone: "+962790000111" }));
+  await assertSucceeds(updateDoc(doc(p1, "users/p1"),
+    { phone: "+962790000111", phoneSelfSetAt: serverTimestamp() }));
+  await assertFails(updateDoc(doc(as("owner1"), "users/owner1"), { phone: "+962790000222" }));
+  await assertSucceeds(updateDoc(doc(as("owner1"), "users/p1b"), { phone: "+962790000333" }));
+  // Other self edits are untouched.
+  await assertSucceeds(updateDoc(doc(p1, "users/p1"), { firstName: "P" }));
+});

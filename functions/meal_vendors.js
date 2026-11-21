@@ -1,6 +1,7 @@
 // Cloud Functions: meal vendors. Loaded by index.js.
 
 const functions = require("firebase-functions");
+const phoneLookupLimit = require("./phone_lookup_limit");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
 const { getAuth } = require("firebase-admin/auth");
 const admin = require("firebase-admin");
@@ -34,9 +35,13 @@ const {
 // Answers only kitchen / not-kitchen / taken, nothing about who.
 exports.checkVendorLoginPhone = functions
   .runWith({ timeoutSeconds: 15, memory: "256MB" })
-  .https.onCall(async (data) => {
+  .https.onCall(async (data, context) => {
+    phoneLookupLimit.requireAppCheckIfOn(context);
     const phone = normalizePhone(String((data && data.phone) || ""));
     if (!/^\+\d{10,15}$/.test(phone)) return { status: "invalid" };
+    if (!(await phoneLookupLimit.allowPhoneLookup(getFirestore(), phone.replace(/\D/g, "")))) {
+      throw new functions.https.HttpsError("resource-exhausted", "محاولات كثيرة، جرّب بعد شوي.");
+    }
     let user;
     try {
       user = await admin.auth().getUserByPhoneNumber(phone);

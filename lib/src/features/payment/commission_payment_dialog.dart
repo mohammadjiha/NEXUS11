@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
@@ -259,18 +257,7 @@ Future<bool> _processPayment({
 
     // Fully covered by credit — save credit invoice, no Stripe needed
     if (isFullyByCredit(result)) {
-      // Fire-and-forget invoice save (don't block user)
-      unawaited(CommissionService.saveCreditInvoice(
-        creditUsed: creditUsed,
-        gymId: gymId,
-        playerName: playerName,
-        operationType: operationType,
-        months: months,
-        monthlyPrice: monthlyPrice,
-        rate: rate,
-        commissionJod: commissionJod,
-      ).catchError((_) {})); // Ignore errors — invoice is secondary
-
+      // The server already spent the credit and wrote the invoice.
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

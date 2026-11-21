@@ -139,7 +139,11 @@ async function _priceMealOrder(db, o, v) {
   if (lines.length === 0 || lines.length > 30) return { ok: false, reason: "invalid" };
   const near = (a, b) => Math.abs(Number(a) - Number(b)) < 0.005;
 
+  // Every id is one plain path segment. A '/' in one used to make the
+  // lookup throw, and the order through on the error.
+  const SAFE_ID = /^[A-Za-z0-9_-]{1,128}$/;
   const offerId = String(o.offerId || "");
+  if (offerId && !SAFE_ID.test(offerId)) return { ok: false, reason: "invalid" };
   let offerPrice = null;
   if (offerId) {
     const of = await db.collection("vendorOffers").doc(offerId).get();
@@ -148,7 +152,7 @@ async function _priceMealOrder(db, o, v) {
   }
 
   const ids = [...new Set(lines.map((l) => String((l && l.productId) || "")))];
-  if (ids.some((id) => !id)) return { ok: false, reason: "invalid" };
+  if (ids.some((id) => !SAFE_ID.test(id))) return { ok: false, reason: "invalid" };
   const snaps = await Promise.all(ids.map((id) => db.collection("vendorProducts").doc(id).get()));
   const products = {};
   snaps.forEach((ps) => { if (ps.exists) products[ps.id] = ps.data() || {}; });
@@ -377,10 +381,21 @@ exports.onMealOrderCreated = functions.firestore
     if (!o.vendorId || o.status !== "placed") return null;
 
     const db = getFirestore();
-    const admit = await _admitMealOrder(db, snap.ref, o).catch((e) => {
-      // Never lose a real order to a counting failure.
-      console.error("[onMealOrderCreated] admit failed — letting it through", e);
-      return { ok: true };
+    const admit = await _admitMealOrder(db, snap.ref, o).catch(async (e) => {
+      // Fail closed. Letting an order through when its checks threw meant
+      // an order the server never priced (or a closed kitchen's) reached the
+      // kitchen as if admitted. The player is told and can order again.
+      console.error("[onMealOrderCreated] admit failed — refusing the order", e);
+      try {
+        await snap.ref.update({
+          status: "cancelled",
+          cancelReason: "invalid",
+          updatedAt: FieldValue.serverTimestamp(),
+        });
+      } catch (e2) {
+        console.error("[onMealOrderCreated] could not cancel the order", e2);
+      }
+      return { ok: false, reason: "invalid" };
     });
     if (!admit.ok) {
       if (o.uid) {
