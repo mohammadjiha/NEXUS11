@@ -2443,6 +2443,25 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Platform-wide daily AI call counter (the spend ceiling in
+    // _enforceGeminiRateLimit) and the nightly backup log — both written only
+    // by Cloud Functions. The super admin reads them for the AI and health
+    // screens; nobody writes them from a client.
+    match /aiUsage/{day} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+    match /backupRuns/{day} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+    // One marker per Stripe PaymentIntent already turned into an invoice
+    // (verifyCommissionPayment) — what stops a replayed verification from
+    // duplicating invoices or credit deductions. Functions only.
+    match /processedPayments/{paymentIntentId} {
+      allow read, write: if false;
+    }
+
     // ── Resources library ────────────────────────────────────────────────────
     // Deliberately NOT gym-scoped, unlike everything around it: one global
     // library that the super admin publishes and every signed-in user reads.

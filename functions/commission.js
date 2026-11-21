@@ -42,6 +42,30 @@ function _assertOwnUid(context, userUid) {
   }
 }
 
+// ─── _invoiceFields ───────────────────────────────────────────────────────────
+// The invoice's money fields come from the PaymentIntent's metadata, which the
+// server wrote when it priced the payment. The request's own values are only
+// a fallback for fields the metadata does not carry (a bulk payment has no
+// single player name), so a client cannot relabel what it paid for or skip
+// the credit it used.
+function _invoiceFields(meta, req) {
+  const m = meta || {};
+  const r = req || {};
+  const has = (k) => m[k] !== undefined && m[k] !== null && m[k] !== "";
+  const num = (k, fallback) => (has(k) ? Number(m[k]) || 0 : Number(fallback) || 0);
+  const commissionKey = has("commissionJod") ? "commissionJod" : "totalCommissionJod";
+  return {
+    playerName: has("playerName") ? String(m.playerName) : String(r.playerName || ""),
+    operationType: has("operationType") ? String(m.operationType) : String(r.operationType || ""),
+    months: num("months", r.months),
+    monthlyPrice: num("monthlyPrice", r.monthlyPrice),
+    rate: num("rate", r.rate),
+    commissionJod: num(commissionKey, r.commissionJod),
+    // Never from the request: the server decided how much credit to apply.
+    creditUsed: Math.max(0, has("creditUsed") ? Number(m.creditUsed) || 0 : 0),
+  };
+}
+
 // ─── createCommissionPayment ──────────────────────────────────────────────────
 // Checks user credit first, charges only the remainder via Stripe.
 exports.createCommissionPayment = functions
@@ -159,30 +183,33 @@ exports.verifyCommissionPayment = functions
     }
 
     const db = getFirestore();
+    const meta = paymentIntent.metadata || {};
 
-    // Deduct credit that was used alongside this payment
-    if (userUid && creditUsed && Number(creditUsed) > 0) {
-      await db.collection("users").doc(userUid).update({
-        commissionCredit: FieldValue.increment(-Number(creditUsed)),
-      });
+    // The PaymentIntent must be one this same person started: its metadata
+    // was written by createCommissionPayment / createBulkCommissionPayment on
+    // the server, so it is the source of truth — not the request.
+    if (meta.userUid && meta.userUid !== context.auth.uid) {
+      throw new functions.https.HttpsError(
+        "permission-denied",
+        "This payment belongs to another account."
+      );
     }
 
     // Auto-fetch user info (role + name)
+    const payerUid = meta.userUid || userUid || context.auth.uid;
     let paidByRole = 'admin';
     let paidByName = '';
-    if (userUid) {
-      try {
-        const userDoc = await db.collection("users").doc(userUid).get();
-        if (userDoc.exists) {
-          const ud = userDoc.data();
-          paidByRole = ud.role || 'admin';
-          paidByName = `${ud.firstName || ''} ${ud.lastName || ''}`.trim() || ud.email || '';
-        }
-      } catch (_) {}
-    }
+    try {
+      const userDoc = await db.collection("users").doc(payerUid).get();
+      if (userDoc.exists) {
+        const ud = userDoc.data();
+        paidByRole = ud.role || 'admin';
+        paidByName = `${ud.firstName || ''} ${ud.lastName || ''}`.trim() || ud.email || '';
+      }
+    } catch (_) {}
 
     // Auto-fetch gym name
-    const resolvedGymId = gymId || (paymentIntent.metadata && paymentIntent.metadata.gymId) || '';
+    const resolvedGymId = meta.gymId || gymId || '';
     if (resolvedGymId) {
       await _assertCanManageGym(db, context.auth.uid, resolvedGymId);
     }
@@ -197,15 +224,9 @@ exports.verifyCommissionPayment = functions
       } catch (_) {}
     }
 
-    // Fallback invoice fields from PaymentIntent metadata if not provided
-    const meta = paymentIntent.metadata || {};
-    const resolvedPlayerName = playerName || meta.playerName || '';
-    const resolvedOperation = operationType || meta.operationType || '';
-    const resolvedMonths = Number(months) || Number(meta.months) || 0;
-    const resolvedMonthlyPrice = Number(monthlyPrice) || Number(meta.monthlyPrice) || 0;
-    const resolvedRate = Number(rate) || Number(meta.rate) || 0;
-    const resolvedCommissionJod = Number(commissionJod) || Number(meta.commissionJod) || 0;
-    const resolvedCreditUsed = Number(creditUsed) || Number(meta.creditUsed) || 0;
+    const f = _invoiceFields(meta, {
+      playerName, operationType, months, monthlyPrice, rate, commissionJod, creditUsed,
+    });
 
     // ── Save invoice to Firestore ──────────────────────────────────────────
     const now = new Date();
@@ -216,31 +237,51 @@ exports.verifyCommissionPayment = functions
       paymentIntentId: paymentIntentId,
       stripeAmount: paymentIntent.amount,
       currency: paymentIntent.currency,
-      paidByUid: userUid || '',
+      paidByUid: payerUid,
       paidByRole,
       paidByName,
       gymId: resolvedGymId,
       gymName,
-      playerName: resolvedPlayerName,
-      operationType: resolvedOperation,
-      months: resolvedMonths,
-      monthlyPrice: resolvedMonthlyPrice,
-      rate: resolvedRate,
-      commissionJod: resolvedCommissionJod,
-      creditUsed: resolvedCreditUsed,
+      playerName: f.playerName,
+      operationType: f.operationType,
+      months: f.months,
+      monthlyPrice: f.monthlyPrice,
+      rate: f.rate,
+      commissionJod: f.commissionJod,
+      creditUsed: f.creditUsed,
       status: 'paid',
       createdAt: now,
     };
 
-    if (userUid) {
-      await db.collection("users").doc(userUid)
-        .collection("commissionInvoices").add(invoice);
-    }
-    if (resolvedGymId) {
-      await db.collection("gyms").doc(resolvedGymId)
-        .collection("commissionInvoices").add(invoice);
-    }
-    await db.collection("commissionInvoices").add(invoice);
+    // One payment, one invoice, one credit deduction. The marker, the credit
+    // and every invoice copy are written in a single transaction, so calling
+    // this twice for the same payment (a retry, a double tap, a replay) can
+    // neither duplicate the invoice nor take the credit twice.
+    const marker = db.collection("processedPayments").doc(paymentIntentId);
+    const result = await db.runTransaction(async (tx) => {
+      const done = await tx.get(marker);
+      if (done.exists) {
+        return { verified: true, invoiceNumber: done.data().invoiceNumber || "", duplicate: true };
+      }
+      tx.create(marker, {
+        invoiceNumber: invoiceNum,
+        uid: payerUid,
+        amount: paymentIntent.amount,
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      if (f.creditUsed > 0) {
+        tx.update(db.collection("users").doc(payerUid), {
+          commissionCredit: FieldValue.increment(-f.creditUsed),
+        });
+      }
+      tx.set(db.collection("users").doc(payerUid).collection("commissionInvoices").doc(), invoice);
+      if (resolvedGymId) {
+        tx.set(db.collection("gyms").doc(resolvedGymId).collection("commissionInvoices").doc(), invoice);
+      }
+      tx.set(db.collection("commissionInvoices").doc(), invoice);
+      return null;
+    });
+    if (result) return result;
 
     return { verified: true, invoiceNumber: invoiceNum };
   });
@@ -449,5 +490,6 @@ Object.defineProperty(exports, "_internals", {
     getCommissionRate,
     calcCommission,
     _assertOwnUid,
+    _invoiceFields,
   },
 });

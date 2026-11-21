@@ -16,7 +16,8 @@ import 'sa_data_views.dart';
 ///    (app_router.dart, MaintenanceGate), live;
 ///  • minimum version: a forced update (ForceUpdateGate reads this before
 ///    Remote Config);
-///  • AI on/off for everyone (functions/ai.js _assertAiAllowed);
+///  • AI on/off for everyone, and its daily spend ceilings (functions/ai.js
+///    _assertAiAllowed, _aiCaps);
 ///  • community posting on/off for everyone (firestore.rules
 ///    communityOpenFor).
 class SaAppSettingsScreen extends StatelessWidget {
@@ -36,6 +37,38 @@ class SaAppSettingsScreen extends StatelessWidget {
     });
   }
 
+  /// A daily AI ceiling: tap to change it, save empty to go back to [fallback].
+  Widget _aiLimitTile(
+    BuildContext context, {
+    required IconData icon,
+    required String title,
+    required String value,
+    required String fallback,
+    required String field,
+    String? hint,
+  }) {
+    final shown = value.isEmpty
+        ? L.t('$fallback (default)', '$fallback (الافتراضي)')
+        : value;
+    return SaTile(
+      icon: icon,
+      title: title,
+      subtitle: hint == null ? shown : '$shown — $hint',
+      onTap: () async {
+        final v = await saAskText(context, title, initial: value, keyboard: TextInputType.number);
+        if (v == null || !context.mounted) return;
+        final n = int.tryParse(v);
+        if (v.isNotEmpty && (n == null || n <= 0)) {
+          await saRun(context,
+              () async => throw StateError(L.t('Enter a whole number above zero', 'دخّل رقم صحيح أكبر من صفر')));
+          return;
+        }
+        if (!context.mounted) return;
+        await _set(context, {field: v.isEmpty ? FieldValue.delete() : n}, title);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SaPage(
@@ -48,6 +81,9 @@ class SaAppSettingsScreen extends StatelessWidget {
           final maintenance = d['maintenance'] == true;
           final ai = d['aiEnabled'] != false;
           final community = d['communityEnabled'] != false;
+          // Daily AI ceilings (functions/ai.js _aiCaps): empty = the defaults.
+          final aiPerUser = '${d['aiDailyPerUser'] ?? ''}'.trim();
+          final aiGlobal = '${d['aiDailyGlobalCap'] ?? ''}'.trim();
           final minV = '${d['minSupportedVersion'] ?? ''}'.trim();
           return ListView(
             padding: EdgeInsets.fromLTRB(4.w, 0, 4.w, 6.h),
@@ -155,6 +191,23 @@ class SaAppSettingsScreen extends StatelessWidget {
                     value: ai,
                     onChanged: (v) => _set(context, {'aiEnabled': v}, 'الذكاء الاصطناعي'),
                   ),
+                ),
+                _aiLimitTile(
+                  context,
+                  icon: Icons.person_rounded,
+                  title: L.t('AI calls per person, per day', 'طلبات الذكاء الاصطناعي لكل شخص باليوم'),
+                  value: aiPerUser,
+                  fallback: '150',
+                  field: 'aiDailyPerUser',
+                ),
+                _aiLimitTile(
+                  context,
+                  icon: Icons.savings_rounded,
+                  title: L.t('AI calls for the whole platform, per day', 'طلبات الذكاء الاصطناعي للمنصة كلها باليوم'),
+                  value: aiGlobal,
+                  fallback: '5000',
+                  field: 'aiDailyGlobalCap',
+                  hint: L.t('Spend ceiling — past it AI pauses until midnight', 'سقف الصرف — بعده الذكاء الاصطناعي بيوقف لنص الليل'),
                 ),
                 SaTile(
                   icon: Icons.dynamic_feed_rounded,
