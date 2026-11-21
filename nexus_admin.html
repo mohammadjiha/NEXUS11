@@ -1680,7 +1680,7 @@ async function loadWorkoutTemplatesPage() {
       query(collection(db, 'coachWorkoutTemplates'),
             where('createdByRole', '==', 'super_admin'))
     );
-    wtTemplates = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    wtTemplates = snap.docs.map(d => ({...d.data(), id: d.id}));
   } catch (e) {
     list.innerHTML = `<div class="no-data">تعذّر التحميل: ${esc(e.message)}</div>`;
     return;
@@ -1715,8 +1715,8 @@ function renderWorkoutTemplates() {
             <div class="gym-meta" style="margin-top:4px;opacity:.75">${names}</div>
           </div>
           <div class="gym-actions">
-            <button class="icon-btn" onclick="openTemplateEditor('${t.id}')" title="تعديل">✏️</button>
-            <button class="icon-btn danger" onclick="deleteTemplate('${t.id}')" title="حذف">🗑️</button>
+            <button class="icon-btn" onclick="openTemplateEditor(${jsq(t.id)})" title="تعديل">✏️</button>
+            <button class="icon-btn danger" onclick="deleteTemplate(${jsq(t.id)})" title="حذف">🗑️</button>
           </div>
         </div>
       </div>`;
@@ -2100,13 +2100,13 @@ let allFeedback=[], unsubFeedback=null;
 function loadFeedback() {
   // Newest 300 only — the inbox never needs the whole history at once.
   unsubFeedback=onSnapshot(query(collection(db,'feedback'),orderBy('createdAt','desc'),limit(300)),snap=>{
-    allFeedback=snap.docs.map(d=>({id:d.id,...d.data()}));
+    allFeedback=snap.docs.map(d=>({...d.data(), id: d.id}));
     if(currentPage==='feedback') renderFeedback();
     updateInboxBadge();
   },err=>console.error('loadFeedback:',err));
   // Community / chat reports («إبلاغ») — shown under the feedback list.
   onSnapshot(query(collection(db,'contentReports'),orderBy('createdAt','desc'),limit(200)),snap=>{
-    allReports=snap.docs.map(d=>({id:d.id,...d.data()}));
+    allReports=snap.docs.map(d=>({...d.data(), id: d.id}));
     if(currentPage==='feedback') renderReports();
     updateInboxBadge();
   },err=>console.error('loadReports:',err));
@@ -2136,8 +2136,8 @@ function renderReports(){
       ${r.reason?`<div style="font-size:13px;color:var(--text2)">السبب: ${esc(r.reason)}</div>`:''}
       ${r.contentSnapshot?`<div style="font-size:13px;background:#ffffff0d;border-radius:8px;padding:10px;margin-top:8px;white-space:pre-wrap">${esc(r.contentSnapshot)}</div>`:''}
       <div style="display:flex;gap:8px;margin-top:12px">
-        ${open?`<button style="${btn};background:#34C75922;color:#34C759" onclick="setReportStatus('${r.id}','reviewed')">تمت المراجعة</button>`:''}
-        <button style="${btn};background:#FF3B3022;color:#FF3B30;margin-inline-start:auto" onclick="deleteReport('${r.id}')">🗑 حذف</button>
+        ${open?`<button style="${btn};background:#34C75922;color:#34C759" onclick="setReportStatus(${jsq(r.id)},'reviewed')">تمت المراجعة</button>`:''}
+        <button style="${btn};background:#FF3B3022;color:#FF3B30;margin-inline-start:auto" onclick="deleteReport(${jsq(r.id)})">🗑 حذف</button>
       </div></div>`;
   }).join('');
 }
@@ -2155,7 +2155,7 @@ window.setReportStatus=setReportStatus; window.deleteReport=deleteReport; window
 // ── Data loading ──
 function loadGyms() {
   unsubGyms=onSnapshot(collection(db,'gyms'),async snap=>{
-    allGyms=snap.docs.map(d=>({id:d.id,...d.data()}));
+    allGyms=snap.docs.map(d=>({...d.data(), id: d.id}));
     // Member counts: a server-side COUNT per gym (one cheap read each), cached
     // for 10 minutes — this used to download every member document of every
     // gym on every change to any gym document.
@@ -2230,7 +2230,7 @@ function renderOverview() {
   const recent=[...allUsers].sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0)).slice(0,10);
   if(!recent.length){tbody.innerHTML=`<tr><td colspan="5" class="no-data">لا يوجد مستخدمون</td></tr>`;return;}
   tbody.innerHTML=recent.map(u=>`
-    <tr style="cursor:pointer" onclick="openUserDetail('${u.uid}')">
+    <tr style="cursor:pointer" onclick="openUserDetail(${jsq(u.uid)})">
       <td><div class="td-name">${esc(fullName(u))}</div></td>
       <td><span class="td-mono">${esc(u.email||'—')}</span></td>
       <td>${roleBadge(u.role)}</td>
@@ -2270,9 +2270,9 @@ function renderDeviceRequests() {
             <div style="color:var(--text3);font-size:12px">بدّه: ${dev(u.pendingDevice, u.pendingDeviceId)}</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button style="${btn};background:#34C759" onclick="approveDeviceChange('${uid}')">✅ موافقة</button>
-            <button style="${btn};background:#FF9500" onclick="rejectDeviceChange('${uid}')">✋ رفض</button>
-            <button style="${btn};background:#8E8E93" onclick="resetDeviceBinding('${uid}')">فك الربط</button>
+            <button style="${btn};background:#34C759" onclick="approveDeviceChange(${jsq(uid)})">✅ موافقة</button>
+            <button style="${btn};background:#FF9500" onclick="rejectDeviceChange(${jsq(uid)})">✋ رفض</button>
+            <button style="${btn};background:#8E8E93" onclick="resetDeviceBinding(${jsq(uid)})">فك الربط</button>
           </div>
         </div>
       </div>`;
@@ -2348,7 +2348,7 @@ function renderFeedback() {
   }
   const btn = 'border:none;border-radius:8px;padding:7px 14px;font-weight:700;cursor:pointer;font-size:12px';
   list.innerHTML = rows.map(f => {
-    const cat = FB_CAT[f.category]||[f.category||'—','#8E8E93'];
+    const cat = FB_CAT[f.category]||[esc(f.category||'—'),'#8E8E93'];
     const st  = FB_STATUS[f.status||'new']||['—','#8E8E93'];
     const when = f.createdAt ? fmtDate(f.createdAt) : '';
     return `
@@ -2361,9 +2361,9 @@ function renderFeedback() {
         <div style="font-size:14px;line-height:1.5;color:var(--text);white-space:pre-wrap">${esc(f.message||'')}</div>
         <div style="color:var(--text3);font-size:11px;margin-top:8px">${esc(f.name||'')} · ${esc(f.role||'')} · ${esc(f.platform||'')} · v${esc(f.appVersion||'')}</div>
         <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
-          <button style="${btn};background:#FF950022;color:#FF9500" onclick="setFeedbackStatus('${f.id}','in_progress')">قيد المعالجة</button>
-          <button style="${btn};background:#34C75922;color:#34C759" onclick="setFeedbackStatus('${f.id}','resolved')">تم الحل</button>
-          <button style="${btn};background:#FF3B3022;color:#FF3B30;margin-inline-start:auto" onclick="deleteFeedback('${f.id}')">🗑 حذف</button>
+          <button style="${btn};background:#FF950022;color:#FF9500" onclick="setFeedbackStatus(${jsq(f.id)},'in_progress')">قيد المعالجة</button>
+          <button style="${btn};background:#34C75922;color:#34C759" onclick="setFeedbackStatus(${jsq(f.id)},'resolved')">تم الحل</button>
+          <button style="${btn};background:#FF3B3022;color:#FF3B30;margin-inline-start:auto" onclick="deleteFeedback(${jsq(f.id)})">🗑 حذف</button>
         </div>
       </div>`;
   }).join('');
@@ -2398,16 +2398,16 @@ function renderUsers() {
   if(!u.length){tbody.innerHTML=`<tr><td colspan="8" class="no-data">لا يوجد نتائج</td></tr>`;return;}
   tbody.innerHTML=u.map(x=>`
     <tr data-uid="${x.uid}">
-      <td style="cursor:pointer" onclick="openUserDetail('${x.uid}')">
+      <td style="cursor:pointer" onclick="openUserDetail(${jsq(x.uid)})">
         <div class="td-name">${esc(fullName(x))}</div>
         <div class="td-sub">${esc(x.uid||'').slice(0,14)}…</div>
       </td>
-      <td onclick="openUserDetail('${x.uid}')" style="cursor:pointer"><span class="td-mono">${esc(x.email||'—')}</span></td>
+      <td onclick="openUserDetail(${jsq(x.uid)})" style="cursor:pointer"><span class="td-mono">${esc(x.email||'—')}</span></td>
       <td><span class="td-mono">${esc(x.phone||'—')}</span></td>
       <td>${roleBadge(x.role)}</td>
       <td><span class="badge badge-gray">${esc(x.gymId||'—')}</span></td>
       <td>
-        <button onclick="toggleUser('${x.uid}',${x.isActive!==false})"
+        <button onclick="toggleUser(${jsq(x.uid)},${x.isActive!==false})"
           style="padding:3px 10px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${x.isActive!==false?'rgba(52,199,89,.15)':'rgba(255,59,48,.15)'};color:${x.isActive!==false?'var(--green)':'var(--red)'}">
           ${x.isActive!==false?'نشط ✓':'موقوف ✗'}
         </button>
@@ -2415,24 +2415,24 @@ function renderUsers() {
       <td><span class="td-mono">${fmtDate(x.createdAt)}</span></td>
       <td>
         <div style="display:flex;gap:4px;align-items:center">
-          <button onclick="toggleProFeature('${x.uid}','proFormCheck',${x.proFormCheck===true})" title="تحليل الأداء بالكاميرا (Pro)"
+          <button onclick="toggleProFeature(${jsq(x.uid)},'proFormCheck',${x.proFormCheck===true})" title="تحليل الأداء بالكاميرا (Pro)"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proFormCheck===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proFormCheck===true?'var(--green)':'var(--text2)'}">
             ${x.proFormCheck===true?'🏋️ ✓':'🏋️ ✗'}
           </button>
-          <button onclick="toggleProFeature('${x.uid}','proFoodScan',${x.proFoodScan===true})" title="تصوير الأكل وحساب السعرات (Pro)"
+          <button onclick="toggleProFeature(${jsq(x.uid)},'proFoodScan',${x.proFoodScan===true})" title="تصوير الأكل وحساب السعرات (Pro)"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proFoodScan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proFoodScan===true?'var(--green)':'var(--text2)'}">
             ${x.proFoodScan===true?'🍽️ ✓':'🍽️ ✗'}
           </button>
-          <button onclick="toggleProFeature('${x.uid}','proAiCoachPlan',${x.proAiCoachPlan===true})" title="خطة المدرب الذكي (Pro)"
+          <button onclick="toggleProFeature(${jsq(x.uid)},'proAiCoachPlan',${x.proAiCoachPlan===true})" title="خطة المدرب الذكي (Pro)"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.proAiCoachPlan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${x.proAiCoachPlan===true?'var(--green)':'var(--text2)'}">
             ${x.proAiCoachPlan===true?'🤖 ✓':'🤖 ✗'}
           </button>
-          <button onclick="toggleUserAds('${x.uid}',${x.adsDisabled===true})" title="إظهار/إيقاف الإعلانات لهذا المستخدم"
+          <button onclick="toggleUserAds(${jsq(x.uid)},${x.adsDisabled===true})" title="إظهار/إيقاف الإعلانات لهذا المستخدم"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${x.adsDisabled===true?'rgba(255,59,48,.15)':'rgba(142,142,147,.15)'};color:${x.adsDisabled===true?'var(--red)':'var(--text2)'}">
             ${x.adsDisabled===true?'🚫 إعلانات':'📺 إعلانات'}
           </button>
-          <button class="icon-btn edit" onclick="openEditUser('${x.uid}')" title="تعديل">✏️</button>
-          <button class="icon-btn danger" onclick="confirmDelete('user','${x.uid}','${esc(fullName(x))}')" title="حذف">🗑️</button>
+          <button class="icon-btn edit" onclick="openEditUser(${jsq(x.uid)})" title="تعديل">✏️</button>
+          <button class="icon-btn danger" onclick="confirmDelete('user',${jsq(x.uid)},${jsq(fullName(x))})" title="حذف">🗑️</button>
         </div>
       </td>
     </tr>`).join('');
@@ -2457,7 +2457,7 @@ function renderPlayers() {
     const rem=Number(u.amountRemaining)||0;
     const active=isSubActive(u);
     return `<tr data-uid="${u.uid}">
-      <td style="cursor:pointer" onclick="openUserDetail('${u.uid}')">
+      <td style="cursor:pointer" onclick="openUserDetail(${jsq(u.uid)})">
         <div class="td-name">${esc(fullName(u))}</div>
         <div class="td-sub">${esc(u.phone||'—')}</div>
       </td>
@@ -2470,13 +2470,13 @@ function renderPlayers() {
       <td>${active?'<span class="badge badge-green">نشط</span>':'<span class="badge badge-red">منتهي</span>'}</td>
       <td>
         <div style="display:flex;gap:4px">
-          <button onclick="toggleUserAds('${u.uid}',${u.adsDisabled===true})" title="إظهار/إيقاف الإعلانات"
+          <button onclick="toggleUserAds(${jsq(u.uid)},${u.adsDisabled===true})" title="إظهار/إيقاف الإعلانات"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${u.adsDisabled===true?'rgba(255,59,48,.15)':'rgba(142,142,147,.15)'};color:${u.adsDisabled===true?'var(--red)':'var(--text2)'}">
             ${u.adsDisabled===true?'🚫':'📺'}
           </button>
-          <button class="icon-btn edit" onclick="openEditUser('${u.uid}')" title="تعديل">✏️</button>
-          <button class="icon-btn" onclick="openAddPayment('${u.uid}')" title="إضافة دفعة">💰</button>
-          <button class="icon-btn danger" onclick="confirmDelete('user','${u.uid}','${esc(fullName(u))}')" title="حذف">🗑️</button>
+          <button class="icon-btn edit" onclick="openEditUser(${jsq(u.uid)})" title="تعديل">✏️</button>
+          <button class="icon-btn" onclick="openAddPayment(${jsq(u.uid)})" title="إضافة دفعة">💰</button>
+          <button class="icon-btn danger" onclick="confirmDelete('user',${jsq(u.uid)},${jsq(fullName(u))})" title="حذف">🗑️</button>
         </div>
       </td>
     </tr>`;
@@ -2496,7 +2496,7 @@ function renderCoaches() {
   tbody.innerHTML=co.map(c=>{
     const cnt=allUsers.filter(u=>u.assignedCoachUid===c.uid||u.assignedCoachName===fullName(c)).length;
     return `<tr>
-      <td style="cursor:pointer" onclick="openUserDetail('${c.uid}')">
+      <td style="cursor:pointer" onclick="openUserDetail(${jsq(c.uid)})">
         <div class="td-name">${esc(fullName(c))}</div></td>
       <td><span class="td-mono">${esc(c.email||'—')}</span></td>
       <td><span class="td-mono">${esc(c.phone||'—')}</span></td>
@@ -2505,8 +2505,8 @@ function renderCoaches() {
       <td><span class="badge ${c.isActive!==false?'badge-green':'badge-red'}">${c.isActive!==false?'نشط':'موقوف'}</span></td>
       <td>
         <div style="display:flex;gap:4px">
-          <button class="icon-btn edit" onclick="openEditUser('${c.uid}')" title="تعديل">✏️</button>
-          <button class="icon-btn danger" onclick="confirmDelete('user','${c.uid}','${esc(fullName(c))}')" title="حذف">🗑️</button>
+          <button class="icon-btn edit" onclick="openEditUser(${jsq(c.uid)})" title="تعديل">✏️</button>
+          <button class="icon-btn danger" onclick="confirmDelete('user',${jsq(c.uid)},${jsq(fullName(c))})" title="حذف">🗑️</button>
         </div>
       </td>
     </tr>`;
@@ -2526,7 +2526,7 @@ function renderPaymentsPage() {
   tbody.innerHTML=pl.map(u=>{
     const rem=Number(u.amountRemaining)||0;
     return `<tr>
-      <td style="cursor:pointer" onclick="openUserDetail('${u.uid}')">
+      <td style="cursor:pointer" onclick="openUserDetail(${jsq(u.uid)})">
         <div class="td-name">${esc(fullName(u))}</div>
         <div class="td-sub">${esc(u.email||'')}</div>
       </td>
@@ -2538,8 +2538,8 @@ function renderPaymentsPage() {
       <td><span class="td-mono">${fmtDate(u.updatedAt)}</span></td>
       <td>
         <div style="display:flex;gap:4px">
-          <button class="icon-btn edit" onclick="openEditUser('${u.uid}')" title="تعديل">✏️</button>
-          <button class="icon-btn" onclick="openAddPayment('${u.uid}')" title="إضافة دفعة">💰</button>
+          <button class="icon-btn edit" onclick="openEditUser(${jsq(u.uid)})" title="تعديل">✏️</button>
+          <button class="icon-btn" onclick="openAddPayment(${jsq(u.uid)})" title="إضافة دفعة">💰</button>
         </div>
       </td>
     </tr>`;
@@ -2582,7 +2582,7 @@ async function openUserDetail(uid) {
 
   try {
     const snap=await getDocs(collection(db,'users',uid,'payments'));
-    const pays=snap.docs.map(d=>({id:d.id,...d.data()}))
+    const pays=snap.docs.map(d=>({...d.data(), id: d.id}))
       .sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
     if(!pays.length){
       payEl.innerHTML=`<div class="no-data"><div class="no-icon">💳</div>لا توجد مدفوعات</div>`;
@@ -2596,7 +2596,7 @@ async function openUserDetail(uid) {
             <div class="payment-method">طريقة: ${esc(p.paymentMethod||'—')}</div>
           </div>
           <span class="badge badge-green">مدفوع</span>
-          <button class="icon-btn danger" onclick="deletePaymentRecord('${uid}','${p.id}')" title="حذف الدفعة">🗑️</button>
+          <button class="icon-btn danger" onclick="deletePaymentRecord(${jsq(uid)},${jsq(p.id)})" title="حذف الدفعة">🗑️</button>
         </div>`).join('')}</div>`;
     }
   } catch(e){
@@ -2629,11 +2629,11 @@ async function openGymMembers(gymId) {
   let membersHtml='';
   try{
     const snap=await getDocs(collection(db,'gyms',gymId,'members'));
-    const mems=snap.docs.map(d=>({uid:d.id,...d.data()})); // doc ID = user UID
+    const mems=snap.docs.map(d=>({...d.data(), uid: d.id})); // doc ID = user UID
     membersHtml=mems.length?`<div class="table-wrap"><table>
       <thead><tr><th>الاسم</th><th>الإيميل</th><th>الدور</th><th>الحالة</th></tr></thead>
       <tbody>${mems.map(m=>`
-        <tr style="cursor:pointer" onclick="closeModal('gym-members-modal');openUserDetail('${m.uid}')">
+        <tr style="cursor:pointer" onclick="closeModal('gym-members-modal');openUserDetail(${jsq(m.uid)})">
           <td><div class="td-name">${esc(m.displayName||'—')}</div></td>
           <td><span class="td-mono">${esc(m.email||'—')}</span></td>
           <td>${roleBadge(m.role)}</td>
@@ -2650,15 +2650,15 @@ async function openGymMembers(gymId) {
       <thead><tr><th>الاسم</th><th>الإيميل</th><th>الهاتف</th><th>الدور</th><th>الاشتراك</th><th></th></tr></thead>
       <tbody>${gymUsers.map(u=>`
         <tr>
-          <td style="cursor:pointer" onclick="closeModal('gym-members-modal');openUserDetail('${u.uid}')"><div class="td-name">${esc(fullName(u))}</div></td>
+          <td style="cursor:pointer" onclick="closeModal('gym-members-modal');openUserDetail(${jsq(u.uid)})"><div class="td-name">${esc(fullName(u))}</div></td>
           <td><span class="td-mono">${esc(u.email||'—')}</span></td>
           <td><span class="td-mono">${esc(u.phone||'—')}</span></td>
           <td>${roleBadge(u.role)}</td>
           <td>${esc(u.subscriptionPlan||'—')}</td>
           <td>
             <div style="display:flex;gap:4px">
-              <button class="icon-btn edit" onclick="closeModal('gym-members-modal');openEditUser('${u.uid}')">✏️</button>
-              <button class="icon-btn danger" onclick="confirmDelete('user','${u.uid}','${esc(fullName(u))}')">🗑️</button>
+              <button class="icon-btn edit" onclick="closeModal('gym-members-modal');openEditUser(${jsq(u.uid)})">✏️</button>
+              <button class="icon-btn danger" onclick="confirmDelete('user',${jsq(u.uid)},${jsq(fullName(u))})">🗑️</button>
             </div>
           </td>
         </tr>`).join('')}
@@ -2893,7 +2893,7 @@ async function onAddUserGymChange() {
   // Load plans from Firestore
   try {
     const plansSnap = await getDocs(collection(db, 'gyms', gymId, 'plans'));
-    _auGymPlans = plansSnap.docs.map(d => ({id: d.id, ...d.data()}));
+    _auGymPlans = plansSnap.docs.map(d => ({...d.data(), id: d.id}));
     planSel.innerHTML = '<option value="">— بدون خطة —</option>';
     _auGymPlans.forEach(p => {
       const opt = document.createElement('option');
@@ -3032,7 +3032,7 @@ function openAddUser(defaultRole='', defaultGymId='') {
   if (lockedGym) {
     // Show only the current gym — locked, not changeable
     const g = allGyms.find(x => String(x.id) === String(defaultGymId));
-    gymSel.innerHTML = `<option value="${defaultGymId}" selected>${g ? g.name+' ('+defaultGymId+')' : defaultGymId}</option>`;
+    gymSel.innerHTML = `<option value="${esc(defaultGymId)}" selected>${esc(g ? g.name+' ('+defaultGymId+')' : defaultGymId)}</option>`;
     gymSel.disabled  = true;
     gymSel.style.opacity = '0.7';
   } else {
@@ -3307,12 +3307,12 @@ async function openAddPayment(uid) {
   if (gymId) {
     try {
       const snap = await getDocs(collection(db, 'gyms', gymId, 'plans'));
-      _apPlans = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+      _apPlans = snap.docs.map(d => ({...d.data(), id: d.id}))
         .filter(p => p.isActive !== false)
         .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
       planSel.innerHTML = '<option value="">— اختر الخطة —</option>' +
         _apPlans.map(p =>
-          `<option value="${p.id}">${p.name} — ${p.durationDays} يوم — ${Number(p.price || 0).toLocaleString()} JD</option>`
+          `<option value="${esc(p.id)}">${esc(p.name)} — ${Number(p.durationDays) || 0} يوم — ${Number(p.price || 0).toLocaleString()} JD</option>`
         ).join('');
     } catch(_) {
       planSel.innerHTML = '<option value="">— تعذّر تحميل الخطط —</option>';
@@ -3627,7 +3627,7 @@ async function loadVendorsPage() {
     // function" the moment the page opens. Every call below was written the
     // old way and this page had therefore never once loaded.
     const snap = await getDocs(collection(db, 'vendors'));
-    const vendors = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const vendors = snap.docs.map(d => ({...d.data(), id: d.id}));
     document.getElementById('vd-count').textContent = vendors.length + ' مطبخ';
     if (!vendors.length) {
       box.innerHTML = '<div style="padding:40px;text-align:center;color:var(--muted)">ما في مطابخ بعد</div>';
@@ -3669,7 +3669,7 @@ async function loadVendorsPage() {
           <span style="font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(249,115,22,.15);color:var(--orange);font-weight:800;user-select:all"
                 title="الكود الذي يكتبه المطبخ في خانة كود النادي">${esc(r.v.joinCode || '111111')}</span>
           <div style="flex:1"></div>
-          <button class="btn-cancel" onclick="toggleVendorActive('${r.v.id}',${r.v.isActive===false})">${r.v.isActive===false?'تفعيل':'إيقاف'}</button>
+          <button class="btn-cancel" onclick="toggleVendorActive(${jsq(r.v.id)},${r.v.isActive===false})">${r.v.isActive===false?'تفعيل':'إيقاف'}</button>
           <!--
             Values travel in data- attributes, read back through dataset.
 
@@ -3727,7 +3727,7 @@ async function loadVendorDisputes(vendors) {
       where('receipt', '==', 'disputed'),
       limit(100),
     ));
-    const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const rows = snap.docs.map(d => ({...d.data(), id: d.id}));
     // Newest first, in memory. Ordering in Firestore would add a composite
     // index for a list that is capped at 100 rows.
     rows.sort((a, b) => (b.receiptAt?.seconds || 0) - (a.receiptAt?.seconds || 0));
@@ -3796,7 +3796,7 @@ async function loadVendorReviews(vendors) {
   const method = { cash:'نقداً', bank:'تحويل بنكي', cliq:'CliQ' };
   const cards = await Promise.all(pending.map(async v => {
     const ps = await getDocs(query(collection(db, 'vendorProducts'), where('vendorId','==',v.id)));
-    const dishes = ps.docs.map(d => ({ id: d.id, ...d.data() }));
+    const dishes = ps.docs.map(d => ({...d.data(), id: d.id}));
     const visible = dishes.filter(d => d.isActive !== false).length;
     const accepted = v.contractAcceptedAt ? new Date(v.contractAcceptedAt.seconds * 1000).toLocaleDateString('ar') : '';
     const canActivate = !!accepted && visible > 0;
@@ -3827,15 +3827,15 @@ async function loadVendorReviews(vendors) {
           </div>
           <div>
             <div style="font-weight:800;margin-bottom:6px">الدوام والطاقة</div>
-            ${line('الأيام', (v.openDays || []).length ? v.openDays.map(d => days[d] || d).join('، ') : 'كل الأيام')}
+            ${line('الأيام', Array.isArray(v.openDays) && v.openDays.length ? esc(v.openDays.map(d => days[d] || d).join('، ')) : 'كل الأيام')}
             ${line('الساعات', esc((v.openTime || '—') + ' – ' + (v.closeTime || '—')))}
             ${line('آخر طلب', esc(v.cutoffTime || 'لحد السكّر'))}
-            ${line('التحضير', (v.prepMinutes || 0) + ' دقيقة')}
-            ${line('أقصى طلبات باليوم', v.maxOrdersPerDay || 'بلا حد')}
+            ${line('التحضير', (Number(v.prepMinutes) || 0) + ' دقيقة')}
+            ${line('أقصى طلبات باليوم', Number(v.maxOrdersPerDay) || 'بلا حد')}
           </div>
           <div>
             <div style="font-weight:800;margin-bottom:6px">العقد</div>
-            ${line('العمولة', (v.commissionPercent || 0) + '%')}
+            ${line('العمولة', (Number(v.commissionPercent) || 0) + '%')}
             ${line('التسوية', (cycle[v.settlementCycle] || '—') + ' · ' + (method[v.settlementMethod] || '—'))}
             ${line('الإلغاء', esc(v.cancellationPolicy || 'الافتراضية'))}
             ${line('الموافقة', accepted ? '✅ ' + accepted : '<span style="color:#ff6b6b">ما وافق</span>')}
@@ -3851,8 +3851,8 @@ async function loadVendorReviews(vendors) {
               <tr style="border-top:1px solid rgba(255,255,255,.06)">
                 <td style="padding:6px;font-weight:700">${esc(d.name || '')}${d.portion ? ' <span style="color:var(--muted)">(' + esc(d.portion) + ')</span>' : ''}</td>
                 <td>${Number(d.price || 0).toFixed(2)}</td>
-                <td>${d.calories || 0}</td>
-                <td>${d.protein || 0} / ${d.carbs || 0} / ${d.fat || 0}</td>
+                <td>${Number(d.calories) || 0}</td>
+                <td>${Number(d.protein) || 0} / ${Number(d.carbs) || 0} / ${Number(d.fat) || 0}</td>
                 <td style="color:${(d.allergens || []).length ? '#ff9f43' : 'var(--muted)'}">${esc((d.allergens || []).join('، ') || '—')}</td>
                 <td>${d.isDraft ? 'مسودة' : d.needsReview ? 'بانتظار تأكيد' : d.isActive === false ? 'مخفي' : '✅ ظاهر'}</td>
               </tr>`).join('')}
@@ -4202,7 +4202,7 @@ async function loadPaymentsPage() {
     const snap = await getDocs(
       query(collectionGroup(db,'payments'), orderBy('createdAt','desc'), limit(300))
     );
-    _allPayments = snap.docs.map(d=>({_docId:d.id,_uid:d.ref.parent.parent.id,...d.data()}));
+    _allPayments = snap.docs.map(d=>({...d.data(),_docId:d.id,_uid:d.ref.parent.parent.id}));
     info.textContent=`${_allPayments.length} دفعة محمّلة`;
     filterPaymentsRender();
   } catch(e) {
@@ -4233,7 +4233,7 @@ function filterPaymentsRender() {
   tbody.innerHTML=pays.map(p=>{
     const u=allUsers.find(u=>u.uid===p._uid)||{};
     return `<tr>
-      <td style="cursor:pointer" onclick="openUserDetail('${p._uid}')">
+      <td style="cursor:pointer" onclick="openUserDetail(${jsq(p._uid)})">
         <div class="td-name">${esc(fullName(u)||p._uid)}</div>
         <div class="td-sub">${esc(u.phone||'')}</div>
       </td>
@@ -4243,7 +4243,7 @@ function filterPaymentsRender() {
       <td>${esc(p.paymentMethod||'—')}</td>
       <td><span class="td-mono">${fmtDate(p.paymentDate||p.createdAt)}</span></td>
       <td>
-        <button class="icon-btn danger" onclick="deletePaymentRecord('${p._uid}','${p._docId}')" title="حذف">🗑️</button>
+        <button class="icon-btn danger" onclick="deletePaymentRecord(${jsq(p._uid)},${jsq(p._docId)})" title="حذف">🗑️</button>
       </td>
     </tr>`;
   }).join('');
@@ -4261,7 +4261,7 @@ async function loadMessagesPage() {
     const snap = await getDocs(
       query(collectionGroup(db,'super_admin_messages'), orderBy('sentAt','desc'), limit(200))
     );
-    _allMessages = snap.docs.map(d=>({_docId:d.id,...d.data()}));
+    _allMessages = snap.docs.map(d=>({...d.data(), _docId: d.id}));
     // update gym filter options
     const msgGymFilter = document.getElementById('msg-gym-filter');
     if(msgGymFilter){
@@ -4455,7 +4455,7 @@ function renderGyms() {
     const gid=esc(g.id);
     return `
     <div class="gym-card">
-      <div class="gym-card-main" onclick="openGymMembers('${gid}')">
+      <div class="gym-card-main" onclick="openGymMembers(${jsq(gid)})">
         <div class="gym-emoji">🏋️</div>
         <div class="gym-info">
           <div class="gym-name">${esc(g.name||g.id)}</div>
@@ -4468,31 +4468,31 @@ function renderGyms() {
           </div>
         </div>
         <div style="display:flex;gap:6px;align-items:center;flex-shrink:0">
-          <button onclick="event.stopPropagation();toggleGym('${gid}',${g.isActive!==false})"
+          <button onclick="event.stopPropagation();toggleGym(${jsq(gid)},${g.isActive!==false})"
             style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${g.isActive!==false?'rgba(52,199,89,.15)':'rgba(255,59,48,.15)'};color:${g.isActive!==false?'var(--green)':'var(--red)'}">
             ${g.isActive!==false?'نشط ✓':'موقوف ✗'}
           </button>
-          <button onclick="event.stopPropagation();toggleCommission('${gid}',${g.commissionEnabled!==false})"
+          <button onclick="event.stopPropagation();toggleCommission(${jsq(gid)},${g.commissionEnabled!==false})"
             title="تفعيل/إيقاف العمولة لهذا النادي"
             style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${g.commissionEnabled!==false?'rgba(91,168,255,.15)':'rgba(255,149,0,.15)'};color:${g.commissionEnabled!==false?'var(--blue)':'var(--orange)'}">
             ${g.commissionEnabled!==false?'💳 عمولة ON':'🎁 تجربة مجانية'}
           </button>
-          <button onclick="event.stopPropagation();toggleGymPro('${gid}','proFormCheck',${g.proFormCheck===true})"
+          <button onclick="event.stopPropagation();toggleGymPro(${jsq(gid)},'proFormCheck',${g.proFormCheck===true})"
             title="تحليل الأداء بالكاميرا للنادي كله (Pro)"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${g.proFormCheck===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${g.proFormCheck===true?'var(--green)':'var(--text2)'}">
             ${g.proFormCheck===true?'🏋️ ✓':'🏋️ ✗'}
           </button>
-          <button onclick="event.stopPropagation();toggleGymPro('${gid}','proFoodScan',${g.proFoodScan===true})"
+          <button onclick="event.stopPropagation();toggleGymPro(${jsq(gid)},'proFoodScan',${g.proFoodScan===true})"
             title="تصوير الأكل للنادي كله (Pro)"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${g.proFoodScan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${g.proFoodScan===true?'var(--green)':'var(--text2)'}">
             ${g.proFoodScan===true?'🍽️ ✓':'🍽️ ✗'}
           </button>
-          <button onclick="event.stopPropagation();toggleGymPro('${gid}','proAiCoachPlan',${g.proAiCoachPlan===true})"
+          <button onclick="event.stopPropagation();toggleGymPro(${jsq(gid)},'proAiCoachPlan',${g.proAiCoachPlan===true})"
             title="خطة المدرب الذكي للنادي كله (Pro)"
             style="padding:3px 8px;border-radius:8px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${g.proAiCoachPlan===true?'rgba(52,199,89,.15)':'rgba(142,142,147,.15)'};color:${g.proAiCoachPlan===true?'var(--green)':'var(--text2)'}">
             ${g.proAiCoachPlan===true?'🤖 ✓':'🤖 ✗'}
           </button>
-          <button onclick="event.stopPropagation();toggleGymAds('${gid}',${g.adsDisabled===true})"
+          <button onclick="event.stopPropagation();toggleGymAds(${jsq(gid)},${g.adsDisabled===true})"
             title="إيقاف/إرجاع الإعلانات لكل أعضاء هذا النادي"
             style="padding:4px 12px;border-radius:20px;border:none;font-size:13px;font-weight:800;cursor:pointer;background:${g.adsDisabled===true?'rgba(255,59,48,.15)':'rgba(142,142,147,.15)'};color:${g.adsDisabled===true?'var(--red)':'var(--text2)'}">
             ${g.adsDisabled===true?'🚫 بلا إعلانات':'📺 إعلانات ON'}
@@ -4500,9 +4500,9 @@ function renderGyms() {
         </div>
       </div>
       <div class="gym-actions">
-        <button class="icon-btn" onclick="event.stopPropagation();openSendMsg('${gid}')" title="إرسال رسالة" style="color:var(--orange)">🔔</button>
-        <button class="icon-btn edit" onclick="event.stopPropagation();openEditGym('${gid}')" title="تعديل">✏️</button>
-        <button class="icon-btn danger" onclick="event.stopPropagation();confirmDelete('gym','${g.id}','${esc(g.name||g.id)}')" title="حذف">🗑️</button>
+        <button class="icon-btn" onclick="event.stopPropagation();openSendMsg(${jsq(gid)})" title="إرسال رسالة" style="color:var(--orange)">🔔</button>
+        <button class="icon-btn edit" onclick="event.stopPropagation();openEditGym(${jsq(gid)})" title="تعديل">✏️</button>
+        <button class="icon-btn danger" onclick="event.stopPropagation();confirmDelete('gym',${jsq(g.id)},${jsq(g.name||g.id)})" title="حذف">🗑️</button>
       </div>
     </div>`;
   }).join('');
@@ -4929,6 +4929,10 @@ function tsToDate(ts) {
   if(isNaN(ms)) return '';
   return new Date(ms).toISOString().split('T')[0];
 }
+// A value inside an inline handler (onclick="f(...)") is decoded by the
+// HTML parser before the JS runs, so esc() alone lets a quote back in.
+// JSON-encode it as a JS string literal first, then HTML-encode that.
+function jsq(s){return esc(JSON.stringify(String(s??'')));}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function permRow(cols){return `<tr><td colspan="${cols}" class="no-data">🔒 قم بتحديث Firestore Rules</td></tr>`;}
 function genPassword(){
@@ -4970,7 +4974,7 @@ async function loadInvoicesPage() {
         orderBy('createdAt', 'desc'),
         limit(500))
     );
-    _allInvoices = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    _allInvoices = snap.docs.map(d => ({...d.data(), id: d.id}));
 
     // Build gym dropdown
     const gymSel = document.getElementById('inv-gym-filter');
@@ -5074,7 +5078,7 @@ let _peEditingId = null; // null = creating a new product
 function loadShopProductsPage() {
   if (unsubShopProducts) { renderShopProducts(); return; } // already live-subscribed
   unsubShopProducts = onSnapshot(collection(db,'shopProducts'), snap => {
-    _allShopProducts = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    _allShopProducts = snap.docs.map(d => ({...d.data(), id: d.id}));
     renderShopProducts();
   }, err => {
     document.getElementById('shop-products-grid').innerHTML =
@@ -5114,13 +5118,13 @@ function renderShopProducts() {
         </div>
       </div>
       <div class="shop-product-actions">
-        <button onclick="toggleProductActive('${p.id}',${!active})"
+        <button onclick="toggleProductActive(${jsq(p.id)},${!active})"
           style="padding:4px 10px;border-radius:20px;border:none;font-size:12px;font-weight:800;cursor:pointer;background:${active?'rgba(52,199,89,.15)':'rgba(255,59,48,.15)'};color:${active?'var(--green)':'var(--red)'}">
           ${active?'نشط ✓':'موقوف ✗'}
         </button>
         <span style="flex:1"></span>
-        <button class="icon-btn edit" title="تعديل" onclick="openProductEditor('${p.id}')">✏️</button>
-        <button class="icon-btn danger" title="حذف" onclick="deleteProductConfirm('${p.id}','${esc(p.name||'')}')">🗑️</button>
+        <button class="icon-btn edit" title="تعديل" onclick="openProductEditor(${jsq(p.id)})">✏️</button>
+        <button class="icon-btn danger" title="حذف" onclick="deleteProductConfirm(${jsq(p.id)},${jsq(p.name||'')})">🗑️</button>
       </div>
     </div>`;
   }).join('');
@@ -5245,7 +5249,7 @@ async function loadResourcesPage() {
   try {
     const snap = await getDocs(
       query(collection(db,'resources'), orderBy('createdAt','desc'), limit(300)));
-    _allResources = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    _allResources = snap.docs.map(d => ({...d.data(), id: d.id}));
     renderResources();
   } catch(e) {
     list.innerHTML =
@@ -5279,8 +5283,8 @@ function renderResources() {
             <span class="td-mono" style="color:var(--text3);font-size:12px">${fmtDate(r.createdAt)}</span>
           </div>
         </div>
-        <button class="btn-cancel" onclick="openResourceEditor('${r.id}')">✏️ تعديل</button>
-        <button class="btn-cancel" style="color:var(--red)" onclick="deleteResource('${r.id}')">🗑</button>
+        <button class="btn-cancel" onclick="openResourceEditor(${jsq(r.id)})">✏️ تعديل</button>
+        <button class="btn-cancel" style="color:var(--red)" onclick="deleteResource(${jsq(r.id)})">🗑</button>
       </div>`;
   }).join('');
 }
@@ -5413,7 +5417,7 @@ async function loadShopOrdersPage() {
   info.textContent = '';
   try {
     const snap = await getDocs(query(collection(db,'shopOrders'), orderBy('createdAt','desc'), limit(500)));
-    _allShopOrders = snap.docs.map(d => ({ id:d.id, ...d.data() }));
+    _allShopOrders = snap.docs.map(d => ({...d.data(), id: d.id}));
     const gymSel = document.getElementById('so-gym-filter');
     const gyms = {};
     _allShopOrders.forEach(o => { if (o.gymId && !gyms[o.gymId]) gyms[o.gymId] = o.gymId; });
@@ -5471,15 +5475,15 @@ function filterShopOrdersRender() {
           <div style="display:flex;flex-direction:column;gap:4px">
             <span class="badge badge-orange">⏳ طلب إلغاء من اللاعب</span>
             <div style="display:flex;gap:4px;flex-wrap:wrap">
-              <button class="btn-add-blue" style="padding:5px 10px;font-size:13px;background:var(--green)" onclick="respondCancelRequest('${o.id}',true)">✅ موافقة</button>
-              <button class="icon-btn danger" style="width:30px;height:30px;font-size:14px" title="رفض الطلب" onclick="respondCancelRequest('${o.id}',false)">✕</button>
+              <button class="btn-add-blue" style="padding:5px 10px;font-size:13px;background:var(--green)" onclick="respondCancelRequest(${jsq(o.id)},true)">✅ موافقة</button>
+              <button class="icon-btn danger" style="width:30px;height:30px;font-size:14px" title="رفض الطلب" onclick="respondCancelRequest(${jsq(o.id)},false)">✕</button>
             </div>
           </div>
         ` : (isDone ? '' : `
           <div style="display:flex;gap:4px;flex-wrap:wrap">
-            ${o.status==='pending_delivery'?`<button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPreparing('${o.id}')">🛠️ تجهيز</button>`:''}
-            <button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderDelivered('${o.id}')">✅ تم التوصيل</button>
-            <button class="icon-btn danger" style="width:30px;height:30px;font-size:14px" title="إلغاء الطلب" onclick="cancelOrderAdmin('${o.id}')">✕</button>
+            ${o.status==='pending_delivery'?`<button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderPreparing(${jsq(o.id)})">🛠️ تجهيز</button>`:''}
+            <button class="btn-add-blue" style="padding:5px 10px;font-size:13px" onclick="markOrderDelivered(${jsq(o.id)})">✅ تم التوصيل</button>
+            <button class="icon-btn danger" style="width:30px;height:30px;font-size:14px" title="إلغاء الطلب" onclick="cancelOrderAdmin(${jsq(o.id)})">✕</button>
           </div>`)}
       </td>
     </tr>`;

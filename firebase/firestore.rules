@@ -2273,9 +2273,17 @@ service cloud.firestore {
       // manage this specific gym, or Super Admin, can read/write it.
       match /credentials/{docId} {
         allow read, write: if isSuperAdmin();
-        allow read, write: if canManageGym() &&
+        allow read, write: if canAdminGym() &&
           (userGymId(userId) == currentUserGymId() ||
            userGymIdAfter(userId) == currentUserGymId());
+        // A coach only adds players, so a coach only ever touches a
+        // player's temporary password — never the owner's, an admin's or
+        // another coach's, which would hand the coach their account.
+        allow read, write: if canManageGym() &&
+          (userGymId(userId) == currentUserGymId() ||
+           userGymIdAfter(userId) == currentUserGymId()) &&
+          (get(/databases/$(database)/documents/users/$(userId)).data.get('role', '') == 'player' ||
+           getAfter(/databases/$(database)/documents/users/$(userId)).data.get('role', '') == 'player');
         // The owner still can't read or overwrite this � only delete their
         // own stale temp-password record once they've set a real password
         // (change_password_screen.dart). Delete needs no read permission,
@@ -2556,7 +2564,11 @@ service cloud.firestore {
         );
         allow create: if canCreateInOwnGym(request.resource.data.gymId) &&
           request.resource.data.userId == request.auth.uid &&
-          communityOpenFor(request.auth.uid);
+          communityOpenFor(request.auth.uid) &&
+          // The comment belongs to the post's gym, not just the writer's:
+          // otherwise a member could comment under another gym's post.
+          get(/databases/$(database)/documents/communityPosts/$(postId)).data.gymId ==
+            request.resource.data.gymId;
         allow update, delete: if isSameGym(resource.data.gymId) &&
           (resource.data.userId == request.auth.uid || canManageGym());
       }
@@ -2853,7 +2865,14 @@ service cloud.firestore {
                          // only by the super admin's functions.
                          'trialRequests', 'trialPhones',
                          // Carries a gymId, and is the super admin's alone.
-                         'adminAuditLog']) &&
+                         'adminAuditLog',
+                         // Have complete rules of their own. A gymId on the
+                         // document must not widen them: shop orders and
+                         // invoices are the buyer's and the owner's, and
+                         // the catalogs are written by the super admin only.
+                         'contentReports', 'shopOrders', 'commissionInvoices',
+                         'coachWorkoutTemplates', 'resources', 'shopProducts',
+                         'exerciseMeta', 'geminiRateLimits']) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !(collection in ['gyms', 'chats', 'communityPosts', 'challenges', 'coachNotifications',
@@ -2881,7 +2900,14 @@ service cloud.firestore {
                          // only by the super admin's functions.
                          'trialRequests', 'trialPhones',
                          // Carries a gymId, and is the super admin's alone.
-                         'adminAuditLog']) &&
+                         'adminAuditLog',
+                         // Have complete rules of their own. A gymId on the
+                         // document must not widen them: shop orders and
+                         // invoices are the buyer's and the owner's, and
+                         // the catalogs are written by the super admin only.
+                         'contentReports', 'shopOrders', 'commissionInvoices',
+                         'coachWorkoutTemplates', 'resources', 'shopProducts',
+                         'exerciseMeta', 'geminiRateLimits']) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -2916,7 +2942,16 @@ service cloud.firestore {
                          // only by the super admin's functions.
                          'trialRequests', 'trialPhones',
                          // Carries a gymId, and is the super admin's alone.
-                         'adminAuditLog']) &&
+                         'adminAuditLog',
+                         // {rest=**} also matches the root document itself,
+                         // so these need the same exclusion as above.
+                         'contentReports', 'shopOrders', 'commissionInvoices',
+                         'coachWorkoutTemplates', 'resources', 'shopProducts',
+                         'exerciseMeta', 'geminiRateLimits']) &&
+        // Under gyms/{gymId}/... the gym is the path, not a field the
+        // writer chose: a member of gym A must never reach gym B's
+        // documents by stamping gymId A on them.
+        (collection != 'gyms' || document == currentUserGymId()) &&
         isSameGym(resource.data.gymId);
       allow create: if
         !gymOwnRuled(collection, rest) &&
@@ -2938,7 +2973,16 @@ service cloud.firestore {
                          // only by the super admin's functions.
                          'trialRequests', 'trialPhones',
                          // Carries a gymId, and is the super admin's alone.
-                         'adminAuditLog']) &&
+                         'adminAuditLog',
+                         // {rest=**} also matches the root document itself,
+                         // so these need the same exclusion as above.
+                         'contentReports', 'shopOrders', 'commissionInvoices',
+                         'coachWorkoutTemplates', 'resources', 'shopProducts',
+                         'exerciseMeta', 'geminiRateLimits']) &&
+        // Under gyms/{gymId}/... the gym is the path, not a field the
+        // writer chose: a member of gym A must never reach gym B's
+        // documents by stamping gymId A on them.
+        (collection != 'gyms' || document == currentUserGymId()) &&
         isSameGym(request.resource.data.gymId);
     }
 
@@ -2951,7 +2995,10 @@ service cloud.firestore {
         string(request.path).matches(
           '.*/documents/gyms/[^/]+/(expenses|members|commissionInvoices|' +
           'presenceState|attendanceSessions|attendanceDays|attendanceCorrections|' +
-          'coachShifts|attendanceConfig|visits)/.*'));
+          'coachShifts|attendanceConfig|visits|' +
+          // An invite decides who may join the gym and as what; plans
+          // are the owner's price list. Both have complete rules above.
+          'memberEmails|plans|subscriptionPlans)/.*'));
     }
   }
 }
