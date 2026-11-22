@@ -6,10 +6,9 @@ import 'package:nexus/src/core/utils/report_error.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/router/app_router.dart'
-    show completeRequiredPasswordChange, finishSignInAttempt, appRouter;
+    show completeRequiredPasswordChange, finishSignInAttempt, prepareLogin2FA, appRouter;
 import '../../../../core/widgets/root_messenger.dart';
 import '../../data/auth_repository.dart';
-import '../../services/account_notice.dart';
 import '../mfa_challenge_dialog.dart';
 
 final authControllerProvider =
@@ -91,6 +90,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
     String password, {
     String? requiredGymId,
   }) async {
+    prepareLogin2FA();
     final completion = Completer<bool>();
     _prepareMfa(completion.future);
     state = const AsyncValue.loading();
@@ -136,6 +136,7 @@ class AuthController extends Notifier<AsyncValue<void>> {
   }
 
   Future<void> signInWithGoogle({String? requiredGymId}) async {
+    prepareLogin2FA();
     final completion = Completer<bool>();
     _prepareMfa(completion.future);
     state = const AsyncValue.loading();
@@ -144,14 +145,13 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .read(authRepositoryProvider)
           .signInWithGoogle(requiredGymId: requiredGymId),
     );
+    await _finishFederatedSignIn();
     completion.complete(!state.hasError);
-    if (!state.hasError) {
-      sendAccountNotice(AccountNotice.signedIn, method: SignInMethod.google);
-    }
     _surfaceRejection();
   }
 
   Future<void> signInWithApple({String? requiredGymId}) async {
+    prepareLogin2FA();
     final completion = Completer<bool>();
     _prepareMfa(completion.future);
     state = const AsyncValue.loading();
@@ -160,10 +160,8 @@ class AuthController extends Notifier<AsyncValue<void>> {
           .read(authRepositoryProvider)
           .signInWithApple(requiredGymId: requiredGymId),
     );
+    await _finishFederatedSignIn();
     completion.complete(!state.hasError);
-    if (!state.hasError) {
-      sendAccountNotice(AccountNotice.signedIn, method: SignInMethod.apple);
-    }
     _surfaceRejection();
   }
 
@@ -172,6 +170,17 @@ class AuthController extends Notifier<AsyncValue<void>> {
     state = await AsyncValue.guard(
       () => ref.read(authRepositoryProvider).signUpWithEmail(email, password),
     );
+  }
+
+  Future<void> _finishFederatedSignIn() async {
+    if (state.hasError) {
+      try {
+        await ref.read(authRepositoryProvider).endSession();
+      } catch (e, s) {
+        reportSilentError(e, s, 'auth.federatedSignOut');
+      }
+    }
+    finishSignInAttempt();
   }
 
   Future<void> signOut() async {

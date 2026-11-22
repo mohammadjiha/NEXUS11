@@ -163,8 +163,8 @@ test('MFA finalization checks real enrollment before unlinking a primary phone',
   vm.runInNewContext(source.slice(start, end), context);
   const fn = context.exports.finalizeNativeMfaEnrollment;
   await assert.rejects(fn({}, {}), e => e.code === 'unauthenticated');
-  // No enrolled factor: nothing to unlink, and never a refusal.
-  assert.equal((await fn({}, caller())).needsReauthentication, false);
+  // A missing factor cannot be reported as a completed enrollment.
+  await assert.rejects(fn({}, caller()), e => e.code === 'failed-precondition');
   assert.equal(changes.length, 0);
   // An enrolled account whose email flag turned false later still finishes.
   enrolled = true; emailVerified = false;
@@ -173,6 +173,9 @@ test('MFA finalization checks real enrollment before unlinking a primary phone',
   assert.equal(changes[0].providersToUnlink[0], 'phone');
   assert.deepEqual(revoked, ['phone-user']);
   linked = false;
-  assert.equal((await fn({}, caller())).needsReauthentication, false);
+  assert.equal((await fn({}, caller())).needsReauthentication, true);
+  const verified = caller();
+  verified.auth.token.firebase.sign_in_second_factor = 'phone';
+  assert.equal((await fn({}, verified)).needsReauthentication, false);
   assert.equal(revoked.length, 1, 'a completed enrollment must not revoke every future MFA login');
 });

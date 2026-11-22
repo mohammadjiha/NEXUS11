@@ -62,6 +62,11 @@ class _AuthChangeNotifier extends ChangeNotifier {
       },
       (user) {
       if (user != null) {
+        if (_freshLoginPending) {
+          _freshLoginPending = false;
+          _needsPhone2FA = true;
+          _setLocal2FAPending(true);
+        }
         // ── Stamp lastLogin once per app session (covers session restores) ──
         if (!_sessionLastLoginDone) {
           _sessionLastLoginDone = true;
@@ -112,11 +117,13 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 debugPrint('AuthNotifier: user doc stream failed: $error');
               },
               (data) {
+              // A queued snapshot from the previous account is not evidence
+              // about this session and must not change its login gates.
+              if (SessionRepository.instance.currentUser?.uid != user.uid) return;
               final userDocExists = data != null;
               final newRole       = data?['role'] as String?;
               final newTempFlag   = data?['temporaryPasswordSet'] as bool? ?? false;
               final newGymId      = (data?['gymId'] as String?)?.trim();
-              final newPhone      = (data?['phone'] as String?)?.trim();
               final newSuspended  = data?['isActive'] == false;
               // Frozen only while the freeze is still running: it lifts by
               // itself once frozenAt + freezeDays has passed, even if nobody
@@ -201,22 +208,13 @@ class _AuthChangeNotifier extends ChangeNotifier {
                 changed = true;
               }
 
-              // ── Login 2FA — require phone OTP after password login, but only
-              // for accounts with a phone, and all temporary-password accounts.
-              // A new player without a phone must resolve that with the gym
-              // before choosing a permanent password.
+              // A sign-in may reuse an already signed-in Firebase user and
+              // therefore produce a profile snapshot before a new auth event.
+              // Phone availability never decides whether verification is needed.
               if (_freshLoginPending) {
                 _freshLoginPending = false;
-                if (newTempFlag || (newPhone != null && newPhone.isNotEmpty)) {
-                  _needsPhone2FA = true;
-                  _setLocal2FAPending(true);
-                } else {
-                  // Nothing left to verify: this sign-in is complete.
-                  sendAccountNotice(
-                    AccountNotice.signedIn,
-                    method: SignInMethod.password,
-                  );
-                }
+                _needsPhone2FA = true;
+                _setLocal2FAPending(true);
                 changed = true;
               }
 
@@ -347,7 +345,7 @@ class _AuthChangeNotifier extends ChangeNotifier {
         // Left set, a refused sign-in (wrong gym — the document can arm the
         // OTP before the gym check signs the account back out) would push the
         // NEXT sign-in on this device through the OTP screen, SMS and all.
-        _setLocal2FAPending(false);
+        if (!_signInInProgress) _setLocal2FAPending(false);
         _currentGymId = null;
         _lockTimer?.cancel();
         _lockTimer = null;
@@ -365,8 +363,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
             _subscriptionExpired) {
           _role = null;
           _temporaryPasswordSet = false;
-          _needsPhone2FA = false;
-          _freshLoginPending = false;
+          _needsPhone2FA = _signInInProgress;
+          _freshLoginPending = _signInInProgress;
           _gymInactive          = false;
           _userSuspended        = false;
           _userFrozen           = false;
@@ -550,6 +548,8 @@ class _AuthChangeNotifier extends ChangeNotifier {
   void prepareFreshLogin() {
     _freshLoginPending = true;
     _signInInProgress = true;
+    _needsPhone2FA = true;
+    _setLocal2FAPending(true);
   }
 
   // ── Email sign-in still running ────────────────────────────────────────────
@@ -567,6 +567,11 @@ class _AuthChangeNotifier extends ChangeNotifier {
   void finishSignInAttempt() {
     if (_signInInProgress) {
       _signInInProgress = false;
+      _freshLoginPending = false;
+      if (SessionRepository.instance.currentUser == null) {
+        _needsPhone2FA = false;
+        _setLocal2FAPending(false);
+      }
       notifyListeners();
     }
   }

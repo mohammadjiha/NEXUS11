@@ -172,7 +172,6 @@ extension _LoginScreenStateClearFormError on _LoginScreenState {
     final pendingGymId = ref.read(pendingGymIdProvider);
     // Arm the 2FA trigger — if the user has a phone in Firestore, the router
     // will redirect to /phone_2fa immediately after auth state changes.
-    prepareLogin2FA();
     ref
         .read(authControllerProvider.notifier)
         .signIn(

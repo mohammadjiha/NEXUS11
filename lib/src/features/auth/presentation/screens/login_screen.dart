@@ -12,8 +12,6 @@ import '../../../../core/design/app_glyph.dart';
 import '../../../../core/design/home_palette.dart';
 import '../../../../core/design/nexus_tokens.dart' show NxMotion;
 import '../../../../core/providers/shared_preferences_provider.dart';
-import '../../../../core/router/app_router.dart'
-    show prepareLogin2FA;
 import '../../../../core/utils/firebase_auth_error_mapper.dart';
 import '../../../../core/utils/image_decode.dart';
 import '../../../user/data/user_repository.dart';
