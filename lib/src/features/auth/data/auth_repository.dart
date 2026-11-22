@@ -20,6 +20,7 @@ import '../../device_lock/device_lock_service.dart';
 import '../../user/data/user_repository.dart';
 import '../../user/models/user_model.dart';
 import '../../wearables/steps/step_service.dart';
+import '../domain/login_mfa_proof.dart';
 import 'terms_version.dart';
 
 part 'auth_repository/check_login_lock.dart';
@@ -62,15 +63,26 @@ class AuthRepository {
 
   Future<UserCredential> Function(MultiFactorResolver)? mfaChallengeHandler;
 
+  // Only a resolver completed during THIS authentication attempt can skip
+  // the post-password OTP screen. A cached token claim is not fresh proof.
+  final _mfaProof = LoginMfaProof();
+
+  bool consumeFreshMfaProof(String uid) {
+    return _mfaProof.consume(uid, currentUser?.uid);
+  }
+
   Future<UserCredential> _authenticate(
     Future<UserCredential> Function() authenticate,
   ) async {
+    final attempt = _mfaProof.begin();
     try {
       return await authenticate();
     } on FirebaseAuthMultiFactorException catch (e) {
       final handler = mfaChallengeHandler;
       if (handler == null) rethrow;
-      return handler(e.resolver);
+      final result = await handler(e.resolver);
+      _mfaProof.record(attempt, result.user?.uid, currentUser?.uid);
+      return result;
     }
   }
 
@@ -110,6 +122,7 @@ class AuthRepository {
   /// never became a full sign-in: a phone code, a trial or kitchen requester,
   /// a sign-in refused half way. Does nothing when nobody is signed in.
   Future<void> endSession() async {
+    _mfaProof.begin();
     if (_auth.currentUser != null) await _auth.signOut();
   }
 
@@ -145,14 +158,9 @@ class AuthRepository {
   static Future<void> useRecaptchaVerification() =>
       FirebaseAuth.instance.setSettings(forceRecaptchaFlow: true);
 
-  /// Whether the account [uid] must enroll a second factor: either everyone
-  /// must, or the account is in the pilot list in config/security.
-  Future<bool> nativeMfaRequired(String uid) async {
-    final security = await _userRepo.getSecurityConfig();
-    final pilotUids = security?['nativeMfaPilotUids'];
-    return security?['nativeMfaEnabled'] == true ||
-        (pilotUids is List && pilotUids.contains(uid));
-  }
+  /// All password logins in this client enroll real Firebase MFA. A rollout
+  /// flag or an unavailable config must never downgrade login to phone linking.
+  Future<bool> nativeMfaRequired(String uid) async => true;
 
   /// Tells the server the account's second factor is enrolled, so it can
   /// remove the phone sign-in that would skip it. Returns whether the
@@ -648,6 +656,7 @@ class AuthRepository {
   }
 
   Future<void> signOut() async {
+    _mfaProof.begin();
     await PresenceTracker.stop();
     try {
       final user = _auth.currentUser;

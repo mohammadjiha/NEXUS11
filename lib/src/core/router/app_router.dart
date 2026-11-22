@@ -19,10 +19,10 @@ import '../../features/auth/presentation/screens/change_password_screen.dart';
 import '../../features/auth/presentation/screens/forgot_email_screen.dart';
 import '../../features/auth/presentation/screens/forgot_phone_screen.dart';
 import '../../features/auth/presentation/screens/login_screen.dart';
-import '../../features/auth/presentation/screens/login_verification_screen.dart';
 import '../../features/auth/presentation/screens/onboarding_gym_screen.dart';
 import '../../features/auth/presentation/screens/signup_screen.dart';
 import '../../features/auth/presentation/screens/terms_consent_screen.dart';
+import '../../features/auth/presentation/screens/verify_phone_2fa_screen.dart';
 import '../../features/auth/services/account_notice.dart';
 import '../../features/buddy/presentation/buddy_screen.dart';
 import '../../features/coach/presentation/screens/coach_dashboard_screen.dart';
@@ -556,4 +556,3 @@ final appRouter = GoRouter(
   },
   routes: _appRoutes,
 );
-

@@ -126,7 +126,8 @@ class _MfaChallengeScreenState extends ConsumerState<_MfaChallengeScreen> {
         multiFactorInfo: phone,
         forceResendingToken: isResend ? _resendToken : null,
         timeout: const Duration(seconds: 60),
-        verificationCompleted: _resolve,
+        // Do not silently resolve a login through Android auto-verification.
+        verificationCompleted: (_) {},
         verificationFailed: (e) => _failed(e.code),
         codeSent: (id, token) {
           _sendTimeout?.cancel();

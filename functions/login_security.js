@@ -21,27 +21,18 @@ const {
 const { MAIL_SECRETS } = require("./mailer");
 const { notifyAccount } = require("./notices");
 
-// Enrollment is opt-in during rollout. Once enrolled, Firebase itself blocks
-// first-factor sign-in until the resolver accepts the second factor.
+// Once enrolled, Firebase blocks password sign-in until its MFA resolver
+// accepts the second factor. Finalization never substitutes for enrollment.
 exports.finalizeNativeMfaEnrollment = functions.runWith({ timeoutSeconds: 30 })
   .https.onCall(async (_data, context) => {
     if (!context.auth) {
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
     const user = await getAuth().getUser(context.auth.uid);
-    // Nothing here grants access: it only removes a phone sign-in that would
-    // skip the second factor. So it never refuses. An account Firebase shows
-    // with no enrolled factor (even though this session's token says it
-    // passed one) has nothing to tidy; refusing it used to lock the user on
-    // "token: failed-precondition". The email's verified flag is not asked
-    // for either: it can turn false after enrollment.
     if (!user.multiFactor?.enrolledFactors?.length) {
-      functions.logger.warn("finalizeNativeMfaEnrollment: no enrolled factor", {
-        uid: user.uid,
-        tokenSecondFactor: context.auth.token?.firebase?.sign_in_second_factor || null,
-        emailVerified: user.emailVerified,
-      });
-      return { success: true, needsReauthentication: false };
+      throw new functions.https.HttpsError(
+        "failed-precondition", "Enroll a second factor before finishing setup.",
+      );
     }
     // A primary phone provider would allow SMS-only sign-in to bypass MFA.
     // Remove it only after Firebase confirms successful factor enrollment.
@@ -52,7 +43,8 @@ exports.finalizeNativeMfaEnrollment = functions.runWith({ timeoutSeconds: 30 })
       await getAuth().updateUser(user.uid, { providersToUnlink: ["phone"] });
       await getAuth().revokeRefreshTokens(user.uid);
     }
-    return { success: true, needsReauthentication: removedPrimaryPhone };
+    const verifiedSignIn = context.auth.token?.firebase?.sign_in_second_factor === "phone";
+    return { success: true, needsReauthentication: removedPrimaryPhone || !verifiedSignIn };
   });
 
 // Compatibility endpoints for older clients. Never accept client-reported

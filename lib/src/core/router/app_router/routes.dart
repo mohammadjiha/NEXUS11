@@ -89,7 +89,7 @@ final List<RouteBase> _appRoutes = [
   GoRoute(
     path: '/phone_2fa',
     pageBuilder: (context, state) =>
-        _buildPageWithFastFade(state, const LoginVerificationScreen()),
+        _buildPageWithFastFade(state, const VerifyPhone2FAScreen()),
   ),
   GoRoute(
     path: '/signup',

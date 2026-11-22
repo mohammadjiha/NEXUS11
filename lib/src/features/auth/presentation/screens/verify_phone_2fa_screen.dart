@@ -52,10 +52,12 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
 
   Timer? _resendTimer;
   int _resendSeconds = 0;
+  String? _verificationUid;
 
   @override
   void initState() {
     super.initState();
+    _verificationUid = ref.read(authRepositoryProvider).currentUser?.uid;
     _loadPhoneAndSend();
   }
 
@@ -91,24 +93,18 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     var step = 'token';
     try {
       final token = await user.getIdTokenResult();
-      if (token.signInSecondFactor != null) {
-        // Firebase itself has just accepted the second factor. The server
-        // call only tidies up (removes a phone sign-in that would skip it),
-        // so a refusal must not lock the user out of a session that is
-        // already fully verified; the next sign-in tries it again.
-        var needsReauthentication = false;
-        try {
-          needsReauthentication = await ref
+      if (token.signInSecondFactor != null &&
+          ref.read(authRepositoryProvider).consumeFreshMfaProof(user.uid)) {
+        // The resolver proof is fresh. Finalization also checks enrollment
+        // still exists and removes any primary-phone bypass.
+        final needsReauthentication = await ref
               .read(authRepositoryProvider)
               .finalizeNativeMfaEnrollment();
-        } on FirebaseException catch (e, st) {
-          if (e.code != 'failed-precondition') rethrow;
-          reportSilentError(e, st, 'auth.mfa.finalizeOnSignIn');
-        }
         if (needsReauthentication) {
           await _abortAndGoLogin();
           return;
         }
+        if (!mounted || ref.read(authRepositoryProvider).currentUser?.uid != user.uid) return;
         _finishVerification();
         return;
       }
@@ -190,7 +186,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
 
     // Try the already-loaded Riverpod stream first (fast path)
     final cachedModel = ref.read(currentUserModelProvider).asData?.value;
-    String? phone = cachedModel?.phone?.trim();
+    String? phone = cachedModel?.uid == user.uid ? cachedModel?.phone?.trim() : null;
 
     // Fallback: direct Firestore read
     if (phone == null || phone.isEmpty) {
@@ -216,6 +212,7 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     }
 
     _phone = normalizePhone(phone);
+    if (!mounted || ref.read(authRepositoryProvider).currentUser?.uid != _verificationUid) return;
     await _sendOtp();
   }
 
@@ -273,9 +270,9 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
             multiFactorSession: _enrollmentSession,
             forceResendingToken: isResend ? _resendToken : null,
             timeout: const Duration(seconds: 60),
-            verificationCompleted: (credential) async {
-              await _verifyCredential(credential);
-            },
+            // Explicit code entry is required for each login. In particular,
+            // Android instant verification must not silently open the account.
+            verificationCompleted: (_) {},
             verificationFailed: (e) {
               if (!mounted) return;
               setState(() {
@@ -347,6 +344,11 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
   }
 
   Future<void> _verifyCredential(PhoneAuthCredential credential) async {
+    if (!mounted) return;
+    if (_verificationUid == null ||
+        ref.read(authRepositoryProvider).currentUser?.uid != _verificationUid) {
+      return;
+    }
     setState(() {
       _isLoading = true;
       _error = null;
@@ -391,23 +393,9 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
         await _abortAndGoLogin();
         return;
       }
-      try {
-        await currentUser
-            .updatePhoneNumber(credential)
-            .timeout(const Duration(seconds: 12));
-      } on FirebaseAuthException catch (e) {
-        if (e.code != 'credential-already-in-use' &&
-            e.code != 'provider-already-linked') {
-          rethrow;
-        }
-        // Shared family numbers must still prove the code. An error from
-        // linking is never itself considered successful verification.
-        await ref
-            .read(authRepositoryProvider)
-            .verifySharedPhoneCredential(credential, _phone!)
-            .timeout(const Duration(seconds: 12));
-      }
-      _finishVerification();
+      // A linked phone is not an MFA sign-in. Never fall back to linking a
+      // primary phone provider if enrollment was not prepared successfully.
+      throw FirebaseAuthException(code: 'multi-factor-auth-required');
     } on TimeoutException {
       if (!mounted) return;
       setState(() {
@@ -457,10 +445,77 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     }
   }
 
+  Future<void> _changeSetupEmail() async {
+    final input = TextEditingController();
+    final form = GlobalKey<FormState>();
+    final email = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(L.t('Use your real email', 'استخدم بريدك الحقيقي')),
+        content: Form(
+          key: form,
+          child: TextFormField(
+            controller: input,
+            keyboardType: TextInputType.emailAddress,
+            textDirection: TextDirection.ltr,
+            autofillHints: const [AutofillHints.email],
+            decoration: InputDecoration(labelText: L.t('Email', 'البريد الإلكتروني')),
+            validator: (value) => RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(value?.trim() ?? '')
+                ? null
+                : L.t('Enter a valid email.', 'أدخل بريداً صالحاً.'),
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(L.t('Cancel', 'إلغاء'))),
+          TextButton(
+            onPressed: () {
+              if (form.currentState!.validate()) {
+                Navigator.pop(dialogContext, input.text.trim());
+              }
+            },
+            child: Text(L.t('Send confirmation link', 'إرسال رابط التأكيد')),
+          ),
+        ],
+      ),
+    );
+    // The closing dialog can still use its controller during its animation.
+    Future<void>.delayed(const Duration(seconds: 1), input.dispose);
+    if (email == null || !mounted) return;
+    setState(() => _isLoading = true);
+    try {
+      final user = ref.read(authRepositoryProvider).currentUser;
+      if (user == null || user.uid != _verificationUid) return;
+      await user.verifyBeforeUpdateEmail(email);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(L.t('Check your new email', 'شيّك بريدك الجديد')),
+          content: Text(L.t(
+            'Open the confirmation link sent to $email. Your login email changes only after confirmation. Then sign in with the new email and your current password to finish phone setup.',
+            'افتح رابط التأكيد المرسل إلى $email. بريد الدخول يتغيّر بعد التأكيد فقط. بعدها سجّل دخولك بالبريد الجديد وكلمة المرور الحالية لإكمال تهيئة الهاتف.',
+          )),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(L.t('Continue', 'متابعة')))],
+        ),
+      );
+      if (mounted) await _abortAndGoLogin();
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        setState(() => _error = L.t(
+          'Could not change email (${e.code}). Try again or sign in again.',
+          'تعذّر تغيير البريد (${e.code}). حاول مجدداً أو أعد تسجيل الدخول.',
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   Future<void> _reloadVerification() async {
     setState(() => _isLoading = true);
     try {
       await ref.read(authRepositoryProvider).currentUser?.reload();
+      await ref.read(authRepositoryProvider).currentUser?.getIdToken(true);
       if (mounted) await _loadPhoneAndSend();
     } catch (e, st) {
       reportSilentError(e, st, 'auth.mfa.reloadVerification');
@@ -769,6 +824,14 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
                             ),
 
                           if (_needsEmailVerification) ...[
+                            Text(L.t(
+                              'Confirm your email once to set up SMS verification. If this email was created for you or you cannot open it, use your real email below.',
+                              'أكّد بريدك مرة واحدة لتهيئة التحقق بالهاتف. إذا البريد معمول إلك من النظام أو ما بتقدر تفتحه، استخدم بريدك الحقيقي أدناه.',
+                            )),
+                            TextButton(
+                              onPressed: _isLoading ? null : _changeSetupEmail,
+                              child: Text(L.t('Use a different email', 'استخدام بريد حقيقي آخر')),
+                            ),
                             TextButton(
                               onPressed: _isLoading
                                   ? null
