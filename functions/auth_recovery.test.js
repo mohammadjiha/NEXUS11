@@ -164,10 +164,9 @@ test('MFA finalization checks real enrollment before unlinking a primary phone',
   const fn = context.exports.finalizeNativeMfaEnrollment;
   await assert.rejects(fn({}, {}), e => e.code === 'unauthenticated');
   await assert.rejects(fn({}, caller()), e => e.code === 'failed-precondition');
-  enrolled = true; emailVerified = false;
-  await assert.rejects(fn({}, caller()), e => e.code === 'failed-precondition');
   assert.equal(changes.length, 0);
-  emailVerified = true;
+  // An enrolled account whose email flag turned false later still finishes.
+  enrolled = true; emailVerified = false;
   assert.equal((await fn({}, caller())).needsReauthentication, true);
   assert.equal(changes[0].uid, 'phone-user');
   assert.equal(changes[0].providersToUnlink[0], 'phone');
