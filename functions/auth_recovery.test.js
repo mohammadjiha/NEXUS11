@@ -46,7 +46,7 @@ function harness({owners = [{uid: 'victim', email: 'owner@example.com'}], mfa = 
   };
   const context = {
     exports: {}, require, console: {log() {}, warn() {}},
-    functions: {runWith: () => ({https: {onCall: fn => fn}}), https: {HttpsError}},
+    functions: {runWith: () => ({https: {onCall: fn => fn}}), https: {HttpsError}, logger: {warn: () => {}}},
     getFirestore: () => db, admin: {auth: () => auth},
     FieldValue: {delete: () => null, serverTimestamp: () => 123},
     phoneKeyOf: phone => phone.replace(/\D/g, ''),
@@ -153,7 +153,7 @@ test('MFA finalization checks real enrollment before unlinking a primary phone',
   class HttpsError extends Error { constructor(code) { super(code); this.code = code; } }
   const context = {
     exports: {},
-    functions: {runWith: () => ({https: {onCall: fn => fn}}), https: {HttpsError}},
+    functions: {runWith: () => ({https: {onCall: fn => fn}}), https: {HttpsError}, logger: {warn: () => {}}},
     getAuth: () => ({
       getUser: async uid => ({uid, emailVerified, multiFactor: {enrolledFactors: enrolled ? [{}] : []}, providerData: linked ? [{providerId: 'phone'}] : []}),
       updateUser: async (uid, data) => changes.push({uid, ...data}),
@@ -163,7 +163,8 @@ test('MFA finalization checks real enrollment before unlinking a primary phone',
   vm.runInNewContext(source.slice(start, end), context);
   const fn = context.exports.finalizeNativeMfaEnrollment;
   await assert.rejects(fn({}, {}), e => e.code === 'unauthenticated');
-  await assert.rejects(fn({}, caller()), e => e.code === 'failed-precondition');
+  // No enrolled factor: nothing to unlink, and never a refusal.
+  assert.equal((await fn({}, caller())).needsReauthentication, false);
   assert.equal(changes.length, 0);
   // An enrolled account whose email flag turned false later still finishes.
   enrolled = true; emailVerified = false;
