@@ -29,17 +29,19 @@ exports.finalizeNativeMfaEnrollment = functions.runWith({ timeoutSeconds: 30 })
       throw new functions.https.HttpsError("unauthenticated", "Sign in required.");
     }
     const user = await getAuth().getUser(context.auth.uid);
-    // Only a real enrolled factor matters here. The email's verified flag is
-    // not asked for: Firebase already demanded it at enrollment, and it can
-    // turn false afterwards (an email changed by staff, an unfinished email
-    // sign-in check), which used to lock every such account out of its own
-    // MFA sign-in with "token: failed-precondition". Unlinking the phone only
-    // narrows how the account can sign in, so it never needs that flag.
+    // Nothing here grants access: it only removes a phone sign-in that would
+    // skip the second factor. So it never refuses. An account Firebase shows
+    // with no enrolled factor (even though this session's token says it
+    // passed one) has nothing to tidy; refusing it used to lock the user on
+    // "token: failed-precondition". The email's verified flag is not asked
+    // for either: it can turn false after enrollment.
     if (!user.multiFactor?.enrolledFactors?.length) {
-      throw new functions.https.HttpsError(
-        "failed-precondition",
-        "Enrolled second factor required.",
-      );
+      functions.logger.warn("finalizeNativeMfaEnrollment: no enrolled factor", {
+        uid: user.uid,
+        tokenSecondFactor: context.auth.token?.firebase?.sign_in_second_factor || null,
+        emailVerified: user.emailVerified,
+      });
+      return { success: true, needsReauthentication: false };
     }
     // A primary phone provider would allow SMS-only sign-in to bypass MFA.
     // Remove it only after Firebase confirms successful factor enrollment.
