@@ -92,9 +92,19 @@ class _VerifyPhone2FAScreenState extends ConsumerState<VerifyPhone2FAScreen> {
     try {
       final token = await user.getIdTokenResult();
       if (token.signInSecondFactor != null) {
-        final needsReauthentication = await ref
-            .read(authRepositoryProvider)
-            .finalizeNativeMfaEnrollment();
+        // Firebase itself has just accepted the second factor. The server
+        // call only tidies up (removes a phone sign-in that would skip it),
+        // so a refusal must not lock the user out of a session that is
+        // already fully verified; the next sign-in tries it again.
+        var needsReauthentication = false;
+        try {
+          needsReauthentication = await ref
+              .read(authRepositoryProvider)
+              .finalizeNativeMfaEnrollment();
+        } on FirebaseException catch (e, st) {
+          if (e.code != 'failed-precondition') rethrow;
+          reportSilentError(e, st, 'auth.mfa.finalizeOnSignIn');
+        }
         if (needsReauthentication) {
           await _abortAndGoLogin();
           return;
