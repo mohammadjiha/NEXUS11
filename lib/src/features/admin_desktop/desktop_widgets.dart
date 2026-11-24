@@ -478,3 +478,86 @@ class ErrorBox extends StatelessWidget {
     ),
   );
 }
+
+/// A card that opens a tool: icon, title and one line on what it shows.
+class DesktopAction {
+  const DesktopAction(
+    this.icon,
+    this.fg,
+    this.bg,
+    this.title,
+    this.sub,
+    this.onTap,
+  );
+  final IconData icon;
+  final Color fg;
+  final Color bg;
+  final String title;
+  final String sub;
+  final VoidCallback onTap;
+}
+
+class DesktopActionCard extends StatelessWidget {
+  const DesktopActionCard(this.a, {super.key});
+  final DesktopAction a;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Hp.surface,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: a.onTap,
+        child: Container(
+          height: 92,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Hp.line),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: a.bg,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(a.icon, color: a.fg, size: 22),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      a.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: Hp.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      a.sub,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12.5, color: Hp.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Hp.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -7,8 +7,11 @@ import '../../core/design/home_palette.dart';
 import '../admin/data/admin_repository.dart';
 import '../admin/presentation/screens/admin_dashboard_screen.dart'
     show adminBottomNavProvider;
+import '../admin/presentation/screens/archived_players_screen.dart';
+import '../admin/presentation/screens/import_players_screen.dart';
 import '../admin/presentation/views/admin_players_view.dart'
     show adminPlayerDetailSheet, addPlayerSheetForGym;
+import '../payment/commission_history_screen.dart';
 import '../user/models/user_model.dart';
 import 'desktop_panel.dart';
 import 'desktop_widgets.dart';
@@ -26,6 +29,27 @@ class DesktopPlayersFilter extends Notifier<PlayerStatus?> {
 final desktopPlayersFilterProvider =
     NotifierProvider<DesktopPlayersFilter, PlayerStatus?>(
       DesktopPlayersFilter.new,
+    );
+
+/// The phone's «Issues» tab as filters of the table: players who still owe
+/// money, and active players without a coach.
+enum PlayerIssue { owes, noCoach }
+
+bool playerOwes(UserModel p) => (p.amountRemaining ?? 0) > 0;
+
+bool playerHasNoCoach(UserModel p) =>
+    p.assignedCoachUid == null || p.assignedCoachUid!.isEmpty;
+
+class DesktopPlayersIssue extends Notifier<PlayerIssue?> {
+  @override
+  PlayerIssue? build() => null;
+
+  void set(PlayerIssue? issue) => state = issue;
+}
+
+final desktopPlayersIssueProvider =
+    NotifierProvider<DesktopPlayersIssue, PlayerIssue?>(
+      DesktopPlayersIssue.new,
     );
 
 /// Opens a player's details (subscription, payments, freeze, password…) in
@@ -117,18 +141,40 @@ class _DesktopPlayersPageState extends ConsumerState<DesktopPlayersPage> {
                   '${async.asData!.value.length} لاعب',
                 ),
           actions: [
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Hp.ink,
-                side: const BorderSide(color: Hp.line),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 16,
+            _outlined(
+              Icons.upload_file_outlined,
+              L.t('Import', 'استيراد'),
+              () => showDesktopPanel(
+                context,
+                width: 900,
+                child: const ImportPlayersScreen(),
+              ),
+            ),
+            _outlined(
+              Icons.inventory_2_outlined,
+              L.t('Archive', 'الأرشيف'),
+              () => showDesktopPanel(
+                context,
+                width: 900,
+                child: ArchivedPlayersScreen(
+                  gymId: _gymId,
+                  gymName: _gymName(),
                 ),
               ),
-              onPressed: () => ref.invalidate(adminPlayersProvider(_gymId)),
-              icon: const Icon(Icons.refresh, size: 20),
-              label: Text(L.t('Refresh', 'تحديث')),
+            ),
+            _outlined(
+              Icons.receipt_long_outlined,
+              L.t('Invoices', 'الفواتير'),
+              () => showDesktopPanel(
+                context,
+                width: 900,
+                child: const CommissionHistoryScreen(),
+              ),
+            ),
+            _outlined(
+              Icons.refresh,
+              L.t('Refresh', 'تحديث'),
+              () => ref.invalidate(adminPlayersProvider(_gymId)),
             ),
             FilledButton.icon(
               style: FilledButton.styleFrom(
@@ -154,6 +200,24 @@ class _DesktopPlayersPageState extends ConsumerState<DesktopPlayersPage> {
       ),
     );
   }
+
+  String _gymName() {
+    final gym = ref.read(gymInfoProvider(_gymId)).asData?.value ?? const {};
+    final name = (gym['name'] ?? gym['gymName'] ?? '').toString().trim();
+    return name.isEmpty ? L.t('Club', 'النادي') : name;
+  }
+
+  Widget _outlined(IconData icon, String label, VoidCallback onPressed) =>
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: Hp.ink,
+          side: const BorderSide(color: Hp.line),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        ),
+        onPressed: onPressed,
+        icon: Icon(icon, size: 20),
+        label: Text(label),
+      );
 
   int _compare(UserModel a, UserModel b, DateTime now) {
     switch (_sortCol) {
@@ -190,6 +254,9 @@ class _DesktopPlayersPageState extends ConsumerState<DesktopPlayersPage> {
   Widget _table(List<UserModel> all) {
     final now = DateTime.now();
     final filter = ref.watch(desktopPlayersFilterProvider);
+    final issue = ref.watch(desktopPlayersIssueProvider);
+    final owing = all.where(playerOwes).length;
+    final noCoach = all.where((p) => p.isActive && playerHasNoCoach(p)).length;
     final q = _search.text.trim().toLowerCase();
     final counts = <PlayerStatus, int>{};
     for (final p in all) {
@@ -200,6 +267,11 @@ class _DesktopPlayersPageState extends ConsumerState<DesktopPlayersPage> {
     final rows =
         all.where((p) {
             if (filter != null && statusOf(p, now) != filter) return false;
+            if (issue == PlayerIssue.owes && !playerOwes(p)) return false;
+            if (issue == PlayerIssue.noCoach &&
+                !(p.isActive && playerHasNoCoach(p))) {
+              return false;
+            }
             if (q.isEmpty) return true;
             return playerName(p).toLowerCase().contains(q) ||
                 (p.phone ?? '').contains(q) ||
@@ -208,8 +280,36 @@ class _DesktopPlayersPageState extends ConsumerState<DesktopPlayersPage> {
           }).toList()
           ..sort((a, b) => _asc ? _compare(a, b, now) : _compare(b, a, now));
 
+    Widget issueChip(String label, PlayerIssue i, int n, Color fg) {
+      final sel = issue == i;
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(end: 8),
+        child: FilterChip(
+          avatar: Icon(
+            i == PlayerIssue.owes
+                ? Icons.account_balance_wallet_outlined
+                : Icons.person_off_outlined,
+            size: 16,
+            color: sel ? Colors.white : fg,
+          ),
+          label: Text('$label  $n'),
+          selected: sel,
+          showCheckmark: false,
+          selectedColor: Hp.ink,
+          labelStyle: TextStyle(
+            color: sel ? Colors.white : Hp.ink,
+            fontWeight: FontWeight.w700,
+          ),
+          backgroundColor: Hp.surface,
+          side: BorderSide(color: sel ? Hp.ink : Hp.line),
+          onSelected: (on) =>
+              ref.read(desktopPlayersIssueProvider.notifier).set(on ? i : null),
+        ),
+      );
+    }
+
     Widget chip(String label, PlayerStatus? s, int n) {
-      final sel = filter == s;
+      final sel = filter == s && (s != null || issue == null);
       final (fg, _) = s == null ? (Hp.ink, Hp.fill) : statusColors(s);
       return Padding(
         padding: const EdgeInsetsDirectional.only(end: 8),
@@ -230,8 +330,12 @@ class _DesktopPlayersPageState extends ConsumerState<DesktopPlayersPage> {
           ),
           backgroundColor: Hp.surface,
           side: BorderSide(color: sel ? Hp.ink : Hp.line),
-          onSelected: (_) =>
-              ref.read(desktopPlayersFilterProvider.notifier).set(s),
+          onSelected: (_) {
+            ref.read(desktopPlayersFilterProvider.notifier).set(s);
+            if (s == null) {
+              ref.read(desktopPlayersIssueProvider.notifier).set(null);
+            }
+          },
         ),
       );
     }
@@ -288,6 +392,20 @@ class _DesktopPlayersPageState extends ConsumerState<DesktopPlayersPage> {
                   for (final s in PlayerStatus.values)
                     if ((counts[s] ?? 0) > 0)
                       chip(statusLabel(s), s, counts[s] ?? 0),
+                  if (owing > 0)
+                    issueChip(
+                      L.t('Owes money', 'عليهم ذمم'),
+                      PlayerIssue.owes,
+                      owing,
+                      Hp.danger,
+                    ),
+                  if (noCoach > 0)
+                    issueChip(
+                      L.t('No coach', 'بدون كوتش'),
+                      PlayerIssue.noCoach,
+                      noCoach,
+                      Hp.warn,
+                    ),
                 ],
               ),
               const SizedBox(height: 16),

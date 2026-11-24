@@ -6,13 +6,20 @@ import '../../core/design/home_palette.dart';
 import '../admin/data/admin_repository.dart';
 import '../admin/presentation/screens/admin_dashboard_screen.dart'
     show adminBottomNavProvider;
+import '../admin/presentation/screens/club360_screen.dart';
+import '../admin/presentation/screens/renewals_board_screen.dart';
+import '../admin/presentation/views/admin_checkin_view.dart';
+import '../journey/journey_board_screen.dart';
 import '../user/models/user_model.dart';
+import 'desktop_panel.dart';
 import 'desktop_players_page.dart';
 import 'desktop_widgets.dart';
 
-/// «الملخص» on the desktop: the club's numbers at a glance, then the two
-/// lists an admin acts on daily — subscriptions about to end, and the
-/// latest payments.
+/// «الملخص» on the desktop: the club's numbers at a glance, what needs
+/// attention, the owner's deeper tools (renewals, Club 360, member journey —
+/// the same screens as the phone, in a side panel), then the two lists an
+/// admin acts on daily — subscriptions about to end, and the latest
+/// payments.
 class DesktopOverviewPage extends ConsumerWidget {
   const DesktopOverviewPage({super.key, required this.user});
 
@@ -36,9 +43,19 @@ class DesktopOverviewPage extends ConsumerWidget {
     void goTo(int i) => ref.read(adminBottomNavProvider.notifier).setIndex(i);
     // A players tile opens the table filtered to the players it counts.
     void goToPlayers(PlayerStatus? s) {
+      ref.read(desktopPlayersIssueProvider.notifier).set(null);
       ref.read(desktopPlayersFilterProvider.notifier).set(s);
       goTo(1);
     }
+
+    void goToIssue(PlayerIssue issue) {
+      ref.read(desktopPlayersFilterProvider.notifier).set(null);
+      ref.read(desktopPlayersIssueProvider.notifier).set(issue);
+      goTo(1);
+    }
+
+    void panel(Widget child, {double width = 900}) =>
+        showDesktopPanel(context, child: child, width: width);
 
     final name = (user.firstName ?? '').trim();
     return DesktopPage(
@@ -144,6 +161,61 @@ class DesktopOverviewPage extends ConsumerWidget {
                       label: L.t('Check-ins today', 'حضور اليوم'),
                       value: '${checkIns.length}',
                       icon: Icons.login,
+                      onTap: () => panel(
+                        AdminCheckinView(gymId: gymId, adminUid: user.uid),
+                        width: 760,
+                      ),
+                    ),
+                  ],
+                ),
+                ..._alerts(players, now, goToPlayers, goToIssue),
+                const SizedBox(height: 24),
+                _sectionTitle(L.t('Tools', 'أدوات المتابعة')),
+                StatGrid(
+                  children: [
+                    DesktopActionCard(
+                      DesktopAction(
+                        Icons.autorenew,
+                        Hp.goodText,
+                        Hp.goodBg,
+                        L.t('Renewals', 'متابعة التجديد'),
+                        expiring.isEmpty
+                            ? L.t(
+                                'Renewal rate and who to contact',
+                                'نسبة التجديد ومين لازم تتواصل معه',
+                              )
+                            : L.t(
+                                '${expiring.length} ending this week · renewal rate',
+                                '${expiring.length} بينتهوا هالأسبوع · نسبة التجديد',
+                              ),
+                        () => panel(const RenewalsBoardScreen()),
+                      ),
+                    ),
+                    DesktopActionCard(
+                      DesktopAction(
+                        Icons.insights,
+                        Hp.orangeText,
+                        Hp.orangeBg,
+                        'Club 360',
+                        L.t(
+                          'Money, members, renewals, plans, coaches — vs last period',
+                          'الفلوس، الأعضاء، التجديد، الخطط، المدربين — مقارنة بالفترة الماضية',
+                        ),
+                        () => panel(const Club360Screen()),
+                      ),
+                    ),
+                    DesktopActionCard(
+                      DesktopAction(
+                        Icons.route_outlined,
+                        Hp.blueText,
+                        Hp.blueBg,
+                        L.t('Member journey', 'رحلة الأعضاء'),
+                        L.t(
+                          'Who is new, regular, slipping or gone — and why',
+                          'مين جديد، منتظم، بيغيب أو انقطع — وليش',
+                        ),
+                        () => panel(const JourneyBoardScreen()),
+                      ),
                     ),
                   ],
                 ),
@@ -225,6 +297,122 @@ class DesktopOverviewPage extends ConsumerWidget {
           },
         ),
       ],
+    );
+  }
+
+  Widget _sectionTitle(String s) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Text(
+      s,
+      style: const TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w800,
+        color: Hp.ink,
+      ),
+    ),
+  );
+
+  /// What needs the owner's attention, as on the phone's overview: players
+  /// who owe money, players without a coach, suspended accounts. Each opens
+  /// the players table filtered to them.
+  List<Widget> _alerts(
+    List<UserModel> players,
+    DateTime now,
+    void Function(PlayerStatus?) goToPlayers,
+    void Function(PlayerIssue) goToIssue,
+  ) {
+    final owing = players.where(playerOwes).length;
+    final noCoach = players
+        .where((p) => p.isActive && playerHasNoCoach(p))
+        .length;
+    final suspended = players
+        .where((p) => statusOf(p, now) == PlayerStatus.suspended)
+        .length;
+    final items = <Widget>[
+      if (owing > 0)
+        _AlertChip(
+          icon: Icons.account_balance_wallet_outlined,
+          color: Hp.danger,
+          background: Hp.dangerBg,
+          text: L.t('$owing players owe money', '$owing لاعب عليهم ذمم'),
+          onTap: () => goToIssue(PlayerIssue.owes),
+        ),
+      if (noCoach > 0)
+        _AlertChip(
+          icon: Icons.person_off_outlined,
+          color: Hp.warn,
+          background: Hp.warnBg,
+          text: L.t(
+            '$noCoach players have no coach',
+            '$noCoach لاعب بدون كوتش',
+          ),
+          onTap: () => goToIssue(PlayerIssue.noCoach),
+        ),
+      if (suspended > 0)
+        _AlertChip(
+          icon: Icons.block,
+          color: Hp.muted,
+          background: Hp.fill,
+          text: L.t('$suspended suspended accounts', '$suspended حساب موقوف'),
+          onTap: () => goToPlayers(PlayerStatus.suspended),
+        ),
+    ];
+    if (items.isEmpty) return const [];
+    return [
+      const SizedBox(height: 16),
+      Wrap(spacing: 10, runSpacing: 10, children: items),
+    ];
+  }
+}
+
+class _AlertChip extends StatelessWidget {
+  const _AlertChip({
+    required this.icon,
+    required this.color,
+    required this.background,
+    required this.text,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final Color background;
+  final String text;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: background,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                text,
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 14,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Icon(
+                L.isAr ? Icons.chevron_left : Icons.chevron_right,
+                color: color,
+                size: 18,
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
