@@ -6,7 +6,9 @@ import 'package:intl/intl.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../core/design/home_palette.dart';
 import '../admin/data/admin_repository.dart';
+import '../admin/presentation/views/admin_finance_view.dart';
 import '../user/models/user_model.dart';
+import 'desktop_panel.dart';
 import 'desktop_widgets.dart';
 
 const _categories = [
@@ -78,6 +80,29 @@ class _DesktopFinancePageState extends ConsumerState<DesktopFinancePage> {
           onPressed: () =>
               setState(() => _month = DateTime(_month.year, _month.month + 1)),
           icon: Icon(L.isAr ? Icons.chevron_left : Icons.chevron_right),
+        ),
+        // The phone's full finance screen: any period, revenue by plan,
+        // each player's balance with «record payment», and the PDF / Excel
+        // report.
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Hp.ink,
+            side: const BorderSide(color: Hp.line),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          ),
+          onPressed: () => showDesktopPanel(
+            context,
+            width: 900,
+            title: L.t('Finance report', 'تقرير المالية'),
+            child: const Scaffold(
+              backgroundColor: Hp.ground,
+              body: AdminFinanceView(),
+            ),
+          ),
+          icon: const Icon(Icons.picture_as_pdf_outlined, size: 20),
+          label: Text(
+            L.t('Report, payments & export', 'تقرير ودفعات وتصدير PDF/Excel'),
+          ),
         ),
         FilledButton.icon(
           style: FilledButton.styleFrom(

@@ -41,8 +41,8 @@ class DesktopSettingsPage extends ConsumerWidget {
     void panel(Widget child, {String? title, double width = 760}) =>
         showDesktopPanel(context, child: child, title: title, width: width);
 
-    final tiles = <_Action>[
-      _Action(
+    final tiles = <DesktopAction>[
+      DesktopAction(
         Icons.storefront_outlined,
         Hp.blueText,
         Hp.blueBg,
@@ -54,7 +54,7 @@ class DesktopSettingsPage extends ConsumerWidget {
           width: kDesktopPanelWidth,
         ),
       ),
-      _Action(
+      DesktopAction(
         Icons.badge_outlined,
         Hp.orangeText,
         Hp.orangeBg,
@@ -62,7 +62,7 @@ class DesktopSettingsPage extends ConsumerWidget {
         L.t('Plan names, prices and lengths', 'أسماء الخطط والأسعار والمدد'),
         () => panel(AdminSubscriptionPlansView(gymId: gymId)),
       ),
-      _Action(
+      DesktopAction(
         Icons.how_to_reg_outlined,
         Hp.goodText,
         Hp.goodBg,
@@ -70,7 +70,7 @@ class DesktopSettingsPage extends ConsumerWidget {
         L.t('Mark players in for the day', 'تسجيل حضور اللاعبين اليومي'),
         () => panel(AdminCheckinView(gymId: gymId, adminUid: user.uid)),
       ),
-      _Action(
+      DesktopAction(
         Icons.schedule_outlined,
         Hp.warn,
         Hp.warnBg,
@@ -78,7 +78,7 @@ class DesktopSettingsPage extends ConsumerWidget {
         L.t('Shifts, check-in and check-out', 'الشفتات والدخول والخروج'),
         () => panel(AdminCoachAttendanceScreen(gymId: gymId)),
       ),
-      _Action(
+      DesktopAction(
         Icons.location_on_outlined,
         Hp.danger,
         Hp.dangerBg,
@@ -86,7 +86,7 @@ class DesktopSettingsPage extends ConsumerWidget {
         L.t('Where the club is on the map', 'مكان النادي على الخريطة'),
         () => panel(GymLocationPickerScreen(gymId: gymId), width: 900),
       ),
-      _Action(
+      DesktopAction(
         Icons.fitness_center,
         Hp.ink,
         Hp.fill,
@@ -94,7 +94,7 @@ class DesktopSettingsPage extends ConsumerWidget {
         L.t('Machines and their QR codes', 'الأجهزة وأكواد QR تبعتها'),
         () => panel(const GymMachinesScreen()),
       ),
-      _Action(
+      DesktopAction(
         Icons.sports_gymnastics,
         Hp.blueText,
         Hp.blueBg,
@@ -102,7 +102,7 @@ class DesktopSettingsPage extends ConsumerWidget {
         L.t('Equipment and alternatives', 'المعدات والبدائل لكل تمرين'),
         () => panel(const GymTrainingScreen()),
       ),
-      _Action(
+      DesktopAction(
         Icons.report_gmailerrorred_outlined,
         Hp.orangeText,
         Hp.orangeBg,
@@ -121,7 +121,7 @@ class DesktopSettingsPage extends ConsumerWidget {
       subtitle: gymName.isEmpty ? null : gymName,
       children: [
         _sectionTitle(L.t('Club', 'النادي')),
-        StatGrid(children: [for (final t in tiles) _ActionCard(t)]),
+        StatGrid(children: [for (final t in tiles) DesktopActionCard(t)]),
         const SizedBox(height: 28),
         _CoachesCard(gymId: gymId),
         const SizedBox(height: 28),
@@ -142,81 +142,6 @@ class DesktopSettingsPage extends ConsumerWidget {
       ),
     ),
   );
-}
-
-class _Action {
-  const _Action(this.icon, this.fg, this.bg, this.title, this.sub, this.onTap);
-  final IconData icon;
-  final Color fg;
-  final Color bg;
-  final String title;
-  final String sub;
-  final VoidCallback onTap;
-}
-
-class _ActionCard extends StatelessWidget {
-  const _ActionCard(this.a);
-  final _Action a;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Hp.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: a.onTap,
-        child: Container(
-          height: 92,
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: Hp.line),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: a.bg,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(a.icon, color: a.fg, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      a.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Hp.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      a.sub,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12.5, color: Hp.muted),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right, color: Hp.muted),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// The club's coaches: how many players each one has and what those players
