@@ -120,6 +120,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
 
     final firstCtrl  = TextEditingController(text: row?.firstName ?? r.name.split(' ').first);
     final lastCtrl   = TextEditingController(text: row?.lastName  ?? (r.name.split(' ')..removeAt(0)).join(' '));
+    final emailCtrl  = TextEditingController(text: row?.email     ?? '');
     final phoneCtrl  = TextEditingController(text: row?.phone     ?? r.detail);
     final planCtrl   = TextEditingController(text: row?.subscriptionPlan ?? '');
     final totalCtrl  = TextEditingController(text: row?.totalAmount?.toStringAsFixed(0) ?? '');
@@ -206,6 +207,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                 const SizedBox(height: 14),
                 field(L.t('First name', 'الاسم الأول'), firstCtrl),
                 field(L.t('Last name', 'الاسم الأخير'), lastCtrl),
+                field(L.t('Email', 'الإيميل'), emailCtrl, type: TextInputType.emailAddress),
                 field(L.t('Phone number', 'رقم الهاتف'), phoneCtrl, type: TextInputType.phone),
                 field(L.t('Plan', 'الخطة'), planCtrl),
                 field(L.t('Total amount', 'المبلغ الكلي'), totalCtrl, type: TextInputType.number),
@@ -238,7 +240,7 @@ class _ResultsSheetState extends ConsumerState<_ResultsSheet> {
                           height:            double.tryParse(heightCtrl.text),
                           subscriptionStart: subStart,
                           subscriptionEnd:   subEnd,
-                          email:             row?.email ?? '',
+                          email:             emailCtrl.text.trim().toLowerCase(),
                         );
                         setState(() {
                           _results[idx] = _RowResult(

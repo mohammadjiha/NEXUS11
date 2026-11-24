@@ -81,6 +81,11 @@ class _PreviewRow {
 
   _PreviewRow({required this.row});
 
+  /// A new player (not found in the club) whose row has no real email.
+  /// The app no longer makes one up, so this row can't be added until the
+  /// player's own email is filled in.
+  bool get needsEmail => checked && !exists && !isRealPlayerEmail(row.email);
+
   String get displayName => row.firstName.isNotEmpty
       ? '${row.firstName} ${row.lastName}'.trim()
       : row.displayId;

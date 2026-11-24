@@ -72,7 +72,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
     // ── Commission payment for bulk import ────────────────────────────────
     final newPlayers = _pRows.where((pr) {
       final row = pr.row;
-      return (row.totalAmount ?? 0) > 0;
+      return !pr.needsEmail && (row.totalAmount ?? 0) > 0;
     }).toList();
 
     if (newPlayers.isNotEmpty) {
@@ -106,6 +106,21 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
 
     for (final pr in _pRows) {
       final row = pr.row;
+      // A new player needs their own email to get an account. Don't try to
+      // add the row; list it as failed so it can be fixed and retried.
+      if (pr.needsEmail) {
+        results.add(_RowResult(
+          name:    pr.displayName,
+          detail:  row.phone,
+          success: false,
+          error:   row.email.trim().isEmpty
+              ? L.t('No email: a new player needs their real email', 'لا يوجد إيميل: اللاعب الجديد يحتاج إيميله الحقيقي')
+              : L.t('Invalid email: ${row.email}', 'إيميل غير صالح: ${row.email}'),
+          row:     row,
+        ));
+        if (mounted) setState(() => _uploadedCount++);
+        continue;
+      }
       try {
         final res = await repo.upsertPlayerFromCsv(
           gymId:             widget.gymId,
@@ -196,6 +211,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
 
     final firstCtrl  = TextEditingController(text: r.firstName);
     final lastCtrl   = TextEditingController(text: r.lastName);
+    final emailCtrl  = TextEditingController(text: r.email);
     final phoneCtrl  = TextEditingController(text: r.phone);
     final planCtrl   = TextEditingController(text: r.subscriptionPlan ?? '');
     final totalCtrl  = TextEditingController(text: r.totalAmount?.toStringAsFixed(0) ?? '');
@@ -261,6 +277,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                 const SizedBox(height: 14),
                 field(L.t('First name', 'الاسم الأول'), firstCtrl),
                 field(L.t('Last name', 'الاسم الأخير'), lastCtrl),
+                field(L.t('Email', 'الإيميل'), emailCtrl, type: TextInputType.emailAddress),
                 field(L.t('Phone', 'الهاتف'), phoneCtrl, type: TextInputType.phone),
                 field(L.t('Plan', 'الخطة'), planCtrl),
                 field(L.t('Total amount', 'المبلغ الكلي'), totalCtrl, type: TextInputType.number),
@@ -280,7 +297,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                     onPressed: () {
                       setState(() {
                         _pRows[idx].row = _UpsertRow(
-                          email:             r.email,
+                          email:             emailCtrl.text.trim().toLowerCase(),
                           phone:             phoneCtrl.text.trim(),
                           firstName:         firstCtrl.text.trim(),
                           lastName:          lastCtrl.text.trim(),
@@ -312,7 +329,8 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final newCount      = _pRows.where((r) => r.checked && !r.exists).length;
+    final noEmailCount  = _pRows.where((r) => r.needsEmail).length;
+    final newCount      = _pRows.where((r) => r.checked && !r.exists).length - noEmailCount;
     final updateCount   = _pRows.where((r) => r.checked &&  r.exists).length;
     final pendingCount  = _pRows.where((r) => !r.checked).length;
     final allChecked    = _checkedCount >= _pRows.length;
@@ -368,7 +386,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               Text(L.t('Review data', 'مراجعة البيانات'),
                 style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
               SizedBox(height: 0.4.h),
-              Row(children: [
+              Wrap(runSpacing: 4, children: [
                 if (pendingCount > 0) ...[
                   _stag(L.t('Checking... $pendingCount', 'جاري الفحص... $pendingCount'), Hp.orange),
                   SizedBox(width: 2.w),
@@ -377,9 +395,21 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                   _stag(L.t('$newCount new ✨', '$newCount جديد ✨'), Hp.good),
                   SizedBox(width: 2.w),
                 ],
-                if (updateCount > 0)
+                if (updateCount > 0) ...[
                   _stag(L.t('$updateCount existing ✏️', '$updateCount موجود ✏️'), Hp.blue),
+                  SizedBox(width: 2.w),
+                ],
+                if (noEmailCount > 0)
+                  _stag(L.t('$noEmailCount no email ✉️', '$noEmailCount بدون إيميل ✉️'), Hp.danger),
               ]),
+              if (noEmailCount > 0) ...[
+                SizedBox(height: 0.4.h),
+                Text(
+                  L.t('New players without a real email won\'t be added. Tap ✏️ to add their email.',
+                      'لن تتم إضافة اللاعبين الجدد بدون إيميل حقيقي. اضغط ✏️ لإضافة إيميلهم.'),
+                  style: TextStyle(fontSize: 11.5.sp, color: Hp.danger),
+                ),
+              ],
             ])),
             // Check progress
             if (!allChecked)
@@ -430,12 +460,16 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
               final r  = pr.row;
               final df = DateFormat('dd/MM/yy');
 
-              Color statusColor = pr.checked
-                  ? (pr.exists ? Hp.blue : Hp.good)
-                  : Hp.muted;
-              String statusLabel = pr.checked
-                  ? (pr.exists ? '✏️' : '✨')
-                  : '⏳';
+              Color statusColor = !pr.checked
+                  ? Hp.muted
+                  : pr.needsEmail
+                      ? Hp.danger
+                      : (pr.exists ? Hp.blue : Hp.good);
+              String statusLabel = !pr.checked
+                  ? '⏳'
+                  : pr.needsEmail
+                      ? '✉️'
+                      : (pr.exists ? '✏️' : '✨');
 
               return Container(
                 decoration: BoxDecoration(
@@ -515,7 +549,7 @@ class _PreviewSheetState extends ConsumerState<_PreviewSheet> {
                     icon: AppGlyph(PhosphorIconsDuotone.cloudArrowUp, size: 16.sp, color: Hp.ink),
                     label: Text(
                       allChecked
-                          ? L.t('Upload ${_pRows.length} records ($newCount new · $updateCount updates)', 'رفع ${_pRows.length} سجل للفايربيس ($newCount جديد · $updateCount تحديث)')
+                          ? L.t('Upload ${_pRows.length - noEmailCount} records ($newCount new · $updateCount updates)', 'رفع ${_pRows.length - noEmailCount} سجل للفايربيس ($newCount جديد · $updateCount تحديث)')
                           : L.t('Checking...', 'جاري الفحص...'),
                       style: TextStyle(fontSize: 12.sp, fontWeight: FontWeight.w800, color: Hp.ink),
                     ),
