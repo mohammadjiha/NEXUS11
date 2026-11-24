@@ -76,25 +76,6 @@ extension _ImportPlayersScreenStateTopbar on _ImportPlayersScreenState {
                           ]),
                   ),
                 ),
-                // Migrate emails button
-                GestureDetector(
-                  onTap: _isMigrating ? null : _migrateEmails,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-                    decoration: BoxDecoration(
-                      color: Hp.blue.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(2.w),
-                    ),
-                    child: _isMigrating
-                        ? SizedBox(width: 6.w, height: 6.w,
-                            child: const CircularProgressIndicator(strokeWidth: 2, color: Hp.blueText))
-                        : Row(children: [
-                            AppGlyph(PhosphorIconsDuotone.at, color: Hp.blueText, size: 18.sp),
-                            SizedBox(width: 1.5.w),
-                            Text(L.t('Emails', 'إيميلات'), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.blueText)),
-                          ]),
-                  ),
-                ),
                 // Merge duplicates button
                 GestureDetector(
                   onTap: _isMerging ? null : _showMergePreview,
@@ -161,7 +142,8 @@ extension _ImportPlayersScreenStateTopbar on _ImportPlayersScreenState {
             ]),
             SizedBox(height: 1.h),
             Text(
-              L.t('Required: email or phone\nOptional: first/last/name · plan · start · end · total · paid · discount · payment\nBody: weight · height · muscle · fat', 'مطلوب: email أو phone\n'
+              L.t('New player: email (the player\'s real email, used to sign in) + name\nUpdating an existing player: email or phone\nOptional: first/last/name · plan · start · end · total · paid · discount · payment\nBody: weight · height · muscle · fat', 'لاعب جديد: email (إيميل اللاعب الحقيقي، يُستخدم لتسجيل الدخول) + الاسم\n'
+              'تحديث لاعب موجود: email أو phone\n'
               'اختياري: first/last/name · plan · start · end · total · paid · discount · payment\n'
               'جسدي: weight · height · muscle · fat'),
               style: TextStyle(fontSize: 14.sp, color: Hp.faint, height: 1.5),

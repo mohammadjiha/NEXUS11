@@ -69,24 +69,6 @@ mixin _Maintenance on _AdminRepositoryBase {
     return {'created': created, 'skipped': skipped};
   }
 
-  // ── Fix bad player emails (Arabic / @gym- / uXXXX@ …) ────────────────────────
-  /// Calls the server (Admin SDK) to repair the real Firebase Auth login email
-  /// AND the Firestore email for every player in the gym, so login == displayed.
-  /// Returns a summary: { migrated, skipped, failed }.
-  Future<Map<String, int>> migratePlayerEmails(String gymId) async {
-    final callable = FirebaseFunctions.instance.httpsCallable(
-      'fixGymPlayerEmails',
-    );
-    final res = await callable.call<dynamic>(<String, dynamic>{'gymId': gymId});
-    final data = res.data;
-    int asInt(dynamic v) => v is int ? v : (v is num ? v.toInt() : 0);
-    return {
-      'migrated': asInt(data is Map ? data['fixed'] : 0),
-      'skipped': asInt(data is Map ? data['skipped'] : 0),
-      'failed': asInt(data is Map ? data['failed'] : 0),
-    };
-  }
-
   /// Audits Firebase Auth accounts. Pass deleteOrphans=false to preview, true to
   /// delete confirmed-junk orphans (no player data + junk email + no reference).
   /// Returns the server report: { linked, mislinked, orphans, deleted, … }.

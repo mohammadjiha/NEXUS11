@@ -93,6 +93,26 @@ class PaymentRecord {
 
 // ─── Admin Repository ─────────────────────────────────────────────────────────
 
+/// True when [email] looks like a real address a player can receive mail at.
+///
+/// Players sign in with their email and confirm it from their inbox, so an
+/// imported player needs their own address. This turns away empty values,
+/// malformed ones, and the placeholder kinds the app used to make up
+/// (Arabic letters, `.nexus`, `@gym-…`, `uXXXXXXXXXX@`, `p09…@`).
+bool isRealPlayerEmail(String? email) {
+  final v = (email ?? '').trim().toLowerCase();
+  if (v.isEmpty) return false;
+  if (!RegExp(r"^[a-z0-9._%+'-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$")
+      .hasMatch(v)) {
+    return false;
+  }
+  if (v.contains('.nexus')) return false;
+  if (v.contains('@gym-')) return false;
+  if (RegExp(r'^u\d{10,}@').hasMatch(v)) return false;
+  if (RegExp(r'^p09\d+@').hasMatch(v)) return false;
+  return true;
+}
+
 /// The Firestore handle and the helpers that more than one of the
 /// [AdminRepository] mixins call. Kept apart so each mixin can reach them.
 abstract class _AdminRepositoryBase {
@@ -129,13 +149,23 @@ abstract class _AdminRepositoryBase {
         ? ''
         : normalizePhone(phone.trim());
 
-    // Generate email if missing OR if the provided one is bad (Arabic, @gym-…).
-    // Format: firstname.lastname.XXXXXX@gmail.com (all ASCII, readable)
-    final providedEmail = (email ?? '').trim().toLowerCase();
-    final normalizedEmail =
-        (providedEmail.isNotEmpty && !_looksBadEmail(providedEmail))
-        ? providedEmail
-        : _generatePlayerEmail(first, last);
+    // The player signs in with this email and has to confirm it from their
+    // inbox, so it must be the player's own address. No address is made up
+    // any more: a row without a real email is refused, not given a fake one.
+    final normalizedEmail = (email ?? '').trim().toLowerCase();
+    if (!isRealPlayerEmail(normalizedEmail)) {
+      throw Exception(
+        normalizedEmail.isEmpty
+            ? L.t(
+                'No email for $first $last. Add the player\'s real email to add them.',
+                'لا يوجد إيميل للاعب $first $last. أضف إيميل اللاعب الحقيقي لإضافته.',
+              )
+            : L.t(
+                'Invalid email "$normalizedEmail" for $first $last.',
+                'الإيميل "$normalizedEmail" للاعب $first $last غير صالح.',
+              ),
+      );
+    }
 
     // Random 10-char password via a CSPRNG (Random.secure()) — the previous
     // generator here derived every character from
@@ -158,10 +188,27 @@ abstract class _AdminRepositoryBase {
     late String uid;
     try {
       final secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
-      final cred = await secondaryAuth.createUserWithEmailAndPassword(
-        email: normalizedEmail,
-        password: password,
-      );
+      final UserCredential cred;
+      try {
+        cred = await secondaryAuth.createUserWithEmailAndPassword(
+          email: normalizedEmail,
+          password: password,
+        );
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'email-already-in-use') {
+          throw Exception(L.t(
+            'The email $normalizedEmail already has an account.',
+            'الإيميل $normalizedEmail عليه حساب موجود مسبقاً.',
+          ));
+        }
+        if (e.code == 'invalid-email') {
+          throw Exception(L.t(
+            'Invalid email "$normalizedEmail".',
+            'الإيميل "$normalizedEmail" غير صالح.',
+          ));
+        }
+        rethrow;
+      }
       uid = cred.user!.uid;
     } finally {
       await secondaryApp.delete();
@@ -406,103 +453,6 @@ abstract class _AdminRepositoryBase {
     }
     if (csv is String && stored is String) return csv.trim() != stored.trim();
     return csv != stored;
-  }
-
-  // ── Email generation ─────────────────────────────────────────────────────
-  static const _arabicMap = {
-    'ا': 'a',
-    'أ': 'a',
-    'إ': 'a',
-    'آ': 'a',
-    'ب': 'b',
-    'ت': 't',
-    'ث': 'th',
-    'ج': 'j',
-    'ح': 'h',
-    'خ': 'kh',
-    'د': 'd',
-    'ذ': 'dh',
-    'ر': 'r',
-    'ز': 'z',
-    'س': 's',
-    'ش': 'sh',
-    'ص': 's',
-    'ض': 'd',
-    'ط': 't',
-    'ظ': 'z',
-    'ع': 'a',
-    'غ': 'gh',
-    'ف': 'f',
-    'ق': 'q',
-    'ك': 'k',
-    'ل': 'l',
-    'م': 'm',
-    'ن': 'n',
-    'ه': 'h',
-    'و': 'w',
-    'ي': 'y',
-    'ى': 'a',
-    'ة': 'h',
-    'ئ': 'y',
-    'ء': '',
-    'ؤ': 'w',
-    'لا': 'la',
-    'ال': 'al',
-  };
-
-  /// Converts Arabic (or mixed) name part to lowercase ASCII letters only.
-  String _transliterate(String input) {
-    // Strip Arabic diacritics (tashkeel) and tatweel before processing
-    final stripped = input.replaceAll(RegExp(r'[ؐ-ًؚ-ٰٟـ]'), '');
-
-    final buf = StringBuffer();
-    for (var i = 0; i < stripped.length; i++) {
-      final ch = stripped[i];
-      // Check two-char sequence first (لا, ال)
-      if (i + 1 < stripped.length) {
-        final two = stripped.substring(i, i + 2);
-        if (_arabicMap.containsKey(two)) {
-          buf.write(_arabicMap[two]);
-          i++;
-          continue;
-        }
-      }
-      if (_arabicMap.containsKey(ch)) {
-        buf.write(_arabicMap[ch]);
-      } else if (RegExp(r'[a-zA-Z]').hasMatch(ch)) {
-        buf.write(ch.toLowerCase());
-      }
-      // skip spaces, digits, symbols, unknown chars
-    }
-    final result = buf.toString().replaceAll(RegExp(r'[^a-z]'), '');
-    return result.isEmpty ? 'player' : result;
-  }
-
-  /// True if an email is the old/bad auto-generated kind (Arabic, .nexus,
-  /// @gym-…, or missing '@') and should be replaced with a clean English one.
-  bool _looksBadEmail(String e) {
-    final v = e.trim().toLowerCase();
-    if (v.isEmpty || !v.contains('@')) return true;
-    if (RegExp(r'[؀-ۿ]').hasMatch(v)) return true; // Arabic characters
-    if (v.contains('.nexus')) return true;
-    if (RegExp(r'@gym-').hasMatch(v)) return true;
-    if (RegExp(r'^u\d{10,}@').hasMatch(v)) return true;
-    if (RegExp(r'^p09\d+@').hasMatch(v)) return true;
-    return false;
-  }
-
-  /// Generates a unique-ish email: firstname.lastname.XXXXXX@gmail.com
-  String _generatePlayerEmail(String firstName, String lastName) {
-    final f = _transliterate(firstName);
-    final l = _transliterate(lastName);
-    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
-    final seed = DateTime.now().microsecondsSinceEpoch;
-    final rand = List.generate(
-      6,
-      (i) => chars[(seed + i * 7919) % chars.length],
-    ).join();
-    final local = [f, l, rand].where((s) => s.isNotEmpty).join('.');
-    return '$local@gmail.com';
   }
 }
 

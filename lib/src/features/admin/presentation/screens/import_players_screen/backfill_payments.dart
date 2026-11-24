@@ -52,58 +52,6 @@ extension _ImportPlayersScreenStateBackfillPayments on _ImportPlayersScreenState
     }
   }
 
-  // ── Migrate old .nexus emails ───────────────────────────────────────────
-  Future<void> _migrateEmails() async {
-    final user  = ref.read(currentUserModelProvider).asData?.value;
-    if (user == null) return;
-    final gymId = widget.overrideGymId ?? user.gymId ?? '';
-    if (gymId.isEmpty) return;
-
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: Colors.white,
-        title: Text(L.t('Update emails', 'تحديث الإيميلات'), style: const TextStyle(color: Hp.ink)),
-        content: Text(
-          L.t('Old emails (gym.nexus) will be converted to the format\nfirstname.lastname.xxxx@gmail.com\n\nOnly players with a temporary password are updated.', 'سيتم تحويل الإيميلات القديمة (gym.nexus) إلى صيغة\nfirstname.lastname.xxxx@gmail.com\n\nفقط اللاعبين الذين لديهم كلمة مرور مؤقتة سيُحدَّثون.'),
-          style: const TextStyle(color: Hp.inkSoft, fontSize: 13),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false),
-            child: Text(L.t('Cancel', 'إلغاء'), style: const TextStyle(color: Hp.muted))),
-          TextButton(onPressed: () => Navigator.pop(context, true),
-            child: Text(L.t('Update', 'تحديث'), style: const TextStyle(color: Hp.blueText))),
-        ],
-      ),
-    );
-    if (ok != true || !mounted) return;
-
-    _rebuild(() => _isMigrating = true);
-    try {
-      final result = await ref.read(adminRepositoryProvider).migratePlayerEmails(gymId);
-      ref.invalidate(adminPlayersProvider(gymId));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(
-            L.t("Updated ${result['migrated']} emails · skipped ${result['skipped']} · failed ${result['failed']}", 'تم تحديث ${result['migrated']} إيميل · تخطّى ${result['skipped']} · فشل ${result['failed']}'),
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          backgroundColor: Hp.good,
-          duration: const Duration(seconds: 5),
-        ));
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: Text(L.t('Error: $e', 'خطأ: $e')),
-          backgroundColor: Hp.orange,
-        ));
-      }
-    } finally {
-      if (mounted) _rebuild(() => _isMigrating = false);
-    }
-  }
-
   // ── Clean junk Auth accounts (preview → confirm → delete orphans) ─────────
   Future<void> _cleanupAccounts() async {
     _rebuild(() => _isMigrating = true);
