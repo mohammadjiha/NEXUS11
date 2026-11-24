@@ -44,6 +44,23 @@
   "remoteconfig": {
     "template": "firebase/remoteconfig.template.json"
   },
+  "hosting": [
+    {
+      "target": "admin",
+      "public": "build/admin_web",
+      "predeploy": [
+        "flutter build web --release -t lib/main_admin.dart -o build/admin_web"
+      ],
+      "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+      "rewrites": [{ "source": "**", "destination": "/index.html" }],
+      "headers": [
+        {
+          "source": "**/*.@(html|js|json)",
+          "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        }
+      ]
+    }
+  ],
   "emulators": {
     "auth": { "host": "127.0.0.1", "port": 9099 },
     "firestore": { "host": "127.0.0.1", "port": 8080 },

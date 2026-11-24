@@ -4,6 +4,23 @@
 الإشعارات، و«النادي والإعدادات» (اللي هي «المزيد» بالموبايل). مصمّمة للكمبيوتر،
 وبتشتغل على نفس البيانات (Firebase) — أي تعديل من الكمبيوتر بيبين على الموبايل فوراً والعكس.
 
+## الأسهل: رابط بالمتصفح (بدون تنصيب)
+نفس البرنامج كصفحة ويب: النادي بيفتح الرابط بـ Chrome على أي كمبيوتر، بيدخل بإيميل وكلمة سر المالك/الإدارة، وأي تحديث بيوصلهم لحاله.
+
+مرة وحدة، من جهازك بمجلد المشروع (بعد `git pull`):
+```
+firebase hosting:sites:create nexus-club-admin
+firebase deploy --only hosting:admin
+```
+- الأمر الأول بيعمل موقع منفصل اسمه `nexus-club-admin` (ما بيلمس أي إشي تاني بالمشروع).
+- الثاني بيبني الصفحة لحاله (`flutter build web -t lib/main_admin.dart`) وبيرفعها.
+- الرابط: **https://nexus-club-admin.web.app** — هاد اللي بتبعته للنادي.
+
+إذا الاسم `nexus-club-admin` محجوز: اختار اسم ثاني بالأمر الأول، وبعدها
+`firebase target:apply hosting admin <الاسم-الجديد>` (بيعدّل `.firebaserc`)، وارفع.
+
+للتحديث بعدين: `git pull` ثم `firebase deploy --only hosting:admin` بس.
+
 ## كيف أجيب ملف التنصيب
 1. على GitHub: **Actions → Build NEXUS Admin (Windows) → Run workflow**.
 2. بعد ~15–25 دقيقة افتح التشغيل ونزّل الملف **NEXUS-Admin-Windows** (zip).
