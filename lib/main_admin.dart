@@ -2,6 +2,8 @@
 //
 // Build it with:   flutter build windows --release -t lib/main_admin.dart
 // (or let .github/workflows/build_admin_windows.yml build and package it).
+// The same entry point is also served as a web page (firebase.json →
+// hosting "admin": `firebase deploy --only hosting:admin`).
 //
 // WHY A SEPARATE ENTRY POINT
 // ──────────────────────────

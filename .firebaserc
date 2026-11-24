@@ -1,5 +1,14 @@
 {
   "projects": {
     "default": "nexus-90e55"
+  },
+  "targets": {
+    "nexus-90e55": {
+      "hosting": {
+        "admin": [
+          "nexus-club-admin"
+        ]
+      }
+    }
   }
 }
