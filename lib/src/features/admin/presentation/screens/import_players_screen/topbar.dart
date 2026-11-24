@@ -15,8 +15,9 @@ extension _ImportPlayersScreenStateTopbar on _ImportPlayersScreenState {
                   width: 9.w, height: 9.w,
                   decoration: const BoxDecoration(
                     color: Hp.fill, shape: BoxShape.circle),
-                  child: AppGlyph(PhosphorIconsDuotone.caretLeft, matchTextDirection: true,
-                      color: Hp.ink, size: 12.sp),
+                  alignment: Alignment.center,
+                  child: AppGlyph(PhosphorIconsDuotone.arrowLeft, matchTextDirection: true,
+                      color: Hp.ink, size: 18.sp),
                 ),
               ),
               SizedBox(width: 3.w),
@@ -34,10 +35,28 @@ extension _ImportPlayersScreenStateTopbar on _ImportPlayersScreenState {
             ],
           ),
           SizedBox(height: 2.h),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
+          // Wraps onto a second line instead of scrolling sideways, so no
+          // button is cut off (the desktop side panel showed half of «رفع ملف»).
+          Wrap(
+            spacing: 2.w,
+            runSpacing: 1.h,
+            children: [
+                // Upload button
+                GestureDetector(
+                  onTap: _pickFile,
+                  child: Container(
+                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
+                    decoration: BoxDecoration(
+                      color: Hp.orange,
+                      borderRadius: BorderRadius.circular(2.w),
+                    ),
+                    child: Row(children: [
+                      AppGlyph(PhosphorIconsDuotone.fileArrowUp, color: Hp.ink, size: 18.sp),
+                      SizedBox(width: 1.5.w),
+                      Text(L.t('Upload file', 'رفع ملف'), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800, color: Hp.ink)),
+                    ]),
+                  ),
+                ),
                 // Backfill payments button
                 GestureDetector(
                   onTap: _isMigrating ? null : _backfillPayments,
@@ -57,7 +76,6 @@ extension _ImportPlayersScreenStateTopbar on _ImportPlayersScreenState {
                           ]),
                   ),
                 ),
-                SizedBox(width: 2.w),
                 // Migrate emails button
                 GestureDetector(
                   onTap: _isMigrating ? null : _migrateEmails,
@@ -77,7 +95,6 @@ extension _ImportPlayersScreenStateTopbar on _ImportPlayersScreenState {
                           ]),
                   ),
                 ),
-                SizedBox(width: 2.w),
                 // Merge duplicates button
                 GestureDetector(
                   onTap: _isMerging ? null : _showMergePreview,
@@ -97,7 +114,6 @@ extension _ImportPlayersScreenStateTopbar on _ImportPlayersScreenState {
                           ]),
                   ),
                 ),
-                SizedBox(width: 2.w),
                 // Clean junk accounts button
                 GestureDetector(
                   onTap: _isMigrating ? null : _cleanupAccounts,
@@ -119,25 +135,7 @@ extension _ImportPlayersScreenStateTopbar on _ImportPlayersScreenState {
                     ]),
                   ),
                 ),
-                SizedBox(width: 2.w),
-                // Upload button
-                GestureDetector(
-                  onTap: _pickFile,
-                  child: Container(
-                    padding: EdgeInsets.symmetric(horizontal: 4.w, vertical: 1.5.h),
-                    decoration: BoxDecoration(
-                      color: Hp.orange.withValues(alpha: 0.15),
-                      borderRadius: BorderRadius.circular(2.w),
-                    ),
-                    child: Row(children: [
-                      AppGlyph(PhosphorIconsDuotone.fileArrowUp, color: Hp.orangeText, size: 18.sp),
-                      SizedBox(width: 1.5.w),
-                      Text(L.t('Upload file', 'رفع ملف'), style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700, color: Hp.orangeText)),
-                    ]),
-                  ),
-                ),
-              ],
-            ),
+            ],
           ),
         ],
       ),
