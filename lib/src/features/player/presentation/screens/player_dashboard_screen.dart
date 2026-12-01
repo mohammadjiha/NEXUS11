@@ -1,7 +1,7 @@
 import 'dart:async';
-import 'dart:math' show cos, sin;
 import 'dart:ui';
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,7 +12,6 @@ import 'package:sizer/sizer.dart';
 
 import '../../../../../core/localization/app_localizations.dart';
 import '../../../../core/design/app_glyph.dart';
-import '../../../../core/design/nexus_athletic.dart';
 import '../../../../core/design/nexus_tokens.dart';
 import '../../../../core/providers/pro_features_provider.dart';
 import '../../../../core/services/notification_links.dart' show kDashboardTabs;
@@ -57,9 +56,8 @@ import '../../../../features/wearables/presentation/screens/connect_device_scree
 import '../../../../features/wearables/providers/wearables_provider.dart'
     show
         WearableRefresh,
-        activeEnergyProvider,
-        heartRateProvider,
-        sleepSummaryProvider,
+        connectedWearableProvider,
+        wearableLinkedProvider,
         stepConfigProvider,
         stepGoalProvider,
         stepsProvider;
@@ -74,22 +72,18 @@ import '../../../trial/domain/trial_info.dart';
 import '../../../trial/presentation/trial_gate.dart';
 import '../../../user/models/user_model.dart';
 import '../../providers/dashboard_providers.dart';
-import '../../providers/weather_provider.dart';
+import '../../providers/metric_history_provider.dart';
 import 'fitness_score_screen.dart';
 import 'steps_detail_screen.dart';
 import 'water_detail_screen.dart';
 
-part 'player_dashboard_screen/status_pills.dart';
-part 'player_dashboard_screen/steps_bar_card.dart';
-part 'player_dashboard_screen/tick_dial_painter.dart';
-part 'player_dashboard_screen/today_foods_card.dart';
-part 'player_dashboard_screen/week_strip.dart';
-part 'player_dashboard_screen/weight_card.dart';
+part 'player_dashboard_screen/format.dart';
 part 'player_dashboard_screen/home_scroll.dart';
 part 'player_dashboard_screen/top_bar.dart';
-part 'player_dashboard_screen/meals_strip.dart';
+part 'player_dashboard_screen/bottom_nav.dart';
 part 'player_dashboard_screen/quick_actions.dart';
 part 'player_dashboard_screen/bottom_nav_index_notifier.dart';
+part 'player_dashboard_screen/home_redesign.dart';
 
 class PlayerDashboardScreen extends ConsumerStatefulWidget {
   const PlayerDashboardScreen({super.key, this.linkTab, this.linkPost});
@@ -118,7 +112,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   /// player who never opens Community never pays for building it.
   final Set<int> _visitedTabs = {0};
 
-  /// The home tab's scroll, watched only for crossing the large title.
+  /// The home tab's scroll.
   final ScrollController _homeScroll = ScrollController();
 
   @override
@@ -133,9 +127,7 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _attendanceTimer?.cancel();
-    _homeScroll
-      ..removeListener(_onHomeScroll)
-      ..dispose();
+    _homeScroll.dispose();
     super.dispose();
   }
 
@@ -153,7 +145,6 @@ class _PlayerDashboardScreenState extends ConsumerState<PlayerDashboardScreen>
   void initState() {
     super.initState();
     _followLink();
-    _homeScroll.addListener(_onHomeScroll);
     WidgetsBinding.instance.addObserver(this);
     _attendanceTimer = Timer.periodic(
       const Duration(minutes: 5),

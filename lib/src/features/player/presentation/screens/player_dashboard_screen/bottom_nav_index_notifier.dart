@@ -1,11 +1,8 @@
 part of '../player_dashboard_screen.dart';
 
-// ── Dashboard palette — "clean athletic" ─────────────────────────────────────
-// The player's own identity, distinct from the kitchen's warm cream: an ice
-// ground, white cards, deep navy for text and for the ONE dark surface on the
-// page (today's workout), and the NEXUS orange kept for actions and for
-// food. Blue means body (weight). Measured on white: ink 16:1, muted 5.4:1,
-// link blue 5.7:1, orange-ink 5.2:1; navy on the orange button 6.0:1.
+// ── Dashboard palette ────────────────────────────────────────────────────────
+// Navy ink and status colours shared by the home tab; the redesign's own
+// violet and lavender live in home_redesign.dart.
 const Color _kInk = Hp.ink; // deep navy — text, icons, the header
 
 const Color _kMuted = Hp.muted; // secondary text
@@ -16,30 +13,15 @@ const Color _kFill = Hp.fill; // insets, chips, quiet buttons
 
 const Color _kGround = Hp.ground; // the page
 
-const Color _kBlue = Hp.blue; // body metrics — fills and lines
-
 const Color _kBlueText = Hp.blue; // indigo as text on white
 
 const Color _kBlueBg = Hp.blueBg;
-
-const Color _kAccentInk = Hp.blue; // indigo as text on white
 
 const Color _kAccent = Hp.blue; // indigo — buttons, today, active tab
 
 const Color _kOnHeroMuted = Hp.onHeroMuted; // quiet text on the navy header
 
 const Color _kNavInactive = Color(0xFF9CA3AF); // bottom bar, tabs not open
-
-// One colour per stat: calories orange, steps indigo, workout green.
-const Color _kCalories = Color(0xFFF59E0B);
-
-const Color _kSteps = Hp.blue;
-
-const Color _kWorkout = Hp.good;
-
-const Color _kWater = Color(0xFF2563EB); // the water screen's blue
-
-const Color _kMissed = Color(0xFFF87171); // a soft red for missed days
 
 const Color _kOnline = Hp.good;
 
@@ -50,14 +32,6 @@ const Color _kWarnBg = Hp.warnBg;
 const Color _kDanger = Color(0xFFB42318);
 
 const Color _kDangerBg = Color(0xFFFEECEB);
-
-// Macro colours, mirroring NexusPalette.protein/carbs/fat so the chart here
-// and the nutrition tab agree.
-const Color _kProtein = Color(0xFF147C8C);
-
-const Color _kCarbs = Color(0xFFB8730E);
-
-const Color _kFat = Color(0xFFC7433F);
 
 // Shadows tinted navy rather than black — two layers, contact and ambient.
 final List<BoxShadow> _kCardShadow = [
@@ -72,28 +46,6 @@ final List<BoxShadow> _kCardShadow = [
     offset: const Offset(0, 8),
   ),
 ];
-
-BoxDecoration get _cardDecoration => BoxDecoration(
-  color: Colors.white,
-  borderRadius: NxRadius.lgAll,
-  boxShadow: _kCardShadow,
-);
-
-// Type, in the player's navy — sizes from the shared scale.
-TextStyle get _title => NxType.title.copyWith(color: _kInk);
-
-TextStyle get _label => NxType.caption.copyWith(color: _kMuted);
-
-TextStyle get _number => NxType.display.copyWith(
-  color: _kInk,
-  fontFeatures: const [FontFeature.tabularFigures()],
-);
-
-TextStyle get _unit => NxType.caption.copyWith(
-  color: _kMuted,
-  fontWeight: NxType.emphasis,
-  letterSpacing: 0,
-);
 
 class BottomNavIndexNotifier extends Notifier<int> {
   @override
@@ -237,17 +189,3 @@ String _weekdayCode(DateTime date) {
   return weekdays[date.weekday - 1];
 }
 
-/// Whether the home tab is scrolled past its large date title. Drives the
-/// compact «اليوم» header and Bevel's collapsed bottom bar.
-final _homeScrolledProvider = NotifierProvider<_HomeScrolled, bool>(
-  _HomeScrolled.new,
-);
-
-class _HomeScrolled extends Notifier<bool> {
-  @override
-  bool build() => false;
-
-  void setScrolled(bool value) {
-    if (state != value) state = value;
-  }
-}

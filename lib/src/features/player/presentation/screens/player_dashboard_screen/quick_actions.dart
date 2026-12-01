@@ -251,58 +251,60 @@ extension _PlayerDashboardScreenStateQuickActions on _PlayerDashboardScreenState
   );
 
   Widget _buildNavItem(
-    DuoIcon inactiveIcon,
-    DuoIcon activeIcon,
+    DuoIcon icon,
     String label,
     int index,
     int currentIndex,
     WidgetRef ref, {
     required bool touring,
   }) {
-    final isSelected = index == currentIndex;
+    return Expanded(
+      child: SizedBox(
+        // The tour lights each tab (TourWorkoutCoach) while it runs.
+        key: touring ? tourTabKeys[index] : null,
+        child: _navCell(
+          icon: icon,
+          label: label,
+          selected: index == currentIndex,
+          onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
+        ),
+      ),
+    );
+  }
 
-    final color = isSelected ? _kAccent : _kNavInactive;
-    // No visible label: the icon alone. The label is still read out by
-    // screen readers.
+  /// One destination: the icon over its label, violet when open.
+  Widget _navCell({
+    required DuoIcon icon,
+    required String label,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final color = selected ? _kViolet : _kNavInactive;
     return Semantics(
       button: true,
-      selected: isSelected,
+      selected: selected,
       label: label,
+      excludeSemantics: true,
       child: Pressable(
-      onTap: () => ref.read(bottomNavIndexProvider.notifier).select(index),
-      child: SizedBox(
-        // The tour lights each tab (TourWorkoutCoach). Only while it runs:
-        // the bar cross-fades as home scrolls, and for that moment two bars
-        // are drawn.
-        key: touring ? tourTabKeys[index] : null,
-        width: 17.w,
+        onTap: onTap,
         child: Column(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Matches the underline's height + gap below, so the icon is
-            // centred in the bar instead of riding high above the
-            // "you are here" mark.
-            SizedBox(height: 3 + 0.6.h),
-            AppGlyph(
-              isSelected ? activeIcon : inactiveIcon,
-              size: 24.sp,
-              color: color,
-              filled: isSelected,
-            ),
-            SizedBox(height: 0.6.h),
-            // The "you are here" mark: a short orange bar under the open tab.
-            AnimatedContainer(
-              duration: NxMotion.fast,
-              width: isSelected ? 4.w : 0,
-              height: 3,
-              decoration: BoxDecoration(
-                color: _kAccent,
-                borderRadius: BorderRadius.circular(99),
+            AppGlyph(icon, size: 20.sp, color: color, filled: selected),
+            SizedBox(height: 0.5.w),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: NxType.caption.copyWith(
+                fontSize: 11.5.sp,
+                height: 1.2,
+                color: selected ? _kViolet : _kMuted,
+                fontWeight: selected ? FontWeight.w800 : NxType.emphasis,
               ),
             ),
           ],
         ),
-      ),
       ),
     );
   }

@@ -116,7 +116,8 @@ void main() {
       await tester.pumpWidget(_wrap(prefs, _player()));
       await _settle(tester);
 
-      expect(find.text('Hello, Sami'), findsOneWidget);
+      expect(find.text('Hello'), findsOneWidget);
+      expect(find.text('Sami'), findsOneWidget);
       // No plan set up yet: the plan card invites the player to build one.
       expect(find.text('No plan yet'), findsOneWidget);
       expect(find.text('Calories'), findsWidgets);
@@ -124,13 +125,17 @@ void main() {
       expect(find.text('Water'), findsOneWidget);
     });
 
-    testWidgets('shows the week strip with today marked', (tester) async {
+    testWidgets('shows the week with seven day cells', (tester) async {
       setPhoneViewport(tester);
       await tester.pumpWidget(_wrap(prefs, _player()));
       await _settle(tester);
-      // Seven day cells; today's reads "Today" instead of its initial.
-      expect(find.text('Today'), findsWidgets);
-      expect(find.text('No training yet this week'), findsOneWidget);
+      expect(find.text('Your week'), findsOneWidget);
+      // Saturday to Friday: S S M T W T F.
+      expect(find.text('S'), findsNWidgets(2));
+      expect(find.text('M'), findsOneWidget);
+      expect(find.text('F'), findsOneWidget);
+      // Nothing logged yet, so no day carries a tick.
+      expect(findGlyph(PhosphorIconsDuotone.check), findsNothing);
     });
 
     testWidgets('no admin shortcut for player role', (tester) async {

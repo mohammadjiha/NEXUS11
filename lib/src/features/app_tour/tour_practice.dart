@@ -85,6 +85,8 @@ final kTourSteps = TourPractice.values
           TourPractice.hubAi,
           TourPractice.hubLife,
           TourPractice.hubSupport,
+          // The home bar no longer collapses on scroll.
+          TourPractice.homeAsk,
         }.contains(s))
     .toList();
 
@@ -319,22 +321,22 @@ class TourWorkoutCoach extends ConsumerWidget {
               'صفحتك الرئيسية عن يومك. صورتك بتفتح ملفك، والجرس إشعاراتك.'),
           ),
         TourPractice.homePills => (
-            title: L.t('Your day at a glance', 'يومك بلمحة'),
+            title: L.t('Today\'s workout', 'تمرين اليوم'),
             body: L.t(
-              'What today is in your plan — a training day or a rest day; tap it for your workout. Beside it, the weather.',
-              'شو اليوم بخطتك — يوم تمرين ولا راحة؛ اضغط عليه لتروح على تمرينك. وجنبه الطقس.'),
+              'What today is in your plan — a training day or a rest day. «Start workout» takes you straight to it.',
+              'شو اليوم بخطتك — يوم تمرين ولا راحة. و«ابدأ التمرين» بتوديك عليه على طول.'),
           ),
         TourPractice.homeRings => (
-            title: L.t('Today\'s rings', 'حلقات اليوم'),
+            title: L.t('Today\'s metrics', 'مقاييس اليوم'),
             body: L.t(
-              'Calories, steps and today\'s workout. Under them your week: a tick on each day you trained.',
-              'السعرات والخطوات وتمرين اليوم. وتحتها أسبوعك: علامة على كل يوم تمرّنت فيه.'),
+              'Water, steps and calories against today\'s goals. Above them your week: a tick on each day you trained.',
+              'الماء والخطوات والسعرات مقابل هدف اليوم. وفوقها أسبوعك: علامة على كل يوم تمرّنت فيه.'),
           ),
         TourPractice.homeMetrics => (
             title: L.t('Your numbers', 'مؤشراتك'),
             body: L.t(
-              'Your weight, steps, heart rate and sleep. «All metrics» opens your fitness score.',
-              'وزنك وخطواتك ونبضك ونومك. و«كل المؤشرات» بتفتح تقييم لياقتك.'),
+              'Your weight and how it moved this month, and your watch. The arrow opens your fitness score.',
+              'وزنك وكيف تغيّر هالشهر، وساعتك. والسهم بيفتح تقييم لياقتك.'),
           ),
         TourPractice.homeCoaches => (
             title: L.t('Your coaches', 'مدرّبينك'),
@@ -353,7 +355,7 @@ class TourWorkoutCoach extends ConsumerWidget {
               'الشريط بيصغر: البيت بيرجعك لفوق، و«اسأل المدرب الذكي» بتفتحلك الشات.'),
           ),
         TourPractice.homePlus => (
-            title: L.t('The «+»', 'زر «+»'),
+            title: L.t('«More»', '«المزيد»'),
             body: L.t(
               'All your tools: the food scanner, the form coach, AI tracking, the exercise library and the NEXUS shop.',
               'أدواتك كلها هون: ماسح الطعام، مدرب الأداء، التتبع الذكي، التمارين، ومتجر نكسوس.'),

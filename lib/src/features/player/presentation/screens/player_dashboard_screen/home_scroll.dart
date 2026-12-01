@@ -1,10 +1,6 @@
 part of '../player_dashboard_screen.dart';
 
 extension _PlayerDashboardScreenStateHomeScroll on _PlayerDashboardScreenState {
-  void _onHomeScroll() => ref
-      .read(_homeScrolledProvider.notifier)
-      .setScrolled(_homeScroll.offset > 16.h);
-
   void _attendanceSighting() {
     final me = ref.read(currentUserModelProvider).asData?.value;
     if (me == null) return;
@@ -83,373 +79,248 @@ extension _PlayerDashboardScreenStateHomeScroll on _PlayerDashboardScreenState {
     };
   }
 
-  /// The home tab.
+  /// The home tab, after the mockup: the dark hero (header and today's
+  /// workout), then the week, today's three rings, the body, food, prepared
+  /// meals and the coaches on a lavender sheet that overlaps the hero.
   ///
-  /// Takes no data — each section below watches what it needs and nothing
-  /// more, inside its own Consumer. `ref` is here only for the `ref.read`
-  /// calls in the section headers, which register no dependency.
+  /// Takes no data — each section watches what it needs and nothing more,
+  /// inside its own Consumer, so one provider tick redraws one card.
   Widget _buildDashboardView({
     required BuildContext context,
     required WidgetRef ref,
   }) {
-    // No SafeArea here: the header runs behind the status bar and takes the
-    // top inset itself. Everything below it is re-padded in the inner Column.
-    //
-    // ORDER — what a player opens the app to find out, top to bottom:
-    //   who am I / what's new (header) → anything wrong with my account →
-    //   today's rings → where am I on food and weight → what do I eat →
-    //   my coaches → extras.
-    // The today's-workout hero is gone from home: the rings card's workout
-    // ring and the workout tab already carry it.
-    //
-    // The header is a pinned navy panel, like the other screens' headers;
-    // only the page under it scrolls.
     return ColoredBox(
-      color: _kGround,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-                // Name, initials and body metrics — the header's business
-                // alone. Full width, on the same navy panel as the other
-                // screens' headers, so it sits outside the page gutter.
-                KeyedSubtree(
-                  key: tourSectionKeys[TourPractice.homeHeader],
-                  child: Consumer(
-                    builder: (context, ref, _) => _buildTopBar(
-                      context: context,
-                      ref: ref,
-                      metrics:
-                          ref.watch(bodyMetricsProvider).value ??
-                          const BodyMetrics(),
-                      firstName: ref.watch(currentUserFirstNameProvider),
-                      initials: ref.watch(currentUserInitialsProvider),
-                    ),
+      color: _kLavender,
+      child: SingleChildScrollView(
+        controller: _homeScroll,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _HomeHero(
+              header: Consumer(
+                builder: (context, ref, _) => _buildTopBar(
+                  context: context,
+                  ref: ref,
+                  metrics:
+                      ref.watch(bodyMetricsProvider).value ??
+                      const BodyMetrics(),
+                  firstName: ref.watch(currentUserFirstNameProvider),
+                  initials: ref.watch(currentUserInitialsProvider),
+                ),
+              ),
+            ),
+            // The sheet rises over the bottom of the hero.
+            Transform.translate(
+              offset: Offset(0, -NxSpace.xl),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: _kLavender,
+                  borderRadius: BorderRadius.vertical(
+                    top: Radius.circular(7.w),
                   ),
                 ),
-          Expanded(
-            child: SingleChildScrollView(
-              controller: _homeScroll,
-              child: Padding(
                 padding: EdgeInsetsDirectional.only(
                   start: NxSpace.gutter,
                   end: NxSpace.gutter,
-                  top: NxSpace.md,
-                  bottom: 13.3.h,
+                  top: NxSpace.lg,
+                  // Clear of the floating bottom bar.
+                  bottom: 15.h,
                 ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Bevel's status pills: what today is in the plan, and
-                    // the last weighed-in figure.
-                    KeyedSubtree(
-                      key: tourSectionKeys[TourPractice.homePills],
-                      child: const _StatusPills(),
-                    ),
-                    SizedBox(height: NxSpace.sm),
-
-                    // Notifications switched off on this phone: say so where
-                    // the player will see it, with the button that fixes it.
-                    // Nothing (zero height) when they are on.
+                    // Notifications off, the tour invitation and the
+                    // account notices: zero height when there is nothing
+                    // to say.
                     const PushPermissionBanner(),
-                    // «جولة سريعة بـ NEXUS» for players who joined before it.
                     const TourHomeCard(),
-                    // Both notices read the user document, and only the user
-                    // document. Wrapped together so one Firestore tick redraws
-                    // these two boxes instead of the page.
-                    Consumer(
-                      builder: (context, ref, _) {
-                        final userModel =
-                            ref.watch(currentUserModelProvider).asData?.value;
-                        final now = DateTime.now();
-                        final subEnd = userModel?.subscriptionEnd;
-                        final owes = userModel?.amountRemaining ?? 0.0;
+                    _accountNotices(),
 
-                        int? daysLeft;
-                        if (subEnd != null) {
-                          // Same rule as the router and the security rules: a
-                          // midnight end date runs to the end of that day, and
-                          // anything past the end is over (BUG-5: a sub that
-                          // ended hours ago used to read "0 days left"). Days
-                          // are counted by calendar date, so an end five days
-                          // from now says 5, not the 4 that difference().inDays
-                          // truncated 4 d 23 h to.
-                          if (isSubscriptionOver(subEnd, now)) {
-                            daysLeft = -1;
-                          } else {
-                            final end = effectiveSubscriptionEnd(subEnd);
-                            // Rounded hours, so a DST shift can't drop a day.
-                            daysLeft = (DateTime(end.year, end.month, end.day)
-                                        .difference(DateTime(
-                                            now.year, now.month, now.day))
-                                        .inHours /
-                                    24)
-                                .round();
-                          }
-                        }
+                    const _WeeklyProgressCard(),
+                    SizedBox(height: NxSpace.xl),
 
-                        // Slim notices, not banners. They used to be the first
-                        // and loudest thing under the header — two full-width
-                        // boxes with saturated borders — for news about the
-                        // account, on the screen a player opens to train. Red
-                        // is kept for the one case that is an actual problem:
-                        // an expired subscription.
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (daysLeft != null && daysLeft <= 7)
-                              _notice(
-                                icon: daysLeft < 0
-                                    ? PhosphorIconsDuotone.warningCircle
-                                    : PhosphorIconsDuotone.clock,
-                                // One sentence per case, with the Arabic
-                                // count agreeing with its noun — «1 أيام» and
-                                // «0 أيام» were what the splice produced.
-                                text: daysLeft < 0
-                                    ? L.t(
-                                        'Your subscription has ended — renew it at reception.',
-                                        'اشتراكك خلص، جدّده عند الاستقبال.',
-                                      )
-                                    : _subExpiresText(daysLeft),
-                                fg: daysLeft < 0 ? _kDanger : _kWarn,
-                                bg: daysLeft < 0 ? _kDangerBg : _kWarnBg,
-                              ),
-                            if (owes > 0)
-                              _notice(
-                                icon: PhosphorIconsDuotone.money,
-                                // toStringAsFixed(2) — owes is a double built
-                                // from subtraction/addition elsewhere, so
-                                // interpolating it raw could show floating-point
-                                // noise like "25.5000000001" instead of "25.50".
-                                text: L.t(
-                                  'You have ${owes.toStringAsFixed(2)} JOD outstanding — pay it at reception.',
-                                  'عليك رصيد ${owes.toStringAsFixed(2)} دينار، ادفعه عند الاستقبال.',
-                                ),
-                                fg: _kWarn,
-                                bg: _kWarnBg,
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-
-                    // ── Today at a glance — Bevel's ring card ─────────────
-                    // Calories, steps and today's workout as three rings,
-                    // with one line under them. Reads the same providers as
-                    // the cards further down; it only adds a summary.
-                    KeyedSubtree(
-                      key: tourSectionKeys[TourPractice.homeRings],
-                      child: const _TodayRingsCard(),
-                    ),
-                    SizedBox(height: NxSpace.md),
-
-                    // One-time invitation to automatic attendance (location).
                     const AutoAttendanceCard(),
-
-                    // One encouraging line for where the player is in their
-                    // membership (member journey, computed nightly).
                     PlayerJourneyCard(
                       onStart: () =>
                           ref.read(bottomNavIndexProvider.notifier).setIndex(1),
                     ),
-
-                    // «كمّل استبيانك التدريبي» / «راجع بيانات خطتك» — only
-                    // while there is something to do.
                     const PlanQuestionnaireHomeCard(),
 
-                    // ── Fitness metrics ───────────────────────────────────────
-                    _buildSectionHeader(
-                      title: L.t('Today', 'مؤشراتك'),
-                      linkText: L.t('All metrics', 'كل المؤشرات'),
-                      // Opens the six-axis radar, which is what it always meant.
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const FitnessScoreScreen(),
-                        ),
-                      ),
+                    KeyedSubtree(
+                      key: tourSectionKeys[TourPractice.homeRings],
+                      child: const _TodayMetricsRow(),
                     ),
-                    SizedBox(height: NxSpace.sm),
+                    SizedBox(height: NxSpace.xl),
+
                     KeyedSubtree(
                       key: tourSectionKeys[TourPractice.homeMetrics],
-                      child: Consumer(
-                        builder: (context, ref, _) => _buildTodayStatsCard(
-                          context,
-                          ref,
-                          ref.watch(bodyMetricsProvider).value ??
-                              const BodyMetrics(),
-                          ref.watch(nutritionTodayProvider),
-                        ),
-                      ),
+                      child: const _IndicatorsCard(),
                     ),
                     SizedBox(height: NxSpace.xl),
 
-                    // ── Calories over time ────────────────────────────────────
-                    // Directly under the metrics, so the calories card and its
-                    // history read as one band — it sat four sections lower,
-                    // after the meals and the coaches. The «week total» card
-                    // that sat between them is gone: this chart's own total
-                    // says the same thing for any range.
-                    _buildSectionHeader(
-                      title: L.t('Nutrition', 'التغذية'),
-                      linkText: L.t('Nutrition', 'كل التغذية'),
-                      onTap: () =>
-                          ref.read(bottomNavIndexProvider.notifier).setIndex(3),
-                    ),
-                    SizedBox(height: NxSpace.sm),
-                    // Today's food: Bevel's dial and macro grids. The
-                    // calories history chart that sat under it said the same
-                    // thing again; the full history lives in Nutrition.
-                    const _TodayFoodsCard(),
+                    const _NutritionMacrosCard(),
                     SizedBox(height: NxSpace.xl),
 
-                    // ── Diet & nutrition ──────────────────────────────────────
-                    // Heading and strip appear together or not at all.
-                    Consumer(
-                      builder: (context, ref, _) {
-                        final strip = _buildMealsStrip(context, ref);
-                        if (strip == null) return const SizedBox.shrink();
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildSectionHeader(
-                              title: L.t("Today's meals", 'وجبات اليوم'),
-                              linkText: L.t('Nutrition', 'كل التغذية'),
-                              onTap: () => ref
-                                  .read(bottomNavIndexProvider.notifier)
-                                  .setIndex(3),
-                            ),
-                            SizedBox(height: NxSpace.sm),
-                            strip,
-                            SizedBox(height: NxSpace.xl),
-                          ],
-                        );
-                      },
-                    ),
+                    const _MealPromoBanner(),
 
-                    // Directly under the meals, so it belongs to that band rather
-                    // than floating as a promo. Vanishes on its own when no
-                    // kitchen is open.
-                    const MealMarketEntry(padding: EdgeInsets.zero),
-                    SizedBox(height: NxSpace.xl),
-
-                    // ── Coaches ───────────────────────────────────────────────
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(
-                        top: NxSpace.xs,
-                        start: NxSpace.xxs,
-                      ),
-                      child: Text(
-                        L.t('Your coaches', 'مدرّبينك'),
-                        style: _title,
-                      ),
-                    ),
-                    SizedBox(height: NxSpace.sm),
                     KeyedSubtree(
                       key: tourSectionKeys[TourPractice.homeCoaches],
-                      child: Consumer(
-                      builder: (context, ref, _) {
-                        final coach =
-                            ref.watch(assignedCoachProvider).asData?.value;
-                        final userModel =
-                            ref.watch(currentUserModelProvider).asData?.value;
-
-                        final liveName = _coachLiveName(coach, userModel);
-
-                        // Online: the coach has the app open right now
-                        // (see presence.dart) — not «signed in within the
-                        // last two hours», which it used to be.
-                        final isCoachOnline = coach != null &&
-                            (ref
-                                    .watch(userOnlineProvider(coach.uid))
-                                    .asData
-                                    ?.value ??
-                                false);
-
-                        return _buildCoachCard(
-                          aiTitle: L.t('Smart Coach', 'المدرب الذكي'),
-                          aiSubtitle: L.t(
-                            'AI chat that knows your context',
-                            'شات AI يعرف سياقك',
-                          ),
-                          onAiTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute<void>(
-                                builder: (_) => const AiCoachChatScreen(),
-                              ),
-                            );
-                          },
-                          humanTitle:
-                              liveName ?? 'dash_assigned_coach'.tr(context),
-                          humanSubtitle: coach == null
-                              ? 'dash_human_coach_preview'.tr(context)
-                              : isCoachOnline
-                              ? L.t('Online now', 'متصل الآن')
-                              : L.t('Offline', 'غير متصل'),
-                          isCoachOnline: isCoachOnline,
-                          showPresence: coach != null,
-                          coach: coach,
-                          onHumanTap: () =>
-                              _openCoachChat(context, userModel, liveName),
-                        );
-                      },
+                      child: _coachesSection(),
                     ),
-                    ),
-                    SizedBox(height: NxSpace.lg),
-                    const Divider(height: 1, thickness: 1, color: _kLine),
-                    SizedBox(height: NxSpace.lg),
-
-                    // Bevel closes its home on two wide outline buttons. Ours
-                    // lead to the two «see everything» places.
-                    _footerButton(
-                      L.t('All metrics', 'كل المؤشرات'),
-                      () => Navigator.push(
-                        context,
-                        MaterialPageRoute<void>(
-                          builder: (_) => const FitnessScoreScreen(),
-                        ),
-                      ),
-                    ),
-                    SizedBox(height: NxSpace.sm),
-                    _footerButton(
-                      L.t('Full plan', 'الخطة كاملة'),
-                      () =>
-                          ref.read(bottomNavIndexProvider.notifier).setIndex(1),
-                    ),
-                    SizedBox(height: NxSpace.xl),
-
-                    // NEXUS Scan and the Form Checker used to close the page.
-                    // Both already live where they are used — Scan in the
-                    // workout tab, the Form Checker in «المركز» — so the home
-                    // ends on the coaches instead of on two more promos.
                   ],
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  /// A wide outline pill, as Bevel's «Edit Home» / «View All Categories».
-  Widget _footerButton(String label, VoidCallback onTap) => Pressable(
-    scale: 0.98,
-    onTap: onTap,
-    child: Container(
-      height: 13.w,
-      width: double.infinity,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.6),
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: _kLine),
-      ),
-      child: Text(
-        label,
-        style: NxType.body.copyWith(color: _kInk, fontWeight: NxType.emphasis),
-      ),
-    ),
+  /// Subscription ending and money owed: slim notices, red only for an
+  /// expired subscription. Reads the user document alone.
+  Widget _accountNotices() => Consumer(
+    builder: (context, ref, _) {
+      final userModel = ref.watch(currentUserModelProvider).asData?.value;
+      final now = DateTime.now();
+      final subEnd = userModel?.subscriptionEnd;
+      final owes = userModel?.amountRemaining ?? 0.0;
+
+      int? daysLeft;
+      if (subEnd != null) {
+        // Same rule as the router and the security rules: a midnight end
+        // date runs to the end of that day, and anything past the end is
+        // over. Days are counted by calendar date.
+        if (isSubscriptionOver(subEnd, now)) {
+          daysLeft = -1;
+        } else {
+          final end = effectiveSubscriptionEnd(subEnd);
+          // Rounded hours, so a DST shift can't drop a day.
+          daysLeft =
+              (DateTime(end.year, end.month, end.day)
+                          .difference(DateTime(now.year, now.month, now.day))
+                          .inHours /
+                      24)
+                  .round();
+        }
+      }
+      final show = (daysLeft != null && daysLeft <= 7) || owes > 0;
+      if (!show) return const SizedBox.shrink();
+
+      return Padding(
+        padding: EdgeInsets.only(bottom: NxSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (daysLeft != null && daysLeft <= 7)
+              _notice(
+                icon: daysLeft < 0
+                    ? PhosphorIconsDuotone.warningCircle
+                    : PhosphorIconsDuotone.clock,
+                text: daysLeft < 0
+                    ? L.t(
+                        'Your subscription has ended — renew it at reception.',
+                        'اشتراكك خلص، جدّده عند الاستقبال.',
+                      )
+                    : _subExpiresText(daysLeft),
+                fg: daysLeft < 0 ? _kDanger : _kWarn,
+                bg: daysLeft < 0 ? _kDangerBg : _kWarnBg,
+              ),
+            if (owes > 0)
+              _notice(
+                icon: PhosphorIconsDuotone.money,
+                // toStringAsFixed(2): owes is a double built from
+                // arithmetic elsewhere and could print float noise.
+                text: L.t(
+                  'You have ${owes.toStringAsFixed(2)} JOD outstanding — pay it at reception.',
+                  'عليك رصيد ${owes.toStringAsFixed(2)} دينار، ادفعه عند الاستقبال.',
+                ),
+                fg: _kWarn,
+                bg: _kWarnBg,
+              ),
+          ],
+        ),
+      );
+    },
+  );
+
+  /// «مدربينك»: the assigned coach and the smart coach, side by side.
+  Widget _coachesSection() => Consumer(
+    builder: (context, ref, _) {
+      final coach = ref.watch(assignedCoachProvider).asData?.value;
+      final userModel = ref.watch(currentUserModelProvider).asData?.value;
+      final liveName = _coachLiveName(coach, userModel);
+      // Online: the coach has the app open right now (see presence.dart).
+      final isCoachOnline =
+          coach != null &&
+          (ref.watch(userOnlineProvider(coach.uid)).asData?.value ?? false);
+
+      final coachPhoto = coach?.photoUrl?.trim() ?? '';
+      final coachAvatar = coach?.avatarId?.trim() ?? '';
+      final name = liveName ?? 'dash_assigned_coach'.tr(context);
+      final initial = name.trim().isEmpty
+          ? ''
+          : name.trim().characters.first.toUpperCase();
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _homeSectionTitle(
+            icon: PhosphorIconsDuotone.usersThree,
+            title: L.t('Your coaches', 'مدرّبينك'),
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: _CoachTile(
+                  picture: coachPhoto.isNotEmpty || coachAvatar.isNotEmpty
+                      ? UserAvatar(
+                          size: 12.w,
+                          photoUrl: coachPhoto.isEmpty ? null : coachPhoto,
+                          avatarId: coachAvatar.isEmpty ? null : coachAvatar,
+                          initials: initial,
+                        )
+                      : const ColoredBox(
+                          color: _kFill,
+                          child: AppIcon(AppIcons.humanCoach, tintable: false),
+                        ),
+                  title: name,
+                  subtitle: coach == null
+                      ? 'dash_human_coach_preview'.tr(context)
+                      : L.t('Your personal coach', 'مدربك الشخصي'),
+                  dot: coach == null
+                      ? null
+                      : isCoachOnline
+                      ? _kOnline
+                      : _kNavInactive,
+                  onTap: () => _openCoachChat(context, userModel, liveName),
+                ),
+              ),
+              SizedBox(width: NxSpace.sm),
+              Expanded(
+                child: _CoachTile(
+                  picture: Image.asset(
+                    'assets/images/nexus_logo_circle.png',
+                    fit: BoxFit.contain,
+                    cacheWidth: decodePx(context, 12.w),
+                  ),
+                  title: L.t('Smart Coach', 'المدرب الذكي'),
+                  subtitle: L.t('A plan made for you', 'خطة مخصصة لك'),
+                  // The AI never goes offline.
+                  dot: _kOnline,
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => const AiCoachChatScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      );
+    },
   );
 
   /// The coach's name as shown: the streaming coach doc first, then the
